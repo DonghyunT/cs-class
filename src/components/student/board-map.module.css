@@ -1,0 +1,6 @@
+/* width, not max-width: the concept figure caps every svg at max-width 100%. */
+.board { display: block; width: min(100%, 260px); height: auto; margin: 0 auto; }
+.label { font-size: 13px; font-weight: 700; fill: #475569; }
+.note { font-size: 12px; font-weight: 800; fill: #5b21b6; }
+.figure { display: grid; gap: 6px; margin: 0; padding: 10px; border: 1px solid #ecd9b4; border-radius: 14px; background: #fffdf7; }
+.figure figcaption { font-size: 15px; font-weight: 600; line-height: 1.6; color: #475569; text-align: center; word-break: keep-all; }

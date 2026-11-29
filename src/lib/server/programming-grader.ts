@@ -1,5 +1,6 @@
 import { HARMLESS_BLOCKS, spritePictures, THINKING_MESSAGE, TRUSTED_SPRITES } from "../classroom/entry-palette";
 import { COUNTER, KEY_LABELS, entryNumeric, functionCallId, missionBlockIssue, missionById, parseProgrammingProject, pictureId, type EntryNode } from "../classroom/programming-entry";
+import { simulateBoard, type BoardLayout } from "../classroom/hamster-board";
 
 // Server-side grading. Kept out of the client bundle so fixed test inputs are not shipped to students.
 class MissionError extends Error {}
@@ -538,8 +539,36 @@ export function checkProgrammingMission(id: string, raw: unknown): { passed: boo
   }
   // Free play has no answer: one robot block under any start block is enough.
   const usesRobot = (n: EntryNode): boolean => n.type.startsWith("hamsterlite_") || n.params.some((v) => !!v && typeof v === "object" && usesRobot(v as EntryNode)) || (n.statements ?? []).flat().some(usesRobot);
+  // The board missions follow the one start line that drives the robot and check the crossing it ends on.
+  function gradeBoard(layout: BoardLayout): boolean {
+    // A click or key line that drives the robot, or restarts the project (and so the start line), would move it again after the grader's path.
+    const restarts = (n: EntryNode): boolean => n.type === "restart_project" || (n.statements ?? []).flat().some(restarts);
+    const events = p!.added.flatMap((o) => o.threads).filter((t) => /^(when_|mouse_click)/.test(t[0]?.type ?? ""));
+    if (events.some((t) => t[0].type !== "when_run_button_click" && t.slice(1).some((n) => usesRobot(n) || restarts(n)))) throw new MissionError("이번 미션은 ‘시작하기 버튼을 클릭했을 때’ 줄로만 로봇을 움직여요. 다른 시작 블록 아래의 로봇 블록과 ‘처음부터 다시 실행하기’는 빼 주세요.");
+    const lines = events.filter((t) => t[0].type === "when_run_button_click" && t.slice(1).some(usesRobot));
+    if (lines.length > 1) throw new MissionError("로봇은 한 번에 한 줄만 따라가요. 시작하기 코드를 한 줄로 이어 주세요.");
+    if (!lines.length) return false;
+    const run = simulateBoard(lines[0].slice(1), layout);
+    if (run.problem) throw new MissionError(run.problem);
+    if (layout.notes) {
+      const wanted = Object.entries(layout.notes);
+      // The first note out of place decides the message; a second note on the same crossing names that crossing.
+      const first = wanted.findIndex(([at, note], i) => run.notes[i]?.at !== at || run.notes[i]?.note !== note), extra = first < 0 ? wanted.length : first, played = run.notes[extra];
+      if (played && extra > 0 && played.at === run.notes[extra - 1].at) throw new MissionError(`${played.at}에서는 음을 한 번만 연주해요.`);
+      if (first >= 0) throw new MissionError(`${wanted[first][0]}에서는 ${wanted[first][1]} 음을 연주해요.`);
+      if (played) throw new MissionError(`음은 ${wanted.map(([at]) => at).join("·")}에서 한 번씩만 연주해요.`);
+    }
+    if (run.end !== layout.goal) throw new MissionError(`햄스터가 ${run.end}에서 멈춰요. ${layout.goal}까지 가도록 블록을 고쳐 주세요.`);
+    // One move between notes: a detour that comes back to the next crossing is not ‘한 칸 갈 때마다’.
+    if (layout.notes && (run.notes.some((played, i) => played.moves !== i) || run.moves !== run.notes.length - 1)) throw new MissionError(`한 칸 갈 때마다 바로 다음 음을 연주해요. 되돌아가지 말고 ${Object.keys(layout.notes).join("→")}로 가 주세요.`);
+    if (id === "board-avoid" && run.adjacentMoves) throw new MissionError("‘말판 앞으로 한 칸 이동하기’가 이어지는 곳은 모두 ‘( )번 반복하기’로 묶어 주세요.");
+    if (id === "board-avoid" && !run.repeatedMove) throw new MissionError("‘( )번 반복하기’ 안에 ‘말판 앞으로 한 칸 이동하기’를 넣어 두 번 이상 움직이게 해 주세요.");
+    if (id === "board-avoid" && !run.beepAtEnd) throw new MissionError(`${layout.goal}에 도착한 뒤 마지막에 ‘삐 소리내기’를 붙여 주세요.`);
+    return true;
+  }
   function grade(): boolean {
-    if (id === "robot-free") return p!.added.flatMap((o) => o.threads).some((line) => /^(when_|mouse_click)/.test(line[0]?.type ?? "") && line.slice(1).some(usesRobot));
+    if (mission!.board && !mission!.explore) return gradeBoard(mission!.board);
+    if (mission!.explore && mission!.robot) return p!.added.flatMap((o) => o.threads).some((line) => /^(when_|mouse_click)/.test(line[0]?.type ?? "") && line.slice(1).some(usesRobot));
     if (id === "robot-go") return p!.added.flatMap((o) => o.threads).some((line) => {
       if (line[0]?.type !== "when_run_button_click") return false;
       const moves = line.filter((n) => n.type === "hamsterlite_move_forward_for_secs" || n.type === "hamsterlite_move_backward_for_secs");

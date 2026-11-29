@@ -1,4 +1,5 @@
 import { buildNameProject } from "./name-entry";
+import type { BoardLayout } from "./hamster-board";
 import { CAT_SPRITE, CONTAINER_BLOCKS, ENTRYBOT_SPRITE, ENTRY_PALETTE, ENTRY_SPRITES, LIBRARY_SPRITES, MAX_ADDED_OBJECTS, MAX_FREE_OBJECTS, MISSION_BLOCKS, PALETTE_BLOCKS, ROBOT_PALETTE, TRUSTED_SPRITES, VALUE_BLOCKS, blockLabel, spritePictures } from "./entry-palette";
 
 // `variables` shows A·B on the stage; `keyEvents` keeps the run waiting for arrow keys.
@@ -7,7 +8,7 @@ import { CAT_SPRITE, CONTAINER_BLOCKS, ENTRYBOT_SPRITE, ENTRY_PALETTE, ENTRY_SPR
 // `hint` is the summary line, `steps` the folded assembly order and `tip` one 💡 reason. They write
 // block chips as `type: text` (the Entry block type and the filled-in block a student builds);
 // read them with `hintParts`/`hintPlain`. `failure` is the grader's plain failure message.
-export type ProgrammingMission = { id: string; title: string; goal: string; hint: string; steps: readonly string[]; tip?: string; failure: string; experiment: string; optional?: true; explore?: true; variables?: true; keyEvents?: true; objects?: true; functions?: true; robot?: true };
+export type ProgrammingMission = { id: string; title: string; goal: string; hint: string; steps: readonly string[]; tip?: string; failure: string; experiment: string; optional?: true; explore?: true; variables?: true; keyEvents?: true; objects?: true; functions?: true; robot?: true; board?: BoardLayout };
 
 // Every mission across lessons, keyed by an id no other lesson reuses. Grading and
 // saved records look missions up here; lessons list theirs in LESSON_MISSIONS.
@@ -54,6 +55,11 @@ export const PROGRAMMING_MISSIONS: readonly ProgrammingMission[] = [
   },
   // Free play instead of a challenge: no set answer, any robot block under a start block passes.
   { id: "robot-free", title: "탐구 · 햄스터S와 자유롭게 놀기", goal: "‘하드웨어’ 꾸러미의 블록을 마음껏 골라 햄스터S를 움직여 보세요. 정해진 답은 없어요.", hint: "‘하드웨어’ 꾸러미에서 궁금한 블록을 찾아 써 보세요.", steps: ["`when_run_button_click: 시작하기 버튼을 클릭했을 때` 아래에 궁금한 블록 붙이기", "소리: `hamsterlite_play_note_for: 도 4 음을 0.5 박자 연주하기`", "바퀴: `hamsterlite_set_both_wheels_to: 왼쪽 바퀴 30 오른쪽 바퀴 30 (으)로 정하기`", "그 아래 `wait_second: 2 초 기다리기` → `hamsterlite_stop: 정지하기`"], tip: "바퀴 속도 블록은 ‘기다리기’를 붙여야 그동안 굴러가요.", failure: "시작 블록 아래에 ‘하드웨어’ 꾸러미의 블록을 하나 이상 붙여 주세요.", experiment: "로봇이 책상에서 떨어지지 않게 넓은 곳에서 실행해요. 실행이 끝나면 로봇도 멈춰요. 집게·포트 블록은 부품이 없으면 반응하지 않아요.", optional: true, explore: true, robot: true },
+  // The board lesson: one crossing per move, so the grader follows the line on the board (`board`) to the crossing it ends on.
+  { id: "board-path", title: "도착 칸까지 가기", goal: "A1에서 위를 보고 출발한 햄스터S를 말판의 C3 칸까지 보내 주세요.", hint: "‘하드웨어’의 말판 블록으로 한 칸씩 움직여요.", steps: ["`when_run_button_click: 시작하기 버튼을 클릭했을 때` 아래에 말판 블록 붙이기", "`hamsterlite_move_forward_once: 말판 앞으로 한 칸 이동하기` 두 번이면 A3", "`hamsterlite_turn_once: 말판 오른쪽으로 한 번 돌기`로 오른쪽 보기", "앞으로 한 칸 두 번 더 가면 C3"], tip: "손으로 먼저 따라가 보면 실수를 찾기 쉬워요.", failure: "시작하기 아래에 말판 이동·돌기 블록을 이어 C3 칸에서 멈추게 해 주세요.", experiment: "로봇 가운데를 A1 교차점에 맞추고 실행해요. 다른 길로도 C3에 갈 수 있을까요? 블록이 가장 적은 길을 찾아보세요.", robot: true, board: { start: "A1", goal: "C3" } },
+  { id: "board-avoid", title: "장애물 피해 가기", goal: "A3과 B2의 장애물을 피해 C3 칸까지 가고, 도착하면 마지막에 삐 소리를 내 주세요. ‘앞으로 한 칸’이 이어지는 곳은 모두 반복으로 묶어요.", hint: "같은 블록이 이어지면 ‘흐름’의 반복으로 묶어요.", steps: ["`when_run_button_click: 시작하기 버튼을 클릭했을 때` → `hamsterlite_turn_once: 말판 오른쪽으로 한 번 돌기`", "`repeat_basic: 2번 반복하기` 안에 `hamsterlite_move_forward_once: 말판 앞으로 한 칸 이동하기`", "`hamsterlite_turn_once: 말판 왼쪽으로 한 번 돌기` → 다시 2번 반복으로 두 칸", "마지막에 `hamsterlite_beep: 삐 소리내기`"], tip: "반복 안의 블록은 적힌 횟수만큼 실행돼요.", failure: "장애물 칸을 피해 C3까지 가고 마지막에 삐 소리를 내 주세요. ‘앞으로 한 칸’이 이어지는 곳은 모두 반복 블록으로 묶어요.", experiment: "A3·B2에 지우개를 놓고 실행해요. 제출한 뒤에는 지우개를 다른 칸으로 옮겨 실물로 다시 풀어 보세요. 앱 검증은 계속 A3·B2를 기준으로 해요.", robot: true, board: { start: "A1", goal: "C3", blocked: ["A3", "B2"] } },
+  { id: "board-music", title: "칸마다 연주하기", goal: "A1에서 도를 연주하고, 위로 한 칸 갈 때마다 레·미·파를 차례로 연주하며 A4까지 가 주세요.", hint: "연주 블록의 음 이름(도▾)을 바꿔 가며 써요.", steps: ["`when_run_button_click: 시작하기 버튼을 클릭했을 때` → `hamsterlite_play_note_for: 도 4 음을 0.5 박자 연주하기`", "`hamsterlite_move_forward_once: 말판 앞으로 한 칸 이동하기` → 레 음 연주", "다시 한 칸 가서 미, 한 칸 더 가서 파 연주"], tip: "한 칸 가고 한 음, 순서를 지켜요.", failure: "A1에서 도, A2에서 레, A3에서 미, A4에서 파를 연주하도록 이동과 연주 블록을 번갈아 붙여 주세요.", experiment: "먼저 조건 검증과 제출을 해요. 그다음 실물 로봇에서 박자나 음 순서를 바꿔 보면 어떤 노래처럼 들릴까요? 다시 검증할 때는 도·레·미·파로 되돌려요.", robot: true, board: { start: "A1", goal: "A4", notes: { A1: "도", A2: "레", A3: "미", A4: "파" } } },
+  { id: "board-free", title: "탐구 · 짝에게 말판 문제 내기", goal: "짝에게 도착 칸과 장애물 칸을 정해 문제를 내고, 짝이 낸 문제를 A1에서 출발하는 블록으로 풀어 보세요. 정해진 답은 없어요.", hint: "말판·연주·LED 블록을 마음껏 써 보세요.", steps: ["`when_run_button_click: 시작하기 버튼을 클릭했을 때` 아래에 말판 블록 붙이기", "방향은 `hamsterlite_turn_once: 말판 오른쪽으로 한 번 돌기`로 바꾸기", "짝이 정한 칸까지 `hamsterlite_move_forward_once: 말판 앞으로 한 칸 이동하기`", "도착하면 `hamsterlite_beep: 삐 소리내기`"], tip: "문제를 내기 전에 손으로 길이 있는지 확인해요.", failure: "시작 블록 아래에 ‘하드웨어’ 꾸러미의 블록을 하나 이상 붙여 주세요.", experiment: "로봇을 출발 칸 교차점에 맞춰 놓고 실행해요. 짝의 코드가 도착 칸에서 멈췄나요?", optional: true, explore: true, robot: true, board: { start: "A1" } },
   { id: "brick-bounce", title: "도전 · 벽돌에서도 튕기는 공", goal: "공이 벽돌1·벽돌2·벽돌3에 닿았을 때도 방향을 회전해 통통 튕기며 깨게 만들어요.", hint: "공의 `repeat_inf: 계속 반복하기` 안에 벽돌에 닿을 때 회전을 더해요.", steps: ["공의 반복 안에 `_if: 만일 참(이)라면`과 `reach_something: 마우스포인터에 닿았는가?`(▾를 벽돌1로)", "그 안에 `direction_relative: 180° 회전하기`를 넣어 벽돌에서 튕기게 해요", "아래에 벽돌2·벽돌3에 닿았을 때 180° 회전하는 만일도 더해요"], tip: "90°나 180° 회전 모두 벽돌에서 튕길 수 있어요.", failure: "공이 벽돌1·벽돌2·벽돌3에 닿았을 때도 이동 방향을 회전해 튕기도록 공의 반복 안에 조건을 넣어 주세요.", experiment: "시작하기를 누르고 공을 클릭해 공이 벽돌1·벽돌2·벽돌3을 깰 때마다 방향을 바꿔 튕겨 나오는지 확인해 보세요.", optional: true, objects: true, functions: true },
 ];
 
@@ -73,9 +79,10 @@ const LESSON_MISSIONS: Readonly<Record<string, { active: readonly string[]; reti
   functions: { active: ["cat-walk", "windows", "fix-shapes", "flower"] },
   "brick-breaker": { active: ["paddle", "ball", "brick", "brick-bounce"] },
   "hamster-robot": { active: ["robot-go", "robot-signal", "robot-sensor", "robot-free"] },
+  "hamster-board": { active: ["board-path", "board-avoid", "board-music", "board-free"] },
 };
 // These lessons start without the dog: every object is equal and students pick from the Entry library.
-const FREE_MISSIONS: ReadonlySet<string> = new Set([...LESSON_MISSIONS.conditionals.active, ...LESSON_MISSIONS.conditionals.retired!, ...LESSON_MISSIONS.loops.active, ...LESSON_MISSIONS.functions.active, ...LESSON_MISSIONS["brick-breaker"].active, ...LESSON_MISSIONS["hamster-robot"].active]);
+const FREE_MISSIONS: ReadonlySet<string> = new Set([...LESSON_MISSIONS.conditionals.active, ...LESSON_MISSIONS.conditionals.retired!, ...LESSON_MISSIONS.loops.active, ...LESSON_MISSIONS.functions.active, ...LESSON_MISSIONS["brick-breaker"].active, ...LESSON_MISSIONS["hamster-robot"].active, ...LESSON_MISSIONS["hamster-board"].active]);
 export const isFreeMission = (id: string) => FREE_MISSIONS.has(id);
 // Starter objects the mission needs; they cannot be deleted.
 const BRICK_OBJECTS = ["paddle", "ball", "brick1", "brick2", "brick3", "youwin"] as const;
@@ -406,7 +413,7 @@ const ROBOT_STATES: Readonly<Record<string, string>> = { TILT_FORWARD: "앞으�
 const ROBOT_SENSORS: Readonly<Record<string, string>> = { leftProximity: "왼쪽 근접 센서", rightProximity: "오른쪽 근접 센서", leftFloor: "왼쪽 바닥 센서", rightFloor: "오른쪽 바닥 센서", accelerationX: "x축 가속도", accelerationY: "y축 가속도", accelerationZ: "z축 가속도", light: "밝기", temperature: "온도", signalStrength: "신호 세기", inputA: "입력 A", inputB: "입력 B" };
 const ROBOT_LINES: Readonly<Record<string, string>> = { BLACK: "검은색", WHITE: "하얀색" };
 const ROBOT_WAYS: Readonly<Record<string, string>> = { ...ROBOT_SIDES, FRONT: "앞쪽", REAR: "뒤쪽" };
-const ROBOT_NOTES: Readonly<Record<string, string>> = { "4": "도", "5": "도♯(레♭)", "6": "레", "7": "레♯(미♭)", "8": "미", "9": "파", "10": "파♯(솔♭)", "11": "솔", "12": "솔♯(라♭)", "13": "라", "14": "라♯(시♭)", "15": "시" };
+export const ROBOT_NOTES: Readonly<Record<string, string>> = { "4": "도", "5": "도♯(레♭)", "6": "레", "7": "레♯(미♭)", "8": "미", "9": "파", "10": "파♯(솔♭)", "11": "솔", "12": "솔♯(라♭)", "13": "라", "14": "라♯(시♭)", "15": "시" };
 const ROBOT_PORTS: Readonly<Record<string, string>> = { A: "A", B: "B", AB: "A와 B" };
 const ROBOT_MODES: Readonly<Record<string, string>> = { "0": "아날로그 입력", "1": "디지털 입력", "8": "서보 출력", "9": "PWM 출력", "10": "디지털 출력" };
 const ROBOT_TEXT: Readonly<Record<string, readonly [string, ...(Readonly<Record<string, string>> | null)[]]>> = {

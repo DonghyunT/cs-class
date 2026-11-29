@@ -15,6 +15,10 @@
 .block { padding: 7px 14px; border-radius: 10px; color: #fff; font-size: 15px; font-weight: 650; white-space: nowrap; }
 .block[data-kind="flow"] { background: #0284c7; }
 .block[data-kind="brush"] { background: #ea580c; }
+.block[data-kind="hardware"] { background: #0f766e; }
+.block[data-kind="warn"] { background: #b45309; }
+.block[data-kind="wrong"] { background: #b91c1c; }
+.stack { display: grid; gap: 4px; }
 .assemble { display: grid; gap: 12px; }
 .ebCode button, .assembleTray button { padding: 0; border: 0; background: none; cursor: pointer; text-align: left; }
 .ebCode button:focus-visible, .assembleTray button:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; border-radius: 10px; }
