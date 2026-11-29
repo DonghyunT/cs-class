@@ -1,0 +1,42 @@
+{
+  "archivedAt": "2026-11-30 Asia/Seoul",
+  "sourceCommit": "f2b34f16f8a8a06c5befb325dfa6ec50bbc3e083",
+  "files": [
+    {
+      "source": "docs/DEVELOPMENT.md",
+      "archived": "DEVELOPMENT.md",
+      "bytes": 93246,
+      "sha256": "f564f0ee7fedc858f3d37ce5480a0fc4c0511ec6f0951155f0172f2627126dbd"
+    },
+    {
+      "source": "docs/PRD.md",
+      "archived": "PRD.md",
+      "bytes": 77652,
+      "sha256": "afb426a0c3e008a1ceb28db288da145ace12c896e48a3ba17d3322148884eca0"
+    },
+    {
+      "source": "docs/FIREBASE_SETUP.md",
+      "archived": "FIREBASE_SETUP.md",
+      "bytes": 40769,
+      "sha256": "ab11c2713991347486161e08769f63e456e0ad9d650f2d8c1d935e2ae595c50e"
+    },
+    {
+      "source": "docs/DESIGN.md",
+      "archived": "DESIGN.md",
+      "bytes": 52913,
+      "sha256": "1c560d14aa27e03822499054c9a711ec6b30646bbe7650ebd2ee808d7675457d"
+    },
+    {
+      "source": "AGENTS.md",
+      "archived": "AGENTS-historical.md",
+      "bytes": 11765,
+      "sha256": "046aa16eae3528229090a9d9c8dad6efa524e426dfe4006bb6bee8a55b8a741b"
+    },
+    {
+      "source": "README.md",
+      "archived": "README-historical.md",
+      "bytes": 11648,
+      "sha256": "5ca7961d9468603d12018452cade0b254165b3416f09e4e9b9e439e24eab2861"
+    }
+  ]
+}

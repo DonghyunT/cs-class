@@ -27,7 +27,7 @@
 
 수업별 개념·퀴즈·미션과 완료 기준은 [PRD §4](docs/PRD.md#4-수업-카탈로그-명세), 화면별 기능·한도는 [PRD §5](docs/PRD.md#5-핵심-서비스-기능-요구사항)가 기준입니다. 여기에는 큰 그림만 둡니다.
 
-* **📘 정규 수업:** 브라우저 안 **EntryJS 4.0.23** 작업실에서 미션을 조립·실행하고, 서버 채점을 통과한 뒤 학생이 직접 제출합니다. 공개 수업 목록은 `src/lib/classroom/catalog.ts`의 `RELEASED_LESSONS`입니다. [햄스터S 수업](docs/PRD.md#416-정규-수업-햄스터s와-만나는-피지컬-컴퓨팅)과 [말판 수업](docs/PRD.md#417-정규-수업-햄스터s-말판-위-길-찾기)은 USB 동글로 실제 로봇을 연결합니다.
+* **📘 정규 수업:** 브라우저 안 **EntryJS 4.0.23** 작업실에서 미션을 조립·실행하고, 서버 채점을 통과한 뒤 학생이 직접 제출합니다. 공개 수업 목록은 `src/lib/classroom/catalog.ts`의 `RELEASED_LESSONS`입니다. USB 로봇 수업([수업 표](docs/PRD.md#4-수업-카탈로그-명세)의 `추가 블록`이 하드웨어인 수업)은 USB 동글로 실제 로봇(햄스터S)을 연결합니다.
 * **🧪 선택 복습(성적 미반영):** 문제 추상화·알고리즘 설계·순서도 연구소, 정보 1~3단원 축제 복습 게임. 일부 활동은 Upstage Solar AI와 연동됩니다.
 * **📊 학생 공간:** 정규 수업 합산 진도와 수업별 남은 활동, 완료 알림과 배지(`내 배지`), 내 할 일, 시간표 자동 연동, 우리 반 질문. 손들기 운영 여부는 [PRD §5.5](docs/PRD.md#설정과-손들기)를 따릅니다.
 * **🧑‍🏫 교사 공간:** 관리자·강사 권한 분리, 이번 수업 지정·수업 열고 닫기, 반 진도와 제출 작품 보기·인라인 실행, 학생 계정 관리(임시 비밀번호·반 공통 첫 입장 코드·명단에서 빼기), 학생 기록에 쓰지 않는 실제 수업 미리보기.
@@ -94,13 +94,14 @@ npm run dev:emulator
 | **[`AGENTS.md`](AGENTS.md)** | AI 에이전트 작업 지침, 핵심 실행 명령, 엄격한 가드레일 (절대 규칙) | 모든 AI 에이전트 |
 | **[`docs/PRD.md`](docs/PRD.md)** | 확정 제품 요구사항, 수업 카탈로그 규약, 도메인 상태 머신, Non-Goals | 선생님(제품 결정)·에이전트 |
 | **[`docs/DESIGN.md`](docs/DESIGN.md)** | 시각 디자인 기준, 시맨틱 색상 토큰, 반응형 기준(820px), LessonShell 명세 | 에이전트(화면 작업) |
-| **[`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md)** | 로컬 에뮬레이터 설정, 반영 경로·검증, 신규 수업 추가 체크리스트, 문서 작성 기준 | 에이전트 |
-| **[`docs/FIREBASE_SETUP.md`](docs/FIREBASE_SETUP.md)** | Vercel·Firebase 설정, 배포 게이트와 공개 후 확인, 장애 복구, 운영 환경 현황 | 선생님(운영 승인·콘솔 작업)·에이전트 |
+| **[`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md)** | 로컬 에뮬레이터 설정, 반영 경로·검증, 신규 수업 추가 체크리스트, 데이터 구조, 문서 작성 기준 | 에이전트 |
+| **[`docs/ENTRY.md`](docs/ENTRY.md)** | 엔트리 작업실·팔레트·실행 감시·채점기 구현과 내부 처리 한도 | 에이전트(엔트리 작업) |
+| **[`docs/FIREBASE_SETUP.md`](docs/FIREBASE_SETUP.md)** | Vercel·Firebase 설정, 배포 게이트와 공개 후 확인, 명부·첫 수업 운영, 장애 복구, 운영 환경 현황 | 선생님(운영 승인·콘솔 작업)·에이전트 |
 | **[`docs/HANDOFF.md`](docs/HANDOFF.md)** | 현재 작업 상태, 최근 반영과 검증, 다음 작업, 남은 한계 | 선생님·다음 에이전트 |
 
 `docs/plans/`에는 진행 중인 작업 계획만 두고, 끝난 계획과 지난 원문은 [`docs/archive/`](docs/archive/README.md)에 보관합니다. `docs/reference/`는 보관 원문과 HANDOFF가 가리키는 근거 자료(화면 캡처·날짜 붙은 검토 보고서)입니다.
 
-선생님이 직접 할 일은 [HANDOFF의 다음 작업·남은 한계](docs/HANDOFF.md#다음에-이어갈-작업), 수업 당일 순서는 [첫 실제 수업 확인 순서](docs/DEVELOPMENT.md#첫-실제-수업-확인-순서)에 있습니다. 교사 도입 수업(`/festival-lesson.html`)과 학생용 CS 복습 게임(`/festival-romance.html`, 수업 화면에서는 복습 `review-festival`) 자료는 [내일, 축제에서 만나](teaching-materials/festival-romance/README.md)를 참고하세요. 독립 HTML 완성본과 수정 소스가 함께 있습니다.
+선생님이 직접 할 일은 [HANDOFF의 다음 작업·남은 한계](docs/HANDOFF.md#다음에-이어갈-작업), 수업 당일 순서는 [첫 실제 수업 확인 순서](docs/FIREBASE_SETUP.md#첫-실제-수업-확인-순서)에 있습니다. 교사 도입 수업(`/festival-lesson.html`)과 학생용 CS 복습 게임(`/festival-romance.html`, 수업 화면에서는 복습 `review-festival`) 자료는 [내일, 축제에서 만나](teaching-materials/festival-romance/README.md)를 참고하세요. 독립 HTML 완성본과 수정 소스가 함께 있습니다.
 
 ---
 
@@ -134,7 +135,7 @@ cs-class/
 │  ├─ hamster-board/      # 햄스터S 말판 수업의 개념 설명 슬라이드와 A4 출력용 말판(각 한 파일, 인터넷 불필요)
 │  ├─ festival-romance/   # 학생용 CS 복습 게임(build.cjs가 public/festival-romance.html 빌드; public/festival-lesson.html은 원본 3차시 교사 자료 보존)
 │  └─ instructor-guide/   # 강사님께 보내는 사이트 사용법 안내서(PDF와 원본 HTML, 캡처·PDF 다시 만들기 스크립트)
-├─ docs/                  # PRD, DESIGN, DEVELOPMENT, FIREBASE_SETUP, HANDOFF 핵심 문서
+├─ docs/                  # PRD, DESIGN, DEVELOPMENT, ENTRY, FIREBASE_SETUP, HANDOFF 핵심 문서
 │  ├─ plans/              # 진행 중인 작업 계획 (필요할 때 만들고, 끝나면 보관)
 │  ├─ archive/            # 지난 문서 원문 스냅샷 (수정 금지)
 │  └─ reference/          # 보관 원문·HANDOFF가 가리키는 근거 자료
