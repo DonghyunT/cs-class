@@ -49,4 +49,3 @@ export function BoardMap({ layout, paths = [], at = layout.start, facing = 0, ca
   </svg>;
   return caption ? <figure className={styles.figure}>{svg}<figcaption>{boardCaption(layout)}</figcaption></figure> : svg;
 }
-
