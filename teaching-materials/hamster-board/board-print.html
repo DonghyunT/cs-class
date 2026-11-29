@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>햄스터S 출력용 말판</title>
+<style>
+@page { size: A4 portrait; margin: 8mm; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #e9e4da; color: #1f2937; font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; }
+.controls { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: center; padding: 16px; font-size: 16px; }
+.controls label { display: inline-flex; gap: 8px; align-items: center; font-weight: 700; }
+.controls select, .controls button { font: inherit; padding: 6px 10px; border-radius: 10px; border: 2px solid #c9b48a; background: #fff; }
+.controls button { background: #2563eb; border-color: #2563eb; color: #fff; font-weight: 800; cursor: pointer; }
+.controls p { flex-basis: 100%; margin: 0; text-align: center; color: #5b6475; font-size: 15px; }
+/* One A4 page: 194mm × 281mm inside the 8mm print margins. */
+.sheet { width: 194mm; height: 281mm; margin: 0 auto 24px; padding: 6mm 0 0; background: #fff; box-shadow: 0 6px 24px rgba(0, 0, 0, .18); display: flex; flex-direction: column; align-items: center; gap: 5mm; }
+.sheet h1 { margin: 0; font-size: 6mm; color: #9ca3af; font-weight: 700; }
+.sheet .note { margin: 0; font-size: 4mm; color: #9ca3af; text-align: center; line-height: 1.5; }
+@media print {
+  html, body { background: #fff; }
+  .controls { display: none; }
+  .sheet { margin: 0; box-shadow: none; }
+}
+</style>
+</head>
+<body>
+<div class="controls">
+  <label>칸 간격 <select id="gap"><option value="45">45mm</option><option value="50" selected>50mm</option><option value="55">55mm</option></select></label>
+  <label>선 굵기 <select id="line"><option value="10">10mm</option><option value="12" selected>12mm</option><option value="15">15mm</option></select></label>
+  <button type="button" id="print">🖨 인쇄</button>
+  <p>인쇄 창에서 <b>배율 100%(실제 크기)</b>로 인쇄해요. 많이 뽑기 전에 1장으로 로봇이 한 칸 가서 멈추고 제자리에서 도는지 먼저 시험해요.</p>
+</div>
+<main class="sheet">
+  <h1>햄스터S 말판</h1>
+  <div id="board"></div>
+  <p class="note" id="note"></p>
+</main>
+<script>
+"use strict";
+// Crossings A1–D4 (row 1 at the bottom, as in the app and the slides). Lines run past the outer crossings so both
+// floor sensors still find black at the edge crossings. Labels and the start mark are light gray and kept away from
+// the lines so the floor sensors read them as white.
+const COLS = "ABCD";
+function draw() {
+  const gap = Number(document.getElementById("gap").value), line = Number(document.getElementById("line").value);
+  // Line ends run 15mm past the outer crossings, less for 55mm so the board stays within 190mm of the 194mm sheet.
+  const STUB = Math.min(15, (190 - gap * 3) / 2), size = gap * 3 + STUB * 2, at = (i) => STUB + i * gap, rowY = (r) => STUB + (3 - r) * gap, gray = "#c4c4c4";
+  let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}mm" height="${size}mm" viewBox="0 0 ${size} ${size}" role="img" aria-label="햄스터S 말판: 교차점 4×4, 칸 간격 ${gap}mm, 선 굵기 ${line}mm">`;
+  for (let i = 0; i < 4; i++) {
+    svg += `<rect x="${at(i) - line / 2}" y="0" width="${line}" height="${size}" fill="#000"/>`;
+    svg += `<rect x="0" y="${rowY(i) - line / 2}" width="${size}" height="${line}" fill="#000"/>`;
+  }
+  // Column letters sit right of each line near the bottom edge, row numbers above each line near the left edge.
+  for (let i = 0; i < 4; i++) {
+    svg += `<text x="${at(i) + line / 2 + 4}" y="${size - 2}" font-size="7" font-weight="700" fill="${gray}">${COLS[i]}</text>`;
+    svg += `<text x="1.5" y="${rowY(i) - line / 2 - 3}" font-size="7" font-weight="700" fill="${gray}">${i + 1}</text>`;
+  }
+  // Start mark: an up arrow in the cell up-right of A1, clear of both lines.
+  const sx = at(0) + line / 2 + 5, sy = rowY(0) - line / 2 - 16;
+  svg += `<path d="M${sx + 4} ${sy} l4 6 h-2.5 v5 h-3 v-5 h-2.5 z" fill="${gray}"/><text x="${sx + 10}" y="${sy + 9}" font-size="5" font-weight="700" fill="${gray}">A1 출발</text>`;
+  svg += `</svg>`;
+  document.getElementById("board").innerHTML = svg;
+  document.getElementById("note").innerHTML = `칸 간격 ${gap}mm · 선 굵기 ${line}mm · 말판 ${size}×${size}mm<br>장애물은 3cm 이하 지우개로 교차점 위에 놓아요.`;
+}
+document.getElementById("gap").onchange = draw;
+document.getElementById("line").onchange = draw;
+document.getElementById("print").onclick = () => print();
+draw();
+</script>
+</body>
+</html>

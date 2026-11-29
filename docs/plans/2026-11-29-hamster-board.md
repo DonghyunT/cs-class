@@ -13,8 +13,8 @@
 ## 진행 상황 (2026-11-29)
 
 - 과제 1~6 완료. 검증: `npm run check`(단위 155), `npm run build`, 관련 E2E 26개 파일(212 통과·8 건너뜀·1 실패는 목록 갱신 뒤 재실행 통과), 이후 수정마다 `hamster-board`·`hamster-robot`·`lesson-ui-consistency` 재실행. 전체 E2E는 미실행(승인 필요).
-- QA: 코드·학생·교사 검토자 3명. 1~4차는 Codex(`gpt-6.2-sol`), Codex 사용 한도 뒤 5차부터는 사용자 결정으로 Claude 검토자. 1~4차는 모두 NOT_SATISFIED, 5차는 코드만 SATISFIED, 6차는 학생만 SATISFIED였고 지적은 모두 반영했습니다(채점 허점·글·그림·슬라이드·README·1,024~1,339px 배치). 검토 안내문·회차별 변경 요약은 작업 PC의 임시 폴더에만 있습니다.
-- 남은 일: 다음 회차 QA(셋 다 SATISFIED까지) → 사용자 검사 → 병합(사용자 승인) → 공개 후 확인 → 이 계획을 보관 스냅샷으로 옮기기. 학교 로봇으로 말판 이동·돌기·연주와 미션별 실행 시간을 확인하는 일은 첫 수업 전에 필요합니다([슬라이드 README](../../teaching-materials/hamster-board/README.md)).
+- QA: 코드·학생·교사 검토자 3명. 1~4차는 Codex(`gpt-6.2-sol`), Codex 사용 한도 뒤 5차부터는 사용자 결정으로 Claude 검토자. 1~4차는 모두 NOT_SATISFIED, 5~7차는 일부만 SATISFIED였고 지적은 모두 반영했습니다(채점 허점·글·그림·슬라이드·README·화면 폭별 배치). 8차에서 세 명 모두 SATISFIED라 반복을 마쳤고, 그 뒤 사소한 지적 일부와 출력용 말판(`board-print.html`, 사용자 요청)을 더했습니다(이 둘은 QA 회차 밖, PDF 출력·테스트로만 확인). 검토 안내문·회차별 변경 요약은 작업 PC의 임시 폴더에만 있습니다.
+- 남은 일: 사용자 검사 → 병합(사용자 승인) → 공개 후 확인 → 이 계획을 보관 스냅샷으로 옮기기. 학교 로봇으로 말판 이동·돌기·연주와 미션별 실행 시간을 확인하는 일은 첫 수업 전에 필요합니다([슬라이드 README](../../teaching-materials/hamster-board/README.md)).
 
 ## 공통 제약
 

@@ -43,8 +43,8 @@ test("말판 계산: 도착 칸 미션은 어느 길로든 C3에서 멈추면 �
   expect(check("board-path", [start, go, go, right, go, go], [node("mouse_clicked", null), go, go]).message).toContain("‘시작하기 버튼을 클릭했을 때’ 줄로만");
   // ‘처음부터 다시 실행하기’ on a click runs the start line again.
   expect(check("board-path", [start, go, go, right, go, go], [node("mouse_clicked", null), node("restart_project", null)]).message).toContain("‘처음부터 다시 실행하기’는 빼 주세요");
-  // Timed moves belong to the first robot lesson; this mission names them.
-  expect(check("board-path", [start, node("hamsterlite_move_forward_for_secs", node("text", "1"), null)]).message).toContain("빼고 다시 검증");
+  // Timed moves belong to the first robot lesson; the message names the board block to use instead.
+  expect(check("board-path", [start, node("hamsterlite_move_forward_for_secs", node("text", "1"), null)]).message).toBe("이번 미션은 ‘앞으로 ( )초 이동하기’ 대신 ‘말판 앞으로 한 칸 이동하기’ 블록으로 확인해요. 바꿔서 다시 검증해 주세요.");
 });
 
 test("말판 계산: 장애물 미션은 장애물을 밟지 않고 반복으로 이동하며 도착 뒤 삐 소리를 내야 한다", () => {
