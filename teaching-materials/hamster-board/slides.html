@@ -77,6 +77,8 @@ p { margin: 0; font-size: 24px; line-height: 1.55; color: var(--soft); }
 .choice.miss { border-color: #fca5a5; background: var(--red-soft); color: #991b1b; }
 .choice.picked { border-color: var(--blue); background: var(--blue-soft); }
 .program { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; min-height: 64px; max-height: 250px; overflow-y: auto; padding: 14px; border-radius: 18px; border: 3px dashed #c9b48a; background: var(--paper); align-content: flex-start; }
+.program .loop { flex-direction: row; align-items: center; padding: 5px 8px; }
+.program .loop > .inner { flex-direction: row; padding: 4px; }
 .program .del { margin-left: 4px; padding: 0 6px; border: 0; border-radius: 8px; background: rgba(255, 255, 255, .3); color: #fff; font-weight: 900; }
 .palette { display: flex; flex-wrap: wrap; gap: 10px; }
 .palette .block { border: 0; cursor: pointer; }
@@ -85,7 +87,7 @@ p { margin: 0; font-size: 24px; line-height: 1.55; color: var(--soft); }
 .tabs button[aria-pressed="true"] { background: var(--orange-soft); border-color: var(--orange); }
 .mission-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; flex: 1; }
 .mission-grid .card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px; text-align: center; }
-.mission-grid .board.small { width: 190px; height: 190px; }
+.mission-grid .board.small { width: 175px; height: 175px; }
 .mission-grid .card h3 { font-size: 23px; }
 .mission-grid .card p { font-size: 18px; }
 .num { display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 999px; background: var(--orange); color: #3b2603; font-weight: 900; font-size: 20px; }
@@ -113,7 +115,7 @@ p { margin: 0; font-size: 24px; line-height: 1.55; color: var(--soft); }
 </section>
 
 <!-- 2. 오늘의 목표 -->
-<section class="slide" data-notes="카드를 하나씩 눌러 펼쳐요. 세 가지가 오늘 실습 미션 세 개와 이어진다고 말해 주세요.">
+<section class="slide" data-notes="카드를 하나씩 눌러 펼쳐요. 알고리즘은 미션 1, 반복은 미션 2에서 꼭 쓰고, 손으로 디버깅은 모든 미션에서 쓴다고 말해 주세요.">
   <h2><span class="tag">오늘의 목표</span>이것만 할 수 있으면 성공!</h2>
   <div class="row" style="align-items:stretch">
     <button class="card col reveal" aria-expanded="false"><span class="big-emoji">🧭</span><h3>알고리즘 짜기</h3><p data-more>목표 칸까지 가는 명령의 순서를 정해요.</p></button>
@@ -249,15 +251,15 @@ p { margin: 0; font-size: 24px; line-height: 1.55; color: var(--soft); }
 </section>
 
 <!-- 11. 미션 안내 -->
-<section class="slide" data-notes="<strong>실습 22분</strong> 미션 1~3은 필수, 4는 자유 탐구예요. 실행은 15초까지라 길을 짧게 짜요. 실제 로봇은 선생님이 함께 확인해요. 장애물 자리에는 지우개를 놓아요.">
+<section class="slide" data-notes="<strong>실습 22분</strong> 미션 1~3은 필수, 4는 자유 탐구예요. 미션 1·3은 A3을 지나가니 미션 2의 지우개는 미션 2가 끝나면 치우게 해요. 실행은 15초까지라 길을 짧게 짜요. 실제 로봇은 선생님이 함께 확인해요. 장애물 자리에는 지우개를 놓아요.">
   <h2><span class="tag">실습</span>오늘의 미션</h2>
   <div class="mission-grid">
     <div class="card"><span class="num">1</span><div class="board small" data-board='{"start":"A1","goal":"C3"}'></div><h3>도착 칸까지 가기</h3><p>A1에서 출발해 C3 도착</p></div>
-    <div class="card"><span class="num">2</span><div class="board small" data-board='{"start":"A1","goal":"C3","blocked":["A3","B2"]}'></div><h3>장애물 피해 가기</h3><p>장애물 A3·B2 · 도착 C3<br>반복으로 묶고 마지막에 삐!</p></div>
+    <div class="card"><span class="num">2</span><div class="board small" data-board='{"start":"A1","goal":"C3","blocked":["A3","B2"]}'></div><h3>장애물 피해 가기</h3><p>장애물 A3·B2 · 도착 C3<br>반복으로 묶고 마지막에 삐!<br><b>끝나면 지우개 치우기</b></p></div>
     <div class="card"><span class="num">3</span><div class="board small" data-board='{"start":"A1","goal":"A4","notes":{"A1":"도","A2":"레","A3":"미","A4":"파"}}'></div><h3>칸마다 연주하기</h3><p>A1 도 · A2 레 · A3 미 · A4 파</p></div>
     <div class="card"><span class="num" style="background:var(--teal);color:#fff">＋</span><div class="board small" data-board='{"start":"A1"}'></div><h3>짝에게 문제 내기</h3><p>자유 탐구 · 정해진 답 없음</p></div>
   </div>
-  <div class="bubble">✅ 미션마다 <b>▶ 실행해 로봇 확인 → ‘조건 검증’ → ‘작품 제출’</b>까지 해야 끝나요.<br>🐹 실행 전에 로봇 가운데를 A1, 위(A2 쪽)를 보게 · 🧽 장애물엔 지우개 · <span style="white-space:nowrap">⏱ 실행은 15초까지</span></div>
+  <div class="bubble" style="font-size:19px">✅ 미션마다 <b>▶ 실행 → ‘조건 검증’ → ‘작품 제출’</b>까지 · 🔌 미션을 바꾸면 ‘햄스터S 연결하기’ 다시<br>🐹 실행 전 로봇은 A1에서 위(A2 쪽)를 보게 · 🧽 지우개는 미션 2에서만 · ⏱ 실행은 15초까지</div>
 </section>
 
 <!-- 12. 짝 활동 -->
@@ -508,7 +510,8 @@ act["debug-step"] = async () => {
   if (debugAt >= debugCode.length) { act["debug-reset"](); return; }
   drawDebug(debugAt);
   const op = debugCode[debugAt].op, problem = op === "go" ? await b.go() : (await b.turn(op), null);
-  if (problem) { drawDebug(-1, debugAt); say("debug-say", `${debugAt + 1}번째 블록: ${problem} A3에서 오른쪽으로 돌았어야 해요.`, "bad"); document.querySelector('[data-act="debug-fix"]').disabled = false; debugAt = debugCode.length; return; }
+  // The plan turns right on A3, so the path already left it at the 3rd block; the 4th only shows the result.
+  if (problem) { drawDebug(-1, 2); say("debug-say", `${debugAt + 1}번째 블록: ${problem} 길은 3번째 블록부터 달라졌어요. A3에서 오른쪽으로 돌았어야 해요.`, "bad"); document.querySelector('[data-act="debug-fix"]').disabled = false; debugAt = debugCode.length; return; }
   debugAt++;
   if (debugAt === debugCode.length) say("debug-say", b.here() === "C3" ? "C3 도착! 버그를 고쳤어요 🎉" : `끝! 지금 ${b.here()}에 있어요.`, b.here() === "C3" ? "good" : "");
   else say("debug-say", `${debugAt}번째 블록 실행: 지금 ${b.here()}, ${FACE[b.dir]}을 봐요.`);
@@ -557,7 +560,8 @@ const CHALLENGES = [
 let challenge = 0, playCode = [];
 function drawPlay() {
   document.getElementById("play-tabs").innerHTML = CHALLENGES.map((c, i) => `<button aria-pressed="${i === challenge}" data-c="${i}">${c.name}</button>`).join("");
-  document.getElementById("play-code").innerHTML = playCode.length ? playCode.map((b, i) => chip(b).replace(/<\/span>$/, `<button class="del" data-del="${i}" aria-label="${i + 1}번째 블록 빼기">×</button></span>`)).join("") : `<span style="font-size:20px;color:var(--soft)">위 블록을 눌러 여기에 쌓아요.</span>`;
+  const del = (i) => `<button class="del" data-del="${i}" aria-label="${i + 1}번째 블록 빼기">×</button>`;
+  document.getElementById("play-code").innerHTML = playCode.length ? playCode.map((b, i) => b.op === "repeat" ? chip(b).replace("번 반복</span>", `번 반복 ${del(i)}</span>`) : chip(b).replace(/<\/span>$/, `${del(i)}</span>`)).join("") : `<span style="font-size:20px;color:var(--soft)">위 블록을 눌러 여기에 쌓아요.</span>`;
 }
 document.getElementById("play-tabs").onclick = (e) => { const b = e.target.closest("[data-c]"); if (!b || running) return; challenge = Number(b.dataset.c); board("b-play").setLayout(CHALLENGES[challenge].layout); say("play-say", challenge ? `${CHALLENGES[challenge].name}: 블록을 쌓고 실행해요.` : "마음껏 움직여 보세요."); drawPlay(); };
 document.querySelector(".palette").onclick = (e) => {
@@ -586,7 +590,8 @@ act["play-run"] = async () => {
   if (wanted && r.notes.map((n) => n.text).join() !== wanted.join()) return say("play-say", `연주가 달라요. ${wanted.join(", ")} 순서예요.`, "bad");
   if (r.end !== c.layout.goal) return say("play-say", `${r.end}에서 멈췄어요. ${c.layout.goal}까지 가 봐요!`, "bad");
   if (wanted && (r.notes.some((n, i) => n.moves !== i) || r.moves !== wanted.length - 1)) return say("play-say", "한 칸 갈 때마다 바로 다음 음을 연주해요!", "bad");
-  if (c.repeat && (r.adjacent || !r.repeated)) return say("play-say", "도착! 이제 이어지는 ‘🐾 앞으로 한 칸’을 모두 ‘🔁 묶기’로 줄여 봐요.", "bad");
+  if (c.repeat && r.adjacent) return say("play-say", "도착! 이제 이어지는 ‘🐾 앞으로 한 칸’을 모두 ‘🔁 묶기’로 줄여 봐요.", "bad");
+  if (c.repeat && !r.repeated) return say("play-say", "도착! ‘🔁 묶기’로 ‘🐾 앞으로 한 칸’을 두 번 이상 반복해 봐요.", "bad");
   if (c.beep && !r.beepAtEnd) return say("play-say", "도착! 마지막에 🔔 삐를 붙여요.", "bad");
   say("play-say", `성공! ${c.layout.goal} 도착 🎉`, "good"); party();
 };

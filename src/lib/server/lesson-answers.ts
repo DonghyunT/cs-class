@@ -136,7 +136,7 @@ export const LESSON_ANSWERS: Readonly<Record<string, { concepts: Readonly<Record
       "mc1": { correct: 0, retry: "두 코드를 A1에서 한 블록씩 따라가며 각각 어느 칸에 서는지 확인해 보세요. 목표 B2에 닿는 코드만 맞는 알고리즘이에요." },
       "mc2": { correct: 0, retry: "화살표를 손가락으로 시계 방향으로 한 번씩 돌려 보세요. 오른쪽에서 한 번 돌면 아래를 봐요. 한 번 더 돌면 어디일까요?" },
       "mc3": { correct: 0, retry: "반복 안의 블록은 적힌 횟수만큼 실행돼요. ‘반복 횟수 × 안에 든 이동 블록 수’로 몇 칸을 가는지 세어 보세요." },
-      "mc4": { correct: 0, retry: "로봇을 A1에 놓고 위를 보게 한 뒤, 블록을 하나씩 손으로 따라가 보세요. 예상한 길과 어디에서 달라지나요?" },
+      "mc4": { correct: 0, retry: "코드를 지우거나 다시 실행하면 어느 블록이 틀렸는지 알 수 있을까요? 로봇을 A1에 위를 보게 놓고, 틀린 블록을 찾는 방법을 골라 보세요." },
     },
     quiz: {
       "mq1": { correct: 0, explanation: "위로 한 칸 가서 A2에 서요. 오른쪽으로 한 번 돌고, 그다음 앞으로 두 칸 가서 C2에 서요.", why: {

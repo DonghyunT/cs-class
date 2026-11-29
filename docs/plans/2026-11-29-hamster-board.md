@@ -43,14 +43,14 @@
 - 검사: `tests/hamster-board.spec.ts`(로직 테스트), `tests/entry-palette.test.ts`(조립 순서 정답 목록)
 
 **인터페이스:**
-- 만듦: `type BoardSpot = { col: number; row: number }`, `type BoardLayout = { start: BoardSpot; goal?: BoardSpot; blocked?: readonly BoardSpot[]; notes?: readonly string[] }`(시작 방향은 항상 위), `spotName(spot): string`("C3"), `simulateBoard(line: readonly EntryNode[], layout: BoardLayout): BoardRun`
-- `BoardRun = { end: BoardSpot; visited: BoardSpot[]; beeps: BoardSpot[]; notes: { note: string; at: BoardSpot }[]; repeatedMove: boolean; problem?: string }`
+- 만듦(실제 구현): `type BoardLayout = { start: string; goal?: string; blocked?: readonly string[]; notes?: Record<string, string> }`(칸 이름 문자열, 시작 방향은 항상 위), `spotName(col, row)`, `spotAt(name)`, `simulateBoard(line, layout): BoardRun`
+- `BoardRun = { end; moves; notes: { note; at; moves }[]; repeatedMove; adjacentMoves; beepAtEnd; problem? }` — 메시지 문구는 `tests/hamster-board.test.ts`가 기준입니다(처음 계획한 문구에서 QA 중 바뀜).
 - `ProgrammingMission`에 `board?: BoardLayout`
 
 - [x] 실패하는 로직 테스트 작성: `board-path`(목표 C3) 통과 2가지 경로, 말판 밖으로 나가면 `"…말판 밖이에요"`, 끝 칸이 다르면 `"햄스터가 B3에서 멈춰요. 도착 칸은 C3이에요."`, 돌기 값 `null`은 왼쪽, 반복 25번은 `"반복 횟수는 20번까지만 확인해요."`, 시작 줄 두 개는 `"한 줄로"` 포함. `board-avoid`(목표 C3, 장애물 A3·B2): 반복 없이 같은 경로면 반복 안내, 장애물을 밟으면 `"B2는 장애물 칸이에요"`, 도착 뒤 삐가 없으면 삐 안내. `board-music`: A1~A4에서 도(4)·레(6)·미(8)·파(9)를 차례로 연주하면 통과, 음이 틀리면 `"A3에서는 미 음을 연주해요."`. `board-free`: 시작 블록 아래 하드웨어 블록 하나면 통과.
 - [x] `npx playwright test tests/hamster-board.spec.ts -g "말판 계산"`이 실패하는지 확인.
 - [x] 계산기·미션·허용 블록·채점 구현. 허용 블록: 시작·반복(`repeat_basic`)·`hamsterlite_move_forward_once`·`hamsterlite_turn_once`·`hamsterlite_beep`, 연주 미션만 `hamsterlite_play_note_for` 추가. 탐구는 `robot-free`와 같은 규칙(`explore`+`robot` 미션 공통).
-- [x] 같은 명령 통과 확인, `tests/entry-palette.test.ts`에 네 미션 조립 순서 정답 추가 후 `npx vitest run tests/entry-palette.test.ts` 통과.
+- [x] 같은 명령 통과 확인, `tests/entry-palette.test.ts`에 네 미션 조립 순서 정답 추가 후 `npx playwright test --config=playwright.logic.config.ts` 통과(로직 테스트는 `tests/hamster-board.test.ts`).
 
 ### 과제 2: 수업 데이터·정답·목록 등록
 
@@ -68,7 +68,7 @@
 - 만들기: `src/components/student/board-map.tsx`, `src/components/student/board-map.module.css`
 - 고치기: `src/components/student/programming-lesson.tsx`(미션 목표 아래 `mission.board`), `src/components/student/concept-visual.tsx`(`mc0`~`mc4`)
 
-- [x] `BoardMap({ layout, path?, label })`: SVG 4×4 격자, 출발(햄스터·방향 화살표)·도착 깃발·장애물·음 이름·경로 선. `role="img"`와 글로 된 설명(출발·도착·장애물 칸 이름). 320px에서 가로로 넘치지 않음.
+- [x] `BoardMap({ layout, paths?, at?, facing?, caption? })`: SVG 4×4 격자, 출발(햄스터·방향 화살표)·도착 깃발·장애물·음 이름·경로 선. SVG는 `aria-hidden`이고, 미션에서는 `figcaption` 글(출발·도착·장애물·음 칸), 개념 그림에서는 바깥 `figure`의 `aria-label`이 설명합니다. 320px에서 가로로 넘치지 않음.
 
 ### 과제 4: 화면 검사와 선별 검증 등록
 
