@@ -13,19 +13,19 @@ function project(mission: string, threads: EntryNode[][]) {
   return buildProgrammingProject(undefined, parsed.added.map((object) => ({ ...object, threads })), -1);
 }
 
-async function openLesson(page: Page) {
+async function openLesson(page: Page, lesson = id) {
   await page.goto("about:blank");
   await readyStudent(page.request);
-  await db.collection("csWork").doc(`student-20101__${id}`).delete();
-  await db.collection("csClasses").doc("2-1").update({ currentLessonId: id, openedLessonIds: [id] });
+  await db.collection("csWork").doc(`student-20101__${lesson}`).delete();
+  await db.collection("csClasses").doc("2-1").update({ currentLessonId: lesson, openedLessonIds: [lesson] });
 }
 
-async function openMission(page: Page, mission: string, source = missionStarter(mission)) {
-  await openLesson(page);
-  const url = `/api/classroom/work/${id}`;
+async function openMission(page: Page, mission: string, source = missionStarter(mission), lesson = id) {
+  await openLesson(page, lesson);
+  const url = `/api/classroom/work/${lesson}`;
   const work: Work = await (await page.request.get(url)).json();
   expect((await page.request.post(url, { headers, data: { revision: work.revision, draft: { ...work.draft, stage: "practice", programming: { mission, projects: { [mission]: source }, reflection: "" } } } })).status()).toBe(200);
-  await page.goto(`/classroom/${id}?from=dashboard`);
+  await page.goto(`/classroom/${lesson}?from=dashboard`);
   await page.locator("iframe").scrollIntoViewIfNeeded();
   await expect(entryReset(page)).toBeEnabled({ timeout: 20000 });
 }
@@ -80,6 +80,20 @@ test("학교 화면 폭에서 말판 그림은 목표 옆에 있고 작업실을
   await page.getByRole("button", { name: "실습 집중 모드" }).click();
   await expect(page.locator("aside figure")).toBeHidden();
   await expect(page.locator("#programming-mission-title + p")).toContainText("A3과 B2");
+});
+
+test("휴대폰 폭에서는 말판 그림이 목표 글 바로 아래에 오고, 그림 없는 수업의 목표 아래에는 빈칸이 생기지 않는다", async ({ page }) => {
+  // The mission heading holds the title block (span, h3, goal p) and, in this lesson, the board figure.
+  const gapBelowGoal = async () => page.locator("#programming-mission-title").evaluate((title) => {
+    const block = title.parentElement!, goal = title.nextElementSibling!.getBoundingClientRect(), figure = block.parentElement!.querySelector("figure");
+    return (figure ? figure.getBoundingClientRect().top : block.getBoundingClientRect().bottom) - goal.bottom;
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openMission(page, "board-avoid");
+  expect(await gapBelowGoal(), "board picture right under the goal").toBeLessThanOrEqual(16);
+  // The heading rule is for the board picture only: another lesson's goal box ends with its text.
+  await openMission(page, "robot-go", missionStarter("robot-go"), "hamster-robot");
+  expect(await gapBelowGoal(), "no empty space under another lesson's goal").toBeLessThanOrEqual(1);
 });
 
 test("도착 칸 미션은 작업실의 말판 블록으로 검증·제출하고, 틀리면 멈춘 칸을 알려 준다", async ({ page }) => {
