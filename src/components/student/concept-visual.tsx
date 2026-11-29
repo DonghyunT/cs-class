@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { BoardMap, Hamster } from "./board-map";
 import { BrickConceptPlay } from "./brick-concept-play";
 import styles from "./concept-visual.module.css";
 
@@ -12,7 +13,7 @@ const Card = ({ title, children }: { title: string; children: ReactNode }) => <d
 const Row = ({ children }: { children: ReactNode }) => <div className={styles.row}>{children}</div>;
 
 // Entry-like block: `kind` picks the block category colour (flow, brush).
-const Block = ({ kind = "flow", children }: { kind?: "flow" | "brush"; children: ReactNode }) => <div className={styles.block} data-kind={kind}>{children}</div>;
+const Block = ({ kind = "flow", children }: { kind?: "flow" | "brush" | "hardware" | "warn" | "wrong"; children: ReactNode }) => <div className={styles.block} data-kind={kind}>{children}</div>;
 // Entry's own rendering of a block thread, exported at 3x (public/concepts/) and shown at
 // 1.226x its CSS size like cc4; the figure's aria-label carries the meaning.
 const Capture = ({ src, width, height }: { src: string; width: number; height: number }) =>
@@ -33,6 +34,8 @@ const flow = { stroke: "#526173", strokeWidth: 2, fill: "none", markerEnd: "url(
 const RobotArt = ({ src, width, height }: { src: string; width: number; height: number }) =>
   // eslint-disable-next-line @next/next/no-img-element -- bundled static illustration
   <img className={styles.robotArt} src={`/concepts/${src}.png`} alt="" width={width} height={height} />;
+
+const Tag = ({ tone, title, text }: { tone?: "blue" | "true" | "false"; title: string; text: string }) => <div className={styles.robotTag} data-tone={tone}><strong>{title}</strong><span>{text}</span></div>;
 
 const IPO_STEPS = [
   { id: "input", label: "입력 · 센서" },
@@ -87,6 +90,12 @@ export const CONCEPT_VISUALS: Record<string, { label: string; node: ReactNode; i
   hc2: { label: "입력·처리·출력 중 출력 단계: 햄스터S가 양쪽 바퀴로 이동하고 양쪽 LED 빛과 부저 삐 소리로 결과를 바깥에 나타냄", node: <div className={styles.robotVisual}><IpoBar active="output" /><div className={styles.robotMain}><RobotArt src="hamster-robot-output" width={560} height={560} /><div className={styles.robotTags}><div className={styles.robotTag}><strong>양쪽 바퀴</strong><span>이동·회전</span></div><div className={styles.robotTag}><strong>양쪽 LED</strong><span>색깔 빛</span></div><div className={styles.robotTag}><strong>부저</strong><span>삐 소리</span></div></div></div></div> },
   hc3: { label: "컴퓨터에 USB 동글을 꽂고 햄스터S 전원을 켠 뒤 작업실의 햄스터S 연결하기 버튼으로 무선 연결하는 순서", node: <div className={styles.robotVisual}><div className={styles.robotMain}><RobotArt src="hamster-robot-connect" width={560} height={313} /><div className={styles.robotTags}><div className={styles.robotTag}><strong>1. USB 동글 꽂기</strong><span>컴퓨터 포트 연결</span></div><div className={styles.robotTag}><strong>2. 로봇 전원 켜기</strong><span>스위치 확인</span></div><div className={styles.robotTag} data-tone="blue"><strong>3. 햄스터S 연결하기</strong><span>하드웨어 꾸러미</span></div></div></div></div> },
   hc4: { label: "0초부터 1초까지 앞으로 1초 이동하기를 끝낸 뒤에야 다음 블록인 삐 소리내기가 실행되는 시간 순서", node: <div className={styles.timeline}><div className={styles.timelineStep} data-tone="blue"><small>0초 ~ 1초</small><strong>앞으로 1초 이동하기</strong><span>움직이는 동안 기다려요</span></div><Op>→</Op><div className={styles.timelineStep} data-tone="teal"><small>1초 끝난 뒤</small><strong>삐 소리내기</strong><span>그다음 실행해요</span></div></div> },
+  // The board lesson: the board itself, then turns and repeats as the robot and its blocks.
+  mc0: { label: "4×4 말판의 A1 교차점에서 위를 보고 선 햄스터가 한 칸씩 A2, A3으로 가는 그림. 검은 선이 만나는 교차점에서 다음 교차점까지가 한 칸", node: <div className={styles.robotVisual}><div className={styles.robotMain}><BoardMap layout={{ start: "A1" }} paths={[{ spots: ["A1", "A2", "A3"] }]} /><div className={styles.robotTags}><Tag title="한 칸" text="교차점 → 다음 교차점" /><Tag title="A1 → A2 → A3" text="앞으로 한 칸씩" /><Tag tone="blue" title="출발할 때" text="로봇 가운데를 교차점에" /></div></div></div> },
+  mc1: { label: "A1에서 C3까지 가는 두 길. 파란 길은 위로 두 칸 간 뒤 A3에서 오른쪽으로 돌아 두 칸, 초록 길은 먼저 오른쪽으로 돌아 두 칸 간 뒤 C1에서 왼쪽으로 돌아 두 칸. 목표에 닿는 길은 모두 맞는 알고리즘", node: <div className={styles.robotVisual}><div className={styles.robotMain}><BoardMap layout={{ start: "A1", goal: "C3" }} paths={[{ spots: ["A1", "A2", "A3", "B3", "C3"] }, { spots: ["A1", "B1", "C1", "C2", "C3"], tone: "teal" }]} /><div className={styles.robotTags}><Tag tone="blue" title="파란 길" text="한 칸⁠×2 → 오른쪽 돌기 → 한 칸⁠×2" /><Tag tone="true" title="초록 길" text="오른쪽 돌기 → 한 칸⁠×2 → 왼쪽 돌기 → 한 칸⁠×2" /><Tag title="목표에 닿으면" text="맞는 알고리즘" /></div></div></div> },
+  mc2: { label: "위를 보던 햄스터가 오른쪽으로 한 번 돌면 오른쪽을, 한 번 더 돌면 아래를 보는 그림. 자리는 그대로이고 방향만 90°씩 바뀜", node: <div className={styles.timeline}>{[["처음", "위를 봐요"], ["오른쪽으로 한 번 돌기", "오른쪽을 봐요"], ["한 번 더 돌기", "아래를 봐요"]].map(([step, way], i) => <div key={step} className={styles.timelineStep} data-tone={i ? "teal" : "blue"}><svg viewBox="-40 -42 80 84" width="72" height="76" aria-hidden="true"><Hamster facing={i} /></svg><small>{step}</small><strong>{way}</strong></div>)}</div> },
+  mc3: { label: "말판 앞으로 한 칸 이동하기 블록 세 개를 이어 붙인 코드와, 3번 반복하기 안에 그 블록 하나를 넣은 코드가 똑같이 세 칸을 간다는 비교", node: <Row><div className={styles.stack}><Block kind="hardware">말판 앞으로 한 칸 이동하기</Block><Block kind="hardware">말판 앞으로 한 칸 이동하기</Block><Block kind="hardware">말판 앞으로 한 칸 이동하기</Block></div><Op>=</Op><Nest head="3번 반복하기"><Block kind="hardware">말판 앞으로 한 칸 이동하기</Block></Nest></Row> },
+  mc4: { label: "C3로 가야 하는데 말판 앞으로 한 칸 이동하기 블록만 네 개라 A1에서 A4까지 위로만 가는 빨간 길. 손으로 한 줄씩 따라가면 세 번째 블록부터 길이 달라지고 네 번째 블록에서 말판 밖으로 나가려 함. 두 번째 블록 뒤에 오른쪽으로 돌기를 넣어 고침", node: <div className={styles.robotVisual}><div className={styles.robotMain}><BoardMap layout={{ start: "A1", goal: "C3" }} paths={[{ spots: ["A1", "A2", "A3", "A4"], tone: "red" }]} /><div className={styles.robotTags}><div className={styles.stack}><Block kind="hardware">① 앞으로 한 칸 → A2</Block><Block kind="hardware">② 앞으로 한 칸 → A3</Block><Block kind="warn">③ 앞으로 한 칸 → A4 ✗</Block><Block kind="wrong">④ 앞으로 한 칸 → 말판 밖!</Block></div><Tag tone="true" title="고치기" text="② 뒤에 오른쪽으로 돌기" /></div></div></div> },
 };
 
 export function ConceptVisual({ conceptId }: { conceptId: string }) {

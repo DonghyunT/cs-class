@@ -21,6 +21,8 @@ export const ROBOT_PALETTE = { category: "arduino", blocks: ["arduino_lite_recon
 const ROBOT_BLOCKS: readonly string[] = ROBOT_PALETTE.blocks.slice(1);
 // The graded robot missions check these; the rest of the palette is for the explore mission.
 const ROBOT_BASIC = ["hamsterlite_hand_found", "hamsterlite_move_forward_for_secs", "hamsterlite_move_backward_for_secs", "hamsterlite_turn_for_secs", "hamsterlite_stop", "hamsterlite_set_led_to", "hamsterlite_clear_led", "hamsterlite_beep"];
+// The board missions move one crossing at a time, which is what their grader follows.
+const BOARD_BASIC = ["repeat_basic", "hamsterlite_move_forward_once", "hamsterlite_turn_once", "hamsterlite_beep"];
 
 export const PALETTE_BLOCKS: ReadonlySet<string> = new Set([...ENTRY_PALETTE.flatMap((group) => group.blocks), ...ROBOT_BLOCKS]);
 // Literal inputs EntryJS nests inside other blocks.
@@ -80,6 +82,10 @@ export const MISSION_BLOCKS: Readonly<Record<string, ReadonlySet<string>>> = {
   "robot-sensor": mission([...START, "repeat_inf", "if_else", "_if", "boolean_not", ...ROBOT_BASIC]),
   // Free play: every palette block is accepted.
   "robot-free": new Set([...PALETTE_BLOCKS, ...VALUE_BLOCKS]),
+  "board-path": mission([...START, ...BOARD_BASIC]),
+  "board-avoid": mission([...START, ...BOARD_BASIC]),
+  "board-music": mission([...START, ...BOARD_BASIC, "hamsterlite_play_note_for"]),
+  "board-free": new Set([...PALETTE_BLOCKS, ...VALUE_BLOCKS]),
 };
 
 export const BLOCK_LABELS: Readonly<Record<string, string>> = {
@@ -166,6 +172,8 @@ export const PALETTE_TEXT: Readonly<Record<string, string>> = {
   calc_basic: "10 + 10 (사칙연산 4가지)", coordinate_mouse: "마우스 x 좌푯값", quotient_and_mod: "10 / 10 의 몫", combine_something: "안녕! 과(와) 엔트리 을(를) 합친 값",
   ask_and_wait: "안녕! 을(를) 묻고 대답 기다리기", get_canvas_input_value: "대답", get_variable: "A 값", change_variable: "A 에 10 만큼 더하기", set_variable: "A 를 10 (으)로 정하기",
 };
+// The explore missions list the robot blocks and the few flow blocks they are combined with.
+const EXPLORE_UNLISTED = ENTRY_PALETTE.flatMap((group) => group.blocks as readonly string[]).filter((type) => !["when_run_button_click", "wait_second", "repeat_basic", "repeat_inf", "_if", "if_else"].includes(type));
 // Accepted but not listed for these missions: drawing is not about speech.
 const UNLISTED: Readonly<Record<string, readonly string[]>> = {
   square: SAY, polygon: SAY, windows: SAY, "fix-shapes": SAY, flower: SAY,
@@ -176,9 +184,9 @@ const UNLISTED: Readonly<Record<string, readonly string[]>> = {
   "robot-go": ["hamsterlite_hand_found"],
   "robot-signal": ["hamsterlite_hand_found"],
   "robot-sensor": ["boolean_not", "hamsterlite_move_forward_for_secs", "hamsterlite_move_backward_for_secs", "hamsterlite_turn_for_secs"],
-  // The explore mission lists the robot blocks and the few flow blocks they are combined with.
-  "robot-free": ENTRY_PALETTE.flatMap((group) => group.blocks as readonly string[]).filter((type) => !["when_run_button_click", "wait_second", "repeat_basic", "repeat_inf", "_if", "if_else"].includes(type)),
+  "robot-free": EXPLORE_UNLISTED,
+  "board-free": EXPLORE_UNLISTED,
 };
-const LISTED_HARMLESS: Readonly<Record<string, readonly string[]>> = { brick: ["hide"], "brick-bounce": ["hide"], "robot-free": ["wait_second"] };
+const LISTED_HARMLESS: Readonly<Record<string, readonly string[]>> = { brick: ["hide"], "brick-bounce": ["hide"], "robot-free": ["wait_second"], "board-free": ["wait_second"] };
 // Mission blocks shown to students in palette order; literal inputs, the harmless extras and same-meaning extras are left out.
 export const missionBlockTypes = (id: string): string[] => [...ENTRY_PALETTE.flatMap((group) => group.blocks), ...ROBOT_BLOCKS].filter((type) => MISSION_BLOCKS[id]?.has(type) && (!HARMLESS_BLOCKS.has(type) || LISTED_HARMLESS[id]?.includes(type)) && !ALSO_ACCEPTED.has(type) && !UNLISTED[id]?.includes(type));

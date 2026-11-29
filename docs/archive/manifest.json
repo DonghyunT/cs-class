@@ -3,6 +3,13 @@
   "baseline": "98781bd6e506e3ab5b1be08c39677e658215dba9",
   "records": [
     {
+      "source": "docs/plans/2026-11-29-hamster-board.md",
+      "archive": "docs/archive/cs-class/2026-11-29-completed-plans/2026-11-29-hamster-board.md",
+      "origin": "completed-plan-archived-20261129",
+      "baseCommit": "f31d5479142501a93d90a9f61bb3ffee4e498f0c",
+      "sha256": "1141e23407b402aee50e30b5bcbd19a9be2d9c24213fe792e8b35b93a8c28864"
+    },
+    {
       "source": "docs/DEVELOPMENT.md",
       "archive": "docs/archive/cs-class/2026-11-24-before-docs-cleanup/DEVELOPMENT.md",
       "origin": "before-docs-cleanup-20261124",

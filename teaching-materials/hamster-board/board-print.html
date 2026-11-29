@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>햄스터S 출력용 말판</title>
+<style>
+@page { size: A4 portrait; margin: 8mm; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #e9e4da; color: #1f2937; font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; }
+.controls { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: center; padding: 16px; font-size: 16px; }
+.controls label { display: inline-flex; gap: 8px; align-items: center; font-weight: 700; }
+.controls select, .controls button { font: inherit; padding: 6px 10px; border-radius: 10px; border: 2px solid #c9b48a; background: #fff; }
+.controls select:disabled { opacity: .45; }
+.controls button { background: #2563eb; border-color: #2563eb; color: #fff; font-weight: 800; cursor: pointer; }
+.controls p { flex-basis: 100%; margin: 0; text-align: center; color: #5b6475; font-size: 15px; }
+/* One A4 page: 194mm × 281mm inside the 8mm print margins. */
+.sheet { width: 194mm; height: 281mm; margin: 0 auto 24px; padding: 6mm 0 0; background: #fff; box-shadow: 0 6px 24px rgba(0, 0, 0, .18); display: flex; flex-direction: column; align-items: center; gap: 5mm; }
+.sheet h1 { margin: 0; font-size: 6mm; color: #9ca3af; font-weight: 700; }
+.sheet .note { margin: 0; padding: 0 8mm; font-size: 4mm; color: #9ca3af; text-align: center; line-height: 1.5; }
+.sheet ol.note { text-align: left; color: #374151; font-size: 4.2mm; }
+@media print {
+  html, body { background: #fff; }
+  .controls { display: none; }
+  .sheet { margin: 0; box-shadow: none; }
+}
+</style>
+</head>
+<body>
+<div class="controls">
+  <label>인쇄할 것 <select id="what"><option value="board">학생용 말판</option><option value="test">선생님용 굵기 시험지</option></select></label>
+  <label>칸 간격 <select id="gap"><option value="45">45mm</option><option value="50" selected>50mm</option><option value="55">55mm</option></select></label>
+  <label>선 굵기 <select id="line"><option value="6">6mm</option><option value="8" selected>8mm</option><option value="10">10mm</option><option value="12">12mm</option></select></label>
+  <button type="button" id="print">🖨 인쇄</button>
+  <p>인쇄 창에서 <b>배율 100%(실제 크기)</b>로 인쇄해요. 먼저 ‘선생님용 굵기 시험지’를 1장 뽑아 로봇에 맞는 선 굵기를 고른 뒤, 학생용 말판을 그 굵기로 뽑아요.</p>
+</div>
+<main class="sheet">
+  <h1 id="title">햄스터S 말판</h1>
+  <div id="board"></div>
+  <div id="note"></div>
+</main>
+<script>
+"use strict";
+// The board blocks follow a line with the two floor sensors and stop when both read black twice in a row (a crossing).
+// A line wider than the gap between the sensors reads black under both on a straight line too, so the robot would stop
+// at once: thin lines are the safe side, and the test sheet lets the teacher find the width that works.
+const COLS = "ABCD", GRAY = "#c4c4c4", svgOpen = (w, h, label) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}">`;
+
+// Crossings A1–D4 (row 1 at the bottom, as in the app and the slides). Lines run past the outer crossings so both
+// floor sensors still find black at the edge crossings. Labels and the start mark are light gray and kept away from
+// the lines so the floor sensors read them as white.
+function drawBoard(gap, line) {
+  // Line ends run 15mm past the outer crossings, less for 55mm so the board stays within 190mm of the 194mm sheet.
+  const STUB = Math.min(15, (190 - gap * 3) / 2), size = gap * 3 + STUB * 2, at = (i) => STUB + i * gap, rowY = (r) => STUB + (3 - r) * gap;
+  let svg = svgOpen(size, size, `햄스터S 말판: 교차점 4×4, 칸 간격 ${gap}mm, 선 굵기 ${line}mm`);
+  for (let i = 0; i < 4; i++) {
+    svg += `<rect x="${at(i) - line / 2}" y="0" width="${line}" height="${size}" fill="#000"/>`;
+    svg += `<rect x="0" y="${rowY(i) - line / 2}" width="${size}" height="${line}" fill="#000"/>`;
+  }
+  // Column letters sit right of each line near the bottom edge, row numbers above each line near the left edge.
+  for (let i = 0; i < 4; i++) {
+    svg += `<text x="${at(i) + line / 2 + 4}" y="${size - 2}" font-size="7" font-weight="700" fill="${GRAY}">${COLS[i]}</text>`;
+    svg += `<text x="1.5" y="${rowY(i) - line / 2 - 3}" font-size="7" font-weight="700" fill="${GRAY}">${i + 1}</text>`;
+  }
+  // Start mark: an up arrow in the cell up-right of A1, clear of both lines.
+  const sx = at(0) + line / 2 + 5, sy = rowY(0) - line / 2 - 16;
+  svg += `<path d="M${sx + 4} ${sy} l4 6 h-2.5 v5 h-3 v-5 h-2.5 z" fill="${GRAY}"/><text x="${sx + 10}" y="${sy + 9}" font-size="5" font-weight="700" fill="${GRAY}">A1 출발</text>`;
+  return { svg: svg + "</svg>", note: `<p class="note">칸 간격 ${gap}mm · 선 굵기 ${line}mm · 말판 ${size}×${size}mm<br>장애물은 3cm 이하 지우개로 교차점 위에 놓아요.</p>` };
+}
+
+// The teacher's test sheet: one short track per width, a start crossing at the bottom and a stop crossing one gap above.
+const WIDTHS = [6, 8, 10, 12];
+function drawTest(gap) {
+  const cellW = 97, stub = 15, labelH = 12, cellH = labelH + gap + stub * 2, height = cellH * 2;
+  let svg = svgOpen(194, height, `선 굵기 시험지: ${WIDTHS.join("·")}mm 선에 교차점 두 개씩, 칸 간격 ${gap}mm`);
+  WIDTHS.forEach((w, i) => {
+    const cx = (i % 2) * cellW + cellW / 2, top = Math.floor(i / 2) * cellH, y0 = top + labelH, stop = y0 + stub, start = stop + gap;
+    svg += `<text x="${cx - 30}" y="${top + 8}" font-size="7" font-weight="800" fill="#6b7280">${w}mm</text>`;
+    svg += `<rect x="${cx - w / 2}" y="${y0}" width="${w}" height="${gap + stub * 2}" fill="#000"/>`;
+    for (const y of [stop, start]) svg += `<rect x="${cx - 30}" y="${y - w / 2}" width="60" height="${w}" fill="#000"/>`;
+    svg += `<text x="${cx + 12}" y="${stop - w / 2 - 3}" font-size="4" font-weight="700" fill="${GRAY}">여기서 멈추면 OK</text>`;
+    svg += `<text x="${cx + 12}" y="${start + w / 2 + 6}" font-size="4" font-weight="700" fill="${GRAY}">출발 · 위를 보게</text>`;
+  });
+  return { svg: svg + "</svg>", note: `<ol class="note">
+    <li>로봇 가운데를 아래 교차점(출발)에 맞추고 위를 보게 놓아요.</li>
+    <li>작업실에서 ‘말판 앞으로 한 칸 이동하기’ 하나를 실행해요. 위 교차점에서 멈추면 그 굵기는 통과예요. 출발하자마자 멈추면 선이 너무 굵어요.</li>
+    <li>위 교차점에서 ‘말판 오른쪽으로 한 번 돌기’를 실행해 제자리에서 90° 도는지도 봐요.</li>
+    <li>둘 다 되는 굵기를 골라 학생용 말판을 뽑아요(칸 간격 ${gap}mm로 시험했어요).</li>
+  </ol>` };
+}
+
+function draw() {
+  const what = document.getElementById("what").value, gap = Number(document.getElementById("gap").value), line = Number(document.getElementById("line").value);
+  document.getElementById("line").disabled = what === "test";
+  document.getElementById("title").textContent = what === "test" ? "햄스터S 선 굵기 시험지 (선생님용)" : "햄스터S 말판";
+  const page = what === "test" ? drawTest(gap) : drawBoard(gap, line);
+  document.getElementById("board").innerHTML = page.svg;
+  document.getElementById("note").innerHTML = page.note;
+}
+for (const id of ["what", "gap", "line"]) document.getElementById(id).onchange = draw;
+document.getElementById("print").onclick = () => print();
+draw();
+</script>
+</body>
+</html>
