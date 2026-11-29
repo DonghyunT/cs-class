@@ -41,5 +41,5 @@
 
 - HANDOFF에 #108 공개 후 확인 기록(`main` `verified` 2분 35초, SHA·별칭·익명 API·로그인 화면)을 넣습니다.
 - HANDOFF 분량을 약 8KB 기준으로 줄입니다.
-- `docs/reference/2026-11-05-audit-fixes.md` 첫머리의 "병합·운영 배포·전체 E2E는 이 작업에 포함하지 않습니다"가 지금 상태와 맞는지 고칩니다.
+- (11/30) `2026-11-05-audit-fixes.md`는 어디서도 링크하지 않아 지웠습니다. 원문은 [보관 스냅샷](../archive/cs-class/2026-11-30-before-docs-dedupe/README.md)에 있습니다.
 - 문서 전용 커밋을 올려 #108의 E2E 생략이 실제로 동작하는지 봅니다.

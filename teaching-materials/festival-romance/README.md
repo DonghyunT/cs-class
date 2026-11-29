@@ -37,14 +37,16 @@
 
 - **기본 학생 모드 (`/festival-romance.html`):** 처음 온 학생은 `새 이야기 시작`(이름·하루 성별)으로만 시작(진행 기록이 생기면 챕터 카드·이어하기 표시), 순차 챕터 해금(1장 완료 시 2장 해금, 2장 완료 시 3장 해금), 대화창 클릭 또는 `Space`/`→` 진행, 이전 버튼·← 키는 대사 한 줄씩(첫 줄에서는 이전 장면) 되돌아가며 하트 기록은 바뀌지 않음, 설정에서 효과음 켜기/끄기 지원, 목차(`#contents-button`)·교사 도구(`#teaching-tools`)·설정 내 교사 옵션 숨김, `localStorage` 키 `festival-romance.game.v2` 저장, 이미 본 장면(`seenScenes`)에 대한 `이미 본 대사 건너뛰기` 지원.
 - **교사 모드 (`?mode=teacher`):** 전체 챕터 즉시 해금, 목차·교사 메모·간결 대화·엔딩 미리보기 패널 활성화. `cs-class` 교사 미리보기(`mode === "preview"`)도 `?embed=1&mode=teacher`로 열립니다.
-- **임베드 모드 (`?embed=1`):** `body`와 `#stage`에 `data-embed="true"` 적용, `#fullscreen` 숨김, `createMemoryStorage` 사용으로 `localStorage` 접근 0회, `parent.postMessage` 브리지 제공. 메인 앱은 이 모드로 게임을 복습 활동 `review-festival`에 넣습니다(Phase 5). 장 완료·재도전으로 장 결과나 마음 선택지가 달라지면 자동 저장되고, 엔딩 화면에 제출 완료 안내를 띄웁니다.
+- **임베드 모드 (`?embed=1`):** `body`와 `#stage`에 `data-embed="true"` 적용, `#fullscreen` 숨김, `createMemoryStorage` 사용으로 `localStorage` 접근 0회, `parent.postMessage` 브리지 제공. 메인 앱은 이 모드로 게임을 복습 활동 `review-festival`에 넣습니다. 장 완료·재도전으로 장 결과나 마음 선택지가 달라지면 자동 저장되고, 엔딩 화면에 제출 완료 안내를 띄웁니다.
   - **메시지 계약:** 게임 → 사이트 `festival:ready`(데이터 없음, 스크립트가 준비되면 한 번) · `festival:state`(저장 상태 + `activeRuns`, 이름 `nickname` 포함) · `festival:save-request`(게임 안 Ctrl/⌘+S, 기본 동작을 막음) · `festival:chapter-complete`(`{ chapterId }`, 장을 시작하거나 `festival:init`을 받은 뒤 장 결과 화면이나 단일 문항 재도전 완료 시 장당 한 번) · `festival:complete`(`festival:state` 내용 + `outcome`). 사이트 → 게임 `festival:init`(`{ payload: 저장 상태 또는 null }`).
   - **출처:** `festival:init`을 받기 전에는 `festival:ready`만 보내고, 처음 받은 `festival:init`의 `e.origin`을 이후 메시지의 대상 출처로 씁니다(부모가 다른 도메인이어도 전달됨).
   - **사이트 쪽:** 학생 화면은 [`festival.tsx`](../../src/components/student/review/festival.tsx), 메시지 처리는 [`festival-embed.ts`](../../src/lib/classroom/review/festival-embed.ts), 교사 요약은 [`festival-report.ts`](../../src/lib/classroom/review/festival-report.ts), 저장 형식은 [`project.ts`](../../src/lib/classroom/review/project.ts)입니다. 번들 `public/festival-romance.html`은 `node teaching-materials/festival-romance/build.cjs`로 다시 만듭니다.
 - **하루 말투:** 하루의 감정 대사는 `text: { boy, girl }`로 성별마다 조금 다르게 쓰고(문장 끝·감탄사 정도), CS 설명·앱 화면·내레이션·주인공 대사는 공통입니다. 학생 화면에는 파이썬 코드를 쓰지 않습니다(엔트리 블록 표현만).
 - **캐릭터 스프라이트:** 현재 번들은 WebP로 압축한 [haru-boy-v15.webp](assets/haru-boy-v15.webp)와 [haru-girl-v15.webp](assets/haru-girl-v15.webp)(`1536×2048` 3×2, `FESTIVAL_SPRITE_ROWS: { boy: 2, girl: 2 }`)를 쓰며, 원본 PNG도 함께 보관합니다. 위 행 미소·수줍음·환한 웃음, 아래 행 놀람·곤란·장난기입니다. 1행 시트(`1536×1024`)를 넣으면 `build.cjs`가 PNG/WebP 크기를 읽어 `rows: 1`로 자동 감지합니다.
 
-- **보존된 원본 자료의 검증 기준:** V1 3차시 27장면 도입 수업(`/festival-lesson.html`) 검수 이력은 [제작·검수 기록](제작-검수-기록.md)에 보존되어 있으며, v2 개편 검증·남은 작업은 [HANDOFF.md](HANDOFF.md)에 있습니다.
+- **보존된 원본:** 교사용 V1 3차시 27장면 도입 수업([dist/festival-lesson.html](dist/festival-lesson.html) · [public/festival-lesson.html](../../public/festival-lesson.html))은 `build.cjs`와 분리해 바이트 단위로 그대로 유지합니다. 그 검수 기록은 [2026-10-19 검수 보고서](../../docs/reference/2026-10-19-festival-lesson-qa.md), 그림 제작 과정은 [그림 제작 기록](../../docs/reference/2026-11-23-festival-image-notes.md)에 있습니다. 번들 크기·SHA-256은 [qa/build-manifest.json](qa/build-manifest.json)이 기록하므로 따로 옮겨 적지 않습니다.
+- **받아들이지 않기로 한 제안(다시 제안하지 않음):** 문항 단계·코드 줄을 늘리는 것, 정답 보기 길이 균형(오답 평균의 ±25%)을 깨는 문구, 정답을 알려 주는 단말기 문구, 취향 수준의 말투 변경.
+- **선택 개선 후보(미착수):** `friendly` 선택지와 고득점 때의 협업·우정 전용 엔딩, 학급 전체 문항별 오답 집계, 장 중간 진행의 새로고침 복원.
 
 ## 빌드·테스트·QA 명령
 
