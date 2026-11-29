@@ -8,91 +8,72 @@
 :root {
   --cream: #fff8ec; --paper: #fffdf7; --ink: #1f2937; --soft: #5b6475; --line: #ecd9b4;
   --blue: #2563eb; --blue-soft: #e8f0ff; --teal: #0f9488; --teal-soft: #e3f6f3; --red: #dc2626; --red-soft: #fde8e8;
-  --orange: #f59e0b; --orange-soft: #fff1d6; --purple: #7c3aed; --purple-soft: #efe9ff; --pink: #f472b6;
+  --orange: #f59e0b; --orange-soft: #fff1d6; --purple: #7c3aed;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: #f3e7cf; font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; color: var(--ink); overflow: hidden; }
 button { font: inherit; cursor: pointer; }
-button:focus-visible, [tabindex]:focus-visible { outline: 4px solid #93c5fd; outline-offset: 3px; }
+button:focus-visible { outline: 4px solid #93c5fd; outline-offset: 3px; }
 .viewport { position: fixed; inset: 0; }
 .deck { position: absolute; left: 50%; width: 1280px; height: 720px; background: var(--cream); border-radius: 28px; box-shadow: 0 20px 60px rgba(120, 80, 20, .25); overflow: hidden; transform-origin: center; }
 .deck::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(#f3dfb8 1.6px, transparent 1.6px); background-size: 28px 28px; opacity: .55; pointer-events: none; }
-.slide { position: absolute; inset: 0; padding: 48px 64px 92px; display: none; flex-direction: column; gap: 18px; }
-.slide.active { display: flex; animation: pop .45s cubic-bezier(.2, .9, .3, 1.2); }
-@keyframes pop { from { opacity: 0; transform: translateY(18px) scale(.985); } to { opacity: 1; transform: none; } }
+.slide { position: absolute; inset: 0; padding: 48px 64px 92px; display: none; flex-direction: column; gap: 20px; }
+.slide.active { display: flex; animation: pop .4s cubic-bezier(.2, .9, .3, 1.2); }
+@keyframes pop { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 h1 { margin: 0; font-size: 64px; letter-spacing: -.02em; line-height: 1.15; }
-h2 { margin: 0; font-size: 42px; letter-spacing: -.02em; }
+h2 { margin: 0; font-size: 40px; letter-spacing: -.02em; }
 h2 .tag { display: inline-block; margin-right: 12px; padding: 4px 14px; border-radius: 999px; background: var(--blue); color: #fff; font-size: 22px; vertical-align: middle; transform: translateY(-4px); }
 p { margin: 0; font-size: 24px; line-height: 1.55; color: var(--soft); }
-.lead { font-size: 28px; color: var(--ink); font-weight: 700; }
-.row { display: flex; gap: 28px; align-items: center; flex: 1; min-height: 0; }
-.col { display: flex; flex-direction: column; gap: 16px; flex: 1; min-width: 0; }
-.card { background: #fff; border: 3px solid var(--line); border-radius: 22px; padding: 20px 24px; box-shadow: 0 6px 0 #f0e2c4; }
+.lead { font-size: 32px; line-height: 1.4; color: var(--ink); font-weight: 800; }
+.lead b { color: var(--blue); }
+.points { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 8px; font-size: 23px; line-height: 1.45; color: var(--soft); }
+.points b { color: var(--ink); }
+.row { display: flex; gap: 40px; align-items: center; flex: 1; min-height: 0; }
+.col { display: flex; flex-direction: column; gap: 18px; flex: 1; min-width: 0; }
+.card { background: #fff; border: 3px solid var(--line); border-radius: 22px; padding: 18px 22px; box-shadow: 0 6px 0 #f0e2c4; }
 .card h3 { margin: 0 0 6px; font-size: 26px; }
 .card p { font-size: 21px; }
-.pill { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 999px; border: 3px solid var(--line); background: #fff; font-size: 21px; font-weight: 700; }
-.btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; border: 0; border-radius: 16px; background: var(--blue); color: #fff; font-size: 22px; font-weight: 800; box-shadow: 0 5px 0 #1d4ed8; transition: transform .08s, box-shadow .08s; }
-.btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #1d4ed8; }
-.btn.teal { background: var(--teal); box-shadow: 0 5px 0 #0b6f66; } .btn.orange { background: var(--orange); box-shadow: 0 5px 0 #c27803; color: #3b2603; }
+.example { display: flex; flex-direction: column; gap: 12px; }
+.example .label { font-size: 18px; font-weight: 900; color: var(--orange); letter-spacing: .04em; }
+.example .codes { display: flex; gap: 22px; align-items: flex-start; flex-wrap: wrap; }
+.pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; border: 3px solid var(--line); background: #fff; font-size: 20px; font-weight: 800; }
+.btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; border: 0; border-radius: 16px; background: var(--teal); color: #fff; font-size: 21px; font-weight: 800; box-shadow: 0 5px 0 #0b6f66; transition: transform .08s, box-shadow .08s; align-self: flex-start; }
+.btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #0b6f66; }
 .btn.ghost { background: #fff; color: var(--ink); border: 3px solid var(--line); box-shadow: 0 5px 0 #f0e2c4; }
-.btn.red { background: var(--red); box-shadow: 0 5px 0 #a31b1b; } .btn.purple { background: var(--purple); box-shadow: 0 5px 0 #5b21b6; }
-.btn:disabled { opacity: .45; cursor: default; }
+.btn.red { background: var(--red); box-shadow: 0 5px 0 #a31b1b; }
 .btns { display: flex; flex-wrap: wrap; gap: 12px; }
-.board { width: 400px; height: 400px; flex: none; }
-.board.small { width: 230px; height: 230px; }
+.board { width: 420px; height: 420px; flex: none; }
+.board.small { width: 175px; height: 175px; }
 .board .ham { transition: transform .45s cubic-bezier(.3, 1.3, .5, 1); }
 .board .shake { animation: shake .4s; }
 @keyframes shake { 25% { translate: -6px 0; } 50% { translate: 6px 0; } 75% { translate: -4px 0; } }
-.bubble { flex-shrink: 0; min-height: 44px; padding: 10px 18px; border-radius: 18px; background: #fff; border: 3px dashed var(--line); font-size: 23px; font-weight: 700; color: var(--ink); }
-.bubble.good { border-style: solid; border-color: #6ee7b7; background: var(--teal-soft); color: #065f55; }
-.bubble.bad { border-style: solid; border-color: #fca5a5; background: var(--red-soft); color: #991b1b; }
-.block { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 12px; background: var(--teal); color: #fff; font-size: 21px; font-weight: 800; box-shadow: 0 4px 0 #0b6f66; white-space: nowrap; }
-.block.flow { background: #0284c7; box-shadow: 0 4px 0 #0369a1; }
-.block.now { outline: 5px solid #fde047; outline-offset: 2px; }
+.block { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 12px; background: var(--teal); color: #fff; font-size: 21px; font-weight: 800; box-shadow: 0 4px 0 #0b6f66; white-space: nowrap; }
 .block.wrong { background: var(--red); box-shadow: 0 4px 0 #a31b1b; }
+.block.fixed { outline: 5px solid #fde047; outline-offset: 2px; }
 .loop { display: inline-flex; flex-direction: column; gap: 8px; padding: 10px 12px 12px; border-radius: 16px; background: #0284c7; color: #fff; font-size: 21px; font-weight: 800; box-shadow: 0 4px 0 #0369a1; }
 .loop > .inner { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 10px; background: rgba(255, 255, 255, .9); }
 .stack { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.stack .cap { font-size: 18px; font-weight: 900; color: var(--soft); }
+.eq { align-self: center; font-size: 40px; font-weight: 900; color: var(--soft); }
 .controls { position: absolute; left: 0; right: 0; bottom: 0; height: 72px; display: flex; align-items: center; justify-content: space-between; padding: 0 28px; background: rgba(255, 248, 236, .92); border-top: 3px solid var(--line); z-index: 5; }
 .dots { display: flex; gap: 8px; }
 .dots button { width: 14px; height: 14px; padding: 0; border: 0; border-radius: 999px; background: #e7d3ab; }
 .dots button[aria-current="step"] { width: 34px; background: var(--orange); }
 .nav { display: flex; gap: 10px; align-items: center; font-weight: 800; font-size: 20px; color: var(--soft); }
-.nav .btn { padding: 8px 16px; font-size: 20px; }
+.nav .btn { padding: 8px 16px; font-size: 20px; align-self: center; }
 /* Teacher notes sit under the deck (the deck shrinks to make room), so they never cover a button. */
 .notes { position: fixed; left: 0; right: 0; bottom: 0; max-height: 140px; overflow-y: auto; padding: 12px 24px; background: #2b2118; color: #fef3c7; font-size: 18px; line-height: 1.55; z-index: 6; }
 .notes[hidden] { display: none; }
 .notes strong { color: #fbbf24; }
-.confetti { position: absolute; top: -20px; width: 12px; height: 18px; border-radius: 3px; z-index: 7; pointer-events: none; animation: fall 1.6s ease-in forwards; }
-@keyframes fall { to { transform: translateY(780px) rotate(720deg); opacity: .9; } }
 .bounce { animation: bounce 1.4s ease-in-out infinite; }
 @keyframes bounce { 50% { transform: translateY(-14px); } }
-.check { display: flex; align-items: center; gap: 14px; padding: 9px 18px; border-radius: 16px; border: 3px solid var(--line); background: #fff; font-size: 22px; font-weight: 700; text-align: left; width: 100%; }
-.check .box { width: 34px; height: 34px; flex: none; border-radius: 10px; border: 3px solid #c9b48a; display: grid; place-items: center; font-size: 22px; color: #fff; }
-.check[aria-pressed="true"] { border-color: #6ee7b7; background: var(--teal-soft); }
-.check[aria-pressed="true"] .box { background: var(--teal); border-color: var(--teal); }
-.check small { display: block; font-size: 17px; font-weight: 500; color: var(--soft); }
-.choice { padding: 14px 20px; border-radius: 16px; border: 3px solid var(--line); background: #fff; font-size: 26px; font-weight: 800; min-width: 110px; }
-.choice.right { border-color: var(--teal); background: var(--teal-soft); color: #065f55; }
-.choice.miss { border-color: #fca5a5; background: var(--red-soft); color: #991b1b; }
-.choice.picked { border-color: var(--blue); background: var(--blue-soft); }
-.program { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; min-height: 64px; max-height: 250px; overflow-y: auto; padding: 14px; border-radius: 18px; border: 3px dashed #c9b48a; background: var(--paper); align-content: flex-start; }
-.program .loop { flex-direction: row; align-items: center; padding: 5px 8px; }
-.program .loop > .inner { flex-direction: row; padding: 4px; }
-.program .del { margin-left: 4px; padding: 0 6px; border: 0; border-radius: 8px; background: rgba(255, 255, 255, .3); color: #fff; font-weight: 900; }
-.palette { display: flex; flex-wrap: wrap; gap: 10px; }
-.palette .block { border: 0; cursor: pointer; }
-.tabs { display: flex; gap: 10px; flex-wrap: wrap; }
-.tabs button { padding: 8px 16px; border-radius: 999px; border: 3px solid var(--line); background: #fff; font-size: 19px; font-weight: 800; }
-.tabs button[aria-pressed="true"] { background: var(--orange-soft); border-color: var(--orange); }
 .mission-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; flex: 1; }
 .mission-grid .card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px; text-align: center; }
-.mission-grid .board.small { width: 175px; height: 175px; }
 .mission-grid .card h3 { font-size: 23px; }
 .mission-grid .card p { font-size: 18px; }
 .num { display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 999px; background: var(--orange); color: #3b2603; font-weight: 900; font-size: 20px; }
-.big-emoji { font-size: 64px; line-height: 1; }
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.footer { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 24px; padding: 12px 18px; border-radius: 18px; background: #fff; border: 3px solid var(--line); font-size: 19px; font-weight: 700; }
+.big-emoji { font-size: 56px; line-height: 1; }
 </style>
 </head>
 <body>
@@ -100,203 +81,151 @@ p { margin: 0; font-size: 24px; line-height: 1.55; color: var(--soft); }
 <main class="deck" id="deck" aria-roledescription="슬라이드">
 
 <!-- 1. 표지 -->
-<section class="slide" data-notes="<strong>도입 0~2분</strong> 지난 시간 햄스터S로 입력·처리·출력을 배웠어요. 오늘은 로봇에게 <strong>길을 안내하는 순서(알고리즘)</strong>를 짜요. 햄스터를 눌러 인사해 보세요.">
+<section class="slide" data-notes="<strong>도입 0~3분</strong> 지난 시간에는 햄스터S로 입력·처리·출력을 배웠어요. 오늘은 로봇이 목표 칸까지 가도록 <strong>명령의 순서(알고리즘)</strong>를 짭니다. 아래 다섯 낱말이 오늘 배울 개념이에요.">
   <div class="row">
     <div class="col">
-      <span class="pill">🐹 피지컬 컴퓨팅 · 알고리즘</span>
+      <span class="pill" style="align-self:flex-start">🐹 피지컬 컴퓨팅 · 알고리즘</span>
       <h1>햄스터S<br>말판 위 길 찾기</h1>
-      <p class="lead">오늘 우리는 햄스터의 길 안내자!</p>
-      <p>말판 위에서 한 칸씩, 목표 칸까지 가는 명령의 순서를 짜 봐요.</p>
-      <div class="btns"><button class="btn orange" data-say>🐹 햄스터에게 인사하기</button></div>
-      <div class="bubble" id="hello" aria-live="polite">햄스터를 눌러 보세요!</div>
+      <p class="lead">오늘 배울 것</p>
+      <div class="btns" style="gap:10px"><span class="pill">① 한 칸</span><span class="pill">② 알고리즘</span><span class="pill">③ 돌기</span><span class="pill">④ 반복</span><span class="pill">⑤ 디버깅</span></div>
     </div>
     <div class="board bounce" data-board='{"start":"A1","goal":"C3"}'></div>
   </div>
 </section>
 
-<!-- 2. 오늘의 목표 -->
-<section class="slide" data-notes="카드를 하나씩 눌러 펼쳐요. 알고리즘은 미션 1, 반복은 미션 2에서 꼭 쓰고, 손으로 디버깅은 모든 미션에서 쓴다고 말해 주세요.">
-  <h2><span class="tag">오늘의 목표</span>이것만 할 수 있으면 성공!</h2>
-  <div class="row" style="align-items:stretch">
-    <button class="card col reveal" aria-expanded="false"><span class="big-emoji">🧭</span><h3>알고리즘 짜기</h3><p data-more>목표 칸까지 가는 명령의 순서를 정해요.</p></button>
-    <button class="card col reveal" aria-expanded="false"><span class="big-emoji">🔁</span><h3>반복으로 줄이기</h3><p data-more>같은 블록이 이어지면 반복 하나로 묶어요.</p></button>
-    <button class="card col reveal" aria-expanded="false"><span class="big-emoji">🔍</span><h3>손으로 디버깅</h3><p data-more>로봇을 손에 쥐고 블록대로 따라가며 틀린 곳을 찾아요.</p></button>
-  </div>
-</section>
-
-<!-- 3. 준비 체크 -->
-<section class="slide" data-notes="<strong>1~3번은 지금, 4~5번은 18분쯤 실습을 열 때</strong> 해요. 미션을 바꾸면 ‘햄스터S 연결하기’를 다시 눌러요. 포트 창에서는 <strong>Mini Dongle+</strong>. 안 되면 엔트리 하드웨어를 닫고 동글을 다시 꽂아요(README ‘연결이 안 될 때’). 연결을 기다리는 동안 블록 조립·조건 검증은 로봇 없이 돼요.">
-  <h2><span class="tag">준비</span>로봇 연결 체크!</h2>
-  <div class="row" style="align-items:stretch">
-    <div class="col" id="checklist" style="gap:10px;flex:1.6">
-      <button class="check" aria-pressed="false"><span class="box">✓</span><span>USB 동글을 컴퓨터에 꽂아요<small>동글은 무선으로 명령을 보내는 장치예요.</small></span></button>
-      <button class="check" aria-pressed="false"><span class="box">✓</span><span>햄스터S 전원을 켜요<small>LED에 불이 들어오는지 봐요.</small></span></button>
-      <button class="check" aria-pressed="false"><span class="box">✓</span><span>‘엔트리 하드웨어’ 프로그램은 꺼요<small>켜져 있으면 동글을 먼저 붙잡아요.</small></span></button>
-      <button class="check" aria-pressed="false"><span class="box">✓</span><span>실습 탭 → ‘하드웨어’ → ‘햄스터S 연결하기’<small>실습을 열 때와 미션을 바꿀 때마다 눌러요. 창에서 Mini Dongle+</small></span></button>
-      <button class="check" aria-pressed="false"><span class="box">✓</span><span>우리 로봇이 삐 하고 대답해요<small>시작하기 아래에 ‘삐 소리내기’ → 시작하기. 확인하면 그 삐 블록은 빼요.</small></span></button>
-    </div>
-    <div class="col" style="align-items:center;justify-content:center">
-      <div class="big-emoji" id="ready-face" style="font-size:120px">🐹</div>
-      <div class="bubble" id="ready" aria-live="polite">다섯 가지를 모두 눌러 확인해요.</div>
-    </div>
-  </div>
-</section>
-
-<!-- 4. 개념 1: 한 칸 -->
-<section class="slide" data-notes="‘한 칸 앞으로’를 눌러 교차점에서 다음 교차점까지가 한 칸임을 보여 줘요. 출발할 때 로봇 가운데를 교차점에 맞춘다는 점을 강조해요.">
-  <h2><span class="tag">개념 1</span>말판 한 칸은 교차점 → 교차점</h2>
+<!-- 2. 개념 1: 한 칸 -->
+<section class="slide" data-notes="<strong>개념 설명 3~13분</strong> 교차점 이름을 먼저 읽어 줘요(열 A~D는 왼쪽→오른쪽, 행 1~4는 아래→위). ‘한 칸’은 거리가 아니라 다음 교차점까지라는 점, 출발할 때 로봇 가운데를 교차점에 맞춘다는 점을 강조해요.">
+  <h2><span class="tag">개념 1</span>말판 한 칸</h2>
   <div class="row">
-    <div class="board" data-board='{"start":"A1"}' id="b-step"></div>
+    <div class="board" data-board='{"start":"A1","ghost":["A1","A2"]}' id="b-step"></div>
     <div class="col">
-      <p class="lead">검은 선이 만나는 곳이 <b>교차점</b>이에요.</p>
-      <p>‘말판 앞으로 한 칸 이동하기’는 햄스터가 <b>보는 쪽으로</b> 선을 따라 <b>다음 교차점까지</b> 가서 멈춰요. 출발할 때는 로봇 가운데를 교차점에 맞춰요.</p>
-      <div class="btns"><button class="btn teal" data-act="step-go">🐾 앞으로 한 칸</button><button class="btn ghost" data-act="step-reset">↺ 처음으로</button></div>
-      <div class="bubble" id="step-say" aria-live="polite">지금 A1에 있어요. 위를 보고 있어요.</div>
-    </div>
-  </div>
-</section>
-
-<!-- 5. 개념 2: 알고리즘 -->
-<section class="slide" data-notes="두 길을 차례로 실행해요. 블록 순서가 달라도 둘 다 C3에 닿으면 맞는 알고리즘이에요. ‘더 짧은 길은?’ 하고 물어봐도 좋아요.">
-  <h2><span class="tag">개념 2</span>알고리즘 = 목표까지 가는 명령의 순서</h2>
-  <div class="row">
-    <div class="board" data-board='{"start":"A1","goal":"C3"}' id="b-algo"></div>
-    <div class="col">
-      <div class="card"><h3 style="color:var(--blue)">🔵 파란 길</h3><div class="btns" data-chips="go go R go go"></div></div>
-      <div class="card"><h3 style="color:var(--teal)">🟢 초록 길</h3><div class="btns" data-chips="R go go L go go"></div></div>
-      <div class="btns"><button class="btn" data-act="algo-a">파란 길 실행</button><button class="btn teal" data-act="algo-b">초록 길 실행</button></div>
-      <div class="bubble" id="algo-say" aria-live="polite">어느 길이 맞을까요?</div>
-    </div>
-  </div>
-</section>
-
-<!-- 6. 개념 3: 돌기 -->
-<section class="slide" data-notes="‘두 번 돌면 어디를 볼까요?’ 먼저 예상하게 한 뒤 버튼을 눌러 확인해요. 돌기는 칸을 옮기지 않는다는 점을 강조해요.">
-  <h2><span class="tag">개념 3</span>돌기는 제자리에서 방향만 바꿔요</h2>
-  <div class="row">
-    <div class="board" data-board='{"start":"B2"}' id="b-turn"></div>
-    <div class="col">
-      <p class="lead">한 번 돌면 90°! 칸은 그대로예요.</p>
-      <div class="btns"><button class="btn purple" data-act="turn-L">↰ 왼쪽으로 한 번</button><button class="btn purple" data-act="turn-R">↱ 오른쪽으로 한 번</button><button class="btn ghost" data-act="turn-reset">↺ 처음으로</button></div>
-      <div class="bubble" id="turn-say" aria-live="polite">지금 B2에서 위를 보고 있어요.</div>
-      <div class="card"><h3>🤔 예상해 봐요</h3><p>위를 보던 햄스터가 오른쪽으로 두 번 돌면 어느 쪽을 볼까요?</p></div>
-    </div>
-  </div>
-</section>
-
-<!-- 7. 개념 4: 반복 -->
-<section class="slide" data-notes="슬라이더로 칸 수를 바꾸면 왼쪽은 블록 수가 늘고, 오른쪽은 숫자 하나만 바뀌어요. ‘어느 쪽이 고치기 쉬울까?’를 물어봐요.">
-  <h2><span class="tag">개념 4</span>같은 블록이 이어지면 반복으로 묶어요</h2>
-  <div class="row">
-    <div class="col" style="align-items:center">
-      <div class="row" style="flex:none;align-items:flex-start;gap:20px">
-        <div class="stack" id="rep-stack"></div>
-        <div style="font-size:40px;font-weight:900;color:var(--soft);align-self:center">=</div>
-        <div class="loop"><span id="rep-label">3번 반복하기</span><div class="inner"><span class="block">🐾 말판 앞으로 한 칸</span></div></div>
+      <p class="lead">한 칸은 <b>지금 교차점에서 다음 교차점까지</b>예요.</p>
+      <ul class="points">
+        <li>검은 선이 만나는 곳이 <b>교차점</b>이에요(A1~D4).</li>
+        <li>햄스터는 <b>보는 쪽으로</b> 선을 따라가다 다음 교차점에서 멈춰요.</li>
+        <li>모든 미션은 <b>A1에서 위를 보고</b> 출발해요.</li>
+      </ul>
+      <div class="example">
+        <span class="label">예시 · A1에서 출발</span>
+        <div class="codes"><div class="stack" data-code="go"></div></div>
+        <button class="btn" data-run="b-step" data-code="go">▶ 예시 보기 (A1 → A2)</button>
       </div>
-      <label class="pill" style="margin-top:12px">칸 수 <input type="range" id="rep-n" min="1" max="3" value="3" style="width:180px"> <b id="rep-n-text">3</b></label>
-      <div class="btns"><button class="btn teal" data-act="rep-run">▶ 실행해 보기</button></div>
     </div>
-    <div class="board" data-board='{"start":"A1"}' id="b-rep"></div>
   </div>
 </section>
 
-<!-- 8. 개념 5: 디버깅 -->
-<section class="slide" data-notes="‘한 줄씩’을 눌러 블록 하나씩 따라가요. 말판 밖으로 나가는 순간을 함께 찾은 뒤 ‘고치기’를 눌러요. 실제 로봇도 손에 쥐고 이렇게 따라가 보라고 안내해요.">
-  <h2><span class="tag">개념 5</span>손으로 한 줄씩 따라가며 디버깅!</h2>
+<!-- 3. 개념 2: 알고리즘 -->
+<section class="slide" data-notes="블록을 위에서부터 한 줄씩 읽어 주고 ▶로 확인해요. 순서를 바꾸면(예: 오른쪽 돌기를 맨 앞으로) 도착 칸이 달라진다는 점, 목표에 닿는 길은 하나가 아닐 수 있다는 점을 말해 줘요.">
+  <h2><span class="tag">개념 2</span>알고리즘</h2>
   <div class="row">
-    <div class="board" data-board='{"start":"A1","goal":"C3"}' id="b-debug"></div>
+    <div class="board" data-board='{"start":"A1","goal":"C3","ghost":["A1","A2","A3","B3","C3"]}' id="b-algo"></div>
     <div class="col">
-      <p class="lead">목표는 C3인데… 햄스터가 길을 잃었어요! 🐛</p>
-      <div class="stack" id="debug-code"></div>
-      <div class="btns"><button class="btn orange" data-act="debug-step">👆 한 줄씩</button><button class="btn teal" data-act="debug-fix" disabled>🔧 고치기</button><button class="btn ghost" data-act="debug-reset">↺ 처음으로</button></div>
-      <div class="bubble" id="debug-say" aria-live="polite">‘한 줄씩’을 눌러 블록을 하나씩 따라가 봐요.</div>
-    </div>
-  </div>
-</section>
-
-<!-- 9. 퀴즈 -->
-<section class="slide" data-notes="먼저 손가락으로 말판을 따라가며 예상하게 한 뒤 답을 고르게 해요. 고르면 햄스터가 직접 움직여 확인해 줘요.">
-  <h2><span class="tag" style="background:var(--orange);color:#3b2603">퀴즈</span>햄스터는 어디에 설까요?</h2>
-  <div class="row">
-    <div class="board" data-board='{"start":"A1"}' id="b-quiz"></div>
-    <div class="col">
-      <div class="tabs" id="quiz-tabs"></div>
-      <div class="card"><h3>A1에서 위를 보고 출발해요</h3><div class="btns" id="quiz-code"></div></div>
-      <div class="btns" id="quiz-choices"></div>
-      <div class="bubble" id="quiz-say" aria-live="polite">답을 골라 보세요!</div>
-    </div>
-  </div>
-</section>
-
-<!-- 10. 놀이터 -->
-<section class="slide" data-notes="반 전체가 말로 블록을 불러 주고 선생님이 눌러요. ‘🔁 2번으로 묶기’는 마지막 블록을 반복으로 감싸고, 한 번 더 누르면 횟수가 늘어요. 도전을 고르면 성공 여부를 알려 줘요.">
-  <h2><span class="tag" style="background:var(--teal)">놀이터</span>블록으로 햄스터 움직이기</h2>
-  <div class="row" style="align-items:flex-start">
-    <div class="col" style="flex:none;width:400px">
-      <div class="board" data-board='{"start":"A1"}' id="b-play"></div>
-      <div class="bubble" id="play-say" aria-live="polite">도전을 고르고 블록을 쌓아 보세요.</div>
-    </div>
-    <div class="col">
-      <div class="tabs" id="play-tabs"></div>
-      <div class="palette">
-        <button class="block" data-add="go">🐾 앞으로 한 칸</button><button class="block" data-add="L">↰ 왼쪽 돌기</button><button class="block" data-add="R">↱ 오른쪽 돌기</button><button class="block" data-add="beep">🔔 삐</button>
-        <button class="block" data-add="note:도">🎵 도</button><button class="block" data-add="note:레">🎵 레</button><button class="block" data-add="note:미">🎵 미</button><button class="block" data-add="note:파">🎵 파</button>
-        <button class="block flow" data-add="wrap">🔁 2번으로 묶기</button>
+      <p class="lead">알고리즘은 <b>목표까지 가는 명령의 순서</b>예요.</p>
+      <ul class="points">
+        <li>블록은 <b>위에서 아래로 한 줄씩</b> 실행돼요.</li>
+        <li>같은 블록이라도 <b>순서가 바뀌면</b> 도착 칸이 달라져요.</li>
+        <li>목표에 닿는 길은 <b>여러 가지</b>일 수 있어요.</li>
+      </ul>
+      <div class="example">
+        <span class="label">예시 · A1 → C3</span>
+        <div class="codes"><div class="stack" data-code="go go R go go"></div></div>
+        <button class="btn" data-run="b-algo" data-code="go go R go go">▶ 예시 보기</button>
       </div>
-      <div class="program" id="play-code" aria-label="쌓은 블록"></div>
-      <div class="btns"><button class="btn teal" data-act="play-run">▶ 실행</button><button class="btn red" id="play-stop">⏹ 멈추기</button><button class="btn ghost" data-act="play-undo">⌫ 마지막 빼기</button><button class="btn ghost" data-act="play-clear">🗑 모두 지우기</button></div>
     </div>
   </div>
 </section>
 
-<!-- 11. 미션 안내 -->
-<section class="slide" data-notes="<strong>실습 22분</strong> 미션 1~3은 필수, 탐구 미션(＋)은 자유예요. 미션 1·3은 A3을 지나가니 그 전에는 지우개를 치우고, 미션 2와 짝 문제(탐구 미션·12번)에서는 정한 장애물 칸에 놓게 해요. 실행은 15초까지예요. 실제 로봇은 선생님이 함께 확인해요.">
+<!-- 4. 개념 3: 돌기 -->
+<section class="slide" data-notes="‘돌기는 칸을 옮기지 않는다’가 핵심이에요. ▶를 누르기 전에 ‘돌고 나서 앞으로 가면 어디로 갈까?’ 하고 물어봐도 좋아요. 위를 보다 오른쪽으로 두 번 돌면 아래를 봐요.">
+  <h2><span class="tag">개념 3</span>돌기</h2>
+  <div class="row">
+    <div class="board" data-board='{"start":"B2","ghost":["B2","C2"]}' id="b-turn"></div>
+    <div class="col">
+      <p class="lead">돌기는 <b>제자리에서 방향만 90°</b> 바꿔요.</p>
+      <ul class="points">
+        <li>돌아도 <b>칸은 그대로</b>예요.</li>
+        <li>돌고 나서 앞으로 가면 <b>새로 보는 쪽</b>으로 가요.</li>
+        <li>같은 쪽으로 두 번 돌면 <b>반대쪽</b>을 봐요.</li>
+      </ul>
+      <div class="example">
+        <span class="label">예시 · B2에서 위를 보고 출발</span>
+        <div class="codes"><div class="stack" data-code="R go"></div></div>
+        <button class="btn" data-run="b-turn" data-code="R go">▶ 예시 보기 (B2 → C2)</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5. 개념 4: 반복 -->
+<section class="slide" data-notes="왼쪽 세 줄과 오른쪽 반복 블록이 똑같이 움직인다는 것을 ▶로 보여 줘요. 칸 수가 바뀌면 숫자 하나만 고치면 된다는 점이 반복의 장점이에요. 미션 2는 이어지는 ‘앞으로 한 칸’을 반복으로 묶어야 통과해요.">
+  <h2><span class="tag">개념 4</span>반복</h2>
+  <div class="row">
+    <div class="board" data-board='{"start":"A1","ghost":["A1","A2","A3","A4"]}' id="b-rep"></div>
+    <div class="col">
+      <p class="lead">같은 블록이 이어지면 <b>반복 하나로 묶어요</b>.</p>
+      <ul class="points">
+        <li>블록이 줄어 <b>읽기 쉬워요</b>.</li>
+        <li>칸 수가 바뀌면 <b>숫자 하나만</b> 고치면 돼요.</li>
+      </ul>
+      <div class="example">
+        <span class="label">예시 · 둘은 똑같이 A1 → A4</span>
+        <div class="codes"><div class="stack" data-code="go go go"></div><span class="eq">=</span><div class="stack" data-code="3x(go)"></div></div>
+        <button class="btn" data-run="b-rep" data-code="3x(go)">▶ 예시 보기</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6. 개념 5: 디버깅 -->
+<section class="slide" data-notes="먼저 ‘틀린 코드’를 실행해 A4에서 말판 밖으로 나가는 것을 보여 줘요. 블록을 한 줄씩 손가락으로 따라가며 <strong>처음 생각과 달라진 줄(3번째)</strong>을 찾고, 그 줄만 고친 코드를 실행해요. 실습에서도 검증 결과가 ‘B3에서 멈춰요’처럼 멈춘 칸을 알려 줘요.">
+  <h2><span class="tag">개념 5</span>디버깅</h2>
+  <div class="row">
+    <div class="board" data-board='{"start":"A1","goal":"C3","ghost":["A1","A2","A3","A4"],"miss":"A5"}' id="b-debug"></div>
+    <div class="col">
+      <p class="lead">디버깅은 <b>틀린 줄을 찾아 고치는 것</b>이에요.</p>
+      <ul class="points">
+        <li>블록을 <b>한 줄씩</b> 읽으며 손가락으로 말판을 따라가요.</li>
+        <li>생각과 <b>처음 달라진 줄</b>만 고치고 다시 실행해요.</li>
+      </ul>
+      <div class="example">
+        <span class="label">예시 · 목표 C3</span>
+        <div class="codes">
+          <div class="stack" data-code="go go go go" data-wrong="2"><span class="cap">틀린 코드</span></div>
+          <div class="stack" data-code="go go R go go" data-fixed="2"><span class="cap">고친 코드</span></div>
+        </div>
+        <div class="btns"><button class="btn red" data-run="b-debug" data-code="go go go go">▶ 틀린 코드</button><button class="btn" data-run="b-debug" data-code="go go R go go">▶ 고친 코드</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7. 미션 안내 -->
+<section class="slide" data-notes="<strong>실습 20~40분</strong> 미션 1~3은 필수, 탐구 미션(＋)은 자유예요. 미션마다 실행 → ‘조건 검증’ → ‘작품 제출’까지 해야 끝나요. 미션 2에서만 지우개를 A3·B2에 놓고, 미션 1·3 전에는 치워요. 실제 로봇 움직임은 선생님이 돌며 확인해요.">
   <h2><span class="tag">실습</span>오늘의 미션</h2>
   <div class="mission-grid">
     <div class="card"><span class="num">1</span><div class="board small" data-board='{"start":"A1","goal":"C3"}'></div><h3>도착 칸까지 가기</h3><p>A1에서 출발해 C3 도착</p></div>
-    <div class="card"><span class="num">2</span><div class="board small" data-board='{"start":"A1","goal":"C3","blocked":["A3","B2"]}'></div><h3>장애물 피해 가기</h3><p>장애물 A3·B2 · 도착 C3<br>반복으로 묶고 마지막에 삐!<br><b>끝나면 지우개 치우기</b></p></div>
+    <div class="card"><span class="num">2</span><div class="board small" data-board='{"start":"A1","goal":"C3","blocked":["A3","B2"]}'></div><h3>장애물 피해 가기</h3><p>장애물 A3·B2 · 도착 C3<br>반복으로 묶고 마지막에 삐!</p></div>
     <div class="card"><span class="num">3</span><div class="board small" data-board='{"start":"A1","goal":"A4","notes":{"A1":"도","A2":"레","A3":"미","A4":"파"}}'></div><h3>칸마다 연주하기</h3><p>A1 도 · A2 레 · A3 미 · A4 파</p></div>
-    <div class="card"><span class="num" style="background:var(--teal);color:#fff">＋</span><div class="board small" data-board='{"start":"A1"}'></div><h3>짝에게 문제 내기</h3><p>자유 탐구 · 정해진 답 없음</p></div>
+    <div class="card"><span class="num" style="background:var(--teal);color:#fff">＋</span><div class="board small" data-board='{"start":"A1"}'></div><h3>짝에게 문제 내기</h3><p>자유 탐구<br>이동·돌기 8번 안에 풀리게</p></div>
   </div>
-  <div class="bubble" style="font-size:19px">✅ 미션마다 <b>▶ 시작하기 → ‘조건 검증’ → ‘작품 제출’</b>까지 · 🔌 미션을 바꾸면 ‘햄스터S 연결하기’ 다시<br>🐹 실행 전 로봇은 A1에서 위(A2 쪽)를 보게 · 🧽 미션 1·3 전에는 지우개 치우기 · ⏱ 실행은 15초까지</div>
-</section>
-
-<!-- 12. 짝 활동 -->
-<section class="slide" data-notes="‘문제 뽑기’로 짝 활동 예시를 보여 줘요. 문제를 낸 사람은 먼저 손으로 풀 수 있는지 확인하고 내요. 뽑기는 이동·돌기 8번 안에 풀리는 문제만 골라요(15초 실행 제한).">
-  <h2><span class="tag" style="background:var(--teal)">짝 활동</span>문제 뽑기 기계</h2>
-  <div class="row">
-    <div class="board" data-board='{"start":"A1"}' id="b-pair"></div>
-    <div class="col">
-      <p class="lead">도착 칸 1개와 장애물 2개를 뽑아요.</p>
-      <p>① 문제 내기(이동·돌기 8번 안에 풀 수 있게) → ② 짝이 블록으로 풀기 → ③ 로봇으로 확인 → ④ 역할 바꾸기</p>
-      <div class="btns"><button class="btn orange" data-act="pair-new">🎲 문제 뽑기</button><button class="btn ghost" data-act="pair-show">👀 가장 짧은 길 보기</button></div>
-      <div class="bubble" id="pair-say" aria-live="polite">‘문제 뽑기’를 눌러 보세요.</div>
-    </div>
+  <div class="footer">
+    <span>🔌 ‘하드웨어’ → ‘햄스터S 연결하기’ → Mini Dongle+</span>
+    <span>✅ 미션마다 ▶ 시작하기 → ‘조건 검증’ → ‘작품 제출’</span>
+    <span>🔁 미션을 바꾸면 ‘햄스터S 연결하기’를 다시 눌러요</span>
+    <span>🐹 로봇은 A1에서 위를 보게 · ⏱ 실행은 15초까지</span>
   </div>
 </section>
 
-<!-- 13. 정리 -->
-<section class="slide" data-notes="<strong>정리 5분</strong> 카드를 눌러 질문을 하나씩 열어요. 실습 화면 맨 아래 ‘오늘 발견한 것’에 한 줄 쓰고 <strong>‘기록 저장’</strong>을 눌러야 남는다고 꼭 말해 주세요.">
-  <h2><span class="tag">정리</span>오늘 무엇을 알게 됐나요?</h2>
-  <div class="row" style="align-items:stretch">
-    <button class="card col reveal" aria-expanded="false"><span class="big-emoji">💡</span><h3>알게 된 것</h3><p data-more>알고리즘·반복·디버깅 중 하나를 골라 설명해 봐요.</p></button>
-    <button class="card col reveal" aria-expanded="false"><span class="big-emoji">😅</span><h3>어려웠던 것</h3><p data-more>로봇이 생각과 다르게 움직인 까닭은 무엇이었나요?</p></button>
-    <button class="card col reveal" aria-expanded="false"><span class="big-emoji">🌟</span><h3>더 해 보고 싶은 것</h3><p data-more>센서를 쓰면 햄스터가 스스로 길을 찾을 수 있을까요?</p></button>
+<!-- 8. 정리 -->
+<section class="slide" data-notes="<strong>정리 40~45분</strong> 질문 하나를 골라 두세 명에게 물어봐요. 실습 화면 맨 아래 ‘오늘 발견한 것’에 한 줄 쓰고 <strong>‘기록 저장’</strong>을 눌러야 남는다고 꼭 말해 주세요. 다음 시간 예고: 바닥 센서로 선을 따라가는 자율주행 햄스터.">
+  <h2><span class="tag">정리</span>오늘 배운 것</h2>
+  <div class="row" style="align-items:stretch;flex:none">
+    <div class="card col"><span class="big-emoji">🧭</span><h3>알고리즘</h3><p>목표까지 가는 명령의 순서. 순서가 바뀌면 결과가 바뀌어요.</p></div>
+    <div class="card col"><span class="big-emoji">🔁</span><h3>반복</h3><p>이어지는 같은 블록은 반복 하나로. 숫자만 바꾸면 돼요.</p></div>
+    <div class="card col"><span class="big-emoji">🔍</span><h3>디버깅</h3><p>한 줄씩 따라가며 처음 어긋난 줄을 찾아 고쳐요.</p></div>
   </div>
-  <div class="bubble">📝 실습 화면 맨 아래 ‘오늘 발견한 것’에 한 줄 쓰고 ‘기록 저장’을 눌러요.</div>
-</section>
-
-<!-- 14. 끝 -->
-<section class="slide" data-notes="다음 시간 예고: 바닥 센서로 선을 따라가는 자율주행 햄스터.">
-  <div class="row">
-    <div class="col">
-      <h1>오늘도 길 안내 성공! 🎉</h1>
-      <p class="lead">다음 시간: 선을 따라 스스로 달리는 자율주행 햄스터</p>
-      <div class="btns"><button class="btn orange" data-act="party">🎊 축하하기</button></div>
-    </div>
-    <div class="board bounce" data-board='{"start":"C3","goal":"C3"}'></div>
-  </div>
+  <div class="card"><h3>📝 ‘오늘 발견한 것’ 한 줄 쓰고 ‘기록 저장’</h3><p>예: 로봇이 생각과 다르게 움직였던 까닭은 무엇이었나요?</p></div>
+  <p class="lead" style="font-size:26px">다음 시간: 선을 따라 스스로 달리는 자율주행 햄스터 🐹</p>
 </section>
 
 <nav class="controls" aria-label="슬라이드 이동">
@@ -315,90 +244,84 @@ const COLS = "ABCD", SIZE = 4, GAP = 55, LEFT = 40, BOTTOM = 190;
 const at = (name) => ({ col: COLS.indexOf(name[0]), row: Number(name.slice(1)) - 1 });
 const nameOf = (col, row) => COLS[col] + (row + 1);
 const xy = (col, row) => ({ x: LEFT + col * GAP, y: BOTTOM - row * GAP });
-const STEP = [[0, 1], [1, 0], [0, -1], [-1, 0]], TOWARD = ["위로", "오른쪽으로", "아래로", "왼쪽으로"], FACE = ["위쪽", "오른쪽", "아래쪽", "왼쪽"];
+const point = (name) => { const p = at(name); return xy(p.col, p.row); };
+const STEP = [[0, 1], [1, 0], [0, -1], [-1, 0]], TOWARD = ["위로", "오른쪽으로", "아래로", "왼쪽으로"];
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
-const STOPPED = "멈췄어요.";
-const NOTE_HZ = { 도: 262, 레: 294, 미: 330, 파: 349 };
 
-// Program: [{op:"go"|"L"|"R"|"beep"|"note", note?} | {op:"repeat", times, body:[...]}]. Same rules as the lesson grader.
+// Code text: "go", "L", "R", and "3x(go R)" for a repeat. Same moves as the lesson grader (hamster-board.ts).
+function parse(text) {
+  const out = [];
+  for (const m of text.matchAll(/(\d+)x\(([^)]*)\)|\S+/g)) out.push(m[1] ? { op: "repeat", times: Number(m[1]), body: parse(m[2]) } : { op: m[0] });
+  return out;
+}
 function simulate(program, layout) {
-  let { col, row } = at(layout.start), dir = 0, problem = null, repeated = false, moves = 0, beepAtEnd = false;
-  const trail = [nameOf(col, row)], notes = [];
-  const adjacent = (list) => list.some((b, i) => (b.op === "go" && list[i + 1]?.op === "go") || (b.op === "repeat" && adjacent(b.body)));
-  let steps = 0, tooLong = false;
+  let { col, row } = at(layout.start), dir = 0, problem = null;
   const walk = (list) => { for (const b of list) {
     if (problem) return;
-    if (++steps > 200) { problem = "블록이 너무 많이 실행돼요. 반복 횟수를 줄여 주세요."; tooLong = true; return; }
-    if (b.op === "repeat") { let moving = 0; for (let i = 0; i < b.times && !problem; i++) { const before = moves; walk(b.body); if (moves > before) moving++; } if (moving >= 2) repeated = true; continue; }
+    if (b.op === "repeat") { for (let i = 0; i < b.times; i++) walk(b.body); continue; }
     if (b.op === "go") {
       const c = col + STEP[dir][0], r = row + STEP[dir][1];
-      if (c < 0 || r < 0 || c >= SIZE || r >= SIZE) { problem = `${nameOf(col, row)}에서 ${TOWARD[dir]} 가면 말판 밖이에요!`; return; }
-      if ((layout.blocked || []).includes(nameOf(c, r))) { problem = `${nameOf(c, r)}에는 장애물이 있어요!`; return; }
-      col = c; row = r; moves++; beepAtEnd = false; trail.push(nameOf(col, row));
-    } else if (b.op === "L" || b.op === "R") dir = (dir + (b.op === "R" ? 1 : 3)) % 4;
-    else if (b.op === "beep") beepAtEnd = true;
-    else if (b.op === "note") notes.push({ text: `${nameOf(col, row)} ${b.note}`, moves });
+      if (c < 0 || r < 0 || c >= SIZE || r >= SIZE) { problem = `${nameOf(col, row)}에서 ${TOWARD[dir]} 가면 말판 밖`; return; }
+      if ((layout.blocked || []).includes(nameOf(c, r))) { problem = `${nameOf(c, r)}에 장애물`; return; }
+      col = c; row = r;
+    } else dir = (dir + (b.op === "R" ? 1 : 3)) % 4;
   } };
   walk(program);
-  return { end: nameOf(col, row), dir, trail, moves, beepAtEnd, notes, repeated, adjacent: adjacent(program), problem, tooLong };
+  return { end: nameOf(col, row), dir, problem };
 }
 
 // ---------- drawing ----------
 const HAMSTER = `<path d="M0 -36 L8 -26 L-8 -26 Z" fill="#2563eb"/><circle cx="-11" cy="-14" r="6.5" fill="#f6ad55" stroke="#9c4221" stroke-width="1.5"/><circle cx="11" cy="-14" r="6.5" fill="#f6ad55" stroke="#9c4221" stroke-width="1.5"/><ellipse rx="17" ry="19" fill="#fff7ea" stroke="#9c4221" stroke-width="2"/><ellipse cy="7" rx="10" ry="8" fill="#fde7c8"/><circle cx="-6.5" cy="-6" r="2.4" fill="#1f2937"/><circle cx="6.5" cy="-6" r="2.4" fill="#1f2937"/><ellipse cy="-1" rx="2.6" ry="1.8" fill="#f472b6"/><circle cx="-11" cy="1" r="2.6" fill="#fbcfe8"/><circle cx="11" cy="1" r="2.6" fill="#fbcfe8"/>`;
-const describe = (l) => [`출발 ${l.start}`, l.goal && `도착 ${l.goal}`, l.blocked && `장애물 ${l.blocked.join("·")}`, l.notes && `연주 ${Object.entries(l.notes).map(([k, v]) => k + " " + v).join(", ")}`].filter(Boolean).join(", ");
+const describe = (l) => [`출발 ${l.start}`, l.goal && `도착 ${l.goal}`, l.blocked && `장애물 ${l.blocked.join("·")}`, l.notes && `연주 ${Object.entries(l.notes).map(([k, v]) => k + " " + v).join(", ")}`, l.ghost && `예시 길 ${l.ghost.join("→")}`].filter(Boolean).join(", ");
 
 class Board {
   constructor(el, layout) { this.el = el; this.layout = layout; this.draw(); this.reset(); }
   draw() {
-    const l = this.layout, lines = [0, 1, 2, 3];
+    const l = this.layout;
     let s = `<svg viewBox="-14 -14 258 258" width="100%" height="100%" role="img" aria-label="말판: ${describe(l)}"><rect x="12" y="4" width="214" height="206" rx="16" fill="#fffaf0" stroke="#ecd9b4" stroke-width="2"/>`;
-    for (const i of lines) s += `<line x1="${LEFT + i * GAP}" y1="12" x2="${LEFT + i * GAP}" y2="202" stroke="#1f2937" stroke-width="5" stroke-linecap="round"/><line x1="20" y1="${BOTTOM - i * GAP}" x2="218" y2="${BOTTOM - i * GAP}" stroke="#1f2937" stroke-width="5" stroke-linecap="round"/><text x="${LEFT + i * GAP}" y="225" text-anchor="middle" font-size="13" font-weight="800" fill="#475569">${COLS[i]}</text><text x="5" y="${BOTTOM - i * GAP + 5}" font-size="13" font-weight="800" fill="#475569">${i + 1}</text>`;
+    for (let i = 0; i < SIZE; i++) s += `<line x1="${LEFT + i * GAP}" y1="12" x2="${LEFT + i * GAP}" y2="202" stroke="#1f2937" stroke-width="5" stroke-linecap="round"/><line x1="20" y1="${BOTTOM - i * GAP}" x2="218" y2="${BOTTOM - i * GAP}" stroke="#1f2937" stroke-width="5" stroke-linecap="round"/><text x="${LEFT + i * GAP}" y="225" text-anchor="middle" font-size="13" font-weight="800" fill="#475569">${COLS[i]}</text><text x="5" y="${BOTTOM - i * GAP + 5}" font-size="13" font-weight="800" fill="#475569">${i + 1}</text>`;
+    // The example's route, drawn before anything runs so the slide reads without a click.
+    if (l.ghost) s += `<polyline fill="none" stroke="#f59e0b" stroke-width="7" stroke-dasharray="1 12" stroke-linecap="round" stroke-linejoin="round" points="${l.ghost.map((n) => { const p = point(n); return `${p.x},${p.y}`; }).join(" ")}"/>`;
+    if (l.miss) { const a = point(l.ghost.at(-1)), b = point(l.miss), x = (a.x + b.x) / 2, y = (a.y + b.y) / 2; s += `<path d="M${x - 8} ${y - 8}L${x + 8} ${y + 8}M${x + 8} ${y - 8}L${x - 8} ${y + 8}" stroke="#dc2626" stroke-width="5" stroke-linecap="round"/>`; }
     s += `<polyline class="trail" fill="none" stroke="#2563eb" stroke-width="5" stroke-dasharray="8 6" stroke-linecap="round" stroke-linejoin="round" points=""/>`;
-    for (const b of l.blocked || []) { const p = xy(at(b).col, at(b).row); s += `<g transform="translate(${p.x} ${p.y})"><rect x="-15" y="-15" width="30" height="30" rx="7" fill="#fed7aa" stroke="#c2410c" stroke-width="2.5"/><path d="M-7 -7L7 7M7 -7L-7 7" stroke="#c2410c" stroke-width="3.5" stroke-linecap="round"/></g>`; }
-    if (l.goal) { const p = xy(at(l.goal).col, at(l.goal).row); s += `<g transform="translate(${p.x} ${p.y})"><circle r="15" fill="#fee2e2" stroke="#dc2626" stroke-width="2.5" stroke-dasharray="5 3"/><line y1="2" y2="-26" stroke="#7f1d1d" stroke-width="2.5"/><path d="M0 -26L19 -20L0 -13Z" fill="#ef4444"/></g>`; }
-    for (const [k, v] of Object.entries(l.notes || {})) { const p = xy(at(k).col, at(k).row); s += `<g transform="translate(${p.x + 22} ${p.y + 22})"><circle r="12" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/><text y="5" text-anchor="middle" font-size="12" font-weight="900" fill="#5b21b6">${v}</text></g>`; }
-    s += `<g class="mover"><g class="ham" data-hamster>${HAMSTER}</g></g></svg>`;
+    for (const b of l.blocked || []) { const p = point(b); s += `<g transform="translate(${p.x} ${p.y})"><rect x="-15" y="-15" width="30" height="30" rx="7" fill="#fed7aa" stroke="#c2410c" stroke-width="2.5"/><path d="M-7 -7L7 7M7 -7L-7 7" stroke="#c2410c" stroke-width="3.5" stroke-linecap="round"/></g>`; }
+    if (l.goal) { const p = point(l.goal); s += `<g transform="translate(${p.x} ${p.y})"><circle r="15" fill="#fee2e2" stroke="#dc2626" stroke-width="2.5" stroke-dasharray="5 3"/><line y1="2" y2="-26" stroke="#7f1d1d" stroke-width="2.5"/><path d="M0 -26L19 -20L0 -13Z" fill="#ef4444"/></g>`; }
+    for (const [k, v] of Object.entries(l.notes || {})) { const p = point(k); s += `<g transform="translate(${p.x + 22} ${p.y + 22})"><circle r="12" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/><text y="5" text-anchor="middle" font-size="12" font-weight="900" fill="#5b21b6">${v}</text></g>`; }
+    s += `<g class="ham">${HAMSTER}</g></svg>`;
     this.el.innerHTML = s;
     this.ham = this.el.querySelector(".ham"); this.trailEl = this.el.querySelector(".trail");
-    this.ham.addEventListener("click", () => { sound(523, .12); this.ham.closest("svg").classList.remove("shake"); void this.ham.getBBox(); this.ham.closest("svg").classList.add("shake"); });
   }
-  setLayout(layout) { this.layout = layout; this.draw(); this.reset(); }
   reset() { const s = at(this.layout.start); this.col = s.col; this.row = s.row; this.dir = 0; this.angle = 0; this.trail = []; this.place(true); }
   place(quiet) {
     const p = xy(this.col, this.row);
     this.ham.style.transition = quiet ? "none" : "";
     this.ham.style.transform = `translate(${p.x}px, ${p.y}px) rotate(${this.angle}deg)`;
     if (quiet) { void this.ham.getBBox(); this.ham.style.transition = ""; }
-    this.trailEl.setAttribute("points", this.trail.map((n) => { const q = xy(at(n).col, at(n).row); return `${q.x},${q.y}`; }).join(" "));
+    this.trailEl.setAttribute("points", this.trail.map((n) => { const q = point(n); return `${q.x},${q.y}`; }).join(" "));
   }
   here() { return nameOf(this.col, this.row); }
-  bump() { const svg = this.ham.closest("svg"); svg.classList.remove("shake"); void svg.getBBox(); svg.classList.add("shake"); sound(140, .25, "sawtooth"); }
   async go() {
     const c = this.col + STEP[this.dir][0], r = this.row + STEP[this.dir][1];
-    if (c < 0 || r < 0 || c >= SIZE || r >= SIZE) { this.bump(); return `${this.here()}에서 ${TOWARD[this.dir]} 가면 말판 밖이에요!`; }
-    if ((this.layout.blocked || []).includes(nameOf(c, r))) { this.bump(); return `${nameOf(c, r)}에는 장애물이 있어요!`; }
+    if (c < 0 || r < 0 || c >= SIZE || r >= SIZE || (this.layout.blocked || []).includes(nameOf(c, r))) {
+      const svg = this.el.querySelector("svg"); svg.classList.remove("shake"); void svg.getBBox(); svg.classList.add("shake"); sound(140, .25, "sawtooth"); return true;
+    }
     if (!this.trail.length) this.trail.push(this.here());
-    this.col = c; this.row = r; this.trail.push(this.here()); this.place(); sound(660, .06); await wait(480); return null;
+    this.col = c; this.row = r; this.trail.push(this.here()); this.place(); sound(660, .06); await wait(480); return false;
   }
   async turn(way) { this.angle += way === "R" ? 90 : -90; this.dir = (this.dir + (way === "R" ? 1 : 3)) % 4; this.place(); sound(440, .05); await wait(380); }
-  // Runs blocks one by one; `onBlock(path)` lets a program view highlight the running block.
-  async run(program, onBlock = () => {}) {
+  async run(program) {
     const mine = generation;
     this.reset(); await wait(250);
-    const walk = async (list, path) => { for (let i = 0; i < list.length; i++) {
-      if (generation !== mine) return STOPPED;
-      const b = list[i]; onBlock([...path, i]);
-      if (b.op === "repeat") { for (let k = 0; k < b.times; k++) { const p = await walk(b.body, [...path, i]); if (p) return p; } continue; }
-      if (b.op === "go") { const p = await this.go(); if (p) return p; }
-      else if (b.op === "L" || b.op === "R") await this.turn(b.op);
-      else if (b.op === "beep") { sound(880, .3); await wait(380); }
-      else if (b.op === "note") { sound(NOTE_HZ[b.note], .35, "triangle"); await wait(450); }
-    } return null; };
-    const problem = await walk(program, []); onBlock(null); return generation !== mine ? STOPPED : problem;
+    const walk = async (list) => { for (const b of list) {
+      if (generation !== mine) return true;
+      if (b.op === "repeat") { for (let k = 0; k < b.times; k++) if (await walk(b.body)) return true; continue; }
+      if (b.op === "go" ? await this.go() : (await this.turn(b.op), false)) return true;
+    } return false; };
+    await walk(program);
   }
 }
 
-// ---------- sound and party ----------
+// ---------- sound ----------
 let audio = null, soundOn = true;
 function sound(hz, secs, type = "square") {
   if (!soundOn) return;
@@ -407,38 +330,41 @@ function sound(hz, secs, type = "square") {
     const o = audio.createOscillator(), g = audio.createGain();
     o.type = type; o.frequency.value = hz; g.gain.setValueAtTime(.12, audio.currentTime); g.gain.exponentialRampToValueAtTime(.001, audio.currentTime + secs);
     o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + secs);
-  } catch { /* no audio: the lesson works silently */ }
-}
-function party() {
-  const deck = document.getElementById("deck"), colors = ["#f59e0b", "#2563eb", "#0f9488", "#f472b6", "#7c3aed", "#ef4444"];
-  for (let i = 0; i < 60; i++) { const c = document.createElement("i"); c.className = "confetti"; c.style.left = Math.random() * 1280 + "px"; c.style.background = colors[i % colors.length]; c.style.animationDelay = Math.random() * .5 + "s"; deck.appendChild(c); setTimeout(() => c.remove(), 2400); }
-  [523, 659, 784, 1047].forEach((hz, i) => setTimeout(() => sound(hz, .18, "triangle"), i * 110));
+  } catch { /* no audio: the slides work silently */ }
 }
 
-// ---------- blocks as chips ----------
-const LABEL = { go: "🐾 앞으로 한 칸", L: "↰ 왼쪽 돌기", R: "↱ 오른쪽 돌기", beep: "🔔 삐" };
-const parse = (text) => text.split(" ").map((op) => ({ op }));
-const chip = (b) => b.op === "repeat" ? `<span class="loop"><span>🔁 ${b.times}번 반복</span><span class="inner">${b.body.map(chip).join("")}</span></span>` : `<span class="block">${b.op === "note" ? "🎵 " + b.note : LABEL[b.op]}</span>`;
+// ---------- code stacks ----------
+const LABEL = { go: "🐾 말판 앞으로 한 칸", L: "↰ 말판 왼쪽으로 한 번 돌기", R: "↱ 말판 오른쪽으로 한 번 돌기" };
+const chip = (b, cls = "") => b.op === "repeat" ? `<span class="loop"><span>🔁 ${b.times}번 반복하기</span><span class="inner">${b.body.map((x) => chip(x)).join("")}</span></span>` : `<span class="block${cls}">${LABEL[b.op]}</span>`;
+document.querySelectorAll(".stack[data-code]").forEach((el) => {
+  const wrong = Number(el.dataset.wrong ?? -1), fixed = Number(el.dataset.fixed ?? -1);
+  el.insertAdjacentHTML("beforeend", parse(el.dataset.code).map((b, i) => chip(b, i === wrong ? " wrong" : i === fixed ? " fixed" : "")).join(""));
+});
 
 // ---------- slides ----------
 const slides = [...document.querySelectorAll(".slide")];
 const boards = new Map();
-document.querySelectorAll("[data-board]").forEach((el) => boards.set(el, new Board(el, JSON.parse(el.dataset.board))));
-const board = (id) => boards.get(document.getElementById(id));
-document.querySelectorAll("[data-chips]").forEach((el) => { el.innerHTML = parse(el.dataset.chips).map(chip).join(""); });
-const say = (id, text, tone) => { const el = document.getElementById(id); el.textContent = text; el.className = "bubble" + (tone ? " " + tone : ""); };
+document.querySelectorAll("[data-board]").forEach((el) => boards.set(el.id || el, new Board(el, JSON.parse(el.dataset.board))));
+
+// One example at a time; leaving the slide bumps `generation` so a running example stops at its next block.
+let running = false, generation = 0;
+document.querySelectorAll("[data-run]").forEach((btn) => btn.addEventListener("click", async () => {
+  if (running) return;
+  running = true; const mine = generation;
+  try { await boards.get(btn.dataset.run).run(parse(btn.dataset.code)); } finally { if (generation === mine) running = false; }
+}));
 
 let index = 0;
 const dots = document.getElementById("dots"), notes = document.getElementById("notes");
 slides.forEach((s, i) => { const b = document.createElement("button"); b.setAttribute("aria-label", `${i + 1}번 슬라이드`); b.onclick = () => show(i); dots.appendChild(b); });
 function show(i) {
-  stopDemo();
-  document.querySelectorAll(".confetti").forEach((c) => c.remove());
+  if (running) { generation++; running = false; }
   index = Math.max(0, Math.min(slides.length - 1, Math.trunc(i) || 0));
   slides.forEach((s, k) => s.classList.toggle("active", k === index));
   [...dots.children].forEach((d, k) => k === index ? d.setAttribute("aria-current", "step") : d.removeAttribute("aria-current"));
   document.getElementById("count").textContent = `${index + 1} / ${slides.length}`;
   notes.innerHTML = slides[index].dataset.notes || "";
+  slides[index].querySelectorAll("[data-board]").forEach((el) => boards.get(el.id || el).reset());
   if (!notes.hidden) fit();
   history.replaceState(null, "", "#" + (index + 1));
 }
@@ -451,9 +377,8 @@ const fullscreen = () => document.fullscreenElement ? document.exitFullscreen() 
 document.getElementById("full").onclick = fullscreen;
 document.addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  const inInput = !!e.target.closest("input");
-  if (e.key === "PageDown" || (!inInput && (e.key === "ArrowRight" || (e.key === " " && !e.target.closest("button"))))) { e.preventDefault(); show(index + 1); }
-  else if (e.key === "PageUp" || (!inInput && e.key === "ArrowLeft")) { e.preventDefault(); show(index - 1); }
+  if (e.key === "PageDown" || e.key === "ArrowRight" || (e.key === " " && !e.target.closest("button"))) { e.preventDefault(); show(index + 1); }
+  else if (e.key === "PageUp" || e.key === "ArrowLeft") { e.preventDefault(); show(index - 1); }
   else if (e.key === "f" || e.key === "F") fullscreen();
   else if (e.key === "n" || e.key === "N") toggleNotes();
 });
@@ -463,188 +388,16 @@ function fit() {
 }
 addEventListener("resize", fit); fit();
 
-// 1. cover
-document.querySelector("[data-say]").onclick = () => { const lines = ["안녕! 나는 햄스터S야 🐹", "오늘 나에게 길을 알려 줄래?", "C3의 깃발까지 가고 싶어!"]; say("hello", lines[(say.n = ((say.n ?? -1) + 1) % lines.length)]); sound(784, .1); setTimeout(() => sound(988, .12), 120); };
-// 2 & 13. reveal cards
-document.querySelectorAll(".reveal").forEach((card) => { card.querySelector("[data-more]").style.visibility = "hidden"; card.onclick = () => { const open = card.getAttribute("aria-expanded") !== "true"; card.setAttribute("aria-expanded", open); card.querySelector("[data-more]").style.visibility = open ? "visible" : "hidden"; if (open) sound(660, .08); }; });
-// 3. checklist
-document.querySelectorAll("#checklist .check").forEach((b) => b.onclick = () => {
-  b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") !== "true");
-  const done = [...document.querySelectorAll("#checklist .check")].filter((x) => x.getAttribute("aria-pressed") === "true").length;
-  if (done === 5) { say("ready", "준비 완료! 출발해 볼까요? 🚀", "good"); document.getElementById("ready-face").textContent = "🥳"; party(); }
-  else { say("ready", `${done} / 5 확인했어요.`); document.getElementById("ready-face").textContent = "🐹"; sound(600, .06); }
-});
-
-// One animation at a time: while it runs, other demo buttons, tabs and block edits are ignored.
-// Stopping (⏹ or leaving the slide) bumps `generation`: the old demo ends at its next block and the buttons work again at once.
-let running = false, generation = 0;
-const exclusive = (fn) => async (...args) => { if (running) return; running = true; const mine = generation; try { await fn(...args); } finally { if (generation === mine) running = false; } };
-const stopDemo = () => { if (running) { generation++; running = false; } };
-document.getElementById("play-stop").onclick = stopDemo;
-const act = {
-  // 4. one cell
-  "step-go": async () => { const b = board("b-step"), p = await b.go(); say("step-say", p ?? `한 칸! 지금 ${b.here()}에 있어요.`, p ? "bad" : "good"); },
-  "step-reset": () => { board("b-step").reset(); say("step-say", "지금 A1에 있어요. 위를 보고 있어요."); },
-  // 5. two algorithms
-  "algo-a": async () => { const b = board("b-algo"); b.trailEl.setAttribute("stroke", "#2563eb"); if (await b.run(parse("go go R go go"))) return; say("algo-say", `파란 길: ${b.here()} 도착! 🎯`, "good"); },
-  "algo-b": async () => { const b = board("b-algo"); b.trailEl.setAttribute("stroke", "#0f9488"); if (await b.run(parse("R go go L go go"))) return; say("algo-say", `초록 길도 ${b.here()} 도착! 둘 다 맞는 알고리즘이에요 🎉`, "good"); party(); },
-  // 6. turns
-  "turn-L": async () => { const b = board("b-turn"); await b.turn("L"); say("turn-say", `자리는 ${b.here()} 그대로, 이제 ${FACE[b.dir]}을 봐요.`); },
-  "turn-R": async () => { const b = board("b-turn"); await b.turn("R"); say("turn-say", `자리는 ${b.here()} 그대로, 이제 ${FACE[b.dir]}을 봐요.`); },
-  "turn-reset": () => { board("b-turn").reset(); say("turn-say", "지금 B2에서 위를 보고 있어요."); },
-  // 7. repeat
-  "rep-run": async () => { const slider = document.getElementById("rep-n"), n = Number(slider.value); slider.disabled = true; try { await board("b-rep").run([{ op: "repeat", times: n, body: [{ op: "go" }] }]); } finally { slider.disabled = false; } },
-  // 9 & 12 & 10 below
-  party,
-};
-document.querySelectorAll("[data-act]").forEach((b) => b.addEventListener("click", exclusive(() => act[b.dataset.act]?.())));
-
-// 7. repeat slider
-function drawRepeat() { const n = Number(document.getElementById("rep-n").value); document.getElementById("rep-n-text").textContent = n; document.getElementById("rep-label").textContent = `${n}번 반복하기`; document.getElementById("rep-stack").innerHTML = Array.from({ length: n }, () => `<span class="block">🐾 말판 앞으로 한 칸</span>`).join(""); board("b-rep").reset(); }
-document.getElementById("rep-n").oninput = drawRepeat; drawRepeat();
-
-// 8. debugging
-const BUGGY = parse("go go go go"), FIXED = parse("go go R go go");
-let debugCode = BUGGY, debugAt = 0;
-function drawDebug(now = -1, wrong = -1) { document.getElementById("debug-code").innerHTML = debugCode.map((b, i) => `<span class="block${i === now ? " now" : ""}${i === wrong ? " wrong" : ""}">${i + 1}. ${LABEL[b.op]}</span>`).join(""); }
-act["debug-reset"] = () => { debugCode = BUGGY; debugAt = 0; board("b-debug").reset(); drawDebug(); document.querySelector('[data-act="debug-fix"]').disabled = true; say("debug-say", "‘한 줄씩’을 눌러 블록을 하나씩 따라가 봐요."); };
-act["debug-step"] = async () => {
-  const b = board("b-debug");
-  if (debugAt >= debugCode.length) { act["debug-reset"](); return; }
-  drawDebug(debugAt);
-  const op = debugCode[debugAt].op, problem = op === "go" ? await b.go() : (await b.turn(op), null);
-  // The plan turns right on A3, so the path already left it at the 3rd block; the 4th only shows the result.
-  if (problem) { drawDebug(-1, 2); say("debug-say", `${debugAt + 1}번째 블록: ${problem} 길은 3번째 블록부터 달라졌어요. A3에서 오른쪽으로 돌았어야 해요.`, "bad"); document.querySelector('[data-act="debug-fix"]').disabled = false; debugAt = debugCode.length; return; }
-  debugAt++;
-  if (debugAt === debugCode.length) say("debug-say", b.here() === "C3" ? "C3 도착! 버그를 고쳤어요 🎉" : `끝! 지금 ${b.here()}에 있어요.`, b.here() === "C3" ? "good" : "");
-  else say("debug-say", `${debugAt}번째 블록 실행: 지금 ${b.here()}, ${FACE[b.dir]}을 봐요.`);
-  if (b.here() === "C3" && debugAt === debugCode.length) party();
-};
-act["debug-fix"] = () => { debugCode = FIXED; debugAt = 0; board("b-debug").reset(); drawDebug(); document.querySelector('[data-act="debug-fix"]').disabled = true; say("debug-say", "3번째에 ‘↱ 오른쪽’을 넣었어요. 다시 한 줄씩 따라가 봐요!"); };
-drawDebug();
-
-// 9. quiz
-const QUIZ = [
-  { code: [{ op: "go" }, { op: "R" }, { op: "go" }, { op: "go" }, { op: "go" }], choices: ["D2", "C3", "B4"], answer: "D2" },
-  { code: [{ op: "R" }, { op: "go" }, { op: "go" }, { op: "L" }, { op: "go" }], choices: ["B2", "C2", "C1"], answer: "C2" },
-  { code: [{ op: "repeat", times: 3, body: [{ op: "go" }] }, { op: "R" }, { op: "repeat", times: 2, body: [{ op: "go" }] }], choices: ["B4", "D4", "C4"], answer: "C4" },
-];
-let quizAt = 0;
-function drawQuiz() {
-  const q = QUIZ[quizAt];
-  document.getElementById("quiz-tabs").innerHTML = QUIZ.map((_, i) => `<button aria-pressed="${i === quizAt}" data-q="${i}">문제 ${i + 1}</button>`).join("");
-  document.getElementById("quiz-code").innerHTML = q.code.map(chip).join("");
-  document.getElementById("quiz-choices").innerHTML = q.choices.map((c) => `<button class="choice" data-choice="${c}">${c}</button>`).join("");
-  board("b-quiz").reset(); say("quiz-say", "먼저 손가락으로 따라가 보고 답을 골라 보세요!");
-}
-document.getElementById("quiz-tabs").onclick = (e) => { const b = e.target.closest("[data-q]"); if (b && !running) { quizAt = Number(b.dataset.q); drawQuiz(); } };
-document.getElementById("quiz-choices").onclick = exclusive(async (e) => {
-  const b = e.target.closest("[data-choice]"); if (!b) return;
-  const q = QUIZ[quizAt], right = b.dataset.choice === q.answer;
-  document.querySelectorAll("#quiz-choices .choice").forEach((c) => { c.disabled = true; });
-  b.classList.add("picked");
-  say("quiz-say", `${b.dataset.choice}! 햄스터가 직접 가 볼게요…`);
-  if (await board("b-quiz").run(q.code)) { if (!running) drawQuiz(); return; }
-  b.classList.remove("picked"); b.classList.add(right ? "right" : "miss");
-  document.querySelector(`#quiz-choices [data-choice="${q.answer}"]`).classList.add("right");
-  say("quiz-say", right ? `딩동댕! ${q.answer}에 섰어요 🎉` : `아쉬워요! 햄스터는 ${q.answer}에 섰어요. 블록을 하나씩 손가락으로 따라가며 방향과 칸 수를 다시 세어 보세요.`, right ? "good" : "bad");
-  if (right) party();
-  document.querySelectorAll("#quiz-choices .choice").forEach((c) => { c.disabled = false; });
-});
-drawQuiz();
-
-// 10. playground with challenges
-const CHALLENGES = [
-  { name: "자유", layout: { start: "A1" } },
-  { name: "① C3 가기", layout: { start: "A1", goal: "C3" }, noNotes: true },
-  { name: "② 장애물 피하기", layout: { start: "A1", goal: "C3", blocked: ["A3", "B2"] }, repeat: true, beep: true, noNotes: true },
-  { name: "③ 도레미파", layout: { start: "A1", goal: "A4", notes: { A1: "도", A2: "레", A3: "미", A4: "파" } } },
-];
-let challenge = 0, playCode = [];
-function drawPlay() {
-  document.getElementById("play-tabs").innerHTML = CHALLENGES.map((c, i) => `<button aria-pressed="${i === challenge}" data-c="${i}">${c.name}</button>`).join("");
-  const del = (i) => `<button class="del" data-del="${i}" aria-label="${i + 1}번째 블록 빼기">×</button>`;
-  document.getElementById("play-code").innerHTML = playCode.length ? playCode.map((b, i) => b.op === "repeat" ? chip(b).replace("번 반복</span>", `번 반복 ${del(i)}</span>`) : chip(b).replace(/<\/span>$/, `${del(i)}</span>`)).join("") : `<span style="font-size:20px;color:var(--soft)">위 블록을 눌러 여기에 쌓아요.</span>`;
-}
-document.getElementById("play-tabs").onclick = (e) => { const b = e.target.closest("[data-c]"); if (!b || running) return; challenge = Number(b.dataset.c); board("b-play").setLayout(CHALLENGES[challenge].layout); say("play-say", challenge ? `${CHALLENGES[challenge].name}: 블록을 쌓고 실행해요.` : "마음껏 움직여 보세요."); drawPlay(); };
-document.querySelector(".palette").onclick = (e) => {
-  const b = e.target.closest("[data-add]"); if (!b || running) return;
-  const add = b.dataset.add;
-  if (add === "wrap") { const last = playCode.at(-1); if (!last) return; if (last.op === "repeat") last.times = Math.min(9, last.times + 1); else playCode[playCode.length - 1] = { op: "repeat", times: 2, body: [last] }; }
-  else if (playCode.length >= 24) { say("play-say", "블록이 너무 많아요. 반복으로 묶어 보세요!", "bad"); return; }
-  else playCode.push(add.startsWith("note:") ? { op: "note", note: add.slice(5) } : { op: add });
-  sound(520, .05); drawPlay();
-};
-document.getElementById("play-code").onclick = (e) => { const b = e.target.closest("[data-del]"); if (b && !running) { playCode.splice(Number(b.dataset.del), 1); drawPlay(); } };
-act["play-undo"] = () => { playCode.pop(); drawPlay(); };
-act["play-clear"] = () => { playCode = []; board("b-play").reset(); drawPlay(); };
-act["play-run"] = async () => {
-  if (!playCode.length) { say("play-say", "블록을 먼저 쌓아 주세요."); return; }
-  const c = CHALLENGES[challenge], b = board("b-play"), code = structuredClone(playCode), r = simulate(code, c.layout);
-  // The app refuses these before running, so the playground does too.
-  if (c.noNotes && JSON.stringify(code).includes('"note"')) return say("play-say", "이 도전에서는 🎵 연주 블록을 빼요. 앱 미션도 같아요.", "bad");
-  if (r.tooLong) return say("play-say", r.problem, "bad");
-  say("play-say", "출발! 🐹");
-  const problem = await b.run(code);
-  if (problem === STOPPED) { if (!running) say("play-say", STOPPED); return; }
-  if (problem) return say("play-say", problem, "bad");
-  if (!c.layout.goal) return say("play-say", `${b.here()}에서 멈췄어요.`);
-  const wanted = c.layout.notes ? Object.entries(c.layout.notes).map(([k, v]) => `${k} ${v}`) : null;
-  if (wanted && r.notes.map((n) => n.text).join() !== wanted.join()) return say("play-say", `연주가 달라요. ${wanted.join(", ")} 순서예요.`, "bad");
-  if (r.end !== c.layout.goal) return say("play-say", `${r.end}에서 멈췄어요. ${c.layout.goal}까지 가 봐요!`, "bad");
-  if (wanted && (r.notes.some((n, i) => n.moves !== i) || r.moves !== wanted.length - 1)) return say("play-say", "한 칸 갈 때마다 바로 다음 음을 연주해요!", "bad");
-  if (c.repeat && r.adjacent) return say("play-say", "도착! 이제 이어지는 ‘🐾 앞으로 한 칸’을 모두 ‘🔁 묶기’로 줄여 봐요.", "bad");
-  if (c.repeat && !r.repeated) return say("play-say", "도착! ‘🔁 묶기’로 ‘🐾 앞으로 한 칸’을 두 번 이상 반복해 봐요.", "bad");
-  if (c.beep && !r.beepAtEnd) return say("play-say", "도착! 마지막에 🔔 삐를 붙여요.", "bad");
-  say("play-say", `성공! ${c.layout.goal} 도착 🎉`, "good"); party();
-};
-drawPlay();
-
-// 12. pair problems: a random goal and two obstacles that still leave a path
-function shortest(layout) {
-  const key = (c, r, d) => `${c},${r},${d}`, startAt = at(layout.start), seen = new Set([key(startAt.col, startAt.row, 0)]);
-  const queue = [{ c: startAt.col, r: startAt.row, d: 0, code: [] }];
-  while (queue.length) {
-    const s = queue.shift();
-    if (nameOf(s.c, s.r) === layout.goal) return s.code;
-    const next = [["L", s.c, s.r, (s.d + 3) % 4], ["R", s.c, s.r, (s.d + 1) % 4], ["go", s.c + STEP[s.d][0], s.r + STEP[s.d][1], s.d]];
-    for (const [op, c, r, d] of next) {
-      if (c < 0 || r < 0 || c >= SIZE || r >= SIZE || (layout.blocked || []).includes(nameOf(c, r)) || seen.has(key(c, r, d))) continue;
-      seen.add(key(c, r, d)); queue.push({ c, r, d, code: [...s.code, { op }] });
-    }
-  }
-  return null;
-}
-let pairLayout = null;
-act["pair-new"] = () => {
-  const all = []; for (let c = 0; c < SIZE; c++) for (let r = 0; r < SIZE; r++) all.push(nameOf(c, r));
-  for (let tries = 0; tries < 50; tries++) {
-    const pick = all.filter((n) => n !== "A1").sort(() => Math.random() - .5);
-    const layout = { start: "A1", goal: pick[0], blocked: pick.slice(1, 3) };
-    const path = shortest(layout);
-    // shortcut: 8 moves and turns is a guess at what one robot run fits in 15 s; tune after timing a real robot.
-    if (path && path.length >= 4 && path.length <= 8) { pairLayout = layout; board("b-pair").setLayout(layout); say("pair-say", `문제: A1에서 ${layout.goal}까지! 장애물 ${layout.blocked.join("·")} 피하기`); sound(700, .08); return; }
-  }
-};
-act["pair-show"] = async () => {
-  if (!pairLayout) return say("pair-say", "먼저 ‘문제 뽑기’를 눌러요.");
-  const path = shortest(pairLayout);
-  say("pair-say", `가장 적은 로봇 동작: 이동·돌기 ${path.length}번 (같은 이동은 🔁 반복으로 묶을 수 있어요)`);
-  await board("b-pair").run(path);
-};
-
-// Self-check on load: the playground follows the same rules as the lesson grader.
+// Self-check on load: each example ends where its slide says (same moves as the lesson grader).
 const check = (cond, label) => { if (!cond) console.error("self-check failed:", label); };
-check(simulate(parse("go go R go go"), { start: "A1" }).end === "C3", "path to C3");
-check(simulate(parse("go go go go"), { start: "A1" }).problem?.includes("말판 밖"), "off the board");
-check(simulate([{ op: "R" }, { op: "repeat", times: 2, body: [{ op: "go" }] }, { op: "L" }, { op: "repeat", times: 2, body: [{ op: "go" }] }, { op: "beep" }], { start: "A1", blocked: ["A3", "B2"] }).repeated, "repeat counted");
+const ghostOf = (id) => JSON.parse(document.getElementById(id).dataset.board);
+for (const btn of document.querySelectorAll("[data-run]")) {
+  const layout = ghostOf(btn.dataset.run), r = simulate(parse(btn.dataset.code), layout);
+  if (btn.classList.contains("red")) check(r.problem?.includes("말판 밖") && layout.ghost.at(-1) === "A4", "the buggy example leaves the board at A4");
+  else check(!r.problem && r.end === (layout.goal ?? layout.ghost.at(-1)), `example on ${btn.dataset.run} ends at its goal`);
+}
 check(simulate(parse("go R go"), { start: "A1", blocked: ["B2"] }).problem?.includes("장애물"), "obstacle");
-check(shortest({ start: "A1", goal: "D4" }).length === 7, "shortest path");
-check(!simulate([{ op: "go" }, { op: "repeat", times: 2, body: [{ op: "repeat", times: 0, body: [{ op: "go" }] }] }], { start: "A1" }).repeated, "an empty repeat is not a repeat");
-check(simulate(parse("go go"), { start: "A1" }).adjacent, "adjacent moves");
-check(!simulate(parse("go beep go"), { start: "A1" }).beepAtEnd && simulate(parse("go go beep"), { start: "A1" }).beepAtEnd, "beep after the last move");
-check(QUIZ.every((q) => simulate(q.code, { start: "A1" }).end === q.answer), "quiz answers");
-check(simulate(Array.from({ length: 21 }, () => ({ op: "repeat", times: 9, body: [{ op: "beep" }] })), { start: "A1" }).tooLong, "step limit");
+check(simulate(parse("2x(go R)"), { start: "A1" }).end === "B2", "repeat with two blocks");
 
 const fromHash = () => { const n = Number(location.hash.slice(1)); show(Number.isInteger(n) && n >= 1 ? n - 1 : 0); };
 addEventListener("hashchange", fromHash);

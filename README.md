@@ -131,7 +131,7 @@ cs-class/
 ├─ cloudflare/entry-cdn/  # 엔트리 작업실(라이브러리·브리지·그림)을 올리는 Cloudflare Workers 정적 CDN 설정(절차는 FIREBASE_SETUP)
 ├─ scripts/               # 에뮬레이터 시드, 선별 검증기, 문서 검사 스크립트
 ├─ teaching-materials/    # 독립 수업·복습·안내 자료 (로그인·DB 미사용)
-│  ├─ hamster-board/      # 햄스터S 말판 수업의 인터랙티브 슬라이드와 A4 출력용 말판(각 한 파일, 인터넷 불필요)
+│  ├─ hamster-board/      # 햄스터S 말판 수업의 개념 설명 슬라이드와 A4 출력용 말판(각 한 파일, 인터넷 불필요)
 │  ├─ festival-romance/   # 학생용 CS 복습 게임(build.cjs가 public/festival-romance.html 빌드; public/festival-lesson.html은 원본 3차시 교사 자료 보존)
 │  └─ instructor-guide/   # 강사님께 보내는 사이트 사용법 안내서(PDF와 원본 HTML, 캡처·PDF 다시 만들기 스크립트)
 ├─ docs/                  # PRD, DESIGN, DEVELOPMENT, FIREBASE_SETUP, HANDOFF 핵심 문서
