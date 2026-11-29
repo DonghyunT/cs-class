@@ -1,6 +1,6 @@
 # 개발 환경 및 엔지니어링 가이드 (Development Guide)
 
-갱신: 2026-11-24(Asia/Seoul). 빠른 실행과 저장소 소개는 [README](../README.md), 에이전트 핵심 행동 지침은 [AGENTS](../AGENTS.md), 기능 요구사항은 [PRD](PRD.md), 화면 디자인 시스템은 [DESIGN](DESIGN.md), 인계 상태는 [HANDOFF](HANDOFF.md)를 따릅니다. 모든 명령어는 저장소 루트에서 실행합니다.
+갱신: 2026-11-30(Asia/Seoul). 빠른 실행과 저장소 소개는 [README](../README.md), 에이전트 핵심 행동 지침은 [AGENTS](../AGENTS.md), 기능 요구사항은 [PRD](PRD.md), 화면 디자인 시스템은 [DESIGN](DESIGN.md), 인계 상태는 [HANDOFF](HANDOFF.md)를 따릅니다. 모든 명령어는 저장소 루트에서 실행합니다.
 
 ---
 
@@ -91,7 +91,7 @@ node --input-type=module -e "import { spawn } from 'node:child_process'; import 
 - 의존성 변경
 
 **직접 push 대상:**
-- 문서: `README.md`·`AGENTS.md`·`docs/` 아래 `*.md`(CI가 문서로 보는 범위). 단 위 PR 경로 대상의 에이전트 규칙 변경은 제외
+- 문서: CI가 문서로 보는 파일([`isDocument`](../scripts/ci-policy.mjs)). `README.md`·`AGENTS.md`·PR 템플릿, `docs/` 아래 글·보관 목록·그림(`.md`·`.json`·이미지·PDF), `teaching-materials/` 아래 `.md`, 앱이 쓰지 않는 `teaching-materials/hamster-board/`·`instructor-guide/`의 HTML·그림·PDF입니다. 스크립트는 어디 있든 코드입니다. 단 위 PR 경로 대상의 에이전트 규칙 변경은 제외
 - 이미 있는 한 수업·한 화면의 문구·스타일·표시용 화면 코드(서버 API 호출·저장·권한 처리를 바꾸지 않는 것)
 - `tests/` 아래 파일만 바꾸는 변경(단 `tests/fixtures/entry-legacy-*.json` 제외)
 
@@ -99,7 +99,7 @@ node --input-type=module -e "import { spawn } from 'node:child_process'; import 
 
 - **작업 브랜치 이름:** 기능은 `feat/<이름>`, 버그는 `fix/<이름>`, 문서·설정·정리는 `chore/<이름>`입니다.
 - **커밋 메시지:** 영어 명령형 제목(예: `Limit student logins per account`)과, 무엇을 왜 바꿨는지 적는 본문으로 씁니다. 직접 push 경로에서는 로컬에서 돌린 검사 파일과 통과 개수를 본문에 적습니다. 로컬 결과는 GitHub에 남지 않기 때문입니다.
-- **승인:** push와 병합은 [AGENTS의 승인 범위](../AGENTS.md#검증-및-배포-규칙) 안에서 합니다. PR 경로는 작업을 시작할 때 전체 E2E 실행 여부도 함께 정합니다.
+- **승인:** push와 병합은 [AGENTS의 승인 범위](../AGENTS.md#검증-및-배포-규칙) 안에서 합니다. 전체 E2E는 [권하는 기준](#전체-e2e를-권하는-기준)에 해당하는 PR만 작업을 시작할 때 실행 여부를 묻습니다.
 - **PR을 연달아 병합할 때:** 여러 PR이 각각 HANDOFF 최근 반영에 줄을 더하면, 앞의 PR을 squash 병합한 뒤 다음 PR이 HANDOFF에서 충돌합니다. 그 브랜치에 `origin/main`을 병합해 HANDOFF만 손으로 합치고(두 기록을 모두 남김), 나머지 파일이 검사를 통과한 커밋과 같은지 `git diff <검사한 커밋> -- . ":(exclude)docs/HANDOFF.md"`로 확인한 뒤 CI를 다시 기다립니다.
 - **직접 push 뒤 CI 실패:** 운영은 이전 버전 그대로입니다. 곧바로 고친 커밋을 올리거나 `git revert`로 되돌리며, 실패를 둔 채 다른 변경을 올리지 않습니다.
 - **설치 스크립트 검토:** 의존성을 추가·업데이트하면 `npm approve-scripts --allow-scripts-pending`으로 설치 스크립트가 있는 패키지를 확인하고, 스크립트 내용을 읽은 뒤 `npm approve-scripts <패키지>`로 그 버전만 승인해 `package.json`의 `allowScripts`에 남깁니다. 검토 없이 `--all`로 한꺼번에 승인하지 않습니다.
@@ -117,7 +117,7 @@ node --input-type=module -e "import { spawn } from 'node:child_process'; import 
   2. 미션: `PROGRAMMING_MISSIONS`·`LESSON_MISSIONS`([§4.1](#41-entryjs-4023-실습-환경)의 수업별 미션), 미션별 허용 블록 `MISSION_BLOCKS`, 강아지 없는 미션 `FREE_MISSIONS`에 등록합니다.
   3. 채점 규칙: `programming-grader.ts`. 규칙이 없는 미션은 통과하지 않습니다.
   4. 개념·퀴즈 정답: 정답 번호(`correct`)·오답 되묻기(`retry`)·퀴즈 해설(`explanation`·`why`)은 서버 [`lesson-answers.ts`](../src/lib/server/lesson-answers.ts)에 문항 ID로 넣습니다. 학생 브라우저가 내려받는 `*-data.ts`에는 문제·보기·힌트만 둡니다(`tests/lesson-answers.test.ts`가 확인). 공개한 문항을 지우거나 ID·보기를 바꾸면 저장돼 있던 그 답은 읽을 때 걸러져 학생이 다시 답합니다.
-  5. 핵심 한 줄: 설명이 60자를 넘으면 개념에 `keyPoint`를 넣고 `*-lesson.ts`에서 함께 넘깁니다(작성 규칙은 [설계 기록](reference/2026-11-08-concept-key-point.md)).
+  5. 핵심 한 줄: 설명이 60자를 넘으면 개념에 `keyPoint`를 넣고 `*-lesson.ts`에서 함께 넘깁니다(`tests/lesson-feedback.test.ts`가 60자 이하를 확인). 확인 문제가 기대는 문장에서 ‘조건 → 결과’만 남기고, 원문의 낱말·블록 이름만 쓰며(새 용어·숫자·예시 없음) 뜻을 바꾸는 말(`만`·`모두`)은 유지합니다. 설명을 가려도 핵심 줄과 그림만으로 확인 문제를 풀 수 있어야 합니다([배경](reference/2026-11-08-concept-key-point.md)).
   6. 개념 그림: [`concept-visual.tsx`](../src/components/student/concept-visual.tsx)의 `CONCEPT_VISUALS`에 개념 ID로 등록합니다(없으면 그림 없이 표시). 함수 수업은 그림 대신 [`function-concepts.tsx`](../src/components/student/function-concepts.tsx)의 조작 체험을 씁니다([DESIGN](DESIGN.md)의 '함수 수업 개념 체험').
   7. 첫 작품: 따로 등록하지 않습니다. `emptyWork`가 `missionStarter`로 만듭니다.
 - **수업 내용 점검:** 개념·퀴즈·미션 문구와 피드백은 [PRD §3.1](PRD.md#31-수업-3단계-라이프사이클-및-진도-측정)·[§3.4](PRD.md#수업-내용-기준)와 [DESIGN §2.2·§5.1](DESIGN.md#22-타이포그래피-스케일-typography-rules)로 점검합니다.
@@ -217,15 +217,15 @@ node --input-type=module -e "import { spawn } from 'node:child_process'; import 
 | 구분 | 로컬 에이전트 실행 | 깃허브 CI 실행 (`.github/workflows/verify.yml`) |
 | :--- | :--- | :--- |
 | **직접 push 경로** | Tier 1~2를 통과시키고 결과를 커밋 본문에 적습니다(문서만 바꾸면 [§2.1](#위험도별-반영-경로)의 문서 검사만). 등록 수업 변경은 선별 E2E(`test:e2e:scope:running`)를 돌리고, 미분류 파일이 섞이면 아래 안내대로 검사 파일을 직접 고릅니다 | `main` push에서 한 번 실행합니다. 마지막 성공 main CI 이후 변경을 누적 비교해 문서만이면 E2E를 생략하고, 등록 수업 변경이면 해당 E2E와 공통 스모크를, 미분류 파일이 있으면 아래 `smoke` 모드를 실행합니다 |
-| **PR 경로** | Tier 1~1.5를 통과시키고, E2E는 바꾼 기능의 검사 파일만 지정해 돌립니다(`npm run test:e2e:running -- tests/<파일>.spec.ts`). 등록 수업의 나머지 선별 검사는 PR CI가 돌립니다. 미분류 파일은 아래 직접 선택 순서를 따릅니다. 결과는 PR 설명에 적고 전체 E2E 실행 여부는 작업을 시작할 때 사용자와 정합니다 | PR과 `main` push에서 각각 실행하며 같은 PR의 새 커밋은 이전 실행을 취소합니다. `main` 실행은 배포 게이트 신호이기도 합니다. `verified`는 앞선 성공 기록을 재사용해 npm·Next 캐시, 설치, lint·typecheck·리뷰 로직·빌드·E2E를 생략하고 정책·문서 검사는 실행합니다. PR은 같은 브랜치의 마지막 성공 실행, `main`은 최근 성공 PR 실행 100개 안에서 찾습니다(최신 1개 우선, 나머지는 최대 10개 동시 조회). 두 경우 모두 동일 저장소의 성공한 `app` 작업에 현재 코드 지문과 같은 `Record tested code <지문>` 성공 step이 있어야 합니다. 지문은 실제 검사한 병합 결과의 경로·모드·내용에서 명시적 문서만 빼고 계산하므로 문서만 달라지면 재사용하고 코드·검사·workflow가 달라지면 재검사합니다. 포크·기록 없음·조회 실패는 기존 검사를 실행합니다. PR의 마지막 기록 step은 `verified`에서도 유지하고, `docs` 실행과 비교 기준 없는 스모크 실행은 기록하지 않습니다 |
+| **PR 경로** | Tier 1~1.5를 통과시키고, E2E는 바꾼 기능의 검사 파일만 지정해 돌립니다(`npm run test:e2e:running -- tests/<파일>.spec.ts`). 등록 수업의 나머지 선별 검사는 PR CI가 돌립니다. 미분류 파일은 아래 직접 선택 순서를 따릅니다. 결과는 PR 설명에 적습니다. 전체 E2E는 아래 기준에 해당할 때만 묻습니다 | PR과 `main` push에서 각각 실행하며 같은 PR의 새 커밋, `main`의 새 push는 각각 앞선 실행을 취소합니다([공개 순서](FIREBASE_SETUP.md#ci와-운영-공개)). `main` 실행은 배포 게이트 신호이기도 합니다. `verified`는 앞선 성공 기록을 재사용해 npm·Next 캐시, 설치, lint·typecheck·리뷰 로직·빌드·E2E를 생략하고 정책·문서 검사는 실행합니다. PR은 같은 브랜치의 마지막 성공 실행, `main`은 최근 성공 PR 실행 100개 안에서 찾습니다(최신 1개 우선, 나머지는 최대 10개 동시 조회). 두 경우 모두 동일 저장소의 성공한 `app` 작업에 현재 코드 지문과 같은 `Record tested code <지문>` 성공 step이 있어야 합니다. 지문은 실제 검사한 병합 결과의 경로·모드·내용에서 명시적 문서만 빼고 계산하므로 문서만 달라지면 재사용하고 코드·검사·workflow가 달라지면 재검사합니다. 포크·기록 없음·조회 실패는 기존 검사를 실행합니다. PR의 마지막 기록 step은 `verified`에서도 유지하고, `docs` 실행과 비교 기준 없는 스모크 실행은 기록하지 않습니다 |
 | **미분류 파일(서버·공통·설정·검사 파일)이 있을 때** | 로컬 선별 도구는 `full`을 내고 멈추므로, 아래 안내대로 검사 파일을 직접 고릅니다 | `smoke` 모드로 전체 등록 수업 스모크와 확인된 관련 수업 검사를 실행합니다. 세션·학생 화면 조회 파일은 `scripts/e2e-scope.mjs`의 `SMOKE_RELATED`가 정한 시간 검사(`read-polling`·`manual-save-entry`·`classroom-api`)도 함께 돌립니다. 진도·배지 계산(`catalog`·`achievements`·`progress`), 저장 공통(`use-work`·`client`), 로그인 서버(`auth`·`guest-mode`) 파일도 같은 목록에 따라 `student-progress`, `manual-save`·`work-action-recovery`, `auth-security`·`guest-login`을 추가합니다. 교사 파일은 같은 목록의 역할별 그룹에 따라 수업 관리·미리보기·수행평가·작품 검토의 관련 검사를 추가하고 전체 학생 스모크를 유지합니다. 로컬의 교사 파일 자동 선별은 추가하지 않았으므로 아래 직접 선택 순서를 따릅니다. 비교 기준이 없거나 조회에 실패해도 전체 검사로 승격하지 않습니다 |
 | **전체 E2E** | **사용자의 명시적 요청 또는 에이전트 질문 후 사전 승인 시에만 실행** | **GitHub Actions의 `workflow_dispatch` 수동 실행으로만 수행** |
 
-**전체 E2E를 권하는 기준:** 인증·권한(`src/lib/server/auth.ts`), 작업 저장 흐름(`useWork`·`work-recovery`), 공통 API 요청(`src/lib/classroom/client.ts`), `LessonShell`을 바꾸는 PR은 실행 여부를 정할 때 에이전트가 실행을 권합니다. 그 밖에는 먼저 권하지 않습니다. 권하는 것은 승인이 아니므로 실행은 사용자가 정합니다.
+<a id="전체-e2e를-권하는-기준"></a>**전체 E2E를 권하는 기준:** 인증·권한(`src/lib/server/auth.ts`), 작업 저장 흐름(`useWork`·`work-recovery`), 공통 API 요청(`src/lib/classroom/client.ts`), `LessonShell`을 바꾸는 PR은 작업을 시작할 때 에이전트가 실행을 권하고 사용자에게 묻습니다. 그 밖에는 묻지 않고 돌리지 않습니다. 권하는 것은 승인이 아니므로 실행은 사용자가 정합니다.
 
 **로컬 전체 실행:** 변경 범위와 관계없이 전체를 돌리는 명령은 `npm run test:e2e`입니다(`--full`은 선별 결과가 `full`일 때 실행을 허용할 뿐입니다). 앱과 에뮬레이터를 끄고 3000·8080·9099를 비운 뒤 실행합니다. 로컬은 `next dev`, CI는 빌드한 `next start`로 돌기 때문에 결과는 GitHub 실행과 구분해 실행 SHA와 함께 적습니다(PR 경로는 PR 설명, 그 밖에는 HANDOFF 남은 한계).
 
-**축제 복습 게임:** 게임 원본(`teaching-materials/festival-romance/**`)과 번들(`public/festival-romance.html`)도 `review-festival` 수업으로 매핑되어 `review-festival`·`teacher-lesson-preview` 검사와 그 수업의 스모크를 돌립니다. 게임 자체의 단위 테스트와 브라우저 QA는 E2E와 CI에 들어 있지 않으므로, 게임 파일을 바꾸면 [게임 README](../teaching-materials/festival-romance/README.md)의 명령으로 따로 돌립니다.
+**축제 복습 게임:** 게임 원본(`teaching-materials/festival-romance/**`)과 번들(`public/festival-romance.html`)도 `review-festival` 수업으로 매핑되어 `review-festival`·`teacher-lesson-preview` 검사와 그 수업의 스모크를 돌립니다. 게임 단위 검사는 `test:review`로 `check`와 CI에서 돌고 브라우저 QA(`qa/*.cjs`)만 CI 밖이므로, 게임 파일을 바꾸면 [게임 README](../teaching-materials/festival-romance/README.md)의 명령으로 따로 돌립니다.
 
 **미분류 파일이 있을 때의 로컬 검사:** 로컬 선별 도구(`npm run test:e2e:scope`)는 수업에 매핑되지 않은 파일(서버·공통·설정·검사 파일 등)이 하나라도 있으면 `full`을 내고 멈춥니다. CI는 같은 경우 `smoke`로 낮춥니다. 이때는 전체 E2E를 돌리지 않고 아래 순서로 검사 파일을 직접 골라 돌립니다.
 
@@ -283,7 +283,7 @@ npm run test:e2e:running -- tests/<대상>.spec.ts --headed
 - **iframe 격리:** 작업실(`public/entryjs/workspace.html`)과 브리지(`workspace.js`)는 격리 iframe에서 구동되며 부모의 쿠키나 세션에 접근할 수 없습니다. 앱과 같은 주소면 `allow-scripts`만 허용하고, 다른 주소(작업실 도메인·CDN)일 때만 `allow-same-origin`을 더합니다([`entry-workspace-frame.ts`](../src/lib/classroom/entry-workspace-frame.ts), 이 규칙의 단일 설명). 같은 주소에 둘을 함께 주면 iframe이 격리를 풀 수 있으므로 섞지 않습니다.
 - **CORS·포커스:** `next.config.ts`가 `/entryjs/` 응답에 `Access-Control-Allow-Origin: *`를 붙입니다. PreloadJS는 작업실과 같은 주소의 파일에 `X-Requested-With`를 붙여 격리 iframe에서 사전 요청(OPTIONS)을 만들고 CDN은 OPTIONS에 405로 답하므로, `workspace.js`가 `createjs.RequestUtils.isCrossDomain`을 늘 참으로 바꿔 효과음을 사전 요청 없이 GET으로 받습니다(빼면 `entry-cdn` 검사가 효과음 2개로 실패함). [`src/proxy.ts`](../src/proxy.ts)는 남은 사전 요청에만 204로 답하는 안전장치입니다. 프록시 matcher는 `access-control-request-method` 헤더가 있는 요청으로 한정해 일반 파일 요청마다 Vercel 함수가 실행(과금)되지 않게 하므로 넓히지 않습니다. `Entry.init` 전 이미지 생성에 `crossOrigin="anonymous"`를 적용하여 픽셀 클릭 판정을 보장합니다. 질문창 커서 깜빡임 방지를 위해 중복 `focus()` 호출을 제한합니다.
 - **수동 저장 연동:** 실행 중 전체 내보내기 대신 정지 상태의 코드만 반영하며, `useWork`를 통해 단일 불변 스냅샷으로 저장합니다.
-- **수업 팔레트와 블록 문장 변환:** 팔레트·이름표·미션별 허용 블록은 [`entry-palette.ts`](../src/lib/classroom/entry-palette.ts) 한 곳에 둡니다. 격리 iframe은 이 모듈을 가져올 수 없어 `workspace.js`의 `PROGRAMMING_PALETTE`에 복사본을 두며, `tests/entry-palette.test.ts`가 두 목록이 같은지 확인합니다. `EntryStatic.getAllBlocks`는 `Entry.init` 전에 바꿔야 반영됩니다. [`programming-entry.ts`](../src/lib/classroom/programming-entry.ts)의 `formatEntryNode`와 `entryBlockCategory`는 기본 106종 팔레트 블록(기존 12종 + 확장 94종)과 햄스터S 8종 블록의 입력 슬롯(`params`), 드롭다운 라벨, 연산자 기호를 교사 열람용 한국어 문장과 9개 카테고리 색상(기본 8종 + 하드웨어)으로 변환합니다.
+- **수업 팔레트와 블록 문장 변환:** 팔레트·이름표·미션별 허용 블록은 [`entry-palette.ts`](../src/lib/classroom/entry-palette.ts) 한 곳에 둡니다. 격리 iframe은 이 모듈을 가져올 수 없어 `workspace.js`의 `PROGRAMMING_PALETTE`에 복사본을 두며, `tests/entry-palette.test.ts`가 두 목록이 같은지 확인합니다. `EntryStatic.getAllBlocks`는 `Entry.init` 전에 바꿔야 반영됩니다. [`programming-entry.ts`](../src/lib/classroom/programming-entry.ts)의 `formatEntryNode`와 `entryBlockCategory`는 팔레트의 모든 블록(햄스터S 포함, 종류 수는 [PRD](PRD.md#4-수업-카탈로그-명세))의 입력 슬롯(`params`), 드롭다운 라벨, 연산자 기호를 교사 열람용 한국어 문장과 9개 카테고리 색상(기본 8종 + 하드웨어)으로 변환합니다.
 - **저장 파서와 기존 키:** `parseProgrammingProject`는 원래 12종 블록을 기존 분기 그대로 정제하고, 그 밖의 팔레트 블록만 일반 규칙(원래 `params`, 반복·조건 블록에만 `statements`)으로 보존합니다. 이 순서를 바꾸면 기존 작품의 `key`가 달라져 검증·제출 기록이 어긋납니다. `tests/fixtures/entry-legacy-keys.json`이 기존 키·정규화·채점 결과를 고정하며, 이 파일과 `entry-legacy-objects.json`을 다시 만들거나 고치는 변경은 `tests/`만 바꾸더라도 PR 경로로 합니다. 의도한 형식 변경이 아닌데 검사가 실패하면 고정 파일이 아니라 파서를 고칩니다.
 - **실행·이벤트 및 내부 패치 방어:**
   - **실행 버튼:** 프로그래밍 수업은 툴바 실행 버튼 없이 엔트리의 "시작하기/정지하기"를 씁니다(`entry-bot-lab`은 툴바 버튼 유지).
@@ -392,7 +392,7 @@ npm run test:e2e:running -- tests/<대상>.spec.ts --headed
 실제 학생 계정의 등록·발급은 실제 명부·학년도·Firebase 대상·복구 범위를 확인한 뒤 승인된 범위에서만 전용 스크립트로 합니다. `--apply`는 학생 계정이나 비공개 파일을 실제로 바꿉니다. 모든 입력·전달·백업 파일은 Git 제외 `private/`에 두고, 폴더 접근 권한을 선생님만 볼 수 있게 설정합니다(Git 제외가 파일 접근 보호를 대신하지는 않습니다).
 
 1. **명부 변환:** 기존 Excel(2학년 `1반`~`11반` 시트, 첫 행 `번호`·`학번`)을 CSV로 바꿉니다. 이름·공통 비밀번호 열은 복사하지 않고 원본은 읽기만 합니다.
-2. **검증과 계획(읽기 전용):** `validate`로 형식을, 기본 모드(`plan`)로 기존 계정·반 기록·이메일 충돌을 확인합니다. 다른 명부나 학년도의 같은 학번은 거절합니다.
+2. **검증과 계획(운영 조회):** `validate`로 형식을, 기본 모드(`plan`)로 운영의 기존 계정·반 기록·이메일 충돌을 확인합니다. `plan`도 운영 DB를 읽으므로 [AGENTS의 먼저 묻는 일](../AGENTS.md#검증-및-배포-규칙)입니다. 다른 명부나 학년도의 같은 학번은 거절합니다.
 3. **사전 등록:** `register`는 계정을 만들되 최초 입장 비밀번호는 아직 발급하지 않습니다. 중단되면 계정을 비활성·잠금으로 남기며, 같은 명부·학년도의 중단만 `--resume`으로 재개합니다.
 4. **반별 발급:** 수업 직전에 발급합니다. 임시값은 30분 뒤 만료되므로 11개 반을 미리 한꺼번에 발급하지 않습니다. 아래 세 방법 중 어느 것을 쓸지는 사용자가 정하며, 지금 쓰는 방법은 [운영 환경 현황](FIREBASE_SETUP.md#운영-환경-현황)에 있습니다.
    - **스크립트(`issue`):** 반별 임시값을 만듭니다. 교사가 명단에서 뺀(사용 중지) 학생은 건너뛰고 요약의 `offList`에 수만 셉니다. 출력 파일에서 `issued` 확인 행이 있는 학생에게만 개별 전달하고, 공용 화면에 전체 파일을 띄우지 않습니다.
@@ -403,7 +403,7 @@ npm run test:e2e:running -- tests/<대상>.spec.ts --headed
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/roster-from-xlsx.ps1 -Source '<명부의 절대 경로>' -Output private/student-roster.csv
 node scripts/student-roster.mjs --csv private/student-roster.csv --year 2026 --mode validate
-# 기본 모드는 plan(읽기 전용)입니다.
+# 기본 모드는 plan(운영 조회, 먼저 묻기)입니다.
 node --env-file=.env.local scripts/student-roster.mjs --csv private/student-roster.csv --year 2026
 node --env-file=.env.local scripts/student-roster.mjs --csv private/student-roster.csv --year 2026 --mode register --apply --confirm-project cs-class-f74c4
 node --env-file=.env.local scripts/student-roster.mjs --csv private/student-roster.csv --year 2026 --mode issue --class 2-1 --output private/class-2-1.ndjson --apply --confirm-project cs-class-f74c4
@@ -479,8 +479,10 @@ node --env-file=.env.local scripts/student-roster.mjs --csv private/student-rost
 - **PR 경로 작업은 같은 PR에서 문서를 정리합니다.** HANDOFF 최근 반영을 추가하고, 끝난 다음 작업·해소된 남은 한계를 지우고, 끝난 계획은 보관 스냅샷으로 옮깁니다. 이번에 바꾼 규칙·수치·파일 이름은 `git grep`으로 찾아 다른 문서의 사본을 고치거나 단일 위치 링크로 바꿉니다.
 - **기록은 반영과 함께 씁니다.**
   - HANDOFF 기록은 반영하는 같은 PR·커밋 안에서, 병합 전에 알 수 있는 검증만으로 씁니다.
-  - 병합 뒤 알게 된 실패·우회·복구·현장 확인은 다음 반영에 함께 쓰고, 다음 반영이 없거나 그 사실이 다음 작업을 막으면 HANDOFF·운영 환경 현황만 고치는 문서 커밋으로 남깁니다.
-  - '병합 완료'·배포 ID만 적는 커밋은 만들지 않습니다. 배포 ID·시각은 이상·우회·복구가 있을 때만 적습니다.
+  - [공개 후 확인](FIREBASE_SETUP.md#ci와-운영-공개)에서 이상이 없으면 커밋하지 않고, 병합된 PR 설명 끝에 '공개 후 확인:' 한 줄(확인한 SHA와 범위)을 덧붙입니다.
+  - 공개 후 확인이나 수업 현장에서 드러난 실패·우회·복구는 다음 반영에 함께 쓰고, 다음 반영이 없거나 그 사실이 다음 작업을 막으면 HANDOFF·운영 환경 현황만 고치는 문서 커밋으로 남깁니다.
+  - '병합 완료'·'운영 확인'만 적는 커밋은 만들지 않습니다. 배포 ID·시각은 이상·우회·복구가 있을 때만 적습니다.
+- **문서 정리 범위:** '문서 정리'를 요청받으면 이번 변경과 관련된 문서와 HANDOFF만 봅니다. 활성 문서 전체(`check-docs`의 대상)를 훑는 전수조사는 사용자가 명시할 때만 합니다.
 - **계획 문서는 진행 중일 때만 둡니다.** 진행 중인 작업 계획은 도구의 기본 저장 경로와 관계없이 `docs/plans/`에 두고(폴더는 필요할 때 만듭니다) HANDOFF 현재 작업 상태에서 링크하며, 끝나면 보관 스냅샷으로 옮깁니다. HANDOFF에서 링크되지 않은 계획이 있으면 `check-docs`가 실패합니다. 현재 동작의 기준으로 계획 문서를 가리키지 않습니다.
 - **진행 중 브랜치를 남깁니다.** 진행 중 브랜치가 있으면 HANDOFF 현재 작업 상태에 이름과 남은 일을 적습니다.
 - **구조를 바꿀 때는 원문을 남깁니다.** 문서의 절을 크게 추가·삭제·이동하거나 문서를 옮길 때, 다른 문서가 고정 경로로 가리킬 수 있도록 원문을 `docs/archive/cs-class/<날짜>-<이름>/`에 README와 manifest(sha256 포함)와 함께 남기고 [보관함 목록](archive/README.md)에 항목을 추가합니다.

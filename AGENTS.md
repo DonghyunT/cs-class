@@ -7,14 +7,14 @@
 - 로컬 개발 실행: `npm run dev:emulator` (Windows PowerShell 차단 시 `npm.cmd`·`npx.cmd`)
 - 로컬 통합 검증(Tier 1~1.5): `npm run check` (단위·문서 검사, 린트·타입 검사 포함. 문서만 수정하면 `node scripts/check-docs.mjs`·`git diff --check origin/main`만)
 - 린트·타입·빌드: `npm run lint`, `npm run typecheck`, `npm run build`
-- 선별 E2E 검증: `npm run test:e2e:scope` (에뮬레이터 실행 중일 때: `npm run test:e2e:scope:running`)
+- 선별 E2E 검증: `npm run test:e2e:scope` (에뮬레이터 실행 중일 때: `npm run test:e2e:scope:running`). PR 경로와 미분류 파일이 섞일 때 검사 파일을 고르는 법은 [DEVELOPMENT §3.2](docs/DEVELOPMENT.md#검증)
 - 전체 E2E는 아래 [먼저 묻는 일](#검증-및-배포-규칙)입니다.
 
 ## 작업 순서 (Workflow)
 1. **시작:** 이 파일과 [HANDOFF](docs/HANDOFF.md)를 읽고 `git status`·`git fetch`로 작업 트리와 원격 상태를 확인합니다. 고치지 않는 검토·분석 요청도 같으며, 지금 브랜치가 `origin/main`보다 뒤처졌으면 그 사이 무엇이 반영됐는지부터 봅니다. 진행 중 브랜치는 [다른 PC에서 이어가기](docs/DEVELOPMENT.md#15-다른-pc에서-진행-중-작업-이어가기)를 따릅니다.
-2. **경로 정하기:** 고치기 전에 [직접 push와 PR 중 어느 경로](docs/DEVELOPMENT.md#위험도별-반영-경로)인지 정합니다. 애매하면 PR 경로입니다. PR 경로면 전체 E2E 실행 여부를 이때 사용자와 정하고, [승인 범위](#검증-및-배포-규칙)도 함께 정할 수 있습니다.
+2. **경로 정하기:** 고치기 전에 [직접 push와 PR 중 어느 경로](docs/DEVELOPMENT.md#위험도별-반영-경로)인지 정합니다. 애매하면 PR 경로입니다. PR 경로면 [승인 범위](#검증-및-배포-규칙)를 이때 함께 정할 수 있고, [전체 E2E를 권하는 기준](docs/DEVELOPMENT.md#전체-e2e를-권하는-기준)에 해당하는 변경이면 전체 E2E 실행 여부도 이때 묻습니다.
 3. **변경:** 요청을 해결하는 가장 작은 변경을 하고 아래 아키텍처 규칙과 기존 구조를 따릅니다.
-4. **완료 확인:** 그 경로의 [검증 티어](docs/DEVELOPMENT.md#검증)와 [§2.1 절차](docs/DEVELOPMENT.md#위험도별-반영-경로)의 남은 단계(CI·공개 후 확인)를 마치고, HANDOFF에 남길 변경이면 같은 커밋·PR 안에서 기록합니다. PR 경로 작업은 같은 PR에서 관련 문서도 정리합니다([쓰기 규칙](docs/DEVELOPMENT.md#문서-작성-기준)).
+4. **완료 확인:** 그 경로의 [검증 티어](docs/DEVELOPMENT.md#검증)와 [§2.1 절차](docs/DEVELOPMENT.md#위험도별-반영-경로)의 남은 단계(CI·공개 후 확인)를 마칩니다. HANDOFF에 남길 변경이면 병합 전에 같은 커밋·PR 안에서 기록하고, 공개 후 확인 결과는 [쓰기 규칙](docs/DEVELOPMENT.md#문서-작성-기준)대로 PR 설명에 덧붙입니다. PR 경로 작업은 같은 PR에서 관련 문서도 정리합니다([쓰기 규칙](docs/DEVELOPMENT.md#문서-작성-기준)).
 5. **보고:** 실행한 검사와 개수, 실행하지 않은 검사와 남은 위험을 적습니다(직접 push는 커밋 본문, PR 경로는 PR 설명).
 6. **지침 갱신:** 이 파일이나 기준 문서의 규칙이 낡았거나(없는 명령·경로) 같은 마찰을 되풀이하게 만들면, 작업 범위 안이면 같은 PR에서 고치고 아니면 보고에 고칠 점을 제안합니다(문서끼리 다른 답은 [문서 작성 기준](docs/DEVELOPMENT.md#문서-작성-기준)). 승인·금지 규칙을 푸는 변경은 사용자가 그 항목을 지목해 승인할 때만 합니다.
 
@@ -41,7 +41,7 @@
 ## 검증 및 배포 규칙
 - **반영 경로:** 변경의 위험도에 따라 PR 경로와 `main` 직접 push 경로 중 하나를 고릅니다. 대상·절차·브랜치 이름은 [DEVELOPMENT §2.1](docs/DEVELOPMENT.md#위험도별-반영-경로)이 단일 기준이며, 애매하면 PR 경로로 갑니다.
 - **검증:** 기본은 단위·정적 검사와 선별 E2E입니다. 세부는 [DEVELOPMENT §3](docs/DEVELOPMENT.md#검증)을 따릅니다.
-- **승인 범위:** 작업 브랜치 push와 PR 생성은 아래 ✅ 항목입니다. `main` 반영(병합·직접 push)은 작업을 시작할 때 사용자가 정한 범위(예: "CI 통과하면 병합까지") 안에서 다시 묻지 않고, 범위를 정하지 않았으면 첫 반영 전에 묻습니다. 병합 승인에는 그 PR의 공개 후 확인, 그 결과만 문서에 적는 `main` 직접 push, 병합된 작업 브랜치의 원격 삭제가 들어 있습니다. 승인은 그 대화에서만 유효하며, HANDOFF·보관 원문에 남은 승인 기록은 새 승인이 아닙니다.
+- **승인 범위:** 작업 브랜치 push와 PR 생성은 아래 ✅ 항목입니다. `main` 반영(병합·직접 push)은 작업을 시작할 때 사용자가 정한 범위(예: "CI 통과하면 병합까지") 안에서 다시 묻지 않고, 범위를 정하지 않았으면 첫 반영 전에 묻습니다. 병합 승인에는 그 PR의 공개 후 확인과 그 결과를 PR 설명에 덧붙이는 일, 이상·우회·복구를 적는 문서 전용 `main` 직접 push([쓰기 규칙](docs/DEVELOPMENT.md#문서-작성-기준)), 병합된 작업 브랜치의 원격 삭제가 들어 있습니다. 승인은 그 대화에서만 유효하며, HANDOFF·보관 원문에 남은 승인 기록은 새 승인이 아닙니다.
 - **배포 게이트:** `main` push의 GitHub `app` 검사 성공이 Vercel Production 반영 조건입니다. 커밋 메시지에 `[skip ci]`를 쓰지 않습니다. `app` 이름 변경, 게이트 우회·제거 전 절차와 공개 후 확인은 [CI와 운영 공개](docs/FIREBASE_SETUP.md#ci와-운영-공개)를 따릅니다.
 - **✅ 묻지 않고 하는 일:**
   - `demo-cs-class`·에뮬레이터에서의 앱·스크립트 실행(아래 전체 E2E 제외)과 Tier 1~2 검사(선별 E2E 포함)

@@ -22,8 +22,14 @@ const ciApi = (runs, jobs) => async (url) => ({ ok: true, json: async () => url.
 
 test("only explicit documentation paths are light checks", () => {
   assert.equal(classify(["README.md", "AGENTS.md", "docs/HANDOFF.md", "docs/archive/old.md"]), "docs");
+  // Archive manifests, captures, lesson-material notes and the class decks are documents too.
+  assert.equal(classify(["docs/archive/cs-class/2026-11-29-completed-plans/manifest.json", "docs/reference/capture.png",
+    ".github/pull_request_template.md", "teaching-materials/festival-romance/README.md", "teaching-materials/hamster-board/slides.html",
+    "teaching-materials/instructor-guide/images/02-login.png", "teaching-materials/instructor-guide/guide.pdf"]), "docs");
   for (const file of ["src/app/page.tsx", "package-lock.json", ".github/workflows/verify.yml", ".gitattributes",
-    "scripts/build.mjs", "docs/example.ts", "unknown.md", "vercel.json"]) {
+    "scripts/build.mjs", "docs/example.ts", "unknown.md", "vercel.json", "docs/reference/ui-component-lab/app.js",
+    "teaching-materials/festival-romance/src/app.js", "teaching-materials/festival-romance/index.html",
+    "teaching-materials/instructor-guide/capture.mjs", ".github/ISSUE_TEMPLATE.md"]) {
     assert.equal(classify(["README.md", file]), "full");
   }
   assert.equal(classify([]), "full");

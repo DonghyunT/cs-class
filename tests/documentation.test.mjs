@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -26,6 +27,23 @@ test("checks links/anchors/whitespace; archives are existence-only; external lin
     assert.ok(activeDocuments(root).includes("docs/new.md"));
     assert.ok(!activeDocuments(root).includes("docs/archive/old.md"));
     assert.equal(checkDocuments(root).length, 1);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test("gitignored output under docs or teaching materials is not an active document", () => {
+  const root = mkdtempSync(path.join(tmpdir(), "cs-class-ignored-"));
+  try {
+    execFileSync("git", ["init", "-q", root]);
+    mkdirSync(path.join(root, "teaching-materials/demo/qa-results"), { recursive: true });
+    writeFileSync(path.join(root, ".gitignore"), "teaching-materials/demo/qa-results/\ndocs/local.md\n");
+    writeFileSync(path.join(root, "teaching-materials/demo/README.md"), "# 자료\n");
+    writeFileSync(path.join(root, "teaching-materials/demo/qa-results/transcript.md"), "trailing \n");
+    mkdirSync(path.join(root, "docs"));
+    writeFileSync(path.join(root, "docs/local.md"), "# 메모\n");
+    writeFileSync(path.join(root, "docs/kept.md"), "# 유지\n");
+    const docs = activeDocuments(root);
+    assert.ok(docs.includes("teaching-materials/demo/README.md") && docs.includes("docs/kept.md"));
+    assert.ok(!docs.includes("teaching-materials/demo/qa-results/transcript.md") && !docs.includes("docs/local.md"));
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 

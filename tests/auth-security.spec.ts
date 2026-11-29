@@ -1,6 +1,4 @@
 import { createHash } from "node:crypto";
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import { test, expect } from "@playwright/test";
 import { auth, clearLoginLimit, db, headers, initialPassword, lessonId, localOnly, loginStudent, readyStudent, readyTeacher, resetStudent, studentPassword } from "./emulator";
 import { testEnv } from "../scripts/local-test-env.mjs";
@@ -143,8 +141,7 @@ test("미공개 수업 본문은 익명·변경 필요·닫힌 수업·교사 �
   await readyTeacher(request); await hidden();
 });
 
-test("운영 점검 쓰기는 인증·네트워크·환경 준비 전 거부", async () => {
-  await expect(promisify(execFile)(process.execPath, ["scripts/check-cloud-flow.mjs", "--apply"], { env: { PATH: process.env.PATH, NODE_ENV: "test" } })).rejects.toThrow("Cloud write smoke tests are retired");
+test("테스트의 관리 권한 도우미는 데모 프로젝트만 쓴다", async () => {
   // 관리 권한이 필요한 Auth 객체는 로컬 전용 테스트 도우미에서만 사용합니다.
   expect(auth.app.options.projectId).toBe("demo-cs-class");
 });
