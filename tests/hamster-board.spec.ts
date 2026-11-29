@@ -65,6 +65,23 @@ test("미션 설명 아래에 말판 그림과 출발·도착·장애물 칸이 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test("학교 화면 폭에서 말판 그림은 목표 옆에 있고 작업실을 다른 수업보다 크게 밀어내지 않는다", async ({ page }) => {
+  await openMission(page, "board-avoid");
+  for (const [width, height] of [[1024, 768], [1280, 720]]) {
+    await page.setViewportSize({ width, height });
+    const figure = (await page.locator("aside figure").boundingBox())!, hint = (await page.getByText("블록 연결 힌트 보기").boundingBox())!;
+    expect(figure.y + figure.height, `${width}: picture above the hint`).toBeLessThanOrEqual(hint.y);
+    const top = await page.locator("iframe").evaluate((element) => element.getBoundingClientRect().top + window.scrollY);
+    // The same bound as the other Entry lessons at 1280×720 (tests/ui-workspace-refinement.spec.ts).
+    expect(top, `${width}: workspace top`).toBeLessThan(740);
+  }
+  // Focus mode keeps the goal text, which names the same crossings, and hides the picture.
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.getByRole("button", { name: "실습 집중 모드" }).click();
+  await expect(page.locator("aside figure")).toBeHidden();
+  await expect(page.locator("#programming-mission-title + p")).toContainText("A3과 B2");
+});
+
 test("도착 칸 미션은 작업실의 말판 블록으로 검증·제출하고, 틀리면 멈춘 칸을 알려 준다", async ({ page }) => {
   await openMission(page, "board-path", project("board-path", [[start, go, go, right, go]]));
   await expect(page.locator("iframe")).toHaveAttribute("allow", "serial");

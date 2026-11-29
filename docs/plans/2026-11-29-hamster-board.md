@@ -13,8 +13,8 @@
 ## 진행 상황 (2026-11-29)
 
 - 과제 1~6 완료. 검증: `npm run check`(단위 155), `npm run build`, 관련 E2E 26개 파일(212 통과·8 건너뜀·1 실패는 목록 갱신 뒤 재실행 통과), 이후 수정마다 `hamster-board`·`hamster-robot`·`lesson-ui-consistency` 재실행. 전체 E2E는 미실행(승인 필요).
-- Codex(`gpt-6.2-sol`) QA: 코드·학생·교사 검토자 3명, 1~4차 모두 NOT_SATISFIED였고 지적은 모두 반영(채점 허점·글·슬라이드·README). 5차는 Codex 사용 한도로 결과 없이 끝나 다시 돌려야 합니다. 검토 안내문·회차별 변경 요약은 작업 PC의 임시 폴더에만 있습니다.
-- 남은 일: 5차 QA → 사용자 검사 → 병합(사용자 승인) → 공개 후 확인 → 이 계획을 보관 스냅샷으로 옮기기. 학교 로봇으로 말판 이동·돌기·연주와 미션별 실행 시간을 확인하는 일은 첫 수업 전에 필요합니다([슬라이드 README](../../teaching-materials/hamster-board/README.md)).
+- QA: 코드·학생·교사 검토자 3명. 1~4차는 Codex(`gpt-6.2-sol`), Codex 사용 한도 뒤 5차부터는 사용자 결정으로 Claude 검토자. 1~4차는 모두 NOT_SATISFIED, 5차는 코드만 SATISFIED, 6차는 학생만 SATISFIED였고 지적은 모두 반영했습니다(채점 허점·글·그림·슬라이드·README·1,024~1,339px 배치). 검토 안내문·회차별 변경 요약은 작업 PC의 임시 폴더에만 있습니다.
+- 남은 일: 다음 회차 QA(셋 다 SATISFIED까지) → 사용자 검사 → 병합(사용자 승인) → 공개 후 확인 → 이 계획을 보관 스냅샷으로 옮기기. 학교 로봇으로 말판 이동·돌기·연주와 미션별 실행 시간을 확인하는 일은 첫 수업 전에 필요합니다([슬라이드 README](../../teaching-materials/hamster-board/README.md)).
 
 ## 공통 제약
 
@@ -40,7 +40,7 @@
 **파일:**
 - 만들기: `src/lib/classroom/hamster-board.ts`
 - 고치기: `src/lib/classroom/programming-entry.ts`(미션 4개, `LESSON_MISSIONS`, `FREE_MISSIONS`, `board` 필드), `src/lib/classroom/entry-palette.ts`(`MISSION_BLOCKS`·`UNLISTED`), `src/lib/server/programming-grader.ts`
-- 검사: `tests/hamster-board.spec.ts`(로직 테스트), `tests/entry-palette.test.ts`(조립 순서 정답 목록)
+- 검사: `tests/hamster-board.test.ts`(로직 테스트), `tests/entry-palette.test.ts`(조립 순서 정답 목록)
 
 **인터페이스:**
 - 만듦(실제 구현): `type BoardLayout = { start: string; goal?: string; blocked?: readonly string[]; notes?: Record<string, string> }`(칸 이름 문자열, 시작 방향은 항상 위), `spotName(col, row)`, `spotAt(name)`, `simulateBoard(line, layout): BoardRun`
@@ -48,7 +48,7 @@
 - `ProgrammingMission`에 `board?: BoardLayout`
 
 - [x] 실패하는 로직 테스트 작성: `board-path`(목표 C3) 통과 2가지 경로, 말판 밖으로 나가면 `"…말판 밖이에요"`, 끝 칸이 다르면 `"햄스터가 B3에서 멈춰요. 도착 칸은 C3이에요."`, 돌기 값 `null`은 왼쪽, 반복 25번은 `"반복 횟수는 20번까지만 확인해요."`, 시작 줄 두 개는 `"한 줄로"` 포함. `board-avoid`(목표 C3, 장애물 A3·B2): 반복 없이 같은 경로면 반복 안내, 장애물을 밟으면 `"B2는 장애물 칸이에요"`, 도착 뒤 삐가 없으면 삐 안내. `board-music`: A1~A4에서 도(4)·레(6)·미(8)·파(9)를 차례로 연주하면 통과, 음이 틀리면 `"A3에서는 미 음을 연주해요."`. `board-free`: 시작 블록 아래 하드웨어 블록 하나면 통과.
-- [x] `npx playwright test tests/hamster-board.spec.ts -g "말판 계산"`이 실패하는지 확인.
+- [x] `npx playwright test --config=playwright.logic.config.ts tests/hamster-board.test.ts -g "말판 계산"`이 실패하는지 확인.
 - [x] 계산기·미션·허용 블록·채점 구현. 허용 블록: 시작·반복(`repeat_basic`)·`hamsterlite_move_forward_once`·`hamsterlite_turn_once`·`hamsterlite_beep`, 연주 미션만 `hamsterlite_play_note_for` 추가. 탐구는 `robot-free`와 같은 규칙(`explore`+`robot` 미션 공통).
 - [x] 같은 명령 통과 확인, `tests/entry-palette.test.ts`에 네 미션 조립 순서 정답 추가 후 `npx playwright test --config=playwright.logic.config.ts` 통과(로직 테스트는 `tests/hamster-board.test.ts`).
 
