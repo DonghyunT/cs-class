@@ -24,12 +24,13 @@
 | 작업 유형 | 최우선 참조 문서 | 확인 범위 |
 | :--- | :--- | :--- |
 | 제품 기능·요구사항·저장 정책 | [PRD](docs/PRD.md) | 기능 정책, 권한 경계, 수동 저장 기준 |
-| 화면 레이아웃·UI·상호작용 | [DESIGN](docs/DESIGN.md) | 수업 공통 틀, 색상, 포커스, 반응형 기준 |
-| 개발 환경·체크리스트·검증 | [DEVELOPMENT](docs/DEVELOPMENT.md) | [반영 경로](docs/DEVELOPMENT.md#위험도별-반영-경로), [수업 추가 체크리스트](docs/DEVELOPMENT.md#신규-수업-추가-및-선별-검증-연동-체크리스트), 에뮬레이터 |
-| Firebase·배포·서버 설정 | [FIREBASE_SETUP](docs/FIREBASE_SETUP.md) | Vercel 배포·공개 후 확인, Rules, 복구 절차 |
+| 화면 레이아웃·UI·상호작용 | [DESIGN](docs/DESIGN.md) | 수업 공통 틀, 색상, 포커스, 반응형 기준([§2.3 폭 표](docs/DESIGN.md#23-레이아웃-및-반응형-기준선-breakpoints)) |
+| 개발 환경·체크리스트·검증 | [DEVELOPMENT](docs/DEVELOPMENT.md) | [반영 경로](docs/DEVELOPMENT.md#위험도별-반영-경로)·[검증](docs/DEVELOPMENT.md#검증)·[공개 후 확인](docs/FIREBASE_SETUP.md#ci와-운영-공개). 새 엔트리 수업: [PRD 표](docs/PRD.md#4-수업-카탈로그-명세)·[엔트리 공통](docs/PRD.md#엔트리-수업-공통)·[수업 추가 체크리스트](docs/DEVELOPMENT.md#신규-수업-추가-및-선별-검증-연동-체크리스트)·[ENTRY §5](docs/ENTRY.md#entry-채점). 에뮬레이터, 데이터 구조 |
+| 엔트리 내부 구현 | [ENTRY](docs/ENTRY.md) | 작업실·팔레트·실행·채점 |
+| Firebase·배포·서버 설정 | [FIREBASE_SETUP](docs/FIREBASE_SETUP.md) | Vercel 배포·공개 후 확인, Rules, 복구 절차, [명부·첫 수업](docs/FIREBASE_SETUP.md#실제-학생-명부와-첫-수업) |
 | 저장소 구조·문서 목차 | [README](README.md) | 폴더 구조, 문서 목록 |
 | 현재 진행 상태·남은 작업 | [HANDOFF](docs/HANDOFF.md) | 현재 상태, 최근 반영·검증, 다음 작업, 남은 한계 |
-| 문서 수정 | [DEVELOPMENT §6](docs/DEVELOPMENT.md#문서-작성-기준) | 주제별 단일 위치, HANDOFF 작성 기준 |
+| 문서 수정 | [DEVELOPMENT §6](docs/DEVELOPMENT.md#문서-작성-기준) | 주제별 단일 위치, HANDOFF 작성 기준, [검사 2개](#핵심-실행-명령-commands) |
 
 ## 아키텍처 & 수업 개발 규칙
 - **환경 분리:** 테스트 및 개발은 `demo-cs-class` 및 에뮬레이터(Auth 9099 / Firestore 8080)만 사용합니다.

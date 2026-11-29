@@ -4,6 +4,10 @@
 
 ## 보관 기록
 
+- **[2026-11-30 완료 계획 원문](cs-class/2026-11-30-completed-plans/manifest.json):** PR #136 문서 구조 재편의 계획(재편안 v3과 3차 검토 보완, 보존 확인 요약)을 `docs/plans/`에서 옮겨 내용 그대로 보존했습니다([안내](cs-class/2026-11-30-completed-plans/README.md)).
+
+- **[2026-11-30 문서 구조 재편 전 원문](cs-class/2026-11-30-before-docs-restructure/manifest.json):** PR #136에서 엔트리 실습 구현을 `docs/ENTRY.md`로 떼고 PRD 수업 표·엔트리 수업 공통 절, 명부·첫 수업 절차와 데이터 구조 문장의 자리를 옮기기 전의 `f2b34f1` 판본(`DEVELOPMENT`·`PRD`·`FIREBASE_SETUP`·`DESIGN`·`AGENTS`·`README`)을 내용 그대로 보존했습니다([안내](cs-class/2026-11-30-before-docs-restructure/README.md)).
+
 - **[2026-11-30 문서 중복 정리 전 원문](cs-class/2026-11-30-before-docs-dedupe/manifest.json):** 문서 전수조사 뒤 PR #135에서 `DESIGN`·`PRD`·`FIREBASE_SETUP`의 중복·이력을 줄이고 축제 게임 기록을 옮기거나 지우기 전의 `651b66b` 판본을 내용 그대로 보존했습니다([안내](cs-class/2026-11-30-before-docs-dedupe/README.md)).
 
 - **[2026-11-29 완료 계획 원문](cs-class/2026-11-29-completed-plans/manifest.json):** PR #133으로 넣은 햄스터S 말판 수업 `hamster-board`의 구현 계획과 QA 기록을 `docs/plans/`에서 `git mv`로 옮겨 내용 그대로 보존했습니다([안내](cs-class/2026-11-29-completed-plans/README.md)).

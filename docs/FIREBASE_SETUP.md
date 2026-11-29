@@ -1,12 +1,22 @@
 # Firebase·Vercel 운영 설정과 배포
 
-갱신: 2026-11-30(Asia/Seoul). 운영 Firebase·Vercel의 설정·배포·복구 절차입니다. 승인 대상은 `cs-class-f74c4`, 기본 Firestore Standard DB는 서울(`asia-northeast3`)입니다. V1이나 도구가 이전에 가리키던 다른 프로젝트를 사용하지 않습니다. 지금 설정이 어떤 상태인지는 끝의 [운영 환경 현황](#운영-환경-현황)에 모읍니다.
+갱신: 2026-11-30(Asia/Seoul). 운영 Firebase·Vercel의 설정·배포·복구 절차와 실제 학생 명부·첫 수업 운영 절차입니다. 승인 대상은 `cs-class-f74c4`, 기본 Firestore Standard DB는 서울(`asia-northeast3`)입니다. V1이나 도구가 이전에 가리키던 다른 프로젝트를 사용하지 않습니다. 지금 설정이 어떤 상태인지는 끝의 [운영 환경 현황](#운영-환경-현황)에 모읍니다.
 
 ## 연결 기준
 
-손들기를 활성화한 앱을 운영에 반영할 때는 `firestore.indexes.json`의 `csHelpRequests` 복합 인덱스(`classId ASC`, `status ASC`, COLLECTION 범위)를 먼저 배포하고 준비 완료를 확인한 뒤 앱을 반영합니다. 손들기가 중지된 동안에는 관련 API가 DB 접근 전에 차단되어 이 인덱스 배포가 앱 배포의 선행 조건은 아닙니다. 구성·기존 기록은 보존합니다. 복구 전 기존 대기 요청의 처리 기준과 활성 모드 검사를 확인하며, 에뮬레이터 통과로 운영 인덱스 준비를 판정하거나 운영 합성 시드를 사용하지 않습니다.
-
 실제 환경은 이메일/비밀번호·Google 제공자, 서버의 교사 허용 목록과 서버 전용 Firestore 규칙을 사용합니다. 관리자 키 원본은 저장소 밖에 두고 Git 제외 `.env.local`은 경로만 참조합니다. 설정 상태와 마지막 확인일은 [운영 환경 현황](#운영-환경-현황)에 둡니다. 이 문서의 설정 절차가 계정 등록이나 운영 변경의 승인을 뜻하지 않습니다.
+
+### Firestore 규칙·인덱스·TTL 배포
+
+**Firestore 규칙:** 브라우저 직접 접근을 모두 거부하고 권한은 서버 API가 강제합니다. `main` 병합·Vercel 배포는 규칙을 운영에 올리지 않습니다. 바꾸면 PR 경로로 병합한 뒤 사용자 승인을 받아 `npx firebase deploy --only firestore:rules --project cs-class-f74c4`로 따로 적용하고 운영 환경 현황에 적습니다.
+
+**질문 인덱스:** 기본 질문 기능은 `firestore.indexes.json`의 `csQuestions` 복합 인덱스(`classId ASC / createdAt DESC`)를 사용합니다. 운영 공개 전 실제 프로젝트의 기존 인덱스·AI TTL을 확인·보존하고 적용한 인덱스의 `READY`를 확인합니다. 로컬 에뮬레이터 성공만으로 운영 인덱스 준비를 판단하지 않습니다. 질문/답변·손들기/저장본·한도 장부도 기존 전체 서버 전용 규칙으로 직접 DB 접근을 거부합니다. 인덱스 적용 상태는 [운영 환경 현황](#운영-환경-현황)을 봅니다.
+
+**손들기 인덱스:** 손들기를 활성화한 앱을 운영에 반영할 때는 `firestore.indexes.json`의 `csHelpRequests` 복합 인덱스(`classId ASC`, `status ASC`, COLLECTION 범위)를 먼저 배포하고 준비 완료를 확인한 뒤 앱을 반영합니다. 손들기가 중지된 동안에는 관련 API가 DB 접근 전에 차단되어 이 인덱스 배포가 앱 배포의 선행 조건은 아닙니다. 구성·기존 기록은 보존합니다. 복구 전 기존 대기 요청의 처리 기준과 활성 모드 검사를 확인하며, 에뮬레이터 통과로 운영 인덱스 준비를 판정하거나 운영 합성 시드를 사용하지 않습니다.
+
+**AI TTL:** 공개 전 AI 캐시/요청 장부에만 `expiresAt` TTL을 활성화합니다. 기존 인덱스 설정을 읽어 보존하고 `firestore.indexes.json`의 두 컬렉션을 확인한 뒤 승인된 프로젝트에 `npx firebase deploy --only firestore:indexes --project cs-class-f74c4`로 적용합니다. [공식 TTL/인덱스 정의](https://firebase.google.com/docs/reference/firestore/indexes)를 따르며 Firestore 비용·활성 상태를 확인합니다. 학생 작품/제출 컬렉션에는 적용하지 않습니다. 적용 상태는 [운영 환경 현황](#운영-환경-현황)을 봅니다.
+
+TTL은 만료 직후 즉시 삭제를 보장하지 않으며, 실제 정리·청구와 월 AI 예산은 운영 집계로 확인합니다.
 
 ## 다른 PC의 서버 설정
 
@@ -47,9 +57,7 @@ Google 로그인을 확인할 때는 승인된 `localhost`를 사용해 [교사 
 
 ## Vercel 서버 설정
 
-기본 질문 기능은 `firestore.indexes.json`의 `csQuestions` 복합 인덱스(`classId ASC / createdAt DESC`)를 사용합니다. 운영 공개 전 실제 프로젝트의 기존 인덱스·AI TTL을 확인·보존하고 적용한 인덱스의 `READY`를 확인합니다. 로컬 에뮬레이터 성공만으로 운영 인덱스 준비를 판단하지 않습니다. 질문/답변·손들기/저장본·한도 장부도 기존 전체 서버 전용 규칙으로 직접 DB 접근을 거부합니다. 인덱스 적용 상태는 [운영 환경 현황](#운영-환경-현황)을 봅니다.
-
-**Firestore 규칙:** 브라우저 직접 접근을 모두 거부하고 권한은 서버 API가 강제합니다. `main` 병합·Vercel 배포는 규칙을 운영에 올리지 않습니다. 바꾸면 PR 경로로 병합한 뒤 사용자 승인을 받아 `npx firebase deploy --only firestore:rules --project cs-class-f74c4`로 따로 적용하고 운영 환경 현황에 적습니다.
+질문 인덱스(`csQuestions`)와 Firestore 규칙의 운영 적용은 [Firestore 규칙·인덱스·TTL 배포](#firestore-규칙인덱스ttl-배포)를 따릅니다.
 
 연결 프로젝트는 `cs-class`(`prj_RUUtcTMukVY9kjudgDr6VA89KKxP`)입니다. Root Directory는 비워 둔 저장소 루트, Framework Preset은 Next.js, Node.js는 24.x(`package.json`의 `engines.node`가 같은 값으로 고정)이며 빌드·설치·출력은 프레임워크 기본값을 사용합니다. Git 자동 배포는 `main`(Production)만 하며(`vercel.json`), Preview는 아래 [수동 Preview](#수동-preview)로만 만듭니다. 조회 응답에 루트 설정이 없으면 Build and Deployment 화면에서 확인합니다. 한 도구나 API의 403을 전체 연결 불가로 일반화하지 않습니다.
 
@@ -102,13 +110,13 @@ Vercel 프로젝트의 기존 SSO 보호 설정은 유지합니다. 보호가 �
 
 `vercel.json`의 `/api/cron/timetable`은 UTC 10시, 한국 저녁 7시에 하루 한 번 실행하도록 설정합니다. [Vercel 최신 안내](https://vercel.com/docs/cron-jobs/usage-and-pricing)에 따라 Hobby에서는 19:00~19:59에 실행될 수 있고 Cron도 일반 함수 사용량에 포함됩니다. 자동 실행은 Production 배포에서만 활성화됩니다. 대상은 위 `cs-class` 프로젝트이며 `CRON_SECRET`을 Production에 Secret으로 등록하고([환경변수 표](#환경변수)) 해당 변경을 배포해야 합니다. Preview에는 운영 시간표 쓰기를 허용하지 않습니다. 환경변수 값·Authorization 헤더를 채팅이나 로그로 공유하지 않습니다.
 
-공개 조회는 `http://comci.net:4082/st`의 현재 요청 규칙과 학교 검색에서 코드에 설정한 학교명·지역·학교코드가 모두 일치하는지 확인합니다. 공식 API 계약은 아니므로 구조가 바뀌면 마지막 정상본을 유지하고 오류를 표시합니다. 현재 두 주 공개 기준 갱신당 외부 GET 4건(페이지·학교 확인·각 주)이며 최대 네 주까지 6건입니다. 학교 단위 lease·일별 성공 기록으로 중복 예약 실행을 막습니다. 최근 5분 안에 정상 갱신한 자료가 있으면 예약 호출은 외부 재조회 없이 완료합니다. 별도 자동 재시도는 없으며 실패 뒤 교사 갱신 버튼을 사용할 수 있습니다(예약·수동을 가리지 않고 마지막 시도 5분 뒤부터).
+외부 조회·요청 수·중복 실행 방지 같은 갱신 방식은 [개발 안내 §4.4](DEVELOPMENT.md#학교-시간표-연동)에 있습니다. 별도 자동 재시도는 없으며 실패 뒤 교사 갱신 버튼을 사용할 수 있습니다(예약·수동을 가리지 않고 마지막 시도 5분 뒤부터).
 
 배포 후 Cron 인증 없는 요청의 401, 담당 교사의 첫 수동 갱신, 학생 본인 반 조회·직접 일정 보존을 확인합니다. Vercel Cron 설정·실제 예약 실행 로그와 `csTimetables/<학교코드>.checkedAt`을 확인한 뒤에만 운영 일일 갱신이 검증됐다고 기록합니다. 로컬 `next start`의 호출 검증을 실제 예약 실행으로 표현하지 않습니다.
 
 ### 엔트리 작업실 주소
 
-운영 수업 iframe은 작업실을 같은 Vercel 프로젝트의 두 번째 운영 도메인 `cs-class-sigma.vercel.app`(`scripts/entryjs-cdn.json`의 `workspaceHost`)에서 엽니다. 다른 사이트라서 `allow-same-origin`을 줘도 앱의 쿠키에 닿지 못하고, 그 덕분에 크롬이 작업실 파일을 캐시해 학생마다 수업 중 처음 한 번만 받습니다(이유와 구조는 [개발 안내 §4.1](DEVELOPMENT.md#entryjs-실습)). 같은 배포를 내주므로 따로 올리거나 버전을 맞출 일이 없습니다.
+운영 수업 iframe은 작업실을 같은 Vercel 프로젝트의 두 번째 운영 도메인 `cs-class-sigma.vercel.app`(`scripts/entryjs-cdn.json`의 `workspaceHost`)에서 엽니다. 다른 사이트라서 `allow-same-origin`을 줘도 앱의 쿠키에 닿지 못하고, 그 덕분에 크롬이 작업실 파일을 캐시해 학생마다 수업 중 처음 한 번만 받습니다(이유와 구조는 [엔트리 구현 §2](ENTRY.md#entry-작업실-파일)). 같은 배포를 내주므로 따로 올리거나 버전을 맞출 일이 없습니다.
 
 이 호스트는 `/entryjs/` 외에 축제 복습 게임 파일 `/festival-romance.html`도 내줍니다(`next.config.ts`의 이동 규칙이 이 파일만 빼 둠). `review-festival` 수업 iframe이 이 주소에서 `allow-same-origin`으로 열리고, 그 밖의 경로는 그대로 운영 주소로 307 이동합니다. 확인은 아래 2번에서 `https://cs-class-sigma.vercel.app/festival-romance.html`이 200인지 함께 봅니다.
 
@@ -118,11 +126,11 @@ Vercel 프로젝트의 기존 SSO 보호 설정은 유지합니다. 보호가 �
 
 ### 엔트리 라이브러리 CDN
 
-엔트리 작업실 파일(`/entryjs/` 전체)을 Cloudflare Workers 정적 파일 `cs-class-entry`([`cloudflare/entry-cdn/wrangler.jsonc`](../cloudflare/entry-cdn/wrangler.jsonc), 주소 `https://cs-class-entry.cs-class.workers.dev`)에서 열어 Vercel CDN 요청을 줄이는 경로입니다. 정적 파일만이라 [무료 플랜에서 요청이 무료](https://developers.cloudflare.com/workers/platform/pricing/)이고 [한도](https://developers.cloudflare.com/workers/platform/limits/#static-assets)를 넘으면 묶음 단계가 멈춥니다. 주소 전환·CDN 구조·교체 순서는 [개발 안내 §4.1](DEVELOPMENT.md#entryjs-실습)에, 켜져 있는지와 CDN에 남은 묶음은 [운영 환경 현황](#운영-환경-현황)에 있습니다. 다시 켤 때는 아래 순서를 따릅니다.
+엔트리 작업실 파일(`/entryjs/` 전체)을 Cloudflare Workers 정적 파일 `cs-class-entry`([`cloudflare/entry-cdn/wrangler.jsonc`](../cloudflare/entry-cdn/wrangler.jsonc), 주소 `https://cs-class-entry.cs-class.workers.dev`)에서 열어 Vercel CDN 요청을 줄이는 경로입니다. 정적 파일만이라 [무료 플랜에서 요청이 무료](https://developers.cloudflare.com/workers/platform/pricing/)이고 [한도](https://developers.cloudflare.com/workers/platform/limits/#static-assets)를 넘으면 묶음 단계가 멈춥니다. 주소 전환·CDN 구조·교체 순서는 [엔트리 구현 §2](ENTRY.md#entry-작업실-파일)에, 켜져 있는지와 CDN에 남은 묶음은 [운영 환경 현황](#운영-환경-현황)에 있습니다. 다시 켤 때는 아래 순서를 따릅니다.
 
 1. **올리기(사용자 승인 필요):** 작업 브랜치에서 `scripts/entryjs-cdn.json`의 `base`에 위 주소(`https://`, 경로 없이)를 먼저 넣고, `npx wrangler login`(사용자 로그인) 뒤 `npm run deploy:entry-cdn`을 실행합니다. 올릴 때마다 그 묶음만 남으므로 이 명령으로만 올립니다.
 2. **확인:** 묶음 단계가 출력한 브리지 주소의 `version.txt`가 `<브리지 지문> <라이브러리 지문>`이고, `workspace.html`이 리디렉트 없이 200, `/entryjs/name-dog.svg`에 `Access-Control-Allow-Origin: *`와 `Cache-Control: public, max-age=86400` 하나만 있는지 봅니다. 학교 PC에서도 같은 주소가 열려야 합니다.
-3. **켜기:** 1번 브랜치를 PR로 병합합니다. Vercel 설정은 바꾸지 않습니다. 공개 뒤 빌드 로그의 `Entry vendor files:` 줄에 브리지 주소(`/v/…`)가 있는지, Vercel Observability의 수업 시간 경로별 요청에서 `/entryjs/`가 사라졌는지 확인합니다. 켠 뒤 `public/entryjs/`나 엔트리 라이브러리를 바꾸는 PR은 [교체 순서](DEVELOPMENT.md#entryjs-실습)를 따릅니다.
+3. **켜기:** 1번 브랜치를 PR로 병합합니다. Vercel 설정은 바꾸지 않습니다. 공개 뒤 빌드 로그의 `Entry vendor files:` 줄에 브리지 주소(`/v/…`)가 있는지, Vercel Observability의 수업 시간 경로별 요청에서 `/entryjs/`가 사라졌는지 확인합니다. 켠 뒤 `public/entryjs/`나 엔트리 라이브러리를 바꾸는 PR은 [교체 순서](ENTRY.md#entry-교체-순서)를 따릅니다.
 4. **되돌리기:** `base`를 비워 병합·배포하면 Vercel 파일로 돌아갑니다. 이미 열린 탭은 새로고침해야 바뀌고, CDN 장애 때 자동으로 돌아가지 않습니다. Vercel 롤백은 그 배포의 브리지가 최근 20개 안이고 라이브러리 지문이 CDN 묶음과 같을 때만 작업실이 열리므로, 아니면 `base`를 비운 배포로 되돌립니다.
 
 ### 복습 AI 서버 설정
@@ -133,23 +141,58 @@ cs-class Vercel 프로젝트(`prj_RUUtcTMukVY9kjudgDr6VA89KKxP`)의 Production �
 
 서버는 [Upstage 공식 Chat API](https://console.upstage.ai/api/chat)의 `solar-pro4`와 구조화 JSON 출력을 사용합니다. 출력 토큰·호출 한도와 비보관 정책은 [PRD §4.3](PRD.md#43-선택-복습-수업-공통-정책)을 따릅니다. 시간 제한은 제공자 25초·전체 45초·브라우저 50초이며, 응답 잘림·형식 오류를 성공으로 처리하지 않습니다. `CS_AI_PAUSED=1`로 새 AI 요청을 중지할 수 있습니다.
 
-공개 전 AI 캐시/요청 장부에만 `expiresAt` TTL을 활성화합니다. 기존 인덱스 설정을 읽어 보존하고 `firestore.indexes.json`의 두 컬렉션을 확인한 뒤 승인된 프로젝트에 `npx firebase deploy --only firestore:indexes --project cs-class-f74c4`로 적용합니다. [공식 TTL/인덱스 정의](https://firebase.google.com/docs/reference/firestore/indexes)를 따르며 Firestore 비용·활성 상태를 확인합니다. 학생 작품/제출 컬렉션에는 적용하지 않습니다. 적용 상태는 [운영 환경 현황](#운영-환경-현황)을 봅니다.
-
-TTL은 만료 직후 즉시 삭제를 보장하지 않으며, 실제 정리·청구와 월 AI 예산은 운영 집계로 확인합니다.
+AI 캐시·요청 장부의 `expiresAt` TTL과 인덱스 적용은 [Firestore 규칙·인덱스·TTL 배포](#firestore-규칙인덱스ttl-배포)를 따릅니다.
 
 ## 실제 프로젝트 초기화와 시험
 
 `node --env-file=.env.local scripts/init-firebase.mjs`는 추가할 빈 반을 먼저 보여줍니다(운영 조회라 먼저 묻습니다). `--apply`는 이메일/비밀번호 로그인 활성화와 없는 반 생성만 수행하며 기존 반·학생 기록을 덮어쓰지 않습니다. Google 제공자는 콘솔에서 지원 이메일과 함께 설정합니다.
 
-실학생 계정은 [명부 절차](DEVELOPMENT.md#실학생-명부-준비와-반별-발급)의 전용 스크립트로만 등록합니다. Auth UID `student-학번`과 서버 `csAccounts`를 함께 만듭니다. 이름·연락처는 현재 모델에 필요하지 않습니다. 강사 계정은 별도 발급합니다.
+실학생 계정은 [명부 절차](#명부-준비와-반별-발급)의 전용 스크립트로만 등록합니다. Auth UID `student-학번`과 서버 `csAccounts`를 함께 만듭니다. 이름·연락처는 현재 모델에 필요하지 않습니다. 강사 계정은 별도 발급합니다.
 
 ### 승인된 운영 테스트 계정
 
 운영의 합성 계정은 사용자 승인으로 만든 체험 계정뿐입니다. 구성과 실학생 정책의 예외는 [PRD §6.3](PRD.md#운영-테스트-계정), 발급 상태는 [운영 환경 현황](#운영-환경-현황), 당시 발급·검증 기록은 [보관함](archive/README.md)의 인계 원문을 봅니다. 반복 검사나 다른 운영 계정 생성으로 확대하지 않습니다.
 
-체험 학생 계정은 [학생 입장](https://cs-class-donghyunt.vercel.app/login/student)에서 전달받은 해당 반의 학번과 공통 비밀번호를 입력합니다(실제 학생은 [명부 절차](DEVELOPMENT.md#실학생-명부-준비와-반별-발급)의 학생별 임시값 또는 반 공통 첫 입장 코드). 교사 비밀번호 로그인은 실제 강사 계정 `instructor` 하나뿐입니다. 그 비밀번호를 바꾸면 체험용으로는 쓸 수 없습니다. 체험 학생 계정은 비밀번호 변경 없이 대시보드로 이동합니다. 비밀번호 원문과 반별 안내는 발급 PC의 Git 제외 `private/배포-테스트-로그인.txt`에만 전달하며 저장소·일반 로그에는 넣지 않습니다. 다른 PC에서는 본인이 안전한 경로로 안내 파일을 별도로 옮깁니다.
+체험 학생 계정은 [학생 입장](https://cs-class-donghyunt.vercel.app/login/student)에서 전달받은 해당 반의 학번과 공통 비밀번호를 입력합니다(실제 학생은 [명부 절차](#명부-준비와-반별-발급)의 학생별 임시값 또는 반 공통 첫 입장 코드). 교사 비밀번호 로그인은 실제 강사 계정 `instructor` 하나뿐입니다. 그 비밀번호를 바꾸면 체험용으로는 쓸 수 없습니다. 체험 학생 계정은 비밀번호 변경 없이 대시보드로 이동합니다. 비밀번호 원문과 반별 안내는 발급 PC의 Git 제외 `private/배포-테스트-로그인.txt`에만 전달하며 저장소·일반 로그에는 넣지 않습니다. 다른 PC에서는 본인이 안전한 경로로 안내 파일을 별도로 옮깁니다.
 
 해당 반을 체험하려면 교사가 `수업 관리`에서 반을 선택하고 수업을 열어야 합니다. 학생 기록과 수업 설정은 운영 DB에 저장되므로 체험 뒤 실제 학생 기록과 혼동하지 않도록 합성 학번을 사용합니다. 체험 학생 계정(각 반 99번)의 교사 화면 표시는 [PRD §5.6](PRD.md#교사-대시보드의-1차-범위)을 따릅니다.
+
+## 실제 학생 명부와 첫 수업
+
+실제 학생 계정의 명부 준비·등록·반별 발급·백업과 첫 실제 수업의 확인 순서입니다. 운영 DB를 읽거나 쓰므로 [AGENTS의 승인 범위](../AGENTS.md#검증-및-배포-규칙)를 따릅니다.
+
+### 명부 준비와 반별 발급
+
+실제 학생 계정의 등록·발급은 실제 명부·학년도·Firebase 대상·복구 범위를 확인한 뒤 승인된 범위에서만 전용 스크립트로 합니다. `--apply`는 학생 계정이나 비공개 파일을 실제로 바꿉니다. 명부·발급·백업 파일은 모두 저장소 루트의 Git 제외 `private/`에 두고(스크립트가 발급·백업 출력을 이 폴더 안으로 제한), 폴더 접근 권한을 선생님만 볼 수 있게 설정합니다(Git 제외가 파일 접근 보호를 대신하지는 않습니다). 관리자 키는 저장소 밖에 둡니다([다른 PC의 서버 설정](#다른-pc의-서버-설정)).
+
+1. **명부 변환:** 기존 Excel(2학년 `1반`~`11반` 시트, 첫 행 `번호`·`학번`)을 CSV로 바꿉니다. 이름·공통 비밀번호 열은 복사하지 않고 원본은 읽기만 합니다.
+2. **검증과 계획(운영 조회):** `validate`로 형식을, 기본 모드(`plan`)로 운영의 기존 계정·반 기록·이메일 충돌을 확인합니다. `plan`도 운영 DB를 읽으므로 [AGENTS의 먼저 묻는 일](../AGENTS.md#검증-및-배포-규칙)입니다. 다른 명부나 학년도의 같은 학번은 거절합니다.
+3. **사전 등록:** `register`는 계정을 만들되 최초 입장 비밀번호는 아직 발급하지 않습니다. 중단되면 계정을 비활성·잠금으로 남기며, 같은 명부·학년도의 중단만 `--resume`으로 재개합니다.
+4. **반별 발급:** 수업 직전에 발급합니다. 임시값은 30분 뒤 만료되므로 11개 반을 미리 한꺼번에 발급하지 않습니다. 아래 세 방법 중 어느 것을 쓸지는 사용자가 정하며, 지금 쓰는 방법은 [운영 환경 현황](#운영-환경-현황)에 있습니다.
+   - **스크립트(`issue`):** 반별 임시값을 만듭니다. 교사가 명단에서 뺀(사용 중지) 학생은 건너뛰고 요약의 `offList`에 수만 셉니다. 출력 파일에서 `issued` 확인 행이 있는 학생에게만 개별 전달하고, 공용 화면에 전체 파일을 띄우지 않습니다.
+   - **교사 화면(관리자 키 불필요):** `학생 현황·계정`에서 같은 30분 임시값을 학생별 `비밀번호 초기화`(이미 개인 비밀번호를 정한 학생 포함)나, 아직 정하지 않은 학생만 고르는 `임시 비밀번호 한꺼번에 발급`(쪽지 인쇄)으로 발급합니다. 프로젝터를 끄고 발급합니다.
+   - **반 공통 코드:** 반 전체 첫 입장에는 같은 화면의 `첫 입장 열기`로 반 공통 코드를 프로젝터에 띄웁니다([PRD §5.6](PRD.md#교사-대시보드의-1차-범위)).
+5. **수업 기록 백업:** `backup`은 반 설정·비밀 없는 계정 정보·`csWork`만 담습니다. 자동 복원이나 전체 시스템 백업이 아닙니다.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/roster-from-xlsx.ps1 -Source '<명부의 절대 경로>' -Output private/student-roster.csv
+node scripts/student-roster.mjs --csv private/student-roster.csv --year 2026 --mode validate
+# 기본 모드는 plan(운영 조회, 먼저 묻기)입니다.
+node --env-file=.env.local scripts/student-roster.mjs --csv private/student-roster.csv --year 2026
+node --env-file=.env.local scripts/student-roster.mjs --csv private/student-roster.csv --year 2026 --mode register --apply --confirm-project cs-class-f74c4
+node --env-file=.env.local scripts/student-roster.mjs --csv private/student-roster.csv --year 2026 --mode issue --class 2-1 --output private/class-2-1.ndjson --apply --confirm-project cs-class-f74c4
+node --env-file=.env.local scripts/student-roster.mjs --csv private/student-roster.csv --year 2026 --mode backup --output private/backup.json --apply --confirm-project cs-class-f74c4
+```
+
+발급이 중단되면 완료·실패 학생을 비공개 파일에서 확인하고, 남은 잠금은 [계정 변경 장애 복구](#계정-변경-장애-복구)를 씁니다. 계정·작품을 지우고 다시 등록하는 방식으로 복구하지 않습니다. 검사 코드는 `tests/student-roster.spec.ts`이며 운영 자료를 쓰지 않습니다.
+
+### 첫 실제 수업 확인 순서
+
+1. **수업 전:** 실제 학년도·명부·대상 반을 확인합니다. 이미 등록한 반은 다시 하지 않고, 아직 등록하지 않은 반만 명부 CSV·관리자 키가 있는 PC에서 위 변환·검증·계획·등록을 합니다. 교사의 `수업 관리`에서 해당 반의 공개 수업과 이번 수업을 확인합니다.
+2. **수업 직전:** 해당 반을 [명부 절차](#명부-준비와-반별-발급) 4단계 중 사용자가 정한 방법(`issue`, 교사 화면 학생별 초기화·일괄 발급, 또는 반 공통 `첫 입장 열기`)으로 입장시키고, 개별 임시값은 완료된 것만 학생별로 전달합니다. 학생은 최초 입장에서 본인 비밀번호를 정하고 배정된 반과 이번 수업 제목을 확인합니다. 만료·입장 실패는 교사가 계정 상태를 확인하며, 예전 공통 비밀번호(`CS_INITIAL_PASSWORD` 등)로 우회하지 않습니다.
+3. **수업 중:** 학생 한 명의 학교 브라우저에서 개념·퀴즈·실습 진입과 실제 엔트리 블록 입력·실행·정지를 확인합니다. 엔트리 수업은 [PRD의 수업별 기본 미션](PRD.md#4-수업-카탈로그-명세)과 선택 도전을 구분하고 `저장 완료`·검증 통과·제출 완료를 각각 확인합니다.
+4. **저장 확인:** 저장 실패 때 입력이 남는지, 재시도 뒤 같은 작업을 이어가는지 확인합니다. 학교망·실제 입력기·로그아웃 후 재접속은 로컬 에뮬레이터 결과와 따로 기록합니다. 학생 비밀번호·작품 원문을 공개 화면이나 로그에 남기지 않습니다.
+5. **수업 종료 전:** 교사의 `학생 현황·계정`에서 진행과 제출을 확인합니다(제출 학생 수와 작품 수를 구분). 발견한 문제는 범위·환경과 함께 [HANDOFF](HANDOFF.md#남은-한계와-다음-결정)에 남깁니다.
 
 ## 로컬 자동 검사
 
@@ -167,24 +210,15 @@ Auth 비밀번호 변경 뒤 DB 확정이 실패하면 이전 접속을 살리�
 
 ### 보안 수정 적용과 남은 공급자 경계
 
-학생별 임시값의 발급·만료·재발급은 [PRD](PRD.md#학생-비밀번호와-초기화)를 따르고, 등록·재발급은 [명부 절차](DEVELOPMENT.md#실학생-명부-준비와-반별-발급)와 위 복구 스크립트(`src/lib/server/temporary-password.mjs`로 Firebase용·학생용 값을 따로 만듦)로만 하며 공통값을 그대로 넣지 않습니다. 개인 비밀번호 계정은 Firebase REST로 앱 장부 밖에서 인증·비밀번호 변경을 시도할 수 있고(임시 입장은 차단), 이 경로는 콘솔의 [비밀번호 정책](https://firebase.google.com/docs/auth/web/password-auth#recommended_set_a_password_policy)과 Identity Toolkit 남용 방어·[할당량](https://firebase.google.com/docs/auth/limits)으로만 제한됩니다(확인 상태는 [운영 환경 현황](#운영-환경-현황)). 네이티브 정책 강제(`passwordPolicyConfig`·`forceUpgradeOnSignin`)는 기존 학생 입장을 막을 수 있어 사용자 승인 없이 켜지 않습니다.
+학생별 임시값의 발급·만료·재발급은 [PRD](PRD.md#학생-비밀번호와-초기화)를 따르고, 등록·재발급은 [명부 절차](#명부-준비와-반별-발급)와 위 복구 스크립트(`src/lib/server/temporary-password.mjs`로 Firebase용·학생용 값을 따로 만듦)로만 하며 공통값을 그대로 넣지 않습니다. 개인 비밀번호 계정은 Firebase REST로 앱 장부 밖에서 인증·비밀번호 변경을 시도할 수 있고(임시 입장은 차단), 이 경로는 콘솔의 [비밀번호 정책](https://firebase.google.com/docs/auth/web/password-auth#recommended_set_a_password_policy)과 Identity Toolkit 남용 방어·[할당량](https://firebase.google.com/docs/auth/limits)으로만 제한됩니다(확인 상태는 [운영 환경 현황](#운영-환경-현황)). 네이티브 정책 강제(`passwordPolicyConfig`·`forceUpgradeOnSignin`)는 기존 학생 입장을 막을 수 있어 사용자 승인 없이 켜지 않습니다.
 
 ## 데이터 구조와 보안 경계
 <a id="데이터와-남은-한계"></a>
 
-- `csAccounts`: 역할·반·변경 필요 여부·세션 해시·무활동 시각. 평문 개인 비밀번호를 저장하지 않습니다. `disabled`만 있으면 교사가 명단에서 뺀 학생(로그인 막힘, 기록 유지)이고 `authBusy`와 함께면 등록 중단입니다. 명단 복귀는 문서를 직접 고치지 않고 교사 화면 `다시 넣기`로 합니다.
-- `csClasses`: 공개 수업·이번 수업·revision. 교사는 열린 수업을 닫을 수 있고, 닫아도 학생 작업은 지우지 않습니다([PRD §5.6](PRD.md#교사-대시보드의-1차-범위)).
-- `csWork`: 학생별 초안·풀이 결과·검증·최근 제출본·revision. 프로그래밍 수업의 초안은 `draft.programming`, 미션별 검증·제출은 `missions`에 함께 보존합니다. 완료는 서버가 판정합니다.
-- `csTodos/{uid}`: 본인 개인 할 일의 `revision`과 `items`(항목 ID·텍스트·완료 의도). 서버 세션 UID만 사용하고 교사도 다른 사용자의 목록을 조회하지 않습니다.
-- `csSchedules/{classId}`: 반 일정의 `revision`과 `items`(항목 ID·제목·한국 날짜·선택 수업 ID). 학생은 본인 반 조회만, 교사·강사는 담당 반 조회·수정만 허용합니다. 계정·반 권한·열린 수업을 같은 서버 트랜잭션에서 확인합니다.
-- `csTimetables/<학교코드>`: 정규화한 학교 정보 수업의 날짜·반·교시·시작 시각·변경 표시·원본 수정 시각·확인 시각과 비공개 갱신 lease/시도 시각/예약 성공 날짜. 서버 조회에서 반을 제한하고 lease 인증값은 응답하지 않습니다. 직접 일정과 저장소를 분리해 갱신 실패나 수업 교체가 수동 기록을 덮어쓰지 않습니다.
-- 쓰기는 Origin·세션 UID·revision을 검사합니다. 재시도·동시 변경의 제품 의미는 [PRD §3.2](PRD.md#작업-저장과-통신-비용), 일정 한도는 [PRD §5.3](PRD.md#작은-버전의-경계와-저장-동작)을 기준으로 합니다.
-- `csFirstEntry/{classId}`: 반 공통 첫 입장 코드의 SHA-256 해시·만료 시각·연 교사 UID·틀린 코드 횟수. 코드 원문은 저장하지 않고, 닫거나 틀린 코드가 50번 쌓이면 문서를 지우며 만료된 문서는 다음에 열 때 덮어씁니다.
-- `csRateLimits`, `csGoogleExchanges`: 로그인 제한과 Google 로그인 토큰 재사용 방지. 로그인 제한은 출처·계정 단위 횟수만 저장합니다. 보관 기간·정리 작업은 아직 없습니다.
-- `csQuestions`(+`answers`)·`csCommunityLimits`: 우리 반 질문·답변과 계정별 분당 작성 횟수. `csHelpRequests`(+`ids`)·`csHelpSnapshots`·`csHelpLimits`: 손들기 요청·요청 당시 저장본·분당 횟수(손들기 중지 중에도 보존). `csAiUsage`·`csAiCache`·`csAiRequests`: 복습 AI 사용량과 `expiresAt` TTL이 걸린 캐시·요청 기록.
-- 무활동 만료·연장·동시 접속·저장 기록의 제품 정책은 [PRD의 로그인 정책](PRD.md#로그인-정책)에 모읍니다. 서버 세션은 계정의 세션 해시·활동 시각과 대조합니다.
-- 세션 쿠키는 HttpOnly·SameSite=Strict, 배포 환경 Secure이며 지속 만료일을 넣지 않습니다. 브라우저의 세션 복원 기능은 쿠키를 복구할 수 있어 창 닫기를 절대적인 로그아웃 보장으로 취급하지 않습니다. 공용 PC에서는 로그아웃을 사용합니다.
-- 미전송 초안과 강제 종료 후 복구 경계는 [PRD의 저장 정책](PRD.md#작업-저장과-통신-비용), 미해결 제품·운영 과제는 [HANDOFF](HANDOFF.md#남은-한계와-다음-결정)에 있습니다. EntryJS 실행·자산·검사는 [개발 안내](DEVELOPMENT.md#entryjs-실습)를 따릅니다.
+컬렉션·필드 구조와 서버의 쓰기 검사는 [개발 안내의 데이터 구조](DEVELOPMENT.md#데이터-구조)에 있습니다. 여기에는 운영자가 지킬 일만 둡니다.
+
+- `csAccounts`: 명단 복귀는 문서를 직접 고치지 않고 교사 화면 `다시 넣기`로 합니다.
+- 미전송 초안과 강제 종료 후 복구 경계는 [PRD의 저장 정책](PRD.md#작업-저장과-통신-비용), 미해결 제품·운영 과제는 [HANDOFF](HANDOFF.md#남은-한계와-다음-결정)에 있습니다. EntryJS 실행·자산·검사는 [엔트리 구현](ENTRY.md)을 따릅니다.
 - 의존성 점검의 미해결 항목·확인 날짜는 [HANDOFF](HANDOFF.md#남은-한계와-다음-결정)에 기록합니다.
 
 공식 설정: [Firebase Admin SDK](https://firebase.google.com/docs/admin/setup), [Application Default Credentials](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc).
