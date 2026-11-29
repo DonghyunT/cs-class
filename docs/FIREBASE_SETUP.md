@@ -14,8 +14,9 @@
 
 이미 설정한 PC의 연결을 이어갈 때는 기존 `.env.local`과 관리자 JSON을 본인이 관리하는 안전한 경로로 따로 옮기고 `GOOGLE_APPLICATION_CREDENTIALS`만 새 PC의 경로로 맞춥니다. 같은 프로젝트의 교사 허용 목록과 과거 공통값 재사용 거부 설정은 유지합니다. Git이나 채팅에 파일·값을 올리지 않습니다. 아래 설정 도구는 기존 환경파일이 없는 최초 준비용입니다.
 
-1. [Firebase 서비스 계정 설정](https://console.firebase.google.com/project/cs-class-f74c4/settings/serviceaccounts/adminsdk)에서 준비한 인증 JSON을 저장소 밖의 본인만 접근하는 위치에 둡니다. 키 파일·내용을 채팅, Git, 화면 캡처에 넣지 않습니다.
-2. Firebase CLI에 해당 프로젝트 권한이 있는 계정으로 로그인합니다. 저장소 루트에서 아래 명령의 경로와 교사 이메일을 실제 값으로 바꿉니다. 기존 `.env.local`이 있으면 덮어쓰지 않고 중단합니다.
+1. **관리자 키(사용자):** Firebase 콘솔 → 프로젝트 설정 → 서비스 계정([바로가기](https://console.firebase.google.com/project/cs-class-f74c4/settings/serviceaccounts/adminsdk))에서 **새 비공개 키 생성**으로 받은 JSON을 저장소 밖의 본인만 접근하는 위치에 둡니다. 키 파일·내용을 채팅, Git, 화면 캡처에 넣지 않습니다.
+2. **CLI 로그인(사용자):** 저장소 루트에서 `npx firebase login`으로 해당 프로젝트 권한이 있는 계정에 로그인합니다.
+3. 아래 명령의 경로와 교사 이메일을 실제 값으로 바꿔 실행합니다. 기존 `.env.local`이 있으면 덮어쓰지 않고 중단합니다.
 
 ```powershell
 node scripts/configure-local-firebase.mjs "D:/private/firebase-admin.json" "teacher@example.com"
@@ -27,14 +28,20 @@ Google 로그인을 확인할 때는 승인된 `localhost`를 사용해 [교사 
 
 설정 도구는 공개 웹 설정을 CLI에서 읽고 관리자 파일 경로·교사 이메일·호환용 초기/초기화 설정값을 `.env.local`에 작성합니다. 이 공통값은 학생에게 전달하거나 운영 계정 발급에 사용하지 않습니다. 실제 발급은 아래 학생별 임시값 생성 기준을 따릅니다. 비밀번호는 로그에 출력하지 않습니다. [.env.example](../.env.example)은 변수명 안내입니다.
 
-| 설정 | 용도 |
-|---|---|
-| `FIREBASE_PROJECT_ID`, `FIREBASE_WEB_API_KEY`, `FIREBASE_AUTH_DOMAIN` | 선택한 Firebase 웹 프로젝트 |
-| `GOOGLE_APPLICATION_CREDENTIALS` | 로컬 관리자 JSON의 절대 경로(ADC) |
-| `FIREBASE_SERVICE_ACCOUNT_JSON` | 호스팅의 서버 전용 비밀 환경변수 대안 |
-| `CS_TEACHER_EMAILS` | Google 로그인 허용 이메일, 여러 개는 쉼표로 구분 |
-| `CS_INITIAL_PASSWORD`, `CS_RESET_PASSWORD` | 과거 공통값의 개인 비밀번호 재사용 거부와 demo fixture용. 운영 임시 입장 인증에는 사용하지 않음 |
-| `CRON_SECRET` | 운영 시간표 Cron의 서버 전용 Bearer 인증값. 32자 이상의 임의값을 Production에만 등록 |
+<a id="환경변수"></a>
+
+| 설정 | 용도 | 등록 위치 |
+|---|---|---|
+| `FIREBASE_PROJECT_ID`, `FIREBASE_WEB_API_KEY`, `FIREBASE_AUTH_DOMAIN` | 선택한 Firebase 웹 프로젝트 | 로컬, Production(Secret) |
+| `GOOGLE_APPLICATION_CREDENTIALS` | 로컬 관리자 JSON의 절대 경로(ADC) | 로컬 |
+| `FIREBASE_SERVICE_ACCOUNT_JSON` | 관리자 JSON 내용. 호스팅에서 파일 경로 대신 사용 | Production(Secret) |
+| `CS_TEACHER_EMAILS` | Google 로그인 허용 이메일, 여러 개는 쉼표로 구분 | 로컬, Production(Secret) |
+| `CS_INITIAL_PASSWORD`, `CS_RESET_PASSWORD` | 과거 공통값의 개인 비밀번호 재사용 거부와 demo fixture용. 운영 임시 입장 인증에는 사용하지 않음 | 로컬, Production(Secret) |
+| `CRON_SECRET` | 운영 시간표 Cron의 Bearer 인증값. 16자 이상(32자 이상 권장)의 임의값 | Production(Secret) |
+| `UPSTAGE_API_KEY` | [복습 AI](#복습-ai-서버-설정)의 Upstage Solar 키 | Production(Secret). 공개 전 실제 제공자 확인 때만 로컬 |
+| `CS_AI_COMMAND_SECRET` | 복습 AI가 해석한 명령의 서버 서명 키. 32자 이상의 임의값 | Production(Secret) |
+| `CS_AI_PAUSED` | `1`이면 새 AI 요청 중지 | 필요할 때 Production(Config) |
+| `NODE_OPTIONS` | `--experimental-require-module`([아래](#vercel-서버-설정)) | Production·Preview(Config) |
 
 호스팅에는 로컬 파일 경로를 옮기지 않습니다. 승인된 호스팅의 서버 비밀 설정 또는 해당 플랫폼의 관리형 인증을 사용하며, 비공개 키를 `NEXT_PUBLIC_*`로 등록하지 않습니다. Auth·Firestore 에뮬레이터 변수와 로컬 게스트용 `CS_TEST_GUEST_PASSWORD`는 호스팅에 넣지 않습니다. 게스트 준비 조건은 [개발 안내](DEVELOPMENT.md#로컬-게스트-입장)에 있습니다. 현재 코드는 Vercel에서 에뮬레이터 변수가 감지되면 거부합니다.
 
@@ -48,17 +55,17 @@ Google 로그인을 확인할 때는 승인된 `localhost`를 사용해 [교사 
 
 Node 서버 함수는 `vercel.json`의 `regions: ["icn1"]`로 서울에 배치합니다. 기본 Firestore도 서울이므로 반 조회·인증·저장마다 미국 서버를 왕복하지 않도록 한 설정입니다. [Vercel 공식 지역 설정](https://vercel.com/docs/functions/configuring-functions/region)에 따라 새 배포부터 적용되며 정적 파일의 CDN 배치와 구분합니다. 공개 후 배포의 `regions`·SHA·별칭과 인증 API를 확인합니다. 복구가 필요하면 이 설정만 이전 값으로 되돌려 재배포하며 데이터베이스·반 설정·학생 기록은 이동하거나 초기화하지 않습니다.
 
-운영 주소는 [CS Class](https://cs-class-donghyunt.vercel.app)이며, 이 도메인이 Firebase Authentication 허용 목록에 있어야 합니다. Vercel `cs-class`에는 위 표의 Firebase 웹 설정 3개, 관리자 JSON, 교사 허용 목록, 초기·초기화 비밀번호 총 7개를 **Production 전용 Secret**으로 등록합니다. 이 밖에 `NODE_OPTIONS`(아래), 시간표 `CRON_SECRET`, AI용 `UPSTAGE_API_KEY`·`CS_AI_COMMAND_SECRET`은 각 절에서 따로 등록합니다. 일반 Preview에는 운영 인증정보를 넣지 않습니다.
+운영 주소는 [CS Class](https://cs-class-donghyunt.vercel.app)이며, 이 도메인이 Firebase Authentication 허용 목록에 있어야 합니다. Vercel `cs-class`의 Environment Variables에는 [환경변수 표](#환경변수)의 등록 위치대로 넣습니다. Type은 비밀값을 **Secret**(저장 뒤 값을 다시 읽을 수 없음, 예전 Sensitive도 Secret으로 표시), 나머지를 **Config**로 고릅니다([Vercel 안내](https://vercel.com/docs/environment-variables/sensitive-environment-variables)). 일반 Preview에는 운영 인증정보를 넣지 않습니다.
 
-운영 도메인은 Vercel 프로젝트의 Production에 `cs-class-donghyunt.vercel.app`을 연결하고, 이전 `cs-class-sigma.vercel.app`은 [엔트리 작업실 주소](#엔트리-작업실-주소)로 쓰며, 도메인 이동 대신 앱이 `/entryjs/`와 `/festival-romance.html` 밖의 경로를 운영 주소로 307 이동시킵니다. 공유 링크와 로그인 확인에는 운영 주소를 사용합니다. Vercel 도메인 연결과 Firebase Authentication의 승인 도메인은 별도 설정입니다. 다른 주소에서 Google 로그인이 실패하면 최종 접속 도메인과 Firebase의 도메인 오류를 먼저 확인하며, 임의의 배포·Preview 주소를 승인 목록에 추가해 해결하지 않습니다. 설정 변경 뒤에는 이전 주소의 경로 유지와 실제 Google 로그인·세션 생성을 구분해 검증합니다.
+운영 도메인은 Vercel 프로젝트의 Production에 `cs-class-donghyunt.vercel.app`을 연결하고, 이전 `cs-class-sigma.vercel.app`은 [엔트리 작업실 주소](#엔트리-작업실-주소)로 씁니다. 공유 링크와 로그인 확인에는 운영 주소를 사용합니다. Vercel 도메인 연결과 Firebase Authentication의 승인 도메인은 별도 설정입니다. 다른 주소에서 Google 로그인이 실패하면 최종 접속 도메인과 Firebase의 도메인 오류를 먼저 확인하며, 임의의 배포·Preview 주소를 승인 목록에 추가해 해결하지 않습니다. 설정 변경 뒤에는 이전 주소의 경로 유지와 실제 Google 로그인·세션 생성을 구분해 검증합니다.
 
-Preview와 Production 양쪽에 일반 설정 `NODE_OPTIONS=--experimental-require-module`을 등록해야 합니다. Firebase Admin 14의 `jwks-rsa`가 ESM 전용 `jose`를 불러오는데, Vercel은 이 Node 기능을 기본으로 끕니다. 설정 없이 빌드와 로컬 검사가 통과해도 배포 API 시작 시 `ERR_REQUIRE_ESM`으로 실패합니다. [Vercel 공식 실행 설정](https://vercel.com/docs/functions/runtimes/node-js/advanced-node-configuration#experimental-nodejs-require-of-es-module)을 적용하며, 의존성을 임의로 낮추지 않습니다.
+Preview와 Production 양쪽에 Config 유형의 `NODE_OPTIONS=--experimental-require-module`을 등록해야 합니다. Firebase Admin 14의 `jwks-rsa`가 ESM 전용 `jose`를 불러오는데, Vercel은 이 Node 기능을 기본으로 끕니다. 설정 없이 빌드와 로컬 검사가 통과해도 배포 API 시작 시 `ERR_REQUIRE_ESM`으로 실패합니다. [Vercel 공식 실행 설정](https://vercel.com/docs/functions/runtimes/node-js/advanced-node-configuration#experimental-nodejs-require-of-es-module)을 적용하며, 의존성을 임의로 낮추지 않습니다.
 
-환경변수 변경은 새 배포부터 적용됩니다. 배포 후 `/api/auth/session`이 JSON으로 응답하는지 확인합니다. Firebase 키가 없는 일반 Preview는 `configured: false`와 로그인 준비 안내가 정상입니다. Production에서는 Google 교사 로그인·대시보드 읽기를 확인하고 비로그인 사용자의 수업 API 거부도 검사합니다. 배포 완료만으로 실제 로그인 성공을 판정하지 않습니다.
+환경변수 변경은 새 배포부터 적용됩니다. 배포 후 `/api/auth/session`이 JSON으로 응답하는지 확인합니다. Firebase 키가 없는 일반 Preview는 `configured: false`와 로그인 준비 안내가 정상입니다. Production에서는 Google 교사 로그인·대시보드 읽기를 확인하고 비로그인 사용자의 수업 API 거부도 검사합니다.
 
 ### CI와 운영 공개
 
-main push는 CI와 Vercel 빌드를 병행합니다. Vercel 프로젝트의 Deployment Checks에 GitHub `app` 검사를 Production 조건으로 연결하며, 성공 전에는 새 배포를 운영 도메인에 연결하지 않습니다. 실패·취소·대기는 기존 운영 버전을 유지합니다. 불안정한 검사 때문에 `app`이 실패하면 Production 배포가 `failure`로 표시되며, 실패한 단계만 재실행(`gh run rerun <run-id> --failed`)해 성공하면 같은 SHA가 운영에 반영됩니다. 이 설정은 Vercel 대시보드에서만 바꿀 수 있어 코드나 문서만으로는 현재 상태를 알 수 없습니다. 빌드 READY와 운영 별칭 연결을 구분합니다. 게이트의 연결 상태는 [운영 환경 현황](#운영-환경-현황)에 두며, 게이트를 추가·제거하면 같은 작업에서 이 절과 현황 표를 함께 고칩니다.
+main push는 CI와 Vercel 빌드를 병행합니다. Vercel 프로젝트의 Deployment Checks에 GitHub `app` 검사를 Production 조건으로 연결하며, 성공 전에는 새 배포를 운영 도메인에 연결하지 않습니다. 실패·취소·대기는 기존 운영 버전을 유지합니다. 불안정한 검사 때문에 `app`이 실패하면 Production 배포가 `failure`로 표시되며, 실패한 단계만 재실행(`gh run rerun <run-id> --failed`)해 성공하면 같은 SHA가 운영에 반영됩니다. `app`이 Vercel 빌드 READY보다 먼저 끝나면 `app` 성공 뒤에도 배포가 `Waiting for checks`로 멈출 수 있습니다. 그 `app` 실행을 다시 돌리면(`gh run rerun <run-id>`) 연결됩니다. 두 재실행 모두 그 SHA를 운영에 공개하므로 [AGENTS의 승인 범위](../AGENTS.md#검증-및-배포-규칙)를 따릅니다. 이 설정은 Vercel 대시보드에서만 바꿀 수 있어 코드나 문서만으로는 현재 상태를 알 수 없습니다. 빌드 READY와 운영 별칭 연결을 구분합니다. 게이트의 연결 상태는 [운영 환경 현황](#운영-환경-현황)에 두며, 게이트를 추가·제거하면 같은 작업에서 이 절과 현황 표를 함께 고칩니다.
 
 자동 `app` 범위와 전체 E2E 실행 조건은 [검증](DEVELOPMENT.md#검증)을 따르며, 배포 검사 통과를 전체 E2E 통과로 기록하지 않습니다. 실제 검사한 코드 지문이 같은 성공 PR 실행을 재사용하는 `verified`도 성공한 `app`이므로 게이트를 통과합니다. 재사용하는 검사와 기록 조건은 개발 안내가 단일 기준이며 Vercel Production 빌드는 별도로 실행합니다.
 
@@ -93,7 +100,7 @@ Vercel 프로젝트의 기존 SSO 보호 설정은 유지합니다. 보호가 �
 
 ### 학교 시간표 자동 갱신
 
-`vercel.json`의 `/api/cron/timetable`은 UTC 10시, 한국 저녁 7시에 하루 한 번 실행하도록 설정합니다. [Vercel 최신 안내](https://vercel.com/docs/cron-jobs/usage-and-pricing)에 따라 Hobby에서는 19:00~19:59에 실행될 수 있고 Cron도 일반 함수 사용량에 포함됩니다. 자동 실행은 Production 배포에서만 활성화됩니다. 대상은 위 `cs-class` 프로젝트이며 `CRON_SECRET`을 Production 서버 전용 비밀로 등록하고 해당 변경을 배포해야 합니다. Preview에는 운영 시간표 쓰기를 허용하지 않습니다. 환경변수 값·Authorization 헤더를 채팅이나 로그로 공유하지 않습니다.
+`vercel.json`의 `/api/cron/timetable`은 UTC 10시, 한국 저녁 7시에 하루 한 번 실행하도록 설정합니다. [Vercel 최신 안내](https://vercel.com/docs/cron-jobs/usage-and-pricing)에 따라 Hobby에서는 19:00~19:59에 실행될 수 있고 Cron도 일반 함수 사용량에 포함됩니다. 자동 실행은 Production 배포에서만 활성화됩니다. 대상은 위 `cs-class` 프로젝트이며 `CRON_SECRET`을 Production에 Secret으로 등록하고([환경변수 표](#환경변수)) 해당 변경을 배포해야 합니다. Preview에는 운영 시간표 쓰기를 허용하지 않습니다. 환경변수 값·Authorization 헤더를 채팅이나 로그로 공유하지 않습니다.
 
 공개 조회는 `http://comci.net:4082/st`의 현재 요청 규칙과 학교 검색에서 코드에 설정한 학교명·지역·학교코드가 모두 일치하는지 확인합니다. 공식 API 계약은 아니므로 구조가 바뀌면 마지막 정상본을 유지하고 오류를 표시합니다. 현재 두 주 공개 기준 갱신당 외부 GET 4건(페이지·학교 확인·각 주)이며 최대 네 주까지 6건입니다. 학교 단위 lease·일별 성공 기록으로 중복 예약 실행을 막습니다. 최근 5분 안에 정상 갱신한 자료가 있으면 예약 호출은 외부 재조회 없이 완료합니다. 별도 자동 재시도는 없으며 실패 뒤 교사 갱신 버튼을 사용할 수 있습니다(예약·수동을 가리지 않고 마지막 시도 5분 뒤부터).
 
@@ -105,26 +112,24 @@ Vercel 프로젝트의 기존 SSO 보호 설정은 유지합니다. 보호가 �
 
 이 호스트는 `/entryjs/` 외에 축제 복습 게임 파일 `/festival-romance.html`도 내줍니다(`next.config.ts`의 이동 규칙이 이 파일만 빼 둠). `review-festival` 수업 iframe이 이 주소에서 `allow-same-origin`으로 열리고, 그 밖의 경로는 그대로 운영 주소로 307 이동합니다. 확인은 아래 2번에서 `https://cs-class-sigma.vercel.app/festival-romance.html`이 200인지 함께 봅니다.
 
-1. **도메인 설정(사용자):** Vercel `cs-class` → Settings → Domains에서 `cs-class-sigma.vercel.app`이 Redirect 없이(No redirect) Production에 연결돼 있어야 합니다. 새로 설정할 때는 수업이 없을 때 바꾸고 곧바로 병합합니다(그 사이 잠깐은 그 주소에서 앱 전체가 열림).
+1. **도메인 설정(사용자):** Vercel `cs-class` → Settings → Domains에서 `cs-class-sigma.vercel.app`이 Redirect 없이(No redirect) Production에 연결돼 있어야 합니다. 새로 설정할 때는 수업이 없을 때 바꾸고, 곧바로 `scripts/entryjs-cdn.json`에 `workspaceHost`를 넣는 PR을 병합합니다(그 사이 잠깐은 그 주소에서 앱 전체가 열림).
 2. **확인:** 공개 빌드 로그의 `Entry vendor files:` 줄이 `workspace host cs-class-sigma.vercel.app`인지 봅니다(`answered 307`이면 1번이 안 된 것으로, 작업실은 앱 사본으로 열림). `https://cs-class-sigma.vercel.app/login`이 운영 주소로 307 이동하고(`/_next/`의 공개 빌드 파일은 Next.js가 리디렉트에서 빼므로 그대로 응답), `/entryjs/workspace.html`은 200에 `Content-Security-Policy`가 없는지, 운영 주소의 같은 파일에는 `sandbox allow-scripts`가 있는지 봅니다. 수업에서 Observability의 경로별 요청으로 `/entryjs/vendor/`가 학생 수 정도로 줄었는지 확인합니다.
 3. **되돌리기:** `workspaceHost`를 비워 병합·배포하면 앱 사본으로 돌아갑니다(이미 열린 탭은 새로고침). 도메인 Redirect를 다시 켜는 것은 그 배포가 공개된 뒤에만 합니다. 먼저 켜면 작업실이 앱 사본으로 넘어가 출처가 맞지 않아 열리지 않습니다.
 
 ### 엔트리 라이브러리 CDN
 
-11/3부터 꺼 둠(`base` 비움): 한국 접속이 Cloudflare LA로 가 수업 중 작업실이 20초 안에 열리지 않았습니다(경과는 [정리 전 개발 안내](archive/cs-class/2026-11-24-before-docs-cleanup/DEVELOPMENT.md)). 아래는 다시 켤 때의 절차입니다.
+엔트리 작업실 파일(`/entryjs/` 전체)을 Cloudflare Workers 정적 파일 `cs-class-entry`([`cloudflare/entry-cdn/wrangler.jsonc`](../cloudflare/entry-cdn/wrangler.jsonc), 주소 `https://cs-class-entry.cs-class.workers.dev`)에서 열어 Vercel CDN 요청을 줄이는 경로입니다. 정적 파일만이라 [무료 플랜에서 요청이 무료](https://developers.cloudflare.com/workers/platform/pricing/)이고 [한도](https://developers.cloudflare.com/workers/platform/limits/#static-assets)를 넘으면 묶음 단계가 멈춥니다. 주소 전환·CDN 구조·교체 순서는 [개발 안내 §4.1](DEVELOPMENT.md#entryjs-실습)에, 켜져 있는지와 CDN에 남은 묶음은 [운영 환경 현황](#운영-환경-현황)에 있습니다. 다시 켤 때는 아래 순서를 따릅니다.
 
-엔트리 작업실 전체(라이브러리 `public/entryjs/vendor/`, 브리지 `workspace.html`·`workspace.js`·`workspace.css`, 그림 `sprites/` 등 `/entryjs/`의 나머지)는 Cloudflare Workers 정적 파일 `cs-class-entry`([`cloudflare/entry-cdn/wrangler.jsonc`](../cloudflare/entry-cdn/wrangler.jsonc))에서 열어 Vercel CDN 요청을 줄입니다. 서버 코드가 없는 정적 파일만이라 [무료 플랜에서도 요청이 무료·무제한](https://developers.cloudflare.com/workers/platform/pricing/)이고, [한도](https://developers.cloudflare.com/workers/platform/limits/#static-assets)(한 버전 20,000개·파일당 25MiB·`_headers` 규칙 100개) 안입니다(넘으면 묶음 단계가 멈춤). 주소 전환·CDN 구조·교체 순서는 [개발 안내 §4.1](DEVELOPMENT.md#entryjs-실습)에 있습니다.
-
-1. **올리기(사용자 승인 필요):** 작업 브랜치에서 `scripts/entryjs-cdn.json`의 `base`에 `https://` 주소(경로 없이)를 먼저 넣습니다(비어 있으면 묶음 단계가 멈춤). `npx wrangler login`(사용자 로그인) 뒤 `npm run deploy:entry-cdn`(Windows PowerShell이 막으면 `npx.cmd`·`npm.cmd`). 묶음 단계가 `git fetch origin main`으로 운영 브리지 이력을 받고, 지금 체크아웃이 `origin/main`을 포함하며 `public/entryjs/`에 커밋하지 않은 변경이 없는지 확인한 뒤(아니면 멈춤) `scratch/entry-cdn/`에 라이브러리, 브리지(지금 파일 + `origin/main`의 최근 20개), `/entryjs/` 사본과 그 지문(`/entryjs/cdn-version.txt`), `_headers`(CORS `*`, `nosniff`, `noindex`, 지문 경로는 1년 `immutable`, `/entryjs/`는 하루)를 만들어 올립니다. 올릴 때마다 그 묶음만 남으므로 이 명령으로만 올립니다. 브리지·그림이 바뀐 PR은 CI 통과 뒤 PR 브랜치에서 올리고 병합하며, 라이브러리를 바꿀 때는 [개발 안내 §4.1](DEVELOPMENT.md#entryjs-실습)의 순서(병합 → 올리기 → 재배포)를 지킵니다. 주소는 `https://cs-class-entry.cs-class.workers.dev`이고 버전별 미리보기 주소는 끄고(`preview_urls: false`), `.html`을 확장자 없는 주소로 돌리지 않습니다(`html_handling: none`).
+1. **올리기(사용자 승인 필요):** 작업 브랜치에서 `scripts/entryjs-cdn.json`의 `base`에 위 주소(`https://`, 경로 없이)를 먼저 넣고, `npx wrangler login`(사용자 로그인) 뒤 `npm run deploy:entry-cdn`을 실행합니다. 올릴 때마다 그 묶음만 남으므로 이 명령으로만 올립니다.
 2. **확인:** 묶음 단계가 출력한 브리지 주소의 `version.txt`가 `<브리지 지문> <라이브러리 지문>`이고, `workspace.html`이 리디렉트 없이 200, `/entryjs/name-dog.svg`에 `Access-Control-Allow-Origin: *`와 `Cache-Control: public, max-age=86400` 하나만 있는지 봅니다. 학교 PC에서도 같은 주소가 열려야 합니다.
-3. **켜기:** 1번에서 `base`를 넣은 브랜치를 PR로 병합합니다. Vercel 설정은 바꾸지 않습니다. 공개 뒤 빌드 로그의 `Entry vendor files:` 줄에 브리지 주소(`/v/…`)가 있는지, Vercel Observability의 수업 시간 경로별 요청에서 `/entryjs/`가 사라졌는지 확인합니다.
-4. **되돌리기:** `base`를 비워 병합·배포하면 Vercel 파일로 돌아갑니다. 이미 열린 탭은 새로고침해야 바뀝니다. CDN 장애 때 자동으로 돌아가지 않습니다. Vercel 롤백은 그 배포의 브리지가 최근 20개 안이면 그대로 열리고, 라이브러리 지문이 다른 옛 배포는 CDN에 없어 작업실이 열리지 않으므로 그때는 `base`를 비운 배포로 되돌립니다.
+3. **켜기:** 1번 브랜치를 PR로 병합합니다. Vercel 설정은 바꾸지 않습니다. 공개 뒤 빌드 로그의 `Entry vendor files:` 줄에 브리지 주소(`/v/…`)가 있는지, Vercel Observability의 수업 시간 경로별 요청에서 `/entryjs/`가 사라졌는지 확인합니다. 켠 뒤 `public/entryjs/`나 엔트리 라이브러리를 바꾸는 PR은 [교체 순서](DEVELOPMENT.md#entryjs-실습)를 따릅니다.
+4. **되돌리기:** `base`를 비워 병합·배포하면 Vercel 파일로 돌아갑니다. 이미 열린 탭은 새로고침해야 바뀌고, CDN 장애 때 자동으로 돌아가지 않습니다. Vercel 롤백은 그 배포의 브리지가 최근 20개 안이고 라이브러리 지문이 CDN 묶음과 같을 때만 작업실이 열리므로, 아니면 `base`를 비운 배포로 되돌립니다.
 
 ### 복습 AI 서버 설정
 
-cs-class Vercel 프로젝트(`prj_RUUtcTMukVY9kjudgDr6VA89KKxP`)의 Production 서버 설정에 `UPSTAGE_API_KEY`와 임의 생성한 32자 이상 `CS_AI_COMMAND_SECRET`을 Sensitive로 등록합니다. 키를 채팅·Git·로그·명령 인자·문서·브라우저 `NEXT_PUBLIC_*`에 넣지 않습니다. Preview에 운영 인증값을, Preview·Development에 AI 키를 복사하지 않습니다.
+cs-class Vercel 프로젝트(`prj_RUUtcTMukVY9kjudgDr6VA89KKxP`)의 Production 서버 설정에 `UPSTAGE_API_KEY`와 임의 생성한 32자 이상 `CS_AI_COMMAND_SECRET`을 Secret으로 등록합니다([환경변수 표](#환경변수)). 키를 채팅·Git·로그·명령 인자·문서·브라우저 `NEXT_PUBLIC_*`에 넣지 않습니다. Preview에 운영 인증값을, Preview·Development에 AI 키를 복사하지 않습니다.
 
-공개 전 실제 제공자 확인에는 로컬 PC의 Git 제외 `.env.local`(파일 접근 권한 제한) 또는 사용자가 지정한 비공개 로컬 설정 경로도 필요합니다. Vercel에 Sensitive로 등록한 키는 다시 읽어 로컬 검사에 가져올 수 있다고 가정하지 않습니다. 실제 Solar 호출은 [AGENTS의 먼저 묻는 일](../AGENTS.md#검증-및-배포-규칙)을 따릅니다.
+공개 전 실제 제공자 확인에는 로컬 PC의 Git 제외 `.env.local`(파일 접근 권한 제한) 또는 사용자가 지정한 비공개 로컬 설정 경로도 필요합니다. Vercel의 Secret은 저장 뒤 값을 다시 읽을 수 없어 로컬 검사에 가져올 수 없습니다. 실제 Solar 호출은 [AGENTS의 먼저 묻는 일](../AGENTS.md#검증-및-배포-규칙)을 따릅니다.
 
 서버는 [Upstage 공식 Chat API](https://console.upstage.ai/api/chat)의 `solar-pro4`와 구조화 JSON 출력을 사용합니다. 출력 토큰·호출 한도와 비보관 정책은 [PRD §4.3](PRD.md#43-선택-복습-수업-공통-정책)을 따릅니다. 시간 제한은 제공자 25초·전체 45초·브라우저 50초이며, 응답 잘림·형식 오류를 성공으로 처리하지 않습니다. `CS_AI_PAUSED=1`로 새 AI 요청을 중지할 수 있습니다.
 
@@ -142,7 +147,7 @@ TTL은 만료 직후 즉시 삭제를 보장하지 않으며, 실제 정리·청
 
 운영의 합성 계정은 사용자 승인으로 만든 체험 계정뿐입니다. 구성과 실학생 정책의 예외는 [PRD §6.3](PRD.md#운영-테스트-계정), 발급 상태는 [운영 환경 현황](#운영-환경-현황), 당시 발급·검증 기록은 [보관함](archive/README.md)의 인계 원문을 봅니다. 반복 검사나 다른 운영 계정 생성으로 확대하지 않습니다.
 
-체험 학생 계정은 [학생 입장](https://cs-class-donghyunt.vercel.app/login/student)에서 전달받은 해당 반의 학번과 공통 비밀번호를 입력합니다(실제 학생은 [명부 절차](DEVELOPMENT.md#실학생-명부-준비와-반별-발급)의 학생별 임시값 또는 반 공통 첫 입장 코드). 교사 비밀번호 로그인은 실제 강사 계정 `instructor` 하나뿐입니다. 그 비밀번호를 바꾸면 체험용으로는 쓸 수 없습니다. 체험 학생 계정은 비밀번호 변경 없이 대시보드로 이동합니다. 비밀번호 원문과 반별 안내는 발급 PC의 Git 제외 `scratch/private/배포-테스트-로그인.txt`에만 전달하며 저장소·일반 로그에는 넣지 않습니다. 다른 PC에서는 본인이 안전한 경로로 안내 파일을 별도로 옮깁니다.
+체험 학생 계정은 [학생 입장](https://cs-class-donghyunt.vercel.app/login/student)에서 전달받은 해당 반의 학번과 공통 비밀번호를 입력합니다(실제 학생은 [명부 절차](DEVELOPMENT.md#실학생-명부-준비와-반별-발급)의 학생별 임시값 또는 반 공통 첫 입장 코드). 교사 비밀번호 로그인은 실제 강사 계정 `instructor` 하나뿐입니다. 그 비밀번호를 바꾸면 체험용으로는 쓸 수 없습니다. 체험 학생 계정은 비밀번호 변경 없이 대시보드로 이동합니다. 비밀번호 원문과 반별 안내는 발급 PC의 Git 제외 `private/배포-테스트-로그인.txt`에만 전달하며 저장소·일반 로그에는 넣지 않습니다. 다른 PC에서는 본인이 안전한 경로로 안내 파일을 별도로 옮깁니다.
 
 해당 반을 체험하려면 교사가 `수업 관리`에서 반을 선택하고 수업을 열어야 합니다. 학생 기록과 수업 설정은 운영 DB에 저장되므로 체험 뒤 실제 학생 기록과 혼동하지 않도록 합성 학번을 사용합니다. 체험 학생 계정(각 반 99번)의 교사 화면 표시는 [PRD §5.6](PRD.md#교사-대시보드의-1차-범위)을 따릅니다.
 
@@ -156,17 +161,13 @@ Auth 비밀번호 변경 뒤 DB 확정이 실패하면 이전 접속을 살리�
 
 1. 해당 앱 서버를 멈추고 진행 중인 계정 변경 요청이 끝났는지 확인합니다.
 2. `node --env-file=.env.local scripts/recover-account.mjs 20101`로 승인 프로젝트와 잠금 상태를 확인합니다(운영 조회라 먼저 묻습니다).
-3. 대상 학번·서버 중단을 확인한 뒤 같은 명령에 `--apply-app-stopped --credential-file "D:/private/student-20101-new.json"`을 붙입니다. 본인만 접근할 수 있는 새 파일을 지정하며 기존 파일은 덮어쓰지 않습니다.
+3. 대상 학번·서버 중단을 확인한 뒤 같은 명령에 `--apply-app-stopped --credential-file "private/student-20101-new.json"`을 붙입니다. 저장소의 Git 제외 `private/` 안의 새 파일을 지정하며 기존 파일은 덮어쓰지 않습니다.
 
 복구는 학생별 임시값을 전달 파일에 확보하고 별도의 Firebase 무작위 비밀번호, 기존 토큰·세션 폐기, 다음 입장 변경 요구를 모두 수행한 뒤 잠금을 풉니다. 비밀번호는 로그에 출력하지 않습니다. 성공 안내 후 파일을 해당 학생에게만 전달하고 안전하게 삭제합니다. 중간 실패 시 잠금을 유지하며 새 파일로 다시 실행합니다. 학습 기록은 건드리지 않습니다.
 
 ### 보안 수정 적용과 남은 공급자 경계
 
-학생별 임시 발급·만료·재발급 운영은 [PRD](PRD.md#학생-비밀번호와-초기화)를 따릅니다. 기존 정상 개인 계정·교사 Google 로그인·학습 기록은 보안 수정을 배포할 때 일괄 변경하지 않습니다. 공통값을 쓰는 변경 필요 계정은 개별 재발급이 필요합니다. 최초 등록은 `temporary-password.mjs`의 생성 결과에서 Firebase용 값과 학생용 값을 분리하고 `temporaryPassword` 검증값·만료를 함께 등록해야 하며 기존 엑셀 공통값을 그대로 넣지 않습니다.
-
-개인 비밀번호 계정은 Firebase REST로 앱 장부 밖에서 인증·비밀번호 변경을 시도할 수 있습니다. 임시 입장은 이 경로에서 차단했지만 정상 개인 비밀번호는 호환성을 유지합니다. Firebase Console의 Authentication 비밀번호 정책(Require·최소 8자·영문/숫자)과 Identity Toolkit 남용 방어·할당량을 운영 수업의 동시 입장 규모에 맞춰 별도로 확인합니다. 설정의 현재 강제 여부는 이 코드 검사로 입증하지 않으며 실제 변경은 기존 사용자의 영향을 확인한 뒤 적용합니다. 관련 공식 문서: [비밀번호 정책](https://firebase.google.com/docs/auth/web/password-auth#recommended_set_a_password_policy), [할당량](https://firebase.google.com/docs/auth/limits).
-
-운영 네이티브 8자 정책·`passwordPolicyConfig` 강제는 `forceUpgradeOnSignin` 등으로 기존 학생 입장을 막을 수 있어 사용자 승인 없이 켜지 않습니다.
+학생별 임시값의 발급·만료·재발급은 [PRD](PRD.md#학생-비밀번호와-초기화)를 따르고, 등록·재발급은 [명부 절차](DEVELOPMENT.md#실학생-명부-준비와-반별-발급)와 위 복구 스크립트(`src/lib/server/temporary-password.mjs`로 Firebase용·학생용 값을 따로 만듦)로만 하며 공통값을 그대로 넣지 않습니다. 개인 비밀번호 계정은 Firebase REST로 앱 장부 밖에서 인증·비밀번호 변경을 시도할 수 있고(임시 입장은 차단), 이 경로는 콘솔의 [비밀번호 정책](https://firebase.google.com/docs/auth/web/password-auth#recommended_set_a_password_policy)과 Identity Toolkit 남용 방어·[할당량](https://firebase.google.com/docs/auth/limits)으로만 제한됩니다(확인 상태는 [운영 환경 현황](#운영-환경-현황)). 네이티브 정책 강제(`passwordPolicyConfig`·`forceUpgradeOnSignin`)는 기존 학생 입장을 막을 수 있어 사용자 승인 없이 켜지 않습니다.
 
 ## 데이터 구조와 보안 경계
 <a id="데이터와-남은-한계"></a>
@@ -190,23 +191,24 @@ Auth 비밀번호 변경 뒤 DB 확정이 실패하면 이전 접속을 살리�
 
 ## 운영 환경 현황
 
-운영 설정의 현재 상태를 한곳에 모읍니다. 위 절들은 절차만 설명합니다. 상태가 바뀌거나 다시 확인하면 이 표만 고칩니다. "2026-10-13판 문서 기록"은 그 무렵 이 문서에 적혀 있던 내용을 옮긴 것이며, 2026-10-18 정비 때 다시 확인하지는 않았습니다.
+운영 설정의 현재 상태를 한곳에 모읍니다. 위 절들은 절차만 설명합니다. 상태가 바뀌거나 다시 확인하면 이 표만 고치고 마지막 확인일을 바꿉니다. "(문서 기록)"은 그 날짜판 문서·인계 원문에 적힌 내용으로, 그 뒤 확인한 기록이 없다는 뜻입니다.
 
 | 항목 | 상태 | 근거·마지막 확인 |
 | :--- | :--- | :--- |
 | 서버 함수 지역 | Vercel `cs-class` Production 배포가 `icn1`(서울) | 2026-10-18, #44 배포 정보 |
 | 운영 도메인 | `cs-class-donghyunt.vercel.app`, Firebase Authentication 허용 목록에 등록 | 2026-09-28 사용자 승인으로 등록 |
-| Production 환경변수 | Firebase 웹 설정 3개·관리자 JSON·교사 허용 목록·초기/초기화 비밀번호 7개(Production 전용 Secret), `CRON_SECRET`, `UPSTAGE_API_KEY`·`CS_AI_COMMAND_SECRET`(Production 전용 Sensitive) | 2026-10-13판 문서 기록 |
-| 배포 게이트 | Deployment Checks에 GitHub `app`(Production) 연결. 2026-10-15 사용자가 다시 연결 | 2026-10-19 실패 차단 확인, 2026-11-24 #125~#128 공개에서 `app` 성공 뒤 연결 확인. `app`이 빌드 READY보다 먼저 끝나 `Waiting for checks`로 멈춘 적이 한 번 있고(2026-11-09), 사용자 승인으로 `gh run rerun` 하자 연결됨 |
-| 실행 설정 `NODE_OPTIONS` | Preview·Production에 `--experimental-require-module` | 2026-09-30 보관 인계 기록(재확인 안 함) |
+| Production 환경변수 | [환경변수 표](#환경변수)의 Production 항목 중 필요할 때만 넣는 `CS_AI_PAUSED`와 `NODE_OPTIONS`(아래 행)를 뺀 전부 등록. `CRON_SECRET` 밖은 Production 전용 Secret(AI 키 2개는 예전 이름 Sensitive로 기록) | 2026-10-13(문서 기록) |
+| 배포 게이트 | Deployment Checks에 GitHub `app`(Production) 연결 | 2026-11-29, #133 공개에서 `app` 성공 뒤 운영 연결 확인(`4b0937f`). 실패 차단은 2026-10-19 확인 |
+| 실행 설정 `NODE_OPTIONS` | Preview·Production에 `--experimental-require-module` | 2026-09-30(보관 인계 기록) |
 | Firestore 규칙 | 전체 거부(서버 전용). 운영 적용본은 저장소 `firestore.rules`와 주석만 다름(주석은 9/28 `ba0dbc7` 판본) | 2026-11-05 사용자 승인으로 기본 DB 규칙을 읽어 대조 |
 | 배포 보존 기간 | Build and Deployment의 Deployment Retention Policy 네 항목 모두 1주. Hobby 롤백은 직전 Production까지만 되므로 늘리지 않음 | 2026-10-18 대시보드 확인(Deployment Storage 4.97/10 GB) |
-| 시간표 Cron | Production 일일 예약 Enabled | 2026-10-13판 문서 기록 |
-| 결제·AI TTL | 결제 계정 연결, `csAiCache`·`csAiRequests`의 `expiresAt` TTL 인덱스 적용 | 2026-10-13판 문서 기록 |
-| 질문 인덱스 | `csQuestions`(`classId ASC / createdAt DESC`) READY | [10/10 보관 인계 원문](archive/cs-class/2026-10-10-before-consulting-release/HANDOFF.md) |
+| 시간표 Cron | Production 일일 예약 Enabled | 2026-10-13(문서 기록) |
+| 결제·AI TTL | 결제 계정 연결, `csAiCache`·`csAiRequests`의 `expiresAt` TTL 인덱스 적용 | 2026-10-13(문서 기록) |
+| 질문 인덱스 | `csQuestions`(`classId ASC / createdAt DESC`) READY | 2026-10-10([보관 인계 원문](archive/cs-class/2026-10-10-before-consulting-release/HANDOFF.md)) |
 | 손들기 인덱스 | `csHelpRequests` 복합 인덱스의 운영 배포 여부 미확인. 손들기 중지 중이라 앱 배포의 선행 조건은 아님 | 2026-10-15 |
-| 인증 제공자 | 이메일/비밀번호·Google 활성. 네이티브 비밀번호 정책의 강제 여부는 미확인(점진 검토 대상) | 2026-10-13판 문서 기록 |
+| 인증 제공자 | 이메일/비밀번호·Google 활성. 네이티브 비밀번호 정책(Require·최소 8자·영문/숫자)의 강제 여부와 Identity Toolkit 남용 방어·할당량이 동시 입장 규모에 맞는지는 미확인 | 2026-10-13(문서 기록). 할당량은 확인 기록 없음 |
 | 운영 계정 | 승인된 체험 계정 12개(학생 11개 + 실제 강사용으로 넘긴 `instructor`, 2026-10-03). 실제 학생 계정(2026학년도 명부의 반별 번호 전체)을 사전 등록함. 2026-10-21 첫 실제 수업부터 반 공통 첫 입장 코드로 입장. 실제 인원이 명부 번호 범위보다 적은 반은 없는 번호의 계정도 있음 | 2026-10-19 사용자 승인으로 `student-roster.mjs` register·backup, 입장 방식은 2026-10-25 사용자 확인 |
 | 강사 계정 `instructor` | 담당 반 10·11반(체험용 1~11반에서 줄임). 비밀번호는 체험용 공통 비밀번호이며, 강사가 이미 쓰고 있어 바꾸지 않기로 함 | 2026-10-18 운영 DB 쓰기·확인, 비밀번호 유지는 2026-10-26 사용자 결정 |
-| 엔트리 작업실 주소 | `cs-class-sigma.vercel.app`(`workspaceHost`)에서 `allow-same-origin`으로 열고, 그 도메인의 `/entryjs/`·`/festival-romance.html` 밖은 운영 주소로 307 | 11/3 Redirect 해제·#104 병합, 공개 후 확인 완료(수업 중 요청 수는 미확인) |
-| 엔트리 작업실 CDN | 11/3부터 꺼 둠(`base` 비움, 한국 접속이 LA로 감). Cloudflare Workers `cs-class-entry`(`cs-class-entry.cs-class.workers.dev`, `preview_urls` 끔, `html_handling: none`). CDN에 남은 묶음은 2026-11-02에 올린 것(라이브러리 지문 `edd97a3a4026506f`)이고, 그 뒤 #122·#126으로 저장소의 라이브러리 지문이 바뀌어 지금 빌드와 맞지 않습니다. 다시 켜려면 위 절차와 [교체 순서](DEVELOPMENT.md#entryjs-실습)(병합 → 올리기 → 재배포)대로 다시 올립니다 | 2026-11-02 사용자 승인으로 업로드·대조, 지문 불일치는 2026-11-24 저장소 대조. 학교 PC에서 CDN 작업실 실행은 미확인. 업로드 경과는 [정리 전 원문](archive/cs-class/2026-11-24-before-docs-cleanup/FIREBASE_SETUP.md) |
+| 엔트리 작업실 주소 | `cs-class-sigma.vercel.app`을 Redirect 없이 Production에 연결하고 `workspaceHost`로 사용 | 2026-11-03 Redirect 해제·#104 공개 후 확인. 학교 PC에서 작업실이 빨리 열리는 것은 수업에서 확인(2026-11-30 사용자), 수업 중 `/entryjs/vendor/` 요청 수는 미확인 |
+| 엔트리 작업실 CDN | 꺼 둠(`base` 비움). 한국 접속이 Cloudflare LA로 가 수업 중 작업실이 20초 안에 열리지 않았기 때문. Workers `cs-class-entry`에 남은 묶음(라이브러리 지문 `edd97a3a4026506f`)은 지금 저장소의 라이브러리 지문과 맞지 않음 | 끈 날 2026-11-03, 묶음 업로드 2026-11-02(사용자 승인), 지문 불일치는 2026-11-24 저장소 대조. 학교 PC에서 CDN 작업실 실행은 미확인. 경과는 [정리 전 원문](archive/cs-class/2026-11-24-before-docs-cleanup/FIREBASE_SETUP.md) |
+| 배포 접근 보호(SSO) | 실제 학생이 쓰는 운영 도메인·Preview·배포별 주소에 [SSO 보호](#수동-preview)가 어디까지 적용되는지 미확인 | 미확인 |

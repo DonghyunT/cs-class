@@ -1,0 +1,48 @@
+{
+  "archivedAt": "2026-11-30 Asia/Seoul",
+  "sourceCommit": "651b66bd0c6cc99d5fc017fdb2e1a33d70f0723e",
+  "files": [
+    {
+      "source": "docs/DESIGN.md",
+      "archived": "DESIGN.md",
+      "bytes": 49779,
+      "sha256": "9b59c762ca1248ead9cd8118ac3f8f8157ad77716f26440975828bb331087a3e"
+    },
+    {
+      "source": "docs/PRD.md",
+      "archived": "PRD.md",
+      "bytes": 76744,
+      "sha256": "f9f1ea1146987f6d97e7e285d9c58901aff271c3ae4ac4c5fa25da7ff6e22140"
+    },
+    {
+      "source": "docs/FIREBASE_SETUP.md",
+      "archived": "FIREBASE_SETUP.md",
+      "bytes": 41568,
+      "sha256": "ed510831c0df609fa2f09aae1ead158ad4d7b95d7a9f99cd41a817328250f0a0"
+    },
+    {
+      "source": "teaching-materials/festival-romance/HANDOFF.md",
+      "archived": "festival-romance-HANDOFF.md",
+      "bytes": 3102,
+      "sha256": "3b1838eeaecd5172dc44af20362b0dbc10d8eeab8ae3edda4a8ddfed280efdfc"
+    },
+    {
+      "source": "teaching-materials/festival-romance/제작-검수-기록.md",
+      "archived": "festival-romance-제작-검수-기록.md",
+      "bytes": 12804,
+      "sha256": "192a815784ff0c77665f8efbbb8f659a53dbe6c85a778434ec47b12f7e22bd6a"
+    },
+    {
+      "source": "teaching-materials/festival-romance/image-generation-notes.md",
+      "archived": "festival-romance-image-generation-notes.md",
+      "bytes": 33331,
+      "sha256": "82d51cba48ab0e843c56bbee54ec5c8cf2d30f4ebc8e6a7d1db83dd1b69df9c5"
+    },
+    {
+      "source": "docs/reference/2026-11-05-audit-fixes.md",
+      "archived": "2026-11-05-audit-fixes.md",
+      "bytes": 4425,
+      "sha256": "e7e15618abcc860f043e7848e82de1ac8a50b63839c7c0c29846fc92a70af0ea"
+    }
+  ]
+}
