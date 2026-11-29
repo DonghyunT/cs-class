@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -5,13 +6,25 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 export const HANDOFF_MAX_BYTES = 12000;
 export const HANDOFF_MAX_RECENT = 5;
 
+// Gitignored output (e.g. a generated QA transcript) is nobody's document, and CI never sees it.
+function ignoredPaths(root) {
+  try {
+    return execFileSync("git", ["-C", root, "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory", "--", "docs", "teaching-materials"],
+      { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).split("\0").filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
 export function activeDocuments(root) {
   const docs = ["AGENTS.md", "README.md"];
   if (existsSync(path.join(root, ".github/pull_request_template.md"))) docs.push(".github/pull_request_template.md");
+  const ignored = ignoredPaths(root);
   const visit = (directory) => {
     for (const entry of readdirSync(path.join(root, directory), { withFileTypes: true })) {
       const relative = `${directory}/${entry.name}`;
       if (relative === "docs/archive") continue;
+      if (ignored.some((item) => item.endsWith("/") ? `${relative}/`.startsWith(item) : relative === item)) continue;
       if (entry.isDirectory()) visit(relative);
       else if (entry.isFile() && entry.name.endsWith(".md")) docs.push(relative);
     }
