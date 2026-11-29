@@ -82,6 +82,18 @@ test("학교 화면 폭에서 말판 그림은 목표 옆에 있고 작업실을
   await expect(page.locator("#programming-mission-title + p")).toContainText("A3과 B2");
 });
 
+test("말판 그림이 목표 아래로 내려오면 바로 아래 힌트 칸과 폭이 같다", async ({ page }) => {
+  await openMission(page, "board-avoid");
+  // 1440: the brief is the narrow left column; 390: the phone stacks everything.
+  for (const [width, height] of [[1440, 900], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    const figure = (await page.locator("aside figure").boundingBox())!;
+    const hint = (await page.locator("aside details").filter({ hasText: "블록 연결 힌트 보기" }).first().boundingBox())!;
+    expect(Math.abs(figure.x - hint.x), `${width}: left edges`).toBeLessThanOrEqual(1);
+    expect(Math.abs(figure.width - hint.width), `${width}: widths`).toBeLessThanOrEqual(1);
+  }
+});
+
 test("휴대폰 폭에서는 말판 그림이 목표 글 바로 아래에 오고, 그림 없는 수업의 목표 아래에는 빈칸이 생기지 않는다", async ({ page }) => {
   // The mission heading holds the title block (span, h3, goal p) and, in this lesson, the board figure.
   const gapBelowGoal = async () => page.locator("#programming-mission-title").evaluate((title) => {
