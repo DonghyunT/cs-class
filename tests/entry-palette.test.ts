@@ -855,6 +855,8 @@ test("채점 표: 같은 뜻으로 만든 작품은 통과하고, 결과가 틀�
     expect(MISSION_BLOCKS[id].has(type), id).toBe(true);
     expect(missionBlockTypes(id), id).not.toContain(type);
   }
+  expect(MISSION_BLOCKS["robot-sensor"].has("hamsterlite_clear_buzzer")).toBe(true);
+  expect(missionBlockTypes("robot-sensor")).not.toContain("hamsterlite_clear_buzzer");
   expect(missionBlockTypes("square")).toEqual(expect.arrayContaining(["move_direction", "direction_relative", "repeat_basic", "start_drawing"]));
 });
 
