@@ -200,6 +200,7 @@ test("selectE2E maps concept pictures, Entry specs and logic-only tests", () => 
   assert.deepEqual(matchLessons("public/concepts/loops-repeat-triangle.png"), ["loops"]);
   assert.deepEqual(matchLessons("public/concepts/conditionals-nested-if.png"), ["conditionals"]);
   assert.deepEqual(matchLessons("public/concepts/hamster-robot-input.png"), ["hamster-robot"]);
+  assert.deepEqual(matchLessons("public/concepts/hamster-board-quiz-path.png"), ["hamster-board"]);
   assert.deepEqual(matchLessons("public/concepts/other.png"), []);
   assert.deepEqual(matchLessons("tests/ui-workspace-refinement.spec.ts"), ["programming-13"]);
   assert.deepEqual(matchLessons("tests/programming-name-mission.spec.ts"), ["programming-13"]);

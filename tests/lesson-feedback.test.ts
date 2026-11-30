@@ -234,3 +234,14 @@ test("햄스터S 개념 다섯 개는 시각 자료가 등록되어 있고, 참�
   expect(new Set(images)).toEqual(new Set(["hamster-robot-input", "hamster-robot-process", "hamster-robot-output", "hamster-robot-connect"]));
   for (const name of images) expect(existsSync(`public/concepts/${name}.png`), name).toBe(true);
 });
+
+test("햄스터S 두 수업 퀴즈의 시각 자료·캡처 파일이 모두 존재하고, hq4는 시작 블록을 포함하지 않는다", () => {
+  const source = readFileSync("src/components/student/concept-visual.tsx", "utf8");
+  for (const id of ["hq3", "mq1", "mq2", "mq3", "mq4"]) expect(source).toMatch(new RegExp(`^\\s*${id}: \\{`, "m"));
+  for (const q of [...hamsterQuestions, ...boardQuestions]) {
+    if (!("captures" in q)) continue;
+    for (const c of q.captures) expect(existsSync(`public/concepts/${c.src}.png`), `${q.id}:${c.src}`).toBe(true);
+  }
+  const hq4 = hamsterQuestions.find((q) => q.id === "hq4")!;
+  expect(hq4.scene.join(" ")).not.toContain("시작하기");
+});

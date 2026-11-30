@@ -260,7 +260,8 @@ export const LESSON_MAPPINGS = {
       /^src\/lib\/classroom\/hamster-board(?:-lesson|-data)?\.ts$/,
       /^src\/components\/student\/board-map(?:\.tsx|\.module\.css)$/,
       /^tests\/hamster-board\.(?:spec|test)\.ts$/,
-      CONCEPT_VISUAL
+      CONCEPT_VISUAL,
+      /^public\/concepts\/hamster-board-[\w-]+\.png$/
     ],
     tests: [
       "tests/hamster-board.spec.ts",

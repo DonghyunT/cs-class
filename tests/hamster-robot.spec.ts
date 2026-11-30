@@ -71,15 +71,19 @@ test("로봇 수업은 공개 목록에 있고 기본 미션 세 개는 블록 �
   expect(signal([[start, led, forward(), beep]]), "LED를 끄지 않음").toBe(false);
   expect(signal([[start, led, forward("0"), beep, off]]), "0초라 움직이지 않음").toBe(false);
   expect(signal([[start, led, forward("-1"), beep, off]]), "음수 초는 뒤로 감").toBe(false);
+  const buzzerOff = node("hamsterlite_clear_buzzer", null);
   const sensor = (threads: EntryNode[][]) => checkProgrammingMission("robot-sensor", project("robot-sensor", threads)).passed;
   expect(sensor([[start, forever([ifElse(hand, [led, beep], [off])])]])).toBe(true);
+  expect(sensor([[start, forever([ifElse(hand, [led, beep], [off, buzzerOff])])]])).toBe(true);
   expect(sensor([[start, forever([ifElse(hand, [beep, led], [off])])]])).toBe(true);
   expect(sensor([[start, forever([ifElse(notHand, [off], [led, beep])])]])).toBe(true);
   expect(sensor([[start, forever([_if(hand, [led, beep]), _if(notHand, [off])])]])).toBe(true);
   expect(sensor([[start, ifElse(hand, [led, beep], [off])]]), "계속 반복 없음").toBe(false);
   expect(sensor([[start, forever([ifElse(node("True", null), [led, beep], [off])])]]), "손 찾음 조건 없음").toBe(false);
   expect(sensor([[start, forever([ifElse(hand, [led], [off])])]]), "소리 없음").toBe(false);
+  expect(sensor([[start, forever([ifElse(hand, [led, buzzerOff], [off])])]]), "삐 소리 없이 버저 끄기만 있음").toBe(false);
   expect(sensor([[start, forever([ifElse(hand, [led, beep], [])])]]), "LED 끄기 없음").toBe(false);
+  expect(sensor([[start, forever([ifElse(hand, [led, beep], [buzzerOff])])]]), "LED 끄기 없이 버저 끄기만 있음").toBe(false);
   expect(sensor([[start, forever([ifElse(hand, [off], [led, beep])])]]), "참/거짓 뒤바뀜").toBe(false);
   expect(sensor([[start, forever([_if(hand, [ifElse(hand, [led, beep], [off])])])]]), "바깥 조건에 막혀 손 뗄 때 끄지 못함").toBe(false);
   expect(sensor([[start, forever([_if(hand, [led, beep]), off])]]), "LED 끄기가 조건 밖에 있어 깜빡임").toBe(false);
@@ -109,6 +113,33 @@ test("다섯 개 개념의 시각 자료가 모두 그려지고 그림 파일이
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `concept ${i} width ${width}`).toBe(true);
     }
     await page.setViewportSize({ width: 1440, height: 1000 });
+  }
+});
+
+test("다섯 개 퀴즈 문항의 블록 캡처·흐름 시각 자료가 깨지지 않고 가로로 넘치지 않는다", async ({ page }) => {
+  await page.goto("about:blank");
+  await readyStudent(page.request);
+  await db.collection("csWork").doc(`student-20101__${id}`).delete();
+  await db.collection("csClasses").doc("2-1").update({ currentLessonId: id, openedLessonIds: [id] });
+  await page.goto(`/classroom/${id}?from=dashboard`);
+  await page.getByRole("tab", { name: /^퀴즈/ }).click();
+  const nav = page.getByRole("navigation", { name: "퀴즈 문항 목록" });
+  const buttons = nav.getByRole("button");
+  await expect(buttons).toHaveCount(5);
+  for (let i = 0; i < 5; i++) {
+    await buttons.nth(i).click();
+    const card = page.locator("#panel-quiz article");
+    await expect(card).toBeVisible();
+    if (i === 2) await expect(card.locator('[role="img"]')).toBeVisible();
+    for (const img of await card.locator("img").all()) {
+      await expect(img).toBeVisible();
+      const ok = await img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0);
+      expect(ok, `quiz ${i} image`).toBe(true);
+    }
+    for (const [width, height] of [[1280, 720], [320, 900]]) {
+      await page.setViewportSize({ width, height });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `quiz ${i} width ${width}`).toBe(true);
+    }
   }
 });
 

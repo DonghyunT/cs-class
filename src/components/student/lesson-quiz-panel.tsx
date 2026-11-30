@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { progressFor, shownQuizIds } from "@/lib/classroom/progress";
 import type { Question } from "@/lib/classroom/types";
 import { AnswerChoices, Hint, type LessonPanelProps } from "./lesson-concept-panel";
+import { hasQuizVisual, QuizVisual } from "./concept-visual";
 import styles from "./student.module.css";
 
 export function LessonQuizPanel({ lesson, controller, mode, locked, actionLocked, runAction, switchStage, quizQuestionId, moveQuestion }: LessonPanelProps & {
@@ -19,6 +20,15 @@ export function LessonQuizPanel({ lesson, controller, mode, locked, actionLocked
   const practiceLabel = progress.practice.percent === 100 ? "실습 다시 보기" : "먼저 실습하기";
   const quizQuestion = quizQuestions.find((question) => question.id === quizQuestionId) ?? quizQuestions[0];
   const quizPosition = quizQuestions.indexOf(quizQuestion);
+  const quizVisual = quizQuestion ? hasQuizVisual(quizQuestion.id) : false;
+  const codeBlock = quizQuestion?.scene && (
+    <div className={quizVisual ? styles.quizCodeGroup : styles.quizScene} role="group" aria-label="읽어 볼 코드" data-captures={quizQuestion.captures ? "" : undefined}>
+      {quizQuestion.captures?.map((capture) =>
+        // eslint-disable-next-line @next/next/no-img-element -- bundled static capture; the code lines below are its text
+        <img key={capture.src} src={`/concepts/${capture.src}.png`} alt="" width={capture.width} height={capture.height} />)}
+      {quizQuestion.scene.map((line, index) => <code key={`${index}-${line}`} className={quizQuestion.captures ? styles.srOnly : undefined}>{line}</code>)}
+    </div>
+  );
   return <section id="panel-quiz" role="tabpanel" aria-labelledby="tab-quiz" tabIndex={0} className={styles.stagePanel}>
   <div className={styles.quizBody}>
     <div className={styles.quizTop}>
@@ -30,9 +40,7 @@ export function LessonQuizPanel({ lesson, controller, mode, locked, actionLocked
       })}</nav>
     </div>
     {quizQuestion && <>
-      <article key={`${work.quizRound}-${quizQuestion.id}`} className={styles.quizCard}><h3 id="quiz-question-title" tabIndex={-1}>{quizQuestion.prompt}</h3>{quizQuestion.scene && <div className={styles.quizScene} role="group" aria-label="읽어 볼 코드" data-captures={quizQuestion.captures ? "" : undefined}>{quizQuestion.captures?.map((capture) =>
-        // eslint-disable-next-line @next/next/no-img-element -- bundled static capture; the code lines below are its text
-        <img key={capture.src} src={`/concepts/${capture.src}.png`} alt="" width={capture.width} height={capture.height} />)}{quizQuestion.scene.map((line, index) => <code key={`${index}-${line}`} className={quizQuestion.captures ? styles.srOnly : undefined}>{line}</code>)}</div>}<AnswerChoices titleId="quiz-question-title" question={quizQuestion} answer={draft.quizAnswers[quizQuestion.id]} disabled={locked || work.quizRoundGraded} onChange={(answer) => update({ ...draft, quizAnswers: { ...draft.quizAnswers, [quizQuestion.id]: answer } })} />{work.quizRoundGraded && work.quizFeedback[quizQuestion.id] && <p role="status" className={work.quizFeedback[quizQuestion.id].correct ? styles.feedbackGood : styles.feedbackRetry}>{work.quizFeedback[quizQuestion.id].correct && <Check size={16} />}<span><strong>채점 당시 답안 결과 · {work.quizFeedback[quizQuestion.id].correct ? "맞았어요" : "다시 생각해 보기"}</strong><br />{work.quizFeedback[quizQuestion.id].message}</span></p>}</article>
+      <article key={`${work.quizRound}-${quizQuestion.id}`} className={styles.quizCard}><h3 id="quiz-question-title" tabIndex={-1}>{quizQuestion.prompt}</h3>{(quizVisual || codeBlock) && (quizVisual ? <div className={styles.quizScene} data-split={codeBlock ? "" : undefined} data-visual={codeBlock ? undefined : ""}><QuizVisual questionId={quizQuestion.id} />{codeBlock}</div> : codeBlock)}<AnswerChoices titleId="quiz-question-title" question={quizQuestion} answer={draft.quizAnswers[quizQuestion.id]} disabled={locked || work.quizRoundGraded} onChange={(answer) => update({ ...draft, quizAnswers: { ...draft.quizAnswers, [quizQuestion.id]: answer } })} />{work.quizRoundGraded && work.quizFeedback[quizQuestion.id] && <p role="status" className={work.quizFeedback[quizQuestion.id].correct ? styles.feedbackGood : styles.feedbackRetry}>{work.quizFeedback[quizQuestion.id].correct && <Check size={16} />}<span><strong>채점 당시 답안 결과 · {work.quizFeedback[quizQuestion.id].correct ? "맞았어요" : "다시 생각해 보기"}</strong><br />{work.quizFeedback[quizQuestion.id].message}</span></p>}</article>
       <div key={`${work.quizRound}-${quizQuestion.id}-actions`} className={styles.quizActions}><Hint hint={quizQuestion.hint} /><div>
         <Button variant="ghost" disabled={locked || quizPosition === 0} onClick={() => moveQuestion(quizQuestions[quizPosition - 1].id)}><ArrowLeft size={16} />이전 문제</Button>
         {!work.quizRoundGraded && quizPosition === quizQuestions.length - 1 ? unanswered > 0 ? <Button disabled={locked} onClick={() => moveQuestion(quizQuestions.find((question) => !draft.quizAnswers[question.id])!.id)}>답하지 않은 문제로 이동</Button> : <Button disabled={actionLocked} onClick={() => void runAction({ type: "grade-quiz" }, "quiz-next-action")}>{busy ? "확인 중…" : "이번 회차 결과 확인"}</Button> : <Button variant="outline" disabled={locked || quizPosition === quizQuestions.length - 1} onClick={() => moveQuestion(quizQuestions[quizPosition + 1].id)}>다음 문제<ArrowRight size={16} /></Button>}

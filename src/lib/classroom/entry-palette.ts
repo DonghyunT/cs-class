@@ -79,7 +79,7 @@ export const MISSION_BLOCKS: Readonly<Record<string, ReadonlySet<string>>> = {
   "brick-bounce": mission(BRICK_BALL),
   "robot-go": mission([...START, ...ROBOT_BASIC]),
   "robot-signal": mission([...START, ...ROBOT_BASIC]),
-  "robot-sensor": mission([...START, "repeat_inf", "if_else", "_if", "boolean_not", ...ROBOT_BASIC]),
+  "robot-sensor": mission([...START, "repeat_inf", "if_else", "_if", "boolean_not", ...ROBOT_BASIC, "hamsterlite_clear_buzzer"]),
   // Free play: every palette block is accepted.
   "robot-free": new Set([...PALETTE_BLOCKS, ...VALUE_BLOCKS]),
   "board-path": mission([...START, ...BOARD_BASIC]),
@@ -183,7 +183,7 @@ const UNLISTED: Readonly<Record<string, readonly string[]>> = {
   "brick-bounce": ["rotate_absolute", "coordinate_object", "calc_rand", "when_object_click", "locate_x", "locate_xy", "coordinate_mouse", "locate", "stop_repeat"],
   "robot-go": ["hamsterlite_hand_found"],
   "robot-signal": ["hamsterlite_hand_found"],
-  "robot-sensor": ["boolean_not", "hamsterlite_move_forward_for_secs", "hamsterlite_move_backward_for_secs", "hamsterlite_turn_for_secs"],
+  "robot-sensor": ["boolean_not", "hamsterlite_move_forward_for_secs", "hamsterlite_move_backward_for_secs", "hamsterlite_turn_for_secs", "hamsterlite_clear_buzzer"],
   "robot-free": EXPLORE_UNLISTED,
   "board-free": EXPLORE_UNLISTED,
 };
