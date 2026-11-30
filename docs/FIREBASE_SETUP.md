@@ -232,7 +232,7 @@ Auth 비밀번호 변경 뒤 DB 확정이 실패하면 이전 접속을 살리�
 | 서버 함수 지역 | Vercel `cs-class` Production 배포가 `icn1`(서울) | 2026-10-18, #44 배포 정보 |
 | 운영 도메인 | `cs-class-donghyunt.vercel.app`, Firebase Authentication 허용 목록에 등록 | 2026-09-28 사용자 승인으로 등록 |
 | Production 환경변수 | [환경변수 표](#환경변수)의 Production 항목 중 필요할 때만 넣는 `CS_AI_PAUSED`와 `NODE_OPTIONS`(아래 행)를 뺀 전부 등록. `CRON_SECRET` 밖은 Production 전용 Secret(AI 키 2개는 예전 이름 Sensitive로 기록) | 2026-10-13(문서 기록) |
-| 배포 게이트 | Deployment Checks에 GitHub `app`(Production) 연결 | 2026-11-29, #133 공개에서 `app` 성공 뒤 운영 연결 확인(`4b0937f`). 실패 차단은 2026-10-19 확인 |
+| 배포 게이트 | Deployment Checks에 GitHub `app`(Production) 연결 | 2026-11-30, #137 공개에서 `app` 성공 뒤 운영 연결 확인(`f880a83`). 실패 차단은 2026-10-19 확인 |
 | 실행 설정 `NODE_OPTIONS` | Preview·Production에 `--experimental-require-module` | 2026-09-30(보관 인계 기록) |
 | Firestore 규칙 | 전체 거부(서버 전용). 운영 적용본은 저장소 `firestore.rules`와 주석만 다름(주석은 9/28 `ba0dbc7` 판본) | 2026-11-05 사용자 승인으로 기본 DB 규칙을 읽어 대조 |
 | 배포 보존 기간 | Build and Deployment의 Deployment Retention Policy 네 항목 모두 1주. Hobby 롤백은 직전 Production까지만 되므로 늘리지 않음 | 2026-10-18 대시보드 확인(Deployment Storage 4.97/10 GB) |

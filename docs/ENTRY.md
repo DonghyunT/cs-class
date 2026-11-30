@@ -119,3 +119,4 @@
 - **개념·퀴즈 그림 캡처:** `public/concepts/`의 엔트리 블록 캡처를 다시 만드는 방법입니다(그림 규격은 [DESIGN](DESIGN.md)의 '개념 화면 그림').
   - **방법:** Windows에서 로컬 `/entryjs/workspace.html?exercise=programming`을 최상위로 열어 `Entry.loadProject`로 `buildProgrammingProject` 예시를 불러오고, 개념 블록(이벤트가 개념이면 시작 블록)의 `block.view.getDataUrl()` SVG에서 `<image>` 아이콘을 data URL로 바꾼 뒤 (너비+2)·(높이+2)의 3배 캔버스에 그려 PNG로 저장합니다(이 방법으로 `cc4`가 바이트 단위로 같게 재현됨).
   - **함수 정의 블록:** 함수 정의 블록을 캡처할 때는 함수 편집 창에만 그려지므로 `Entry.Func.edit` 뒤 `overlayBoard`의 정의 블록을 같은 방법으로 캡처합니다(함수 퀴즈).
+  - **하드웨어 블록:** 햄스터S 블록을 캡처할 때는 `?exercise=programming&robot=1`로 열어 하드웨어 꾸러미가 등록되고 지연 정렬이 끝난(`loaded`) 뒤 같은 방법으로 캡처합니다(햄스터 퀴즈).
