@@ -15,8 +15,15 @@ export const HAMSTER_BOARD_LESSON: Lesson = {
   description: "말판 위에서 햄스터S를 한 칸씩 움직이며 목표 칸까지 가는 명령의 순서를 짜고, 반복으로 줄이고, 손으로 따라가며 고쳐요.",
   concepts: boardConcepts.map((c) => ({
     id: c.id, title: c.title, explanation: c.explanation, keyPoint: c.keyPoint, example: c.example,
-    question: { id: c.id, prompt: c.prompt, options: options(c.id, c.options), hint: c.hint },
+    question: { id: c.id, prompt: c.prompt, ...("scene" in c ? { scene: [...c.scene] } : {}), options: options(c.id, c.options), hint: c.hint },
   })),
-  quiz: boardQuestions.map((q) => ({ id: q.id, prompt: q.prompt, options: options(q.id, q.options), hint: q.hint })),
+  quiz: boardQuestions.map((q) => ({
+    id: q.id,
+    prompt: q.prompt,
+    ...("scene" in q ? { scene: [...q.scene] } : {}),
+    ...("captures" in q ? { captures: q.captures.map((c) => ({ ...c })) } : {}),
+    options: options(q.id, q.options),
+    hint: q.hint,
+  })),
   practice: { type: "programming", title: "말판 위 길 찾기", description: "A1에서 출발해 도착 칸까지 가고, 장애물을 피하고, 칸마다 음을 연주해요. 마지막 탐구 미션에서는 짝과 문제를 내고 풀어요. 검증은 블록대로 말판을 따라가 멈춘 칸을 확인하고, 실제 움직임은 선생님과 함께 확인해요.", blocks: [] },
 };

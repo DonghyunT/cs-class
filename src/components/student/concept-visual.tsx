@@ -98,6 +98,49 @@ export const CONCEPT_VISUALS: Record<string, { label: string; node: ReactNode; i
   mc4: { label: "C3로 가야 하는데 말판 앞으로 한 칸 이동하기 블록만 네 개라 A1에서 A4까지 위로만 가는 빨간 길. 손으로 한 줄씩 따라가면 세 번째 블록부터 길이 달라지고 네 번째 블록에서 말판 밖으로 나가려 함. 두 번째 블록 뒤에 오른쪽으로 돌기를 넣어 고침", node: <div className={styles.robotVisual}><div className={styles.robotMain}><BoardMap layout={{ start: "A1", goal: "C3" }} paths={[{ spots: ["A1", "A2", "A3", "A4"], tone: "red" }]} /><div className={styles.robotTags}><div className={styles.stack}><Block kind="hardware">① 앞으로 한 칸 → A2</Block><Block kind="hardware">② 앞으로 한 칸 → A3</Block><Block kind="warn">③ 앞으로 한 칸 → A4 ✗</Block><Block kind="wrong">④ 앞으로 한 칸 → 말판 밖!</Block></div><Tag tone="true" title="고치기" text="② 뒤에 오른쪽으로 돌기" /></div></div></div> },
 };
 
+const QuizBoard = ({ layout }: { layout: Parameters<typeof BoardMap>[0]["layout"] }) =>
+  <div className={styles.quizBoard}><BoardMap layout={layout} /></div>;
+
+export const QUIZ_VISUALS: Record<string, { label: string; node: ReactNode }> = {
+  hq3: {
+    label: "① 가까이 온 손을 알아채요, ② 코드가 확인해요, ③ 빨간 LED를 켜요 순서",
+    node: <div className={styles.quizFlow}>
+      {[["①", "가까이 온 손을 알아채요"], ["②", "코드가 확인해요"], ["③", "빨간 LED를 켜요"]].map(([step, text], i) => (
+        <span key={step} className={styles.quizFlowItem}>
+          {i > 0 && <Op>→</Op>}
+          <span className={styles.quizChip}><b>{step}</b><span>{text}</span></span>
+        </span>
+      ))}
+    </div>,
+  },
+  mq1: {
+    label: "4×4 말판의 A1 교차점에서 위를 보고 선 햄스터",
+    node: <QuizBoard layout={{ start: "A1" }} />,
+  },
+  mq2: {
+    label: "처음에 위쪽을 보고 선 햄스터",
+    node: <div className={styles.quizFacing}>
+      <svg viewBox="-40 -42 80 84" width="76" height="80" aria-hidden="true"><Hamster facing={0} /></svg>
+      <strong>처음 방향 · 위쪽</strong>
+    </div>,
+  },
+  mq3: {
+    label: "4×4 말판의 A1 교차점에서 위를 보고 선 햄스터와 D1 도착 깃발",
+    node: <QuizBoard layout={{ start: "A1", goal: "D1" }} />,
+  },
+  mq4: {
+    label: "4×4 말판의 A1 교차점에서 위를 보고 선 햄스터와 A3 장애물",
+    node: <QuizBoard layout={{ start: "A1", blocked: ["A3"] }} />,
+  },
+};
+
+export const hasQuizVisual = (questionId: string) => questionId in QUIZ_VISUALS;
+
+export function QuizVisual({ questionId }: { questionId: string }) {
+  const visual = QUIZ_VISUALS[questionId];
+  return visual ? <div className={styles.quizVisual} role="img" aria-label={visual.label}>{visual.node}</div> : null;
+}
+
 export function ConceptVisual({ conceptId }: { conceptId: string }) {
   const visual = CONCEPT_VISUALS[conceptId];
   // A role of img would hide the play area's buttons from screen readers.

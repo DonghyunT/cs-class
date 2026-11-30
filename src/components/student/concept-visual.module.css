@@ -101,6 +101,23 @@
 .timelineStep[data-tone="teal"] small { color: #115e59; }
 .timelineStep strong { font-size: 16px; font-weight: 750; color: #17202e; }
 .timelineStep span { font-size: 14px; color: #475569; }
+.quizVisual { flex: none; max-width: 100%; }
+.quizBoard { width: 192px; max-width: 100%; }
+.quizBoard svg { display: block; width: 100%; height: auto; }
+.quizFacing { display: grid; justify-items: center; gap: 4px; padding: 12px 16px; border: 1px solid var(--stage-quiz-line); border-radius: 14px; background: #fff; }
+.quizFacing strong { font-size: 14px; font-weight: 700; color: var(--stage-quiz-ink); white-space: nowrap; }
+.quizFlow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; max-width: 100%; }
+.quizFlowItem { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; }
+.quizFlowItem .op { color: var(--stage-quiz-ink); font-size: 18px; }
+.quizChip { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; padding: 8px 14px; border: 1px solid var(--stage-quiz-line); border-radius: 12px; background: #fff; font-size: 16px; font-weight: 650; color: var(--foreground); line-height: 1.4; }
+.quizChip b { color: var(--stage-quiz-ink); font-weight: 800; }
+@media (max-width: 600px) {
+  .quizFlow { flex-direction: column; align-items: stretch; gap: 6px; width: 100%; }
+  .quizFlowItem { flex-direction: column; align-items: center; gap: 6px; width: 100%; }
+  .quizFlowItem .op { font-size: 0; line-height: 1; }
+  .quizFlowItem .op::after { content: "↓"; font-size: 18px; color: var(--stage-quiz-ink); }
+  .quizChip { width: 100%; justify-content: center; }
+}
 @container (max-width: 520px) { .timeline { flex-direction: column; } .timeline .op { font-size: 0; } .timeline .op::after { content: "↓"; font-size: 22px; } .timelineStep, .robotTags { width: 100%; max-width: 100%; } }
 /* lc1 needs about 466px in one row (314 + 18 + 20 + 18 + 96); narrower, stack it as capture, ↓, triangle. */
 @container (max-width: 479px) { .capture + .op { flex-basis: 100%; font-size: 0; text-align: center; } .capture + .op::after { content: "↓"; font-size: 22px; } }

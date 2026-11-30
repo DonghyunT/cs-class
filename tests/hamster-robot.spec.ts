@@ -112,6 +112,33 @@ test("다섯 개 개념의 시각 자료가 모두 그려지고 그림 파일이
   }
 });
 
+test("다섯 개 퀴즈 문항의 블록 캡처·흐름 시각 자료가 깨지지 않고 가로로 넘치지 않는다", async ({ page }) => {
+  await page.goto("about:blank");
+  await readyStudent(page.request);
+  await db.collection("csWork").doc(`student-20101__${id}`).delete();
+  await db.collection("csClasses").doc("2-1").update({ currentLessonId: id, openedLessonIds: [id] });
+  await page.goto(`/classroom/${id}?from=dashboard`);
+  await page.getByRole("tab", { name: /^퀴즈/ }).click();
+  const nav = page.getByRole("navigation", { name: "퀴즈 문항 목록" });
+  const buttons = nav.getByRole("button");
+  await expect(buttons).toHaveCount(5);
+  for (let i = 0; i < 5; i++) {
+    await buttons.nth(i).click();
+    const card = page.locator("#panel-quiz article");
+    await expect(card).toBeVisible();
+    if (i === 2) await expect(card.locator('[role="img"]')).toBeVisible();
+    for (const img of await card.locator("img").all()) {
+      await expect(img).toBeVisible();
+      const ok = await img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0);
+      expect(ok, `quiz ${i} image`).toBe(true);
+    }
+    for (const [width, height] of [[1280, 720], [320, 900]]) {
+      await page.setViewportSize({ width, height });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `quiz ${i} width ${width}`).toBe(true);
+    }
+  }
+});
+
 test("로봇 작업실은 연결 버튼과 로봇 블록을 보여 주고, 로봇 없이도 검증·제출할 수 있다", async ({ page }) => {
   const frame = await open(page, id, "robot-go", project("robot-go", [[start, forward(), backward()]]));
   await expect(page.locator("iframe")).toHaveAttribute("allow", "serial");

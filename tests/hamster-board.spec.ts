@@ -55,6 +55,29 @@ test("다섯 개 개념의 말판 그림이 모두 그려지고 가로로 넘치
   }
 });
 
+test("다섯 개 퀴즈 문항의 말판 그림·블록 캡처가 깨지지 않고 가로로 넘치지 않는다", async ({ page }) => {
+  await openLesson(page);
+  await page.goto(`/classroom/${id}?from=dashboard`);
+  await page.getByRole("tab", { name: /^퀴즈/ }).click();
+  const buttons = page.getByRole("navigation", { name: "퀴즈 문항 목록" }).getByRole("button");
+  await expect(buttons).toHaveCount(5);
+  for (let i = 0; i < 5; i++) {
+    await buttons.nth(i).click();
+    const card = page.locator("#panel-quiz article");
+    await expect(card).toBeVisible();
+    if (i < 4) await expect(card.locator("svg").first()).toBeVisible();
+    for (const img of await card.locator("img").all()) {
+      await expect(img).toBeVisible();
+      const ok = await img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0);
+      expect(ok, `quiz ${i} image`).toBe(true);
+    }
+    for (const [width, height] of [[1280, 720], [320, 900]]) {
+      await page.setViewportSize({ width, height });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `quiz ${i} width ${width}`).toBe(true);
+    }
+  }
+});
+
 test("미션 설명 아래에 말판 그림과 출발·도착·장애물 칸이 글로 보인다", async ({ page }) => {
   await openMission(page, "board-avoid");
   const map = page.locator("aside figure").filter({ has: page.locator("svg") });
