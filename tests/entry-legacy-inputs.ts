@@ -1,4 +1,3 @@
-// TEMP: selects every Entry spec so the PR measures the sharded run; removed before merge.
 import { buildProgrammingProject, type EntryNode } from "../src/lib/classroom/programming-entry";
 
 // Projects that only use the blocks the lesson supported before the full palette.
