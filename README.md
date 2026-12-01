@@ -20,11 +20,11 @@ A browser-based classroom for middle-school informatics: learn, check, then buil
 </p>
 <p align="center"><sub>정규 수업은 모두 개념 → 퀴즈 → 실습 순서입니다. 화면은 내 컴퓨터에서 켠 연습용 데모의 가상 계정으로 찍었습니다.</sub></p>
 
-> **In English.** CS Class is a web classroom for a Korean middle-school informatics course, built by the teacher who runs it. Each regular lesson goes concept → quiz → hands-on practice: students assemble block programs in an in-browser [EntryJS](https://playentry.org/) workspace and a server grader checks the result. Teachers release lessons, follow each class's progress and review submitted work, with no software to install on school PCs (robot lessons also need the robot and its USB dongle). Accounts are issued by the teacher, so the live site shows only its public pages; to try it, [run it locally](#직접-실행해-보기) and use the guest buttons. Built with Next.js, Firebase and EntryJS. The interface and the documents are in Korean.
+> **In English.** CS Class is a web classroom for a Korean middle-school informatics course. Each regular lesson goes concept → quiz → hands-on practice: students assemble block programs in an in-browser [EntryJS](https://playentry.org/) workspace and a server grader checks the result. Teachers release lessons, follow each class's progress and review submitted work, with no software to install on school PCs (robot lessons also need the robot and its USB dongle). Accounts are issued by the teacher, so the live site shows only its public pages; to try it, [run it locally](#직접-실행해-보기) and use the guest buttons. Built with Next.js, Firebase and EntryJS. The interface and the documents are in Korean.
 
 ## 어떤 수업인가요
 
-정보 교사가 직접 만들어 실제 수업에서 운영하는 정보 교실입니다. 프로그램을 설치하지 않고 브라우저만 열면 됩니다.
+프로그램을 설치하지 않고 브라우저만 열면 되는 정보 교실입니다.
 
 - **누가 쓰나요:** 한 학교의 정보 수업 학생과 교사입니다. 계정은 교사가 발급하고 일반 가입은 없어서, 운영 사이트에서는 로그인 전에 소개 화면과 독립 자료(복습 게임 등)만 볼 수 있습니다. 직접 눌러 보려면 [직접 실행해 보기](#직접-실행해-보기)의 게스트 계정을 쓰세요.
 - **어떻게 배우나요:** 정규 수업은 모두 개념 → 퀴즈 → 실습 세 단계입니다(선택 복습은 활동마다 구성이 다릅니다). 차시 번호가 아니라 활동 주제로 수업을 엽니다.
