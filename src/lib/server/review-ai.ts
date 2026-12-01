@@ -13,6 +13,7 @@ import { studentClass, toWork, workRef } from "./classroom";
 import { admin } from "./firebase";
 import { commandProof, verifyCommands } from "./review-proof";
 import { ServiceError, requireCondition } from "./errors";
+import { createFailureRecord, writeFailureLog } from "./failure-log";
 import type { Work } from "../classroom/types";
 import { findLesson } from "../classroom/catalog";
 import { draftSchema, validateDraft } from "./learning";
@@ -213,19 +214,27 @@ async function executeAi(payload: unknown, deadline: number) {
   } catch (error) {
     const problem = error instanceof ServiceError ? error : new ServiceError(error instanceof Error && error.name === "TimeoutError" ? 504 : 502, error instanceof Error && error.name === "TimeoutError" ? "AI_TIMEOUT" : "AI_PROVIDER", "AI 응답을 완료하지 못했어요. 입력은 보존됩니다.");
     failure = true;
-    await requestRef.set({ status: "failed" }, { merge: true });
-    if (["flow-review", "abstraction-review"].includes(input.task) && problem.code !== "AI_STALE" && Date.now() < deadline) {
-      await authorized(who, async (tx, account) => {
-        const ref = workRef(account.uid, input.lessonId), current = toWork((await tx.get(ref)).data() as Work & { uid: string; classId: string } | undefined, input.lessonId);
-        const classroom = await studentClass(tx, account);
-        if (Date.now() < deadline && classroom.openedLessonIds.includes(input.lessonId) && current.revision === input.revision && sameReviewProject(current.draft.reviewProject, prepared.project, input.missionId)) tx.set(ref, { ...current, aiReview: { project: projectSnapshot(prepared.project, input.missionId), ...(input.missionId ? { missionId: input.missionId } : {}), verdict: "uncertain", message: "AI가 리뷰를 완료하지 못했어요. 선생님 확인을 요청할 수 있어요." }, revision: current.revision + 1, uid: account.uid, classId: account.classId });
-      });
-    }
+    // Marking the failure is bookkeeping: if it fails too, the student still gets the original error.
+    try {
+      await requestRef.set({ status: "failed" }, { merge: true });
+      if (["flow-review", "abstraction-review"].includes(input.task) && problem.code !== "AI_STALE" && Date.now() < deadline) {
+        await authorized(who, async (tx, account) => {
+          const ref = workRef(account.uid, input.lessonId), current = toWork((await tx.get(ref)).data() as Work & { uid: string; classId: string } | undefined, input.lessonId);
+          const classroom = await studentClass(tx, account);
+          if (Date.now() < deadline && classroom.openedLessonIds.includes(input.lessonId) && current.revision === input.revision && sameReviewProject(current.draft.reviewProject, prepared.project, input.missionId)) tx.set(ref, { ...current, aiReview: { project: projectSnapshot(prepared.project, input.missionId), ...(input.missionId ? { missionId: input.missionId } : {}), verdict: "uncertain", message: "AI가 리뷰를 완료하지 못했어요. 선생님 확인을 요청할 수 있어요." }, revision: current.revision + 1, uid: account.uid, classId: account.classId });
+        });
+      }
+    } catch (bookkeeping) { logBookkeeping(bookkeeping); }
     throw problem;
   } finally {
     if (!prepared.reused) {
-      const { FieldValue } = await import("firebase-admin/firestore");
-      await quotaRef.set({ outputTokens: FieldValue.increment(tokens), inputTokens: FieldValue.increment(inputTokens), latencyMs: FieldValue.increment(Date.now() - started), failures: FieldValue.increment(failure ? 1 : 0) }, { merge: true });
+      // The usage counters come after the answer was committed; their failure must not turn it into an error.
+      try {
+        const { FieldValue } = await import("firebase-admin/firestore");
+        await quotaRef.set({ outputTokens: FieldValue.increment(tokens), inputTokens: FieldValue.increment(inputTokens), latencyMs: FieldValue.increment(Date.now() - started), failures: FieldValue.increment(failure ? 1 : 0) }, { merge: true });
+      } catch (bookkeeping) { logBookkeeping(bookkeeping); }
     }
   }
 }
+// Kept out of the response but not hidden: the fixed failure fields still reach the server log.
+function logBookkeeping(error: unknown) { writeFailureLog(createFailureRecord({ operation: "classroom.ai", category: "unexpected", status: 503, error })); }

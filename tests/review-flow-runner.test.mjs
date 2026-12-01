@@ -61,3 +61,13 @@ test('비밀번호는 원본처럼 문자열 그대로 비교하고 오답이면
   run = stepFlowRun(project, run); run = stepFlowRun(project, run, '7777'); run = stepFlowRun(project, run); run = stepFlowRun(project, run);
   assert.equal(run.done, true); assert.equal(run.error, '');
 });
+
+test('문자열을 반복해 이어 붙이면 500자를 넘기 전에 멈추고 안내한다', () => {
+  const project = { nodes: [{ id: 's', shape: 'terminal', text: '시작' }, { id: 'a', shape: 'process', text: '별 = "*"' }, { id: 'i', shape: 'process', text: 'i = 0' }, { id: 'd', shape: 'decision', text: 'i < 30' }, { id: 'b', shape: 'process', text: '별 = 별 + 별' }, { id: 'c', shape: 'process', text: 'i = i + 1' }, { id: 'e', shape: 'terminal', text: '종료' }],
+    edges: [{ from: 's', to: 'a', label: '' }, { from: 'a', to: 'i', label: '' }, { from: 'i', to: 'd', label: '' }, { from: 'd', to: 'b', label: '예' }, { from: 'b', to: 'c', label: '' }, { from: 'c', to: 'd', label: '' }, { from: 'd', to: 'e', label: '아니오' }] };
+  let run = createFlowRun(project);
+  // 상한이 없던 때에도 이 검사가 메모리를 다 쓰지 않도록 500자를 넘으면 반복을 끝낸다.
+  while (!run.done && !run.error && String(run.vars['별'] ?? '').length <= 500) run = stepFlowRun(project, run);
+  assert.match(run.error, /글자/);
+  assert.equal(run.vars['별'].length, 256);
+});

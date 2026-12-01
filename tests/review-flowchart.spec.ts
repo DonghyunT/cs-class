@@ -483,3 +483,12 @@ test("현재 검증·AI가 수정과 경합할 때 이전 제출을 유지하고
     expect((await teacher.post(`/api/classroom/students/${uid}/review/${id}`, { headers, data: { requestId: randomUUID(), decision: "approve", message: "" } })).status()).toBe(403);
   } finally { await profile.update({ role: "teacher", classIds: Array.from({ length: 11 }, (_, index) => `2-${index + 1}`) }); await teacher.dispose(); }
 });
+test("퍼즐 제출은 대기 중인 자유 작품 확인 요청을 취소하지 않는다", async ({ request }) => {
+  let work = await prepare(request); if (work.draft.reviewProject?.type !== "flowchart") throw new Error("wrong lesson");
+  const p = work.draft.reviewProject; Object.assign(p, { mission: "free", placements: { "1": correct[0] }, current: "알람 꺼짐", goal: "기상함", conditions: ["7시 전에 기상"], cards: [{ id: "one", type: "sequence", text: "알람을 켠다", yes: "", no: "" }], nodes: [...p.nodes, { id: "alarm", shape: "process", text: "알람 켜기", x: 80, y: 180 }], edges: [{ from: "start", to: "alarm", label: "" }, { from: "alarm", to: "end", label: "" }] });
+  work = await (await request.post(`/api/classroom/work/${id}`, { headers, data: { revision: work.revision, draft: work.draft } })).json();
+  const ai = await request.post("/api/classroom/ai", { headers, data: { lessonId: id, task: "flow-review", revision: work.revision, requestId: randomUUID(), missionId: "free", input: "확인이 필요한 작품" } }); expect(ai.status()).toBe(200); work = (await ai.json()).work;
+  work = await action(request, work, "request-review", "free"); expect(work.review).toMatchObject({ missionId: "free", status: "pending" });
+  work = await action(request, work, "validate-practice", "1"); work = await action(request, work, "submit-practice", "1");
+  expect(work.missions!["1"].submission).toBeTruthy(); expect(work.review).toMatchObject({ missionId: "free", status: "pending" });
+});

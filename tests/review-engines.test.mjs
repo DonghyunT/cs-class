@@ -19,3 +19,12 @@ test('샌드위치: 다양한 속 재료와 넓은 면·뒤집기·포장 제거
   assert.equal(reviewSandwich({ ...state, cheesePlasticIncluded: true }).isFlawless, false);
   assert.equal(reviewSandwich({ ...state, bread1Spread: 'none' }).isFlawless, false);
 });
+test('샌드위치 규칙: 치즈 올리기·칼에 바르기는 한 동작으로 읽고 띄어 쓴 식빵 2를 구분한다', () => {
+  assert.deepEqual(parseSandwichCommand('치즈를 식빵 위에 올려'), { type: 'ACTION', actions: ['PUT_CHEESE_BREAD1'] });
+  assert.deepEqual(parseSandwichCommand('치즈를 식빵 2에 얹어').actions, ['PUT_CHEESE_BREAD2']);
+  assert.deepEqual(parseSandwichCommand('치즈를 식빵 2 위에 올려').actions, ['PUT_CHEESE_BREAD2']);
+  assert.deepEqual(parseSandwichCommand('칼에 딸기잼을 발라').actions, ['SCOOP_JAM']);
+  // 빵에 바르는 문장과 빵만 올리는 문장은 전과 같이 읽는다.
+  assert.equal(parseSandwichCommand('칼에 묻은 잼을 식빵에 발라').type, 'CLARIFY');
+  assert.deepEqual(parseSandwichCommand('식빵 두 장을 접시에 올려').actions, ['TAKE_BREAD', 'TAKE_BREAD']);
+});

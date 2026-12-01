@@ -98,7 +98,8 @@ export function applyAction(work: Work, action: WorkAction, lesson: Lesson): Wor
       const submission = { id: randomUUID(), order: [], reviewProject: snapshot, ...submissionTimes(previous.submission) };
       if (missionId) next.missions = { ...next.missions, [missionId]: { validation: previous.validation, submission } };
       else next.submission = submission;
-      if (next.review?.status === "pending") next.review = { ...next.review, status: "replaced" };
+      // Only this mission's request ends; a puzzle submission leaves a waiting free-work request alone.
+      if (next.review?.status === "pending" && next.review.missionId === missionId) next.review = { ...next.review, status: "replaced" };
     }
     next.revision++; next.updatedAt = Date.now(); return next;
   }
