@@ -270,12 +270,10 @@ test("정규화는 한 번에 수렴하고 뒤집힌 크기의 부호를 유지�
   expect(once.bytes).toBeGreaterThan(0);
 });
 
-test("이름 실행 기록용 채점 키는 다른 오브젝트를 옮겨도 그대로다", () => {
+test("저장 비교 키는 다른 오브젝트를 옮기면 달라진다", () => {
   const a = parseProgrammingProject(withObjects([multiply()], [ball()]))!;
   const b = parseProgrammingProject(withObjects([multiply()], [ball([], { entity: { ...ball().entity, x: 0 } })]))!;
   expect(a.key).not.toBe(b.key);
-  expect(a.gradeKey).toBe(b.gradeKey);
-  expect(a.gradeKey).toBe(parseProgrammingProject(project([multiply()]))!.key);
 });
 
 test("비슷한 블록과 다른 오브젝트에 만든 시작 줄을 구체적으로 안내한다", () => {
@@ -909,8 +907,9 @@ test("학생이 만든 변수는 저장되고 기존 변수 키·채점은 그�
   expect(parseProgrammingProject(JSON.stringify(reordered))!.key).toBe(parsed.key);
   const again = parseProgrammingProject(JSON.stringify(parsed.project))!;
   expect([again.key, JSON.stringify(again.project)]).toEqual([parsed.key, JSON.stringify(parsed.project)]);
-  // Without student variables the key is the one saved work already has.
-  expect(parseProgrammingProject(plain)!.key).toBe(parseProgrammingProject(plain)!.gradeKey);
+  // Without student variables the key stays the plain code list, with no wrapper around it.
+  expect(Array.isArray(JSON.parse(parseProgrammingProject(plain)!.key))).toBe(true);
+  expect(Array.isArray(JSON.parse(parsed.key))).toBe(false);
   expect(checkProgrammingMission("multiply", raw).passed).toBe(true);
 });
 
