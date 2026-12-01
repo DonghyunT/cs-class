@@ -357,8 +357,8 @@ test("the cache workflow saves on main the same caches verify.yml's jobs restore
     .map(step => step.replace(/^\s*#.*\n/gm, "").replace(action, "actions/cache").trimEnd());
   const saved = cacheSteps(warm, "actions/cache");
   assert.equal(saved.length, 2);
-  assert.match(saved[0], /path: ~\/\.npm\n/);
-  assert.match(saved[1], /path: \.next\/cache\n/);
+  assert.match(saved[0], /path: ~\/\.npm$/m);
+  assert.match(saved[1], /path: \.next\/cache$/m);
   assert.deepEqual(cacheSteps(checks, "actions/cache"), saved);
   assert.deepEqual(cacheSteps(e2e, "actions/cache/restore"), saved);
   const setupNode = text => text.match(/^ {6}- uses: actions\/setup-node@.*\n {8}with:\n {10}node-version: .*$/m)?.[0];
