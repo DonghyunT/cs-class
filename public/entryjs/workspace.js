@@ -11,6 +11,10 @@ const keyMission = params.get("keys") === "1";
 const showVariables = params.get("vars") === "1";
 // The functions lesson turns on plain Entry functions (no parameters, return values or local variables).
 const functionsEnabled = programming && params.get("fn") === "1";
+// Copy of MAX_FUNCTIONS in src/lib/classroom/programming-entry.ts: an 11th function would make the work unreadable.
+const MAX_FUNCTIONS = 10;
+// Same words as FUNCTION_EDITING_MESSAGE in src/components/student/function-editing.ts.
+const EDITING_NOTICE = "함수 편집 창에서 ‘저장’이나 ‘취소’를 먼저 눌러 주세요.";
 // Dog-free lessons: every object is equal, a few starter objects stay, shapes can be viewed.
 const free = programming && params.get("free") === "1";
 // The robot lesson shows Entry's browser (Web Serial) connection for Hamster-S.
@@ -56,6 +60,9 @@ const APP_ORIGIN = (() => {
   return location.origin;
 })();
 const send = (type, details = {}) => { if (!disposed) parent.postMessage({ channel: CHANNEL, type, ...details }, APP_ORIGIN); };
+// Questions Entry asked through window.EntryModal, waiting for the lesson page's answer (functions lesson only).
+const confirms = new Map();
+let lastConfirm = 0;
 let loading = false;
 let locked = false;
 let original = null;
@@ -111,6 +118,8 @@ function changed() {
   if (loading || locked || !Entry.isLoadProject || functionEditing()) return;
   // Menu clones live offscreen until the drop is committed.
   if (Entry.getMainWS().board.dragBlock || Entry.playground.blockMenu.dragBlock) return;
+  // Ctrl+Z and redo bring function bodies back or take them away without a code change event; recount the header.
+  if (functionsEnabled) Entry.blockCountViewer?.updateView?.();
   try { send("changed", { project: exportProject() }); }
   catch { send("error", { message: "작품의 저장 데이터를 읽지 못했어요." }); }
 }
@@ -265,14 +274,78 @@ try {
         send("variable-locked");
         return;
       }
+      // Both function add buttons (palette and attribute tab) run funcEditStart with a new id. Refuse before Entry records
+      // it for undo: a recorded refusal turns the next Ctrl+Z into cancelling the open function, losing that edit.
+      const opening = functionsEnabled && !loading && command === "funcEditStart" && !variables.getFunction?.(rest[0]);
+      const refused = { value: undefined, isPass() { return this; } };
+      if (opening && Entry.Func?.isEdit) { send("notice", { text: EDITING_NOTICE }); return refused; }
+      if (opening && Object.keys(variables.functions_ ?? {}).length >= MAX_FUNCTIONS) { send("function-limit"); return refused; }
       const result = run.call(this, command, ...rest);
       if (typeof command === "string" && command.startsWith("variable")) queueMicrotask(changed);
+      // The palette's button already shows the blocks; the attribute tab's would leave the student without any to drag in.
+      if (opening && Entry.Func?.isEdit) Entry.playground?.changeViewMode?.("code");
       return result;
     };
     // Entry's add button only asks for a sprite; the lesson page shows its own sprite list.
     Entry.addEventListener("openSpriteManager", () => { if (!locked && !loading) send("add-object-request"); });
     if (functionsEnabled) {
       Entry.getMainWS()?.getBlockMenu()?.banClass("csClassHidden", true);
+      // Entry asks before deleting a function (the ✕ in the attribute tab) through window.EntryModal, which this page lacked,
+      // so the ✕ threw "entrylms is not defined" and nothing could be deleted. A sandboxed frame cannot open dialogs, so the
+      // lesson page asks; Entry's notices go to the page's notice line.
+      // Entry's question names no function and says nothing of its calls, and the ✕ buttons sit in a row, so remember
+      // which row's ✕ is being pressed. Function rows carry default_func in both the ‘함수’ and ‘전체’ lists.
+      let deletingRow = null;
+      for (const type of ["pointerdown", "focusin"]) document.addEventListener(type, (event) => { deletingRow = event.target.closest?.("a.del")?.closest(".default_func") ?? null; }, true);
+      const deleteQuestion = Lang.Workspace.will_you_delete_function;
+      function askDelete() {
+        const row = deletingRow, rows = [...(row?.parentElement?.querySelectorAll(".default_func") ?? [])];
+        // Shortened like the saved name (20 characters). New functions are all named ‘함수’, so a shared name also gives the row.
+        const short = (item) => { const full = item.querySelector(".input")?.textContent.trim() ?? ""; return full.length > 20 ? `${full.slice(0, 20)}…` : full; };
+        const name = row ? short(row) : "";
+        const label = !name ? "이 함수" : rows.filter((item) => short(item) === name).length > 1 ? `함수 중 위에서 ${rows.indexOf(row) + 1}번째(‘${name}’)` : `‘${name}’ 함수`;
+        // Entry keeps each function's row as listElement. Calls sit in objects' code and in other functions.
+        const func = row && Object.values(variables?.functions_ ?? {}).find((item) => item.listElement === row);
+        const codes = [...(Entry.container?.objects_ ?? []).map((object) => object.script), ...Object.values(variables?.functions_ ?? {}).map((item) => item.content)];
+        const calls = func ? codes.reduce((sum, code) => sum + (code?.getBlockList?.(false, `func_${func.id}`)?.length ?? 0), 0) : -1;
+        // Ctrl+Z brings a deleted function back, but not the blocks that called it.
+        const warning = calls === 0 ? "이 함수를 부르는 블록은 없어요." : `이 함수를 부르는 블록${calls > 0 ? ` ${calls}개` : ""}도 함께 지워지고, 그 블록들은 되돌릴 수 없어요.`;
+        return `${label}를 지울까요?\n${warning}`;
+      }
+      window.EntryModal = {
+        confirm: (text) => {
+          // Entry cancels the open function editor before deleting, which would throw away the edit in progress.
+          if (Entry.Func?.isEdit) { send("notice", { text: EDITING_NOTICE }); return Promise.resolve(false); }
+          const question = text === deleteQuestion ? askDelete() : String(text ?? "");
+          return new Promise((resolve) => { const id = ++lastConfirm; confirms.set(id, resolve); send("confirm", { id, text: question }); });
+        },
+        alert: (text) => { send("notice", { text: String(text ?? "") }); return Promise.resolve(); },
+      };
+      // Entry's header count reads only the objects' start lines, so blocks moved into a function would vanish from it.
+      // Count each function body the same way, without its definition block and name label.
+      const viewer = Entry.BlockCountViewer?.prototype, objectBlocks = Entry.Utils?.getObjectsBlocksForEventThread;
+      // Counts now run on every change, so a slower earlier one must not overwrite a newer number.
+      let lastCount = 0;
+      if (typeof viewer?.updateView === "function" && typeof objectBlocks === "function") viewer.updateView = async function () {
+        if (!this.blockCountView) return;
+        const run = ++lastCount;
+        const onObjects = (await Entry.Utils.getObjectsBlocksForEventThread()).length;
+        if (run !== lastCount) return;
+        const inFunctions = Object.values(variables?.functions_ ?? {}).flatMap((func) => func.content?.getBlockListForEventThread?.(true) ?? [])
+          .filter((block) => block.type !== "function_create" && block.type !== "function_field_label").length;
+        const count = onObjects + inFunctions;
+        // ‘전체’ tells it apart from the board's per-object count (‘엔트리봇 블록 4 개’), which leaves functions out.
+        this.blockCountView.innerHTML = `작품 전체 블록 <strong>${Entry.Utils.shortenNumber(count)}</strong> 개`;
+        this.blockCountView.title = "시작 블록과 함수 정의에 연결된 블록을 모두 센 수예요.";
+      };
+      // Deleting a function removes its calls and body without a code change event, so the counts would stay stale.
+      const destroyFunction = variables?.destroyFunction;
+      if (typeof destroyFunction === "function") variables.destroyFunction = async function (...rest) {
+        const result = await destroyFunction.apply(this, rest);
+        Entry.codeChangedEvent?.notify();
+        changed();
+        return result;
+      };
       // Entry has no event for the function editor; the page learns when it opens and closes.
       for (const name of ["edit", "endEdit"]) {
         const original = Entry.Func?.[name];
@@ -280,6 +353,8 @@ try {
           const result = original.apply(this, rest);
           send("function-editing", { editing: Entry.Func.isEdit === true });
           if (name === "endEdit") queueMicrotask(changed);
+          // ‘취소’ puts the old body back without a code change event, so recount once the editor has closed.
+          if (name === "endEdit") queueMicrotask(() => Entry.codeChangedEvent?.notify());
           return result;
         };
       }
@@ -377,6 +452,10 @@ try {
         if (programming) for (const variable of message.project.variables ?? []) {
           if (["cs-A", "cs-B"].includes(variable.id)) variable.visible = showVariables;
         }
+        // loadProject fits the threads into the board's cached rect, which lags behind a stage resize (stage-size, sent
+        // just before load on narrow screens). On a slow PC the stale rect pushed threads without saved anchors aside
+        // (x 50 → 76.84), so untouched work read as edited. Measure the board first.
+        Entry.getMainWS()?.board?.updateOffset?.();
         Entry.loadProject(message.project);
         // Selecting the module shows the connect button; the browser's port chooser opens only from that click.
         if (robot && Entry.hwLite?.getStatus() !== "connected") Entry.do("objectAddHardwareLiteBlocks", Entry.HARDWARE_LITE_LIST["020E01"]);
@@ -427,6 +506,9 @@ try {
       } else if (message.type === "stage-size") {
         // Phone-width pages show only this frame's left edge. Entry's smallest stage keeps its start button there.
         Entry.resizeElement({ ...Entry.interfaceState, canvasWidth: message.narrow === true ? Entry.CANVAS_DEFAULT_WIDTH : wideStage });
+      } else if (message.type === "confirm-result") {
+        confirms.get(message.id)?.(message.ok === true);
+        confirms.delete(message.id);
       } else if (message.type === "export" && functionEditing()) {
         send("exported", { id: message.id, refused: "function-editing" });
       } else if (message.type === "export") {

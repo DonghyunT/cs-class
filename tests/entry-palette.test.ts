@@ -82,6 +82,8 @@ test("workspace.js의 팔레트 복사본은 공유 목록과 같다", () => {
   const robot = source.match(/const ROBOT_PALETTE = (\{.*\});/)?.[1];
   expect(robot).toBeTruthy();
   expect(new Function(`return ${robot}`)()).toEqual({ category: ROBOT_PALETTE.category, blocks: [...ROBOT_PALETTE.blocks] });
+  // The workspace refuses the function the parser would refuse.
+  expect(source.match(/const MAX_FUNCTIONS = (\d+);/)?.[1]).toBe(String(MAX_FUNCTIONS));
 });
 
 test("팔레트 블록·반복 안쪽·값 블록·미완성 드롭다운을 저장하고 다시 읽어도 같다", () => {

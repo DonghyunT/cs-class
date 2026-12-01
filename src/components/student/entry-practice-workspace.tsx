@@ -13,7 +13,7 @@ import type { EntryExport } from "./read-editor-draft";
 import type { Lesson, Work, WorkAction, WorkDraft } from "@/lib/classroom/types";
 import { buildEntryProject, parseEntryProject } from "@/lib/classroom/entry-project";
 import { practiceMatches } from "@/lib/classroom/progress";
-import { LOCKED_OBJECTS, MAX_PROJECT_BYTES, MAX_STUDENT_VARIABLES, entryObjectModel, isFreeMission, missionBlockIssue, missionStarter, newAddedObject, parseProgrammingProject, type ProgrammingMission } from "@/lib/classroom/programming-entry";
+import { LOCKED_OBJECTS, MAX_FUNCTIONS, MAX_PROJECT_BYTES, MAX_STUDENT_VARIABLES, entryObjectModel, isFreeMission, missionBlockIssue, missionStarter, newAddedObject, parseProgrammingProject, type ProgrammingMission } from "@/lib/classroom/programming-entry";
 import { EntryLibraryPicker } from "./entry-library-picker";
 import type { WorkController, LessonMode } from "./work-controller";
 import { useWorkspaceExpansion } from "./use-workspace-expansion";
@@ -26,6 +26,9 @@ const WAITING = " 키를 누르거나 무대·오브젝트를 클릭해 보세�
 // Entry's stop resets the stage, so drawing runs stay until the student stops them.
 const DRAWING = " 그린 결과를 다 봤으면 무대 아래 ‘정지하기’를 눌러 주세요. 정지하면 무대가 처음 상태로 돌아가고, 그다음 조건을 검증할 수 있어요.";
 const RESULT = " 결과를 다 봤으면 무대 아래 ‘정지하기’를 눌러 주세요. 정지하면 무대가 처음 상태로 돌아가고, 그다음 조건을 검증할 수 있어요.";
+const FUNCTION_LIMIT = `함수는 ${MAX_FUNCTIONS}개까지 만들 수 있어요. ‘속성’ 탭의 ‘함수’에서 ✕를 누르면 그 함수를 부르는 블록 수를 보고 지울지 고를 수 있어요.`;
+const FUNCTION_REMOVED = "함수를 지웠어요. 이제 새 함수를 만들 수 있어요.";
+const FUNCTION_OPENED = "함수 안에 블록을 연결한 뒤 편집 창의 ‘저장’을 눌러 주세요.";
 const withoutWaiting = (text: string) => [WAITING, DRAWING, RESULT].reduce((rest, notice) => rest.endsWith(notice) ? rest.slice(0, -notice.length) : rest, text);
 const timeLabel = (time: number) => new Intl.DateTimeFormat("ko-KR", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(time);
 
@@ -44,6 +47,10 @@ export function EntryPracticeWorkspace({ lesson, work, draft, locked, busy, acti
   onWorkspaceWideChange: (wide: boolean) => void;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
+  const notice = useRef<HTMLParagraphElement>(null);
+  // Scroll after the new words render, so a notice that wraps to more lines is shown whole; a count, so a repeat scrolls again.
+  const [reveal, setReveal] = useState(0);
+  useEffect(() => { if (reveal) notice.current?.scrollIntoView({ block: "nearest" }); }, [reveal]);
   const editorProject = useRef<string | null>(null);
   const bootTimer = useRef<number | undefined>(undefined);
   const pending = useRef<{ id: number; promise: Promise<string | null>; resolve: (project: string | null) => void; reject: (problem: Error) => void; timer: number } | null>(null);
@@ -128,6 +135,11 @@ export function EntryPracticeWorkspace({ lesson, work, draft, locked, busy, acti
       else if (message.type === "changed" && typeof message.project === "string" && !locked) {
         const next = parse(message.project);
         editorProject.current = message.project;
+        // Deleting (✕, or redo) and Ctrl+Z all end here, so the limit notices follow the real count.
+        if (next && "functions" in next) {
+          const room = next.functions.length < MAX_FUNCTIONS;
+          setResult((text) => room && text === FUNCTION_LIMIT ? FUNCTION_REMOVED : !room && text === FUNCTION_REMOVED ? "블록을 연결한 뒤 실행해 보세요." : text);
+        }
         if (free && next) {
           const issue = missionBlockIssue(mission!.id, message.project);
           if (issue && issue !== lastIssue.current) toasts.add({ title: issue, type: "warning", priority: "high" });
@@ -142,7 +154,9 @@ export function EntryPracticeWorkspace({ lesson, work, draft, locked, busy, acti
         window.clearTimeout(pending.current.timer); pending.current.reject(new FunctionEditingError()); pending.current = null;
       } else if (message.type === "function-editing" && typeof message.editing === "boolean") {
         markFunctionEditing(message.editing);
-        if (!message.editing) setResult((text) => text === FUNCTION_EDITING_MESSAGE ? "블록을 연결한 뒤 실행해 보세요." : text);
+        if (!message.editing) setResult((text) => text === FUNCTION_EDITING_MESSAGE || text === FUNCTION_OPENED ? "블록을 연결한 뒤 실행해 보세요." : text);
+        // In the editor the next step is its own 저장, whatever the line said before (a hint, a run result, the limit).
+        else setResult(FUNCTION_OPENED);
       } else if (message.type === "exported" && typeof message.project === "string" && pending.current && pending.current.id === message.id) {
         window.clearTimeout(pending.current.timer); pending.current.resolve(message.project); pending.current = null;
       } else if (message.type === "running" && typeof message.running === "boolean") {
@@ -176,6 +190,11 @@ export function EntryPracticeWorkspace({ lesson, work, draft, locked, busy, acti
       else if (mission && message.type === "main-object-locked") setResult("강아지는 미션 검증에 쓰여서 지울 수 없어요. 추가한 오브젝트만 지울 수 있어요.");
       else if (mission && message.type === "variable-locked") setResult("수업에서 준비한 변수는 지우거나 이름을 바꿀 수 없어요. 필요한 변수는 ‘변수 추가하기’로 새로 만들어요.");
       else if (mission && message.type === "variable-limit") setResult(`변수는 ${MAX_STUDENT_VARIABLES}개까지 만들 수 있어요. 쓰지 않는 변수를 지운 뒤 추가해 주세요.`);
+      // The sandboxed workspace cannot open dialogs, so Entry's questions (deleting a function) are asked here.
+      else if (mission && message.type === "confirm" && typeof message.text === "string") send("confirm-result", { id: message.id, ok: !locked && window.confirm(message.text.slice(0, 300)) });
+      // A button inside the workspace did nothing visible; on a short screen the notice line sits below it, so bring it just into view.
+      else if (mission && message.type === "notice" && typeof message.text === "string") { setResult(message.text.slice(0, 300)); setReveal((n) => n + 1); }
+      else if (mission && message.type === "function-limit") { setResult(FUNCTION_LIMIT); setReveal((n) => n + 1); }
       else if (mission && message.type === "add-object-request" && !locked) {
         if (free && objectCount(editorProject.current ?? draft.entryProject) >= MAX_FREE_OBJECTS) setResult(`오브젝트는 ${MAX_FREE_OBJECTS}개까지 둘 수 있어요. 쓰지 않는 오브젝트를 지운 뒤 추가해 주세요.`);
         else if (!free && (parseProgrammingProject(editorProject.current ?? draft.entryProject)?.added.length ?? 0) >= MAX_ADDED_OBJECTS) setResult(`오브젝트는 강아지 말고 ${MAX_ADDED_OBJECTS}개까지 추가할 수 있어요.`);
@@ -260,7 +279,7 @@ export function EntryPracticeWorkspace({ lesson, work, draft, locked, busy, acti
         {phase === "loading" && <p className={styles.loading} role="status">엔트리 작업실을 불러오는 중…</p>}
         <iframe key={attempt} ref={frame} src={mission ? `${ENTRY_WORKSPACE_SRC}?exercise=programming&mission=${mission.id}${mission.variables ? "&vars=1" : ""}${mission.keyEvents ? "&keys=1" : ""}${mission.functions ? "&fn=1" : ""}${mission.robot ? "&robot=1" : ""}${free ? `&free=1&locked=${(LOCKED_OBJECTS[mission.id] ?? []).join(",")}` : ""}` : ENTRY_WORKSPACE_SRC} allow={mission?.robot ? "serial" : undefined} referrerPolicy="origin" title={mission ? `${mission.title} 엔트리 작업실` : "엔트리봇 블록 편집기와 실행 무대"} sandbox={ENTRY_WORKSPACE_SANDBOX} className={styles.frame} inert={locked || preparing || phase !== "ready"} />
       </div>
-      <p className={styles.result} role="status">{result}</p>
+      <p ref={notice} className={styles.result} role="status">{result}</p>
       {mission?.keyEvents && <div className={styles.keyPad} aria-label="방향키 실행">{[["38", "↑ 위"], ["37", "← 왼쪽"], ["40", "↓ 아래"], ["39", "→ 오른쪽"]].map(([key, label]) => <Button key={key} variant="outline" size="sm" disabled={!running || locked} onClick={() => send("key", { key })}>{label}</Button>)}</div>}
       <div className={styles.workStates} role="group" aria-label={mode === "preview" ? "체험 작품·검증·제출 상태" : "작품 저장·검증·제출 상태"}>
         <span role="status" aria-atomic="true" data-save-state={saveState}><strong>{mode === "preview" ? "체험" : "저장"}</strong>{saveLabel}</span>
