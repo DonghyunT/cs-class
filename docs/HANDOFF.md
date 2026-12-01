@@ -9,7 +9,7 @@
 
 ## 최근 반영
 
-- **#141 PR CI E2E 3분할** (12/1): `verify.yml`을 `plan`·`checks`·`e2e`(3분할)·`app` 작업으로 나눴습니다. `app`은 이름 그대로 마지막 작업이라 Vercel 게이트 설정은 바꾸지 않았습니다([게이트 규칙](FIREBASE_SETUP.md#ci와-운영-공개), [PR CI 시간](DEVELOPMENT.md#검증)). 엔트리 17파일 144개 기준 PR CI는 20.4분에서 10.3분이 됐습니다. 검증: `check`(정책 55·단위 156), 로컬과 PR CI에서 3묶음 144 통과(52·44·48). 전체 E2E 미실행(수동 전체 실행도 3분할로 돌지만 아직 돌려 보지 않음).
+- **#141·#142 PR CI E2E 3분할, Actions 버전** (12/1): `verify.yml`을 `plan`·`checks`·`e2e`(3분할)·`app` 작업으로 나눴습니다. `app`은 이름 그대로 마지막 작업이라 Vercel 게이트 설정은 바꾸지 않았습니다([게이트 규칙](FIREBASE_SETUP.md#ci와-운영-공개), [PR CI 시간](DEVELOPMENT.md#검증)). 엔트리 17파일 144개 기준 PR CI는 20.4분에서 10.3분이 됐습니다. 검증: `check`(정책 55·단위 156), 로컬과 PR CI에서 3묶음 144 통과(52·44·48). #142에서 사용 중단 경고가 뜨던 Actions를 올렸습니다(`checkout`·`setup-node` v7, `cache`·`setup-java` v6). 전체 E2E: #142 브랜치 `96cd16d`에서 3묶음으로 524 통과·14 건너뜀(16.9분).
 - **#140 안 쓰는 코드·옛 시안 정리** (12/1): 어디서도 연결되지 않던 초기 데모 화면 `/explore/[id]`(4파일)와 `scripts/measure-public-home.mjs`, 엔트리 파서의 `gradeKey`, 축제 옛 캐릭터 시안 PNG 19개(v3~v13, 약 36MB, [이미지 기록](reference/2026-11-23-festival-image-notes.md))를 지웠습니다. `src/lib/utils.ts`는 `components.json`이 가리키는 자리라, 지금 쓰는 그림의 원본 PNG(약 27MB)는 다시 만들 수 없어 남겼습니다. 검증: `check`(단위 156), `build`, 지정 E2E 6파일 55 통과, PR CI. 전체 E2E 미실행.
 - **#139 샌드위치 규칙 해석 보완** (12/1): 규칙 해석이 `빵칼`·`식빵 칼`을 칼로, 치즈 문장의 `올려놓아`·`얹어 놓아`를 치즈 올리기로 읽고, 한 번에 30개를 넘는 동작은 서버 오류 대신 나누어 입력하라고 안내합니다. 검증: `check`(단위 156), 지정 E2E 3파일 23 통과, PR CI. 전체 E2E 미실행.
 - **#138 복습 수업 작은 버그 4건** (12/1): 순서도 퍼즐 제출이 대기 중인 자유 작품 확인 요청을 취소하지 않고, 순서도 실행기가 글자 500자에서 멈추며, 샌드위치 규칙 해석이 `치즈를 식빵 위에 올려`·`칼에 딸기잼을 발라`·띄어 쓴 `식빵 2`를 한 동작으로 읽고, AI 요청의 부가 기록 실패가 응답을 덮지 않습니다. 검증: `check`(단위 156), 지정 E2E 6파일 57 통과, PR CI. 전체 E2E 미실행. AI 부가 기록 실패 경로는 자동 검사가 없습니다.
@@ -28,7 +28,7 @@
 
 ## 남은 한계와 다음 결정
 
-- **전체 E2E:** GitHub 마지막 성공은 11/16 #121 브랜치 `9c9e079`(501 통과·14 건너뜀), `main`은 10/18 `7264de7`입니다. 11/24 #127 브랜치 `609ee96`은 510 통과·14 건너뜀·실패 1(#122부터 낡은 배지 검사, 같은 PR에서 고치고 그 검사만 재실행)입니다. Firebase 5xx·차단 응답 E2E는 없습니다(#44).
+- **전체 E2E:** GitHub 마지막 성공은 12/1 #142 브랜치 `96cd16d`(524 통과·14 건너뜀, 3묶음으로 나눈 첫 전체 실행), `main`은 10/18 `7264de7`입니다. Firebase 5xx·차단 응답 E2E는 없습니다(#44).
 - **검사 불안정:** `main` CI의 `programming-classroom`·`conditionals` 10초 대기, 로컬의 `programming-classroom`·`flowchart-auto-completion`·`review-flowchart` 빈 기호·`guest-login`·`student-ui` 첫 화면·`manual-save-entry`가 재실행에서 통과한 적이 있습니다(원인 미확정, 반복 시 [대기 기준](DEVELOPMENT.md#34-디버깅-및-flaky-방지-원칙) 점검).
 - **로그인 제한(#117):** 한도 안의 쓰기 비용과 공용 IP 잠김은 남았습니다(방화벽 미적용). `csRateLimits`·`csGoogleExchanges`의 보관 기간·정리 작업은 아직 없습니다.
 - **의존성:** 11/24 `npm audit` 42건(critical 0, 운영 의존성 12건). 운영 쪽 high는 `@grpc/grpc-js`(GHSA-m9gg-hp2v-232j, 서버 `firebase-admin`만 Firestore를 써서 해당 없음)뿐입니다.
