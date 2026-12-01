@@ -306,7 +306,7 @@ try {
         const label = !name ? "이 함수" : rows.filter((item) => short(item) === name).length > 1 ? `함수 중 위에서 ${rows.indexOf(row) + 1}번째(‘${name}’)` : `‘${name}’ 함수`;
         // Entry keeps each function's row as listElement. Calls sit in objects' code and in other functions.
         const func = row && Object.values(variables?.functions_ ?? {}).find((item) => item.listElement === row);
-        const codes = [...Entry.container.objects_.map((object) => object.script), ...Object.values(variables?.functions_ ?? {}).map((item) => item.content)];
+        const codes = [...(Entry.container?.objects_ ?? []).map((object) => object.script), ...Object.values(variables?.functions_ ?? {}).map((item) => item.content)];
         const calls = func ? codes.reduce((sum, code) => sum + (code?.getBlockList?.(false, `func_${func.id}`)?.length ?? 0), 0) : -1;
         // Ctrl+Z brings a deleted function back, but not the blocks that called it.
         const warning = calls === 0 ? "이 함수를 부르는 블록은 없어요." : `이 함수를 부르는 블록${calls > 0 ? ` ${calls}개` : ""}도 함께 지워지고, 그 블록들은 되돌릴 수 없어요.`;
@@ -324,11 +324,16 @@ try {
       // Entry's header count reads only the objects' start lines, so blocks moved into a function would vanish from it.
       // Count each function body the same way, without its definition block and name label.
       const viewer = Entry.BlockCountViewer?.prototype, objectBlocks = Entry.Utils?.getObjectsBlocksForEventThread;
+      // Counts now run on every change, so a slower earlier one must not overwrite a newer number.
+      let lastCount = 0;
       if (typeof viewer?.updateView === "function" && typeof objectBlocks === "function") viewer.updateView = async function () {
         if (!this.blockCountView) return;
+        const run = ++lastCount;
+        const onObjects = (await Entry.Utils.getObjectsBlocksForEventThread()).length;
+        if (run !== lastCount) return;
         const inFunctions = Object.values(variables?.functions_ ?? {}).flatMap((func) => func.content?.getBlockListForEventThread?.(true) ?? [])
           .filter((block) => block.type !== "function_create" && block.type !== "function_field_label").length;
-        const count = (await Entry.Utils.getObjectsBlocksForEventThread()).length + inFunctions;
+        const count = onObjects + inFunctions;
         // ‘전체’ tells it apart from the board's per-object count (‘엔트리봇 블록 4 개’), which leaves functions out.
         this.blockCountView.innerHTML = `작품 전체 블록 <strong>${Entry.Utils.shortenNumber(count)}</strong> 개`;
         this.blockCountView.title = "시작 블록과 함수 정의에 연결된 블록을 모두 센 수예요.";

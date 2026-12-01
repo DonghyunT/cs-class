@@ -194,7 +194,8 @@ export function EntryPracticeWorkspace({ lesson, work, draft, locked, busy, acti
       else if (mission && message.type === "confirm" && typeof message.text === "string") send("confirm-result", { id: message.id, ok: !locked && window.confirm(message.text.slice(0, 300)) });
       // A button inside the workspace did nothing visible; on a short screen the notice line sits below it, so bring it just into view.
       else if (mission && message.type === "notice" && typeof message.text === "string") { setResult(message.text.slice(0, 300)); setReveal((n) => n + 1); }
-      else if (mission && message.type === "function-limit") { setResult(FUNCTION_LIMIT); setReveal((n) => n + 1); }      else if (mission && message.type === "add-object-request" && !locked) {
+      else if (mission && message.type === "function-limit") { setResult(FUNCTION_LIMIT); setReveal((n) => n + 1); }
+      else if (mission && message.type === "add-object-request" && !locked) {
         if (free && objectCount(editorProject.current ?? draft.entryProject) >= MAX_FREE_OBJECTS) setResult(`오브젝트는 ${MAX_FREE_OBJECTS}개까지 둘 수 있어요. 쓰지 않는 오브젝트를 지운 뒤 추가해 주세요.`);
         else if (!free && (parseProgrammingProject(editorProject.current ?? draft.entryProject)?.added.length ?? 0) >= MAX_ADDED_OBJECTS) setResult(`오브젝트는 강아지 말고 ${MAX_ADDED_OBJECTS}개까지 추가할 수 있어요.`);
         else setPicking(true);
