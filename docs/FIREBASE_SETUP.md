@@ -82,7 +82,7 @@ main push는 CI와 Vercel 빌드를 병행합니다. Vercel 프로젝트의 Depl
 - `app`은 `verify.yml`의 마지막 작업이며, 앞선 `plan`·`checks`·`e2e` 작업이 모두 성공해야(문서·`verified` 실행은 `checks`·`e2e`를 건너뛴 경우에만) 성공합니다. 판정은 [`ci-policy.mjs`](../scripts/ci-policy.mjs)의 `gatePassed`입니다. `app`의 `needs`와 `if: always()`를 지우지 않습니다. 없으면 앞 작업이 실패·취소됐을 때 `app`이 실패가 아니라 건너뜀으로 끝나며, 게이트가 건너뜀을 어떻게 다루는지는 확인하지 않았습니다.
 - `.github/workflows/verify.yml`의 job ID `app`을 바꾸거나 지우기 전에 Vercel의 Deployment Checks를 먼저 새 이름으로 바꿉니다. 이름이 어긋나면 새 배포가 운영에 연결되지 않고 대기합니다.
 - 커밋 메시지에 `[skip ci]`를 쓰지 않습니다. 앱 변경 커밋에서 `app` 검사가 만들어지지 않아 같은 이유로 대기합니다. 문서만 바꾼 커밋은 Vercel이 빌드를 생략(CANCELED)하므로 게이트와 무관하며 `app`도 문서 모드로 짧게 끝나, `[skip ci]`로 얻는 것이 없습니다.
-- `main`에 연달아 push하면 앞선 실행이 취소되고(`verify.yml`의 `concurrency`), 그 SHA는 `app` 성공 없이 운영에 연결되지 않은 채 다음 SHA의 결과를 기다립니다. 공개 순서가 꼬이지 않도록 앞 커밋의 `app` 결과를 본 뒤 다음 push를 합니다.
+- `main`에 연달아 push하면 앞선 실행이 취소되고(`verify.yml`의 `concurrency`), 그 SHA는 `app` 성공 없이 운영에 연결되지 않은 채 다음 SHA의 결과를 기다립니다. 취소된 실행의 `app`은 취소가 아니라 실패로 끝납니다(앞 작업이 취소돼도 `app`은 실행되어 판정하기 때문이며, 12/1 #141에서 확인). 그 SHA의 Production 배포가 `failure`로 보이는지는 확인하지 않았습니다. 공개 순서가 꼬이지 않도록 앞 커밋의 `app` 결과를 본 뒤 다음 push를 합니다.
 - 전체 E2E 수동 실행은 같은 SHA에 별도 `app` 실행을 만들어 배포 대기를 늘릴 수 있습니다(미확인). 언제 어디서 돌리는지는 [검증](DEVELOPMENT.md#검증)을 따릅니다.
 
 문서 전용 변경은 `vercel.json`의 Ignored Build Step으로 앱 빌드를 생략합니다. `VERCEL_GIT_PREVIOUS_SHA`(같은 프로젝트·브랜치의 마지막 성공 배포)부터 비교하며 기준 없음·이력 부족·판정 실패는 빌드를 진행합니다. Vercel은 판정 전에 제외 파일을 지우므로 `.vercelignore`에서 Git commit 메타데이터는 남기고 인증 config·hooks·logs는 제외합니다. 생략은 CANCELED로 표시되고 배포 한도에 포함될 수 있습니다. 문서 push 뒤 main과 운영 SHA가 달라도 정상입니다.
