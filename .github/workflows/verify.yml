@@ -12,8 +12,13 @@ concurrency:
   group: verify-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  app:
+  # Decides once what this run checks, so every job below (and each E2E shard) works from the same plan.
+  plan:
     runs-on: ubuntu-latest
+    outputs:
+      mode: ${{ steps.scope.outputs.mode }}
+      code: ${{ steps.scope.outputs.code }}
+      e2e: ${{ steps.scope.outputs.plan }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -37,39 +42,91 @@ jobs:
           else
             git show --check --format= HEAD
           fi
+  checks:
+    needs: plan
+    # verified: a trusted pull_request record already passed app checks on this code (scripts/ci-policy.mjs).
+    if: needs.plan.outputs.mode != 'docs' && needs.plan.outputs.mode != 'verified'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
       - uses: actions/cache@v4
-        if: steps.scope.outputs.mode != 'docs' && steps.scope.outputs.mode != 'verified'
         with:
           path: ~/.npm
           key: ${{ runner.os }}-node24-npm-${{ hashFiles('package-lock.json') }}
       - uses: actions/cache@v4
-        if: steps.scope.outputs.mode != 'docs' && steps.scope.outputs.mode != 'verified'
         with:
           path: .next/cache
           key: ${{ runner.os }}-node24-next-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
           restore-keys: |
             ${{ runner.os }}-node24-next-${{ hashFiles('package-lock.json') }}-
-      - if: steps.scope.outputs.mode != 'docs' && steps.scope.outputs.mode != 'verified'
-        run: npm ci
-      - if: steps.scope.outputs.mode != 'docs' && steps.scope.outputs.mode != 'verified'
-        run: npm run lint
-      - if: steps.scope.outputs.mode != 'docs' && steps.scope.outputs.mode != 'verified'
-        run: npm run typecheck
-      - if: steps.scope.outputs.mode != 'docs' && steps.scope.outputs.mode != 'verified'
-        run: npm run test:review
-      - if: steps.scope.outputs.mode != 'docs' && steps.scope.outputs.mode != 'verified'
-        run: npm run build
-      # verified: a trusted pull_request record already passed app checks on this code (scripts/ci-policy.mjs).
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test:review
+      - run: npm run build
+  # Each shard is its own machine with its own emulator: the specs share one student account and class, so they cannot
+  # run side by side against one emulator.
+  e2e:
+    needs: plan
+    if: needs.plan.outputs.mode != 'docs' && needs.plan.outputs.mode != 'verified'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      # Read-only: the checks job saves both caches.
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-node24-npm-${{ hashFiles('package-lock.json') }}
+      - uses: actions/cache/restore@v4
+        with:
+          path: .next/cache
+          key: ${{ runner.os }}-node24-next-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-node24-next-${{ hashFiles('package-lock.json') }}-
+      - run: npm ci
+      - run: npm run build
       - uses: actions/setup-java@v4
-        if: steps.scope.outputs.mode != 'docs' && steps.scope.outputs.mode != 'verified'
         with:
           distribution: temurin
           java-version: '21'
-      - if: steps.scope.outputs.mode != 'docs' && steps.scope.outputs.mode != 'verified'
-        run: npx playwright install --with-deps chromium
-      - if: steps.scope.outputs.mode != 'docs' && steps.scope.outputs.mode != 'verified'
-        run: npm run test:e2e:scope
+      - run: npx playwright install --with-deps chromium
+      - name: Run E2E shard ${{ matrix.shard }} of 3
+        env:
+          CS_E2E_PLAN: ${{ needs.plan.outputs.e2e }}
+          CS_E2E_SHARD: ${{ matrix.shard }}/3
+        run: |
+          mkdir -p scratch/ci
+          printf '%s' "$CS_E2E_PLAN" > scratch/ci/e2e-plan.json
+          npm run test:e2e:scope
+  # The Vercel deploy gate and scripts/ci-policy.mjs read this job by its name. always(): it also runs after a failed or
+  # cancelled job above, so the check ends as success or failure and is never left skipped.
+  app:
+    needs: [plan, checks, e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Require every job above
+        run: node scripts/ci-policy.mjs gate
+        env:
+          PLAN_MODE: ${{ needs.plan.outputs.mode }}
+          PLAN_RESULT: ${{ needs.plan.result }}
+          CHECKS_RESULT: ${{ needs.checks.result }}
+          E2E_RESULT: ${{ needs.e2e.result }}
       # PR and main runs read this name (scripts/ci-policy.mjs). Last, so all required checks above passed.
-      - name: Record tested code ${{ steps.scope.outputs.code }}
-        if: steps.scope.outputs.code != ''
+      - name: Record tested code ${{ needs.plan.outputs.code }}
+        if: needs.plan.outputs.code != ''
         run: echo "These non-document files passed this run"

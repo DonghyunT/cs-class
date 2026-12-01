@@ -44,7 +44,7 @@ test("teacher smoke groups cover management, previews, assessment and work revie
   assert.deepEqual(matchLessons("src/components/teacher/entry-project-preview.tsx"), ["programming-13", "conditionals", "loops", "functions", "brick-breaker", "hamster-robot", "hamster-board"]);
 });
 
-function runRunner({ plan, planFile = "plan.json", args = [], event = "push", setup } = {}) {
+function runRunner({ plan, planFile = "plan.json", args = [], event = "push", setup, shard } = {}) {
   const directory = mkdtempSync(path.join(tmpdir(), "cs-class-e2e-plan-"));
   assert.equal(path.dirname(directory), path.resolve(tmpdir()));
   try {
@@ -62,7 +62,8 @@ function runRunner({ plan, planFile = "plan.json", args = [], event = "push", se
     }
     setup?.(directory);
     const env = { ...process.env, CS_SMOKE_LESSON_IDS: '["review-sandwich"]' };
-    for (const key of ["GITHUB_ACTIONS", "GITHUB_EVENT_NAME", "CS_E2E_PLAN_PATH"]) delete env[key];
+    for (const key of ["GITHUB_ACTIONS", "GITHUB_EVENT_NAME", "CS_E2E_PLAN_PATH", "CS_E2E_SHARD"]) delete env[key];
+    if (shard !== undefined) env.CS_E2E_SHARD = shard;
     if (event) Object.assign(env, { GITHUB_ACTIONS: "true", GITHUB_EVENT_NAME: event });
     return spawnSync(process.execPath, [path.resolve("scripts/run-selected-e2e.mjs"), "--running", ...args], {
       cwd: directory, encoding: "utf8", timeout: 10_000, env,
@@ -249,6 +250,18 @@ test("smoke runners pass explicit targets once and clear inherited lesson restri
   assert.equal(result.status, 0);
   const observed = JSON.parse(result.stdout.trim().split(/\r?\n/).at(-1));
   assert.deepEqual(observed, { args: ["test", "tests/review-sandwich.spec.ts", "tests/lesson-smoke.spec.ts"], smokeFilter: null });
+});
+
+test("a CI shard hands its share to Playwright and rejects a malformed one", () => {
+  const plan = { mode: "smoke", lessonIds: [], testFiles: ["tests/review-sandwich.spec.ts"] };
+  const result = runRunner({ plan, args: ["--plan", "plan.json"], shard: "2/3" });
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(observedArgs(result), ["test", "tests/review-sandwich.spec.ts", "tests/lesson-smoke.spec.ts", "--shard=2/3"]);
+  for (const shard of ["2", "0/3", "2/0", "1/3 --grep x", "a/b"]) {
+    const refused = runRunner({ plan, args: ["--plan", "plan.json"], shard });
+    assert.equal(refused.status, 1, shard);
+    assert.doesNotMatch(refused.stdout, /"args"/);
+  }
 });
 
 test("local runs ignore a leftover default plan and recompute the scope", () => {
