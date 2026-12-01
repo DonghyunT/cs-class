@@ -440,6 +440,13 @@
       "origin": "completed-plan-archived-20261024",
       "baseCommit": "ccb7e6c",
       "sha256": "f7cbbc718c7993c14a93681a1bc66fd51e6289e0e2c5193afaa9a6e7cb73e1b9"
+    },
+    {
+      "source": "README.md",
+      "archive": "docs/archive/cs-class/2026-12-01-before-readme-refresh/README-historical.md",
+      "origin": "before-readme-refresh-20261201",
+      "baseCommit": "cb1fc05d6ea09b5fde72164016923ed009222b64",
+      "sha256": "bd7a64b9c3e3fec809bf849bd0e58a7aac3a0dac793e226aafeaecc0af54edbe"
     }
   ]
 }
