@@ -1,0 +1,36 @@
+name: Warm CI caches
+# A pull request can restore a cache saved on main, but not one saved by another pull request, and verify.yml's main runs
+# are mostly `verified`, which skips install and build. This keeps main's caches fresh so a pull request's first run
+# starts warm. It is not part of the deploy gate: Vercel waits for verify.yml's `app` only.
+on:
+  push:
+    branches: ['main']
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+permissions:
+  contents: read
+concurrency:
+  group: cache-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  cache:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      # The same two steps as verify.yml's checks job, or the caches stop matching (tests/ci-policy.test.mjs).
+      - uses: actions/cache@v6
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-node24-npm-${{ hashFiles('package-lock.json') }}
+      - uses: actions/cache@v6
+        with:
+          path: .next/cache
+          key: ${{ runner.os }}-node24-next-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-node24-next-${{ hashFiles('package-lock.json') }}-
+      - run: npm ci
+      - run: npm run build
