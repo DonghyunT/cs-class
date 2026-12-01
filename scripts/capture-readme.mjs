@@ -1,5 +1,6 @@
 // Retakes the README's screenshots from the local demo site (never the production site), with the guest accounts only.
-// Run `npm run dev:emulator` first, then: node scripts/capture-readme.mjs
+// Start a fresh `npm run dev:emulator`, then run once: node scripts/capture-readme.mjs
+// Needs Playwright's Chromium (see docs/DEVELOPMENT.md, section 1.1).
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -15,6 +16,8 @@ assert.equal(config.emulatorHost, "127.0.0.1:9099");
 
 const browser = await chromium.launch();
 const errors = [], shots = new Map();
+// `next dev` compiles each route on its first visit.
+const slow = expect.configure({ timeout: 20_000 });
 async function signIn(role) {
   const context = await browser.newContext({ viewport: { width: 960, height: 600 }, locale: "ko-KR", timezoneId: "Asia/Seoul", colorScheme: "light" });
   // A fixed clock keeps the dashboards' dates from changing the pictures on every retake.
@@ -26,7 +29,7 @@ async function signIn(role) {
 }
 // `ready` proves the intended screen is showing, so a redirect or an error page is never saved as a screenshot.
 async function shot(page, name, ready, top = null) {
-  await expect(ready).toBeVisible();
+  await slow(ready).toBeVisible();
   // Brings the part worth showing to the top of the picture when it sits below the first screen.
   if (top) await top.evaluate(element => element.scrollIntoView({ block: "start" }));
   await page.waitForLoadState("networkidle");
@@ -42,22 +45,29 @@ const workspaceReady = async page => {
 try {
   const student = await signIn("student");
   await student.goto(`${base}/classroom/programming-13`);
+  await slow(student.getByText("아직 학습 기록이 없어요"), "The demo already has saved work: restart npm run dev:emulator, then run this once.").toBeVisible();
   await shot(student, "concept", student.getByText("프로그래밍이란?").first());
   await student.getByRole("tab", { name: /퀴즈/ }).click();
-  await shot(student, "quiz", student.getByRole("tabpanel"));
+  await shot(student, "quiz", student.locator("#panel-quiz"));
   await student.getByRole("tab", { name: /실습/ }).click();
   await workspaceReady(student);
   // Shows a finished mission instead of an empty workspace: the "move" mission's answer, saved through the same API the page uses.
   const endpoint = `${base}/api/classroom/work/programming-13`;
-  const work = await (await student.request.get(endpoint)).json();
+  const loaded = await student.request.get(endpoint);
+  assert.equal(loaded.status(), 200);
+  const work = await loaded.json();
+  assert.ok(work.draft?.programming?.projects?.name, "The saved-work shape changed: update the practice step in capture-readme.mjs");
   const project = JSON.parse(work.draft.programming.projects.name);
   project.objects[0].script = [[{ type: "when_run_button_click", params: [null] }, { type: "direction_absolute", params: [{ type: "angle", params: [90] }, null] }, { type: "move_direction", params: [{ type: "number", params: [10] }, null] }]];
   Object.assign(work.draft, { stage: "practice" });
   Object.assign(work.draft.programming, { mission: "move", projects: { ...work.draft.programming.projects, move: JSON.stringify(project) } });
   assert.equal((await student.request.post(endpoint, { headers, data: { revision: work.revision, draft: work.draft } })).status(), 200);
+  // The Entry workspace needs the wider screen to show its code area uncut; 1280x800 keeps the other shots' proportions.
+  await student.setViewportSize({ width: 1280, height: 800 });
   await student.reload();
   await workspaceReady(student);
   await shot(student, "practice", student.getByRole("button", { name: "조건 검증", exact: true }), student.getByText("엔트리 작업실", { exact: true }));
+  await student.setViewportSize({ width: 960, height: 600 });
   await student.getByRole("button", { name: "조건 검증", exact: true }).click();
   await student.getByRole("button", { name: "작품 제출", exact: true }).click();
   await expect(student.getByRole("button", { name: "이 작품 제출 완료", exact: true })).toBeVisible();

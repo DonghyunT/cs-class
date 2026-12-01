@@ -14,26 +14,26 @@ A browser-based classroom for middle-school informatics: learn, check, then buil
 </div>
 
 <p align="center">
-  <img src="docs/readme/concept.png" width="31%" alt="개념 화면: 왼쪽에 개념 다섯 개의 목록, 오른쪽에 프로그래밍·프로그래밍 언어·프로그램의 뜻과 관찰 질문">
+  <img src="docs/readme/concept.png" width="31%" alt="개념 화면: 왼쪽에 개념 목록, 오른쪽에 관찰 질문과 프로그래밍·프로그래밍 언어의 뜻">
   <img src="docs/readme/quiz.png" width="31%" alt="퀴즈 화면: 엔트리 블록과 파이썬 코드를 나란히 보여 주고 무엇이 달라지는지 고르는 문항과 보기">
-  <img src="docs/readme/practice.png" width="31%" alt="실습 화면: 엔트리 작업실에서 시작하기 블록 아래에 방향과 이동 블록을 조립한 모습">
+  <img src="docs/readme/practice.png" width="31%" alt="실습 화면: 엔트리 작업실의 무대와 블록 목록, 시작하기 블록 아래에 방향·이동 블록을 조립한 모습">
 </p>
-<p align="center"><sub>정규 수업은 모두 개념 → 퀴즈 → 실습 순서입니다. 화면은 로컬 데모의 가상 계정으로 찍었습니다.</sub></p>
+<p align="center"><sub>정규 수업은 모두 개념 → 퀴즈 → 실습 순서입니다. 화면은 내 컴퓨터에서 켠 연습용 데모의 가상 계정으로 찍었습니다.</sub></p>
 
-> **In English.** CS Class is a web classroom for a Korean middle-school informatics course, built by the teacher who runs it. Each regular lesson goes concept → quiz → hands-on practice: students assemble block programs in an in-browser [EntryJS](https://playentry.org/) workspace and a server grader checks the result; optional review lessons use other activities. Teachers release lessons to their classes, follow each class's progress and review submitted work, with no software to install on school PCs (robot lessons also need a Hamster S robot and its USB dongle). Accounts are issued by the teacher, so the live site shows only its public pages; to try it, run it locally and use the guest buttons on the login page. Built with Next.js, Firebase and EntryJS. The interface and the documents are in Korean.
+> **In English.** CS Class is a web classroom for a Korean middle-school informatics course, built by the teacher who runs it. Each regular lesson goes concept → quiz → hands-on practice: students assemble block programs in an in-browser [EntryJS](https://playentry.org/) workspace and a server grader checks the result. Teachers release lessons, follow each class's progress and review submitted work, with no software to install on school PCs (robot lessons also need the robot and its USB dongle). Accounts are issued by the teacher, so the live site shows only its public pages; to try it, [run it locally](#직접-실행해-보기) and use the guest buttons. The interface and the documents are in Korean.
 
 ## 어떤 수업인가요
 
 정보 교사가 직접 만들어 실제 수업에서 운영하는 정보 교실입니다. 프로그램을 설치하지 않고 브라우저만 열면 됩니다.
 
-- **누가 쓰나요:** 한 학교의 정보 수업 학생과 교사입니다. 계정은 교사가 발급하고 일반 가입은 없어서, 운영 사이트에서는 로그인 전 소개 화면까지만 볼 수 있습니다. 직접 눌러 보려면 [직접 실행해 보기](#직접-실행해-보기)의 게스트 계정을 쓰세요.
+- **누가 쓰나요:** 한 학교의 정보 수업 학생과 교사입니다. 계정은 교사가 발급하고 일반 가입은 없어서, 운영 사이트에서는 로그인 전에 소개 화면과 독립 자료(복습 게임 등)만 볼 수 있습니다. 직접 눌러 보려면 [직접 실행해 보기](#직접-실행해-보기)의 게스트 계정을 쓰세요.
 - **어떻게 배우나요:** 정규 수업은 모두 개념 → 퀴즈 → 실습 세 단계입니다(선택 복습은 활동마다 구성이 다릅니다). 차시 번호가 아니라 활동 주제로 수업을 엽니다.
-- **학교 PC에 맞췄나요:** 공용 컴퓨터를 전제로 만들었습니다. 수업 답안을 브라우저에 영구 보관하지 않고, 저장은 자동이 아니라 학생이 저장 버튼을 누를 때(채점·제출 같은 정해진 예외 제외) 하며, 교사는 반별 진도를 확인합니다.
+- **학교 PC에 맞췄나요:** 공용 컴퓨터를 전제로 만들었습니다. 학생 답안은 브라우저에 영구 보관하지 않고, 학생이 저장 버튼을 누를 때와 채점·제출 같은 정해진 때에만 서버에 저장하며, 교사는 반별 진도를 확인합니다.
 
 ### 수업 종류
 
-- **정규 수업:** 브라우저 안 EntryJS 작업실에서 미션을 블록으로 조립·실행하고, 서버 채점을 통과한 뒤 학생이 직접 제출합니다. 프로그래밍 기초와 조건·반복·함수부터 게임 만들기, 로봇 제어까지 다루며 수업은 계속 추가됩니다. USB 로봇 수업은 USB 동글로 실제 로봇(햄스터S)을 연결합니다.
-- **선택 복습(성적 미반영):** 문제 추상화·알고리즘 설계·순서도 연구소, 정보 1~3단원 축제 복습 게임. 일부 활동은 Upstage Solar AI와 연동됩니다.
+- **정규 수업:** 브라우저 안 EntryJS 작업실에서 미션을 블록으로 조립·실행하고, 서버 채점을 통과한 뒤 학생이 직접 제출합니다. 프로그래밍 기초와 조건·반복·함수부터 게임 만들기, 로봇 제어까지 다루며 수업은 계속 추가됩니다. 로봇 수업은 USB 동글로 실제 햄스터S 로봇을 연결합니다.
+- **선택 복습(성적 미반영):** 문제 추상화·알고리즘 설계·순서도를 연습하는 활동과 정보 1~3단원 복습 게임입니다. 일부 활동은 Upstage Solar AI를 씁니다.
 - **독립 자료:** 로그인 없이 여는 [축제 복습 게임과 교사 도입 수업](teaching-materials/festival-romance/README.md), [햄스터S 말판 슬라이드와 A4 말판](teaching-materials/hamster-board/README.md)이 `teaching-materials/`에 있습니다.
 
 수업별 개념·퀴즈·미션과 완료 기준은 [PRD §4](docs/PRD.md#4-수업-카탈로그-명세), 화면별 기능·한도는 [PRD §5](docs/PRD.md#5-핵심-서비스-기능-요구사항)가 기준입니다. 공개 수업 목록(정규·복습 모두)은 `src/lib/classroom/catalog.ts`의 `RELEASED_LESSONS`입니다.
@@ -51,7 +51,6 @@ A browser-based classroom for middle-school informatics: learn, check, then buil
 - 정규 수업 합산 진도와 수업별 남은 활동
 - 완료 알림과 배지(내 배지), 내 할 일
 - 시간표 자동 연동, 우리 반 질문
-- 손들기 운영 여부는 [PRD §5.5](docs/PRD.md#설정과-손들기)를 따릅니다
 
 </td>
 <td width="50%" valign="top">
@@ -96,10 +95,10 @@ npm run dev:emulator
 
 `Next.js 16 (App Router)` · `React 19` · `TypeScript` · `Firebase Auth & Firestore` · `EntryJS 4.0` · `Upstage Solar AI`
 
-1. **저장은 학생이 누를 때만:** 저장 버튼이나 `Ctrl+S`를 눌렀을 때, 그리고 채점·제출처럼 정해진 예외에서만 서버에 저장합니다([예외 목록](docs/PRD.md#학생-수업의-수동-저장-정책)). 자동 저장 타이머는 두지 않고, 저장하지 않고 나가려 하면 세 가지 선택지를 묻는 확인 창이 뜹니다.
+1. **저장은 정해진 때만:** 저장 버튼이나 `Ctrl+S`를 눌렀을 때, 그리고 채점·제출처럼 정해진 예외에서만 서버에 저장합니다([예외 목록](docs/PRD.md#학생-수업의-수동-저장-정책)). 자동 저장 타이머는 두지 않고, 저장하지 않고 나가려 하면 세 가지 선택지를 묻는 확인 창이 뜹니다.
 2. **학교 공용 PC 보호:**
    - 학생 답안을 평문으로 브라우저 로컬 스토리지에 영구 보관하지 않으며, 로그아웃·자동 로그아웃·계정 전환 때 메모리에 있던 초안도 지웁니다. 브라우저 세션 복원이 있어 공용 PC에서는 로그아웃해야 합니다.
-   - 같은 계정으로 두 곳에서 동시에 접속할 수 없고, 일정 시간 조작이 없으면 자동으로 로그아웃합니다(시간은 [PRD §6.2](docs/PRD.md#62-세션-및-다중-접속-제어)).
+   - 같은 계정은 한 곳에서만 쓸 수 있어 새로 로그인하면 이전 화면은 로그아웃되고, 일정 시간 조작이 없으면 자동으로 로그아웃합니다(시간은 [PRD §6.2](docs/PRD.md#62-세션-및-다중-접속-제어)).
 3. **바뀐 곳만 검사:** 바꾼 수업의 E2E와 공통 스모크만 돌립니다([개발 안내 §3](docs/DEVELOPMENT.md#검증)).
 
 <details>
@@ -129,7 +128,7 @@ flowchart LR
 
 ## 문서
 
-이 저장소는 AI 코딩 에이전트와 함께 개발해서, 문서 대부분이 에이전트용 작업 지침을 겸합니다. 선생님이 직접 보는 문서는 PRD·FIREBASE_SETUP·HANDOFF입니다. 한 주제는 한 문서에만 쓰고 다른 문서는 링크로 가리킵니다(주제별 위치는 [문서 작성 기준](docs/DEVELOPMENT.md#문서-작성-기준)).
+이 저장소는 AI 코딩 에이전트와 함께 개발해서, 문서 대부분이 에이전트용 작업 지침을 겸합니다. 운영 교사가 직접 보는 문서는 PRD·FIREBASE_SETUP·HANDOFF입니다. 한 주제는 한 문서에만 쓰고 다른 문서는 링크로 가리킵니다(주제별 위치는 [문서 작성 기준](docs/DEVELOPMENT.md#문서-작성-기준)).
 
 | 문서 | 핵심 내용 및 담당 영역 |
 | :--- | :--- |
@@ -146,6 +145,8 @@ flowchart LR
 진행 상황과 남은 작업은 [HANDOFF](docs/HANDOFF.md#다음에-이어갈-작업), 수업 당일 확인 순서는 [첫 실제 수업 확인 순서](docs/FIREBASE_SETUP.md#첫-실제-수업-확인-순서)에 있습니다.
 
 ## 저장소 구조
+
+EntryJS 본체는 저장소에 없고 `npm ci`가 `public/entryjs/vendor/`에 내려받습니다(Git 제외). README 화면 캡처는 로컬 데모를 새로 켠 뒤 `node scripts/capture-readme.mjs`를 한 번 실행해 다시 찍습니다.
 
 <details>
 <summary>폴더 구조 보기</summary>
@@ -182,7 +183,7 @@ cs-class/
 │  └─ instructor-guide/   # 강사님께 보내는 사이트 사용법 안내서(PDF·HTML)
 ├─ docs/                  # PRD, DESIGN, DEVELOPMENT, ENTRY 등 핵심 문서
 │  ├─ readme/             # 이 README의 화면 캡처
-│  ├─ plans/              # 진행 중인 작업 계획 (끝나면 보관)
+│  ├─ plans/              # 진행 중인 작업 계획 (있을 때만 생기며, 끝나면 보관)
 │  ├─ archive/            # 지난 문서 원문 스냅샷 (수정 금지)
 │  └─ reference/          # 보관 원문·HANDOFF가 가리키는 근거 자료
 ├─ outputs/design-review/ # 보관 원문이 가리키는 초기 화면 캡처 (보관용)
@@ -191,13 +192,10 @@ cs-class/
 
 </details>
 
-- EntryJS 본체는 저장소에 없고 `npm ci`가 `public/entryjs/vendor/`에 내려받습니다(Git 제외).
-- README 화면 캡처는 로컬 데모를 켠 뒤 `node scripts/capture-readme.mjs`로 다시 찍습니다.
-
 ## 크레딧과 라이선스
 
 - **타이포그래피:** 본 프로젝트의 한글 기본 서체는 [Pretendard](https://github.com/orioncactus/pretendard) (SIL Open Font License 1.1)를 로컬 패키징하여 사용합니다.
 - **학습 도구 엔진:** 정규 프로그래밍 실습은 오픈소스 [EntryJS](https://playentry.org/) 4.0.23을 활용합니다.
-- **그림 자료:** `public/entryjs/sprites/library`의 엔트리 공식 오브젝트 그림은 네이버 커넥트재단의 자료로, 저작자 표시·비영리(CC BY-NC 2.0) 조건에 따라 교육 목적으로만 씁니다([출처](public/entryjs/sprites/library/NOTICE.md)).
+- **그림 자료:** `public/entryjs/sprites/`의 엔트리 공식 오브젝트 그림(`library/` 전체와 나무·물뿌리개·흙)은 네이버 커넥트재단의 자료로, 저작자 표시·비영리(CC BY-NC 2.0) 조건에 따라 교육 목적으로만 씁니다([출처](public/entryjs/sprites/library/NOTICE.md)).
 - **라이선스:** 수업 운영 과정을 보여 주려고 공개해 둔 저장소이며, 오픈소스 라이선스를 두지 않았습니다. 이 저장소의 코드와 수업 자료를 가져다 쓰거나 다시 배포하려면 작성자의 허락이 필요합니다. 함께 들어 있는 서체·그림 자료와 설치할 때 내려받는 EntryJS는 각자의 라이선스를 따릅니다.<br>
   No open-source license: all rights reserved. Bundled third-party materials (the Pretendard font, Entry object art) and the EntryJS package downloaded at install time keep their own licenses.
