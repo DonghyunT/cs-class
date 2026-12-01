@@ -3,13 +3,13 @@ name: Warm CI caches
 # are mostly `verified`, which skips install and build. This keeps main's caches fresh so a pull request's first run
 # starts warm. It is not part of the deploy gate: Vercel waits for verify.yml's `app` only.
 on:
-  # TEMP: lets this pull request run the job once before merge; removed before merge.
-  pull_request:
   push:
     branches: ['main']
     paths-ignore:
       - 'docs/**'
       - '**/*.md'
+  # TEMP: lets this pull request run the job once before merge; removed before merge.
+  pull_request:
 permissions:
   contents: read
 concurrency:
