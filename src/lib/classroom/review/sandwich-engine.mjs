@@ -82,8 +82,9 @@ export function parseSandwichCommand(text) {
       }
 
       if (t.includes('식빵') || t.includes('빵')) {
-        // With cheese in the sentence, 올려 and an ending like '올려놓아' put the cheese on the bread ('치즈를 식빵 위에 올려놓아').
-        const placing = t.includes('치즈') ? t.replace(/(?:올려|얹어|넣어)\s*놓|올려/g, '') : t;
+        // With cheese in the sentence, one 올려 or an ending like '올려놓아' puts the cheese on the bread ('치즈를 식빵 위에 올려놓아').
+        // Only the first is the cheese's: a second placing verb still takes out bread, so the two-action sentence is refused below.
+        const placing = t.includes('치즈') ? t.replace(/(?:올려|얹어|넣어)\s*놓|올려/, '') : t;
         if (t.includes('꺼내') || placing.includes('놓') || placing.includes('올려') || t.includes('배치') || t.includes('준비')) {
           if (t.includes('2') || t.includes('두') || t.includes('두장') || t.includes('둘')) {
             actions.push('TAKE_BREAD', 'TAKE_BREAD');
