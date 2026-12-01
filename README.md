@@ -20,7 +20,7 @@ A browser-based classroom for middle-school informatics: learn, check, then buil
 </p>
 <p align="center"><sub>정규 수업은 모두 개념 → 퀴즈 → 실습 순서입니다. 화면은 내 컴퓨터에서 켠 연습용 데모의 가상 계정으로 찍었습니다.</sub></p>
 
-> **In English.** CS Class is a web classroom for a Korean middle-school informatics course, built by the teacher who runs it. Each regular lesson goes concept → quiz → hands-on practice: students assemble block programs in an in-browser [EntryJS](https://playentry.org/) workspace and a server grader checks the result. Teachers release lessons, follow each class's progress and review submitted work, with no software to install on school PCs (robot lessons also need the robot and its USB dongle). Accounts are issued by the teacher, so the live site shows only its public pages; to try it, [run it locally](#직접-실행해-보기) and use the guest buttons. The interface and the documents are in Korean.
+> **In English.** CS Class is a web classroom for a Korean middle-school informatics course, built by the teacher who runs it. Each regular lesson goes concept → quiz → hands-on practice: students assemble block programs in an in-browser [EntryJS](https://playentry.org/) workspace and a server grader checks the result. Teachers release lessons, follow each class's progress and review submitted work, with no software to install on school PCs (robot lessons also need the robot and its USB dongle). Accounts are issued by the teacher, so the live site shows only its public pages; to try it, [run it locally](#직접-실행해-보기) and use the guest buttons. Built with Next.js, Firebase and EntryJS. The interface and the documents are in Korean.
 
 ## 어떤 수업인가요
 
@@ -34,7 +34,7 @@ A browser-based classroom for middle-school informatics: learn, check, then buil
 
 - **정규 수업:** 브라우저 안 EntryJS 작업실에서 미션을 블록으로 조립·실행하고, 서버 채점을 통과한 뒤 학생이 직접 제출합니다. 프로그래밍 기초와 조건·반복·함수부터 게임 만들기, 로봇 제어까지 다루며 수업은 계속 추가됩니다. 로봇 수업은 USB 동글로 실제 햄스터S 로봇을 연결합니다.
 - **선택 복습(성적 미반영):** 문제 추상화·알고리즘 설계·순서도를 연습하는 활동과 정보 1~3단원 복습 게임입니다. 일부 활동은 Upstage Solar AI를 씁니다.
-- **독립 자료:** 로그인 없이 여는 [축제 복습 게임과 교사 도입 수업](teaching-materials/festival-romance/README.md), [햄스터S 말판 슬라이드와 A4 말판](teaching-materials/hamster-board/README.md)이 `teaching-materials/`에 있습니다.
+- **독립 자료:** 로그인 없이 바로 열리는 [축제 복습 게임](https://cs-class-donghyunt.vercel.app/festival-romance.html)과 [교사 도입 수업](https://cs-class-donghyunt.vercel.app/festival-lesson.html), 내려받아 쓰는 [햄스터S 말판 슬라이드와 A4 말판](teaching-materials/hamster-board/README.md)이 있습니다. 원본과 만드는 방법은 [`teaching-materials/`](teaching-materials/festival-romance/README.md)에 있습니다.
 
 수업별 개념·퀴즈·미션과 완료 기준은 [PRD §4](docs/PRD.md#4-수업-카탈로그-명세), 화면별 기능·한도는 [PRD §5](docs/PRD.md#5-핵심-서비스-기능-요구사항)가 기준입니다. 공개 수업 목록(정규·복습 모두)은 `src/lib/classroom/catalog.ts`의 `RELEASED_LESSONS`입니다.
 
@@ -196,6 +196,6 @@ cs-class/
 
 - **타이포그래피:** 본 프로젝트의 한글 기본 서체는 [Pretendard](https://github.com/orioncactus/pretendard) (SIL Open Font License 1.1)를 로컬 패키징하여 사용합니다.
 - **학습 도구 엔진:** 정규 프로그래밍 실습은 오픈소스 [EntryJS](https://playentry.org/) 4.0.23을 활용합니다.
-- **그림 자료:** `public/entryjs/sprites/`의 엔트리 공식 오브젝트 그림(`library/` 전체와 나무·물뿌리개·흙)은 네이버 커넥트재단의 자료로, 저작자 표시·비영리(CC BY-NC 2.0) 조건에 따라 교육 목적으로만 씁니다([출처](public/entryjs/sprites/library/NOTICE.md)).
+- **그림 자료:** `public/entryjs/sprites/`의 엔트리 공식 오브젝트 그림(`library/` 전체와 나무·물뿌리개·흙)은 네이버 커넥트재단의 자료로, 저작자 표시·비영리(CC BY-NC 2.0) 조건에 따라 교육 목적으로만 씁니다(`library/`의 [출처 안내](public/entryjs/sprites/library/NOTICE.md)).
 - **라이선스:** 수업 운영 과정을 보여 주려고 공개해 둔 저장소이며, 오픈소스 라이선스를 두지 않았습니다. 이 저장소의 코드와 수업 자료를 가져다 쓰거나 다시 배포하려면 작성자의 허락이 필요합니다. 함께 들어 있는 서체·그림 자료와 설치할 때 내려받는 EntryJS는 각자의 라이선스를 따릅니다.<br>
   No open-source license: all rights reserved. Bundled third-party materials (the Pretendard font, Entry object art) and the EntryJS package downloaded at install time keep their own licenses.
