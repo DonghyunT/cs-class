@@ -2,6 +2,8 @@
 
 이 자료의 캐릭터와 배경은 기본 내장 이미지 생성 도구(imagegen)로 제작했습니다. CLI/API 우회 경로는 사용하지 않았습니다. 이 기록을 시작할 때 HTML은 남녀 6표정 v6를 썼으며(지금 번들은 v15 WebP, [게임 README](../../teaching-materials/festival-romance/README.md)), 작은 의상 배지는 사용자 제공 교표를 참조했습니다. 아래는 버전별 제작 기록입니다.
 
+2026-12-01(#140)에 옛 캐릭터 시안 v3~v13의 PNG 19개(약 36MB)를 `assets/`에서 지웠습니다. 아래 기록에 나오는 그 파일 이름은 당시 것이며, 필요하면 git 기록에서 되살립니다(예: `git restore --source=7c4e7a2 -- teaching-materials/festival-romance/assets/haru-boy-v6.png`). 지금 쓰는 그림의 원본 PNG(v15 캐릭터·배경·포스터·휴대폰)는 다시 만들 수 없어 남겼습니다.
+
 ## 캐릭터
 
 - 남학생: `haru-boy-prompt-v2.txt`

@@ -121,7 +121,6 @@ cs-class/
 │  │  ├─ teacher/         # 교사 대시보드, 학생 관리, 수업 공개, 미리보기
 │  │  ├─ community/       # 우리 반 질문(Q&A)
 │  │  ├─ classroom/       # 손들기
-│  │  ├─ explore/         # 공개 홈의 수업 소개(데모) 화면
 │  │  └─ settings/        # 닉네임·비밀번호 설정
 │  └─ lib/
 │     ├─ classroom/       # 도메인 타입, 진도 측정, 수업 메타데이터

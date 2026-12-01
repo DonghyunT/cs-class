@@ -218,10 +218,8 @@ export function buildProgrammingProject(threads?: EntryNode[][], added: AddedObj
 
 // The editor's media, objects and variables are fixed. Preserve incomplete
 // literal inputs here; validity for execution is checked separately below.
-// `key` compares whole saved works (validation/submission). `gradeKey` covers only
-// the graded code (the dog's, or every object's in a dog-free project); the app no
-// longer reads it since name-run records were dropped (#74).
-export function parseProgrammingProject(raw: unknown): { project: Record<string, unknown>; key: string; gradeKey: string; bytes: number; threads: EntryNode[][]; order: string[]; added: AddedObject[]; mainIndex: number; free: boolean; variables: StudentVariable[]; functions: ProgramFunction[] } | null {
+// `key` compares whole saved works (validation/submission).
+export function parseProgrammingProject(raw: unknown): { project: Record<string, unknown>; key: string; bytes: number; threads: EntryNode[][]; order: string[]; added: AddedObject[]; mainIndex: number; free: boolean; variables: StudentVariable[]; functions: ProgramFunction[] } | null {
   if (typeof raw !== "string" || raw.length > MAX_RAW_PROJECT_CHARS) return null;
   try {
     const p = JSON.parse(raw);
@@ -355,16 +353,14 @@ export function parseProgrammingProject(raw: unknown): { project: Record<string,
     // An ‘이 오브젝트에서 사용’ variable belongs to an object in this project; the dog is always rebuilt as `entrybot`.
     if (variables.some((v) => v.object !== null && !(v.object === "entrybot" && mainIndex >= 0) && !ids.has(v.object))) return null;
     const project = JSON.parse(buildProgrammingProject(threads, added, mainIndex, counter, variables, functions));
-    // Projects with only the dog keep the original key so saved checks still match.
-    // Dog-free projects grade every object's code.
     const free = mainIndex < 0;
-    const gradeKey = JSON.stringify(free ? added.map((o) => code(o.threads)) : code(threads));
     // Entry lists new variables first, so the key sorts them to stay the same after a reload.
     const sorted = [...variables].sort((a, b) => a.id < b.id ? -1 : 1);
     // Functions join the key only when the work has some, so works without them keep their key.
+    // A project with only the dog's code keeps the plain code key (a dog-free project always has added objects).
     const functionKey = [...functions].sort((a, b) => a.id < b.id ? -1 : 1).map((f) => ({ id: f.id, name: f.name, body: f.body.map(semantic) }));
-    const key = added.length || variables.length || functions.length ? JSON.stringify({ main: code(threads), mainIndex, added: added.map((o) => ({ ...o, threads: code(o.threads) })), ...(counter ? { counter } : {}), ...(variables.length ? { variables: sorted } : {}), ...(functions.length ? { functions: functionKey } : {}) }) : gradeKey;
-    return { project, threads, added, mainIndex, free, variables, functions, order: [...threads, ...added.flatMap((o) => o.threads)].flatMap(flat), key, gradeKey, bytes: projectBytes(project) };
+    const key = added.length || variables.length || functions.length ? JSON.stringify({ main: code(threads), mainIndex, added: added.map((o) => ({ ...o, threads: code(o.threads) })), ...(counter ? { counter } : {}), ...(variables.length ? { variables: sorted } : {}), ...(functions.length ? { functions: functionKey } : {}) }) : JSON.stringify(code(threads));
+    return { project, threads, added, mainIndex, free, variables, functions, order: [...threads, ...added.flatMap((o) => o.threads)].flatMap(flat), key, bytes: projectBytes(project) };
   } catch { return null; }
 }
 
