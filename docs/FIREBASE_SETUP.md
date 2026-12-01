@@ -83,7 +83,7 @@ main push는 CI와 Vercel 빌드를 병행합니다. Vercel 프로젝트의 Depl
 - `.github/workflows/verify.yml`의 job ID `app`을 바꾸거나 지우기 전에 Vercel의 Deployment Checks를 먼저 새 이름으로 바꿉니다. 이름이 어긋나면 새 배포가 운영에 연결되지 않고 대기합니다.
 - `main` push에는 [`cache.yml`](../.github/workflows/cache.yml)의 `cache` 작업도 함께 돕니다(다음 PR이 읽을 설치·빌드 캐시 저장, [PR CI 시간](DEVELOPMENT.md#검증)). 게이트 대상이 아니므로 이 작업이 늦거나 실패해도 배포는 `app`만 기다립니다. 이 workflow에 `app`이라는 작업을 두지 않습니다.
 - 커밋 메시지에 `[skip ci]`를 쓰지 않습니다. 앱 변경 커밋에서 `app` 검사가 만들어지지 않아 같은 이유로 대기합니다. 문서만 바꾼 커밋은 Vercel이 빌드를 생략(CANCELED)하므로 게이트와 무관하며 `app`도 문서 모드로 짧게 끝나, `[skip ci]`로 얻는 것이 없습니다.
-- `main`에 연달아 push하면 앞선 실행이 취소되고(`verify.yml`의 `concurrency`), 그 SHA는 `app` 성공 없이 운영에 연결되지 않은 채 다음 SHA의 결과를 기다립니다. 취소된 실행의 `app`은 취소가 아니라 실패로 끝납니다(앞 작업이 취소돼도 `app`은 실행되어 판정하기 때문이며, 12/1 #141에서 확인). 그 SHA의 Production 배포가 `failure`로 보이는지는 확인하지 않았습니다. 공개 순서가 꼬이지 않도록 앞 커밋의 `app` 결과를 본 뒤 다음 push를 합니다.
+- `main`에 연달아 push하면 앞선 실행이 취소되고(`verify.yml`의 `concurrency`), 그 SHA는 `app` 성공 없이 운영에 연결되지 않은 채 다음 SHA의 결과를 기다립니다. 취소된 실행의 `app`은 취소가 아니라 실패로 끝납니다(앞 작업이 취소돼도 `app`은 실행되어 판정합니다). 그 SHA의 Production 배포가 `failure`로 보이는지는 확인하지 않았습니다. 공개 순서가 꼬이지 않도록 앞 커밋의 `app` 결과를 본 뒤 다음 push를 합니다.
 - 전체 E2E 수동 실행은 같은 SHA에 별도 `app` 실행을 만들어 배포 대기를 늘릴 수 있습니다(미확인). 언제 어디서 돌리는지는 [검증](DEVELOPMENT.md#검증)을 따릅니다.
 
 문서 전용 변경은 `vercel.json`의 Ignored Build Step으로 앱 빌드를 생략합니다. `VERCEL_GIT_PREVIOUS_SHA`(같은 프로젝트·브랜치의 마지막 성공 배포)부터 비교하며 기준 없음·이력 부족·판정 실패는 빌드를 진행합니다. Vercel은 판정 전에 제외 파일을 지우므로 `.vercelignore`에서 Git commit 메타데이터는 남기고 인증 config·hooks·logs는 제외합니다. 생략은 CANCELED로 표시되고 배포 한도에 포함될 수 있습니다. 문서 push 뒤 main과 운영 SHA가 달라도 정상입니다.
@@ -234,7 +234,7 @@ Auth 비밀번호 변경 뒤 DB 확정이 실패하면 이전 접속을 살리�
 | 서버 함수 지역 | Vercel `cs-class` Production 배포가 `icn1`(서울) | 2026-10-18, #44 배포 정보 |
 | 운영 도메인 | `cs-class-donghyunt.vercel.app`, Firebase Authentication 허용 목록에 등록 | 2026-09-28 사용자 승인으로 등록 |
 | Production 환경변수 | [환경변수 표](#환경변수)의 Production 항목 중 필요할 때만 넣는 `CS_AI_PAUSED`와 `NODE_OPTIONS`(아래 행)를 뺀 전부 등록. `CRON_SECRET` 밖은 Production 전용 Secret(AI 키 2개는 예전 이름 Sensitive로 기록) | 2026-10-13(문서 기록) |
-| 배포 게이트 | Deployment Checks에 GitHub `app`(Production) 연결 | 2026-11-30, #137 공개에서 `app` 성공 뒤 운영 연결 확인(`f880a83`). 실패 차단은 2026-10-19 확인 |
+| 배포 게이트 | Deployment Checks에 GitHub `app`(Production) 연결 | 2026-12-01, #141~#143 공개에서 `app` 성공 뒤 운영 연결 확인(`1f5e1d4`). 같은 날 배포가 `cache` 작업을 기다리지 않는 것(#143)과 취소된 실행의 `app`이 실패로 끝나는 것(#141의 PR 실행)도 확인. 실패 차단은 2026-10-19 확인 |
 | 실행 설정 `NODE_OPTIONS` | Preview·Production에 `--experimental-require-module` | 2026-09-30(보관 인계 기록) |
 | Firestore 규칙 | 전체 거부(서버 전용). 운영 적용본은 저장소 `firestore.rules`와 주석만 다름(주석은 9/28 `ba0dbc7` 판본) | 2026-11-05 사용자 승인으로 기본 DB 규칙을 읽어 대조 |
 | 배포 보존 기간 | Build and Deployment의 Deployment Retention Policy 네 항목 모두 1주. Hobby 롤백은 직전 Production까지만 되므로 늘리지 않음 | 2026-10-18 대시보드 확인(Deployment Storage 4.97/10 GB) |

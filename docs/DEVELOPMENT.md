@@ -223,7 +223,16 @@ node --input-type=module -e "import { spawn } from 'node:child_process'; import 
 | **미분류 파일(서버·공통·설정·검사 파일)이 있을 때** | 아래 [직접 선택 순서](#미분류-파일-로컬-검사)를 따릅니다 | `smoke` 모드로 전체 등록 수업 스모크, 바꾼 파일 중 수업에 매핑된 파일의 검사, [`scripts/e2e-scope.mjs`](../scripts/e2e-scope.mjs)의 `SMOKE_RELATED`가 바꾼 파일에 정한 검사를 실행합니다. 로컬 실행은 `SMOKE_RELATED`를 쓰지 않습니다. 비교 기준이 없거나 조회에 실패하면 전체 등록 수업 스모크만 돌리며 전체 검사로 올리지 않습니다 |
 | **전체 E2E** | `npm run test:e2e`(아래 로컬 전체 실행) | `workflow_dispatch` 수동 실행에서만 돕니다. 자동 실행은 `full`로 올리지 않습니다 |
 
-**PR CI 시간:** E2E는 `verify.yml`의 `e2e` 작업 3개가 검사 파일을 나누어 각자 돕니다(작업마다 가상 머신과 에뮬레이터가 따로이고, 한 작업 안에서는 `playwright.config.ts`의 `workers: 1`). 엔트리 공통 파일(`ENTRY_SHARED`)을 바꾸면 모든 엔트리 수업의 검사가 돌아 PR CI가 push마다 약 10분 걸리고(12/1 #141 측정: 17파일 144개, 나누기 전 약 20분. 공통 스모크 1파일만 돌면 약 3분), 새 push는 앞선 실행을 취소합니다. 고칠 것을 모아 한 번에 push합니다. `workers`를 늘려 한 에뮬레이터에서 함께 돌리지 않습니다. 검사들이 같은 학생 계정(`student-20101`)·학급(`2-1`)·교사 계정을 매번 초기화하고 계정당 세션이 하나라 서로의 로그인을 끊습니다(12/1 실험: 3파일을 작업자 3개로 돌려 29개 중 11개 실패). PR의 첫 실행도 설치·빌드 캐시를 읽도록 [`cache.yml`](../.github/workflows/cache.yml)이 `main` push마다(문서만 바뀐 push 제외) 캐시를 저장합니다. PR이 저장한 캐시는 그 PR만 읽을 수 있고, `verify.yml`의 `main` 실행은 대부분 `verified`라 설치·빌드를 건너뛰기 때문입니다. 두 파일의 캐시 단계가 다르면 오류 없이 빗나가므로 `tests/ci-policy.test.mjs`가 같음을 확인합니다.
+**CI 구성:** 자동 CI([`verify.yml`](../.github/workflows/verify.yml))는 네 작업으로 돕니다.
+- `plan`: 범위를 정하고 정책·문서 검사를 합니다.
+- `checks`(lint, typecheck, 단위 검사, 빌드)와 `e2e`(위 선별/스모크 검사): 비문서 변경일 때 함께 돕니다. `verified`이면 앞선 PR 실행 결과로 대신해 둘 다 건너뜁니다. `e2e`는 검사 파일을 3개 작업이 나누어 돌며, 작업마다 가상 머신과 에뮬레이터가 따로입니다(한 작업 안은 `playwright.config.ts`의 `workers: 1`).
+- `app`: 앞의 작업이 모두 성공했을 때만 성공합니다(판정은 [`ci-policy.mjs`](../scripts/ci-policy.mjs)의 `gatePassed`).
+- 캐시: [`cache.yml`](../.github/workflows/cache.yml)이 `main` push마다(문서만 바뀐 push 제외) 설치·빌드 캐시를 저장해, PR의 첫 실행도 캐시를 읽게 합니다. PR이 저장한 캐시는 그 PR만 읽을 수 있고, `verify.yml`의 `main` 실행은 대부분 `verified`라 설치·빌드를 건너뛰기 때문입니다. 두 파일의 캐시 단계가 다르면 오류 없이 빗나가므로 `tests/ci-policy.test.mjs`가 같음을 확인합니다.
+
+**PR CI 시간:**
+- 엔트리 공통 파일(`ENTRY_SHARED`)을 바꾸면 모든 엔트리 수업의 검사가 돌아 PR CI가 push마다 약 10분 걸립니다(12/1 #141 측정: 17파일 144개, 나누기 전 약 20분. 공통 스모크 1파일만 돌면 약 3분).
+- 새 push는 앞선 실행을 취소하므로, 고칠 것을 모아 한 번에 push합니다.
+- 더 줄이려고 `workers`를 늘려 한 에뮬레이터에서 함께 돌리지 않습니다. 검사들이 같은 학생 계정(`student-20101`)·학급(`2-1`)·교사 계정을 매번 초기화하고 계정당 세션이 하나라 서로의 로그인을 끊습니다(12/1 실험: 3파일을 작업자 3개로 돌려 29개 중 11개 실패).
 
 <a id="전체-e2e를-권하는-기준"></a>**전체 E2E를 권하는 기준:** 인증·권한(`src/lib/server/auth.ts`), 작업 저장 흐름(`useWork`·`work-recovery`), 공통 API 요청(`src/lib/classroom/client.ts`), `LessonShell`을 바꾸는 PR은 작업을 시작할 때 에이전트가 실행을 권하고 사용자에게 묻습니다. 그 밖에는 묻지 않고 돌리지 않습니다. 권하는 것은 승인이 아니므로 실행은 사용자가 정합니다.
 
@@ -238,7 +247,7 @@ node --input-type=module -e "import { spawn } from 'node:child_process'; import 
 
 `:running` 명령은 3000번에 떠 있는 앱을 그대로 씁니다. 로컬에서는 `:running`이 아니어도 3000번에 무엇이든 떠 있으면 Playwright가 그 서버를 재사용하므로, 다른 프로그램이 3000번을 쓰고 있으면 검사가 전부 실패합니다(먼저 포트를 확인). `npm run dev:emulator`로 띄운 앱은 `CS_TIMETABLE_FIXTURE` 없이 가짜 시간표 서버를 켜지 않아 `timetable` 검사가 실패하고 실제 시간표 사이트로 요청이 갈 수 있습니다. 직접 고른 검사에 `timetable`이 있으면 앱과 에뮬레이터를 모두 끄고(3000·8080·9099 비움) `npx.cmd firebase emulators:exec --only auth,firestore --project demo-cs-class "npx playwright test tests/<파일>.spec.ts"`로 돌립니다(Playwright가 가짜 시간표 서버와 함께 앱을 띄웁니다).
 
-자동 CI는 네 작업으로 돕니다. `plan`이 범위를 정하고 정책·문서 검사를 하며, 비문서 변경이면 `checks`(lint, typecheck, 단위 검사, 빌드)와 `e2e`(위 선별/스모크 검사, 3분할)가 함께 돌고(`verified`이면 앞선 PR 실행 결과로 대신해 둘 다 건너뜀), 마지막 `app`은 앞의 작업이 모두 성공했을 때만 성공합니다(판정은 [`ci-policy.mjs`](../scripts/ci-policy.mjs)의 `gatePassed`). 스모크 성공을 전체 회귀 검증 성공으로 해석하지 않습니다. PR 경로에서 GitHub 전체 검사를 돌리기로 정했으면([권하는 기준](#전체-e2e를-권하는-기준)) 병합 전에 PR 브랜치에서 `gh workflow run verify.yml --ref <브랜치>`로 실행합니다(`main`에서 돌리면 실패를 공개 뒤에 압니다). `main`에서 돌려야 하면 운영 반영을 확인한 뒤 실행합니다. `main` push의 `app` 성공은 Vercel 운영 반영의 조건이기도 하며, 그 규칙(`[skip ci]` 금지·검사 이름 변경 순서, 수동 실행이 배포 대기에 주는 영향 등)은 [서버 안내](FIREBASE_SETUP.md#ci와-운영-공개)가 단일 기준입니다.
+스모크 성공을 전체 회귀 검증 성공으로 해석하지 않습니다. PR 경로에서 GitHub 전체 검사를 돌리기로 정했으면([권하는 기준](#전체-e2e를-권하는-기준)) 병합 전에 PR 브랜치에서 `gh workflow run verify.yml --ref <브랜치>`로 실행합니다(`main`에서 돌리면 실패를 공개 뒤에 압니다). `main`에서 돌려야 하면 운영 반영을 확인한 뒤 실행합니다. `main` push의 `app` 성공은 Vercel 운영 반영의 조건이기도 하며, 그 규칙(`[skip ci]` 금지·검사 이름 변경 순서, 수동 실행이 배포 대기에 주는 영향 등)은 [서버 안내](FIREBASE_SETUP.md#ci와-운영-공개)가 단일 기준입니다.
 
 [`run-selected-e2e.mjs`](../scripts/run-selected-e2e.mjs)는 자동 GitHub 실행에서 `full` 계획과 알 수 없는 모드를 거절하고, 로컬에서는 범위를 매번 새로 계산합니다(`--plan`이나 `CS_E2E_PLAN_PATH`를 명시하지 않으면 남은 `scratch/ci/e2e-plan.json`을 읽지 않음). 로컬 결과가 `full`인데 그대로 돌릴 때는 `--full`을 붙입니다(예: `npm run test:e2e:scope -- --full`, 실행 여부는 [권하는 기준](#전체-e2e를-권하는-기준)). `smoke` 모드는 수업 필터를 해제해 전체 등록 수업을 확인하고, 등록 수업만의 `affected` 모드는 해당 수업에 한정합니다. CI의 `e2e` 작업들은 `plan` 작업이 정한 계획을 그대로 받아 `CS_E2E_SHARD`(예: `2/3`)가 가리키는 몫만 돌립니다. 파일 단위로 나누므로 검사 파일이 셋보다 적으면 몫이 빈 작업은 검사 없이 성공합니다. 로컬 실행은 나누지 않습니다.
 
