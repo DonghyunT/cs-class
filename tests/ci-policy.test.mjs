@@ -349,6 +349,28 @@ test("docs and verified skip the app check jobs while policy stays, and every sh
   assert.ok(write > 0 && e2e.indexOf("npm run test:e2e:scope") > write);
 });
 
+test("the cache workflow saves on main the same caches verify.yml's jobs restore", () => {
+  const warm = readFileSync(new URL("../.github/workflows/cache.yml", import.meta.url), "utf8").replaceAll("\r\n", "\n");
+  const { checks, e2e } = workflowJobs();
+  // A step differing in path, key or action version restores nothing, and nothing fails to say so.
+  const cacheSteps = (text, action) => text.split(/(?=^ {6}- )/m).filter(step => step.includes(`uses: ${action}@`))
+    .map(step => step.replace(/^\s*#.*\n/gm, "").replace(action, "actions/cache").trimEnd());
+  const saved = cacheSteps(warm, "actions/cache");
+  assert.equal(saved.length, 2);
+  assert.match(saved[0], /path: ~\/\.npm$/m);
+  assert.match(saved[1], /path: \.next\/cache$/m);
+  assert.deepEqual(cacheSteps(checks, "actions/cache"), saved);
+  assert.deepEqual(cacheSteps(e2e, "actions/cache/restore"), saved);
+  const setupNode = text => text.match(/^ {6}- uses: actions\/setup-node@.*\n {8}with:\n {10}node-version: .*$/m)?.[0];
+  assert.ok(setupNode(warm));
+  assert.equal(setupNode(warm), setupNode(checks));
+  // Only main's caches reach every pull request, and the deploy gate's job name must stay verify.yml's alone.
+  assert.match(warm, /^on:\n {2}push:\n {4}branches: \['main'\]\n/m);
+  assert.doesNotMatch(warm, /^ {2}app:/m);
+  const install = warm.indexOf("- run: npm ci\n"), build = warm.indexOf("- run: npm run build\n");
+  assert.ok(install > warm.lastIndexOf("uses: actions/cache@") && build > install);
+});
+
 test("the fingerprint changes with every non-document file and with nothing else", () => {
   const root = mkdtempSync(path.join(tmpdir(), "cs-class-code-"));
   const previous = process.cwd();
