@@ -1,0 +1,12 @@
+{
+  "archivedAt": "2026-12-01 Asia/Seoul",
+  "sourceCommit": "cb1fc05d6ea09b5fde72164016923ed009222b64",
+  "files": [
+    {
+      "source": "README.md",
+      "archived": "README-historical.md",
+      "bytes": 11741,
+      "sha256": "bd7a64b9c3e3fec809bf849bd0e58a7aac3a0dac793e226aafeaecc0af54edbe"
+    }
+  ]
+}

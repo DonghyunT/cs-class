@@ -34,7 +34,7 @@
 
 ## 아키텍처 & 수업 개발 규칙
 - **환경 분리:** 테스트 및 개발은 `demo-cs-class` 및 에뮬레이터(Auth 9099 / Firestore 8080)만 사용합니다.
-- **컴포넌트 구조:** 화면별 폴더에 둡니다(폴더 목록은 [README 저장소 구조](README.md#6-저장소-구조-directory-structure), 복습 수업은 `student/review/`). 앱 전체 틀과 공용 화면 조각(`app-shell`, 세션·이동·로그인, 수업 진입 `classroom.tsx`, `visuals`, `dashboard-art`)은 `src/components/` 바로 아래에 둡니다.
+- **컴포넌트 구조:** 화면별 폴더에 둡니다(폴더 목록은 [README 저장소 구조](README.md#저장소-구조), 복습 수업은 `student/review/`). 앱 전체 틀과 공용 화면 조각(`app-shell`, 세션·이동·로그인, 수업 진입 `classroom.tsx`, `visuals`, `dashboard-art`)은 `src/components/` 바로 아래에 둡니다.
 - **수업 수동 저장:** 학생 작업은 반드시 공통 훅 [`useWork`](src/components/student/use-work.ts)를 사용합니다([코드 계약](docs/DEVELOPMENT.md#학생-수업-수동-저장-아키텍처-및-계약), 모범 코드: `src/components/student/review/flowchart.tsx`).
 - **신규 수업 추가:** 신규 수업 추가 시 [개발 안내의 수업 추가 체크리스트](docs/DEVELOPMENT.md#신규-수업-추가-및-선별-검증-연동-체크리스트) 4단계를 필수 준수합니다.
 - **구현 원칙:** 가장 단순한 구현을 우선하고, 외부 라이브러리·API는 공식 문서와 대조합니다. 같은 방법이 2회 연속 실패하면 가설을 다시 세웁니다.
