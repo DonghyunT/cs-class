@@ -9,7 +9,7 @@
 
 ## 최근 반영
 
-- **#145 함수 수업 11번째 함수·삭제·블록 수** (12/1): 함수가 10개면 두 추가 버튼이 아무것도 바꾸지 않고 안내 줄(보이게 스크롤)에 지우는 곳을 알리고, 엔트리 확인창 부품이 없어 막혀 있던 속성 탭 ✕ 삭제를 수업 화면 확인창(이름·호출 블록 수)으로 살리고, 머리줄을 함수 본문까지 센 `작품 전체 블록 N 개`로 바꿨습니다([ENTRY §6](ENTRY.md#entry-함수)). 학생 역할 Codex 3명 11회 검토 끝에 모두 만족. 검증: `check`(로직 156), `functions.spec.ts` 21 통과, PR CI. 전체 E2E 미실행.
+- **#145 함수 수업 11번째 함수·삭제·블록 수** (12/1): 함수가 10개면 두 추가 버튼이 아무것도 바꾸지 않고 안내 줄(보이게 스크롤)에 지우는 곳을 알리고, 엔트리 확인창 부품이 없어 막혀 있던 속성 탭 ✕ 삭제를 수업 화면 확인창(이름·호출 블록 수)으로 살리고, 머리줄을 함수 본문까지 센 `작품 전체 블록 N 개`로 바꿨습니다([ENTRY §6](ENTRY.md#entry-함수)). 좁은 화면(1,366px 등)의 느린 PC에서 손대지 않은 작품이 ‘저장하지 않은 변경 있음’이 되던 원인(무대를 줄인 직후의 조립판 크기 캐시, [ENTRY §3](ENTRY.md#entry-팔레트))도 고쳤습니다. 학생 역할 Codex 3명 11회 검토 끝에 모두 만족. 검증: `check`(로직 156), `functions.spec.ts` 21 통과, PR CI. 전체 E2E 미실행.
 - **#144 README 개편** (12/1): 대문을 가운데 정렬 로고·한 줄 소개(영어 요약 포함)·화면 캡처 5장으로 시작하게 바꾸고, 실행 방법·문서 목록·저장소 구조는 아래로 내렸습니다. 캡처는 로컬 데모의 게스트 계정으로 찍으며 `scripts/capture-readme.mjs`로 다시 만듭니다([원문](archive/cs-class/2026-12-01-before-readme-refresh/README.md)). 오픈소스 라이선스는 두지 않기로 했습니다(선생님 결정). 검증: `check`, GitHub 화면에서 렌더링 확인. 전체 E2E 미실행(앱 코드 변경 없음).
 - **#141~#143 CI 정비** (12/1): PR CI의 E2E를 3개 작업으로 나누고(`app`은 마지막 작업으로 이름 유지, Vercel 설정 변경 없음), 사용 중단 경고가 뜨던 Actions 버전을 올리고, `main` push마다 설치·빌드 캐시를 저장하는 `cache.yml`을 더했습니다([CI 구성·시간](DEVELOPMENT.md#검증), [게이트 규칙](FIREBASE_SETUP.md#ci와-운영-공개)). 엔트리 17파일 144개 기준 PR CI는 20.4분에서 10.3분이 됐습니다. 검증: `check`, PR CI, 전체 E2E(#142 브랜치 `96cd16d`, 3묶음 524 통과·14 건너뜀). `main` 캐시는 #144의 첫 실행에서 읽혔습니다(작업당 `npm ci` 26~32초, 스모크 실행 2.8분).
 - **#140 안 쓰는 코드·옛 시안 정리** (12/1): 어디서도 연결되지 않던 초기 데모 화면 `/explore/[id]`(4파일)와 `scripts/measure-public-home.mjs`, 엔트리 파서의 `gradeKey`, 축제 옛 캐릭터 시안 PNG 19개(v3~v13, 약 36MB, [이미지 기록](reference/2026-11-23-festival-image-notes.md))를 지웠습니다. `src/lib/utils.ts`는 `components.json`이 가리키는 자리라, 지금 쓰는 그림의 원본 PNG(약 27MB)는 다시 만들 수 없어 남겼습니다. 검증: `check`(단위 156), `build`, 지정 E2E 6파일 55 통과, PR CI. 전체 E2E 미실행.
@@ -29,7 +29,7 @@
 ## 남은 한계와 다음 결정
 
 - **전체 E2E:** GitHub 마지막 성공은 12/1 #142 브랜치 `96cd16d`(524 통과·14 건너뜀, 3묶음으로 나눈 첫 전체 실행), `main`은 10/18 `7264de7`입니다. Firebase 5xx·차단 응답 E2E는 없습니다(#44).
-- **검사 불안정:** `main` CI의 `programming-classroom`·`conditionals` 10초 대기, 로컬의 `programming-classroom`·`flowchart-auto-completion`·`review-flowchart` 빈 기호·`guest-login`·`student-ui` 첫 화면·`manual-save-entry`가 재실행에서 통과한 적이 있습니다(원인 미확정, 반복 시 [대기 기준](DEVELOPMENT.md#34-디버깅-및-flaky-방지-원칙) 점검).
+- **검사 불안정:** `main` CI의 `programming-classroom`·`conditionals` 10초 대기, 로컬의 `programming-classroom`·`flowchart-auto-completion`·`review-flowchart` 빈 기호·`guest-login`·`student-ui` 첫 화면·`manual-save-entry`가 재실행에서 통과한 적이 있습니다(원인 미확정, 반복 시 [대기 기준](DEVELOPMENT.md#34-디버깅-및-flaky-방지-원칙) 점검). 엔트리 작업실의 거짓 미저장은 #145에서 한 원인을 고쳤고, `manual-save-entry`가 같은 원인이었는지는 확인하지 않았습니다.
 - **로그인 제한(#117):** 한도 안의 쓰기 비용과 공용 IP 잠김은 남았습니다(방화벽 미적용). `csRateLimits`·`csGoogleExchanges`의 보관 기간·정리 작업은 아직 없습니다.
 - **의존성:** 11/24 `npm audit` 42건(critical 0, 운영 의존성 12건). 운영 쪽 high는 `@grpc/grpc-js`(GHSA-m9gg-hp2v-232j, 서버 `firebase-admin`만 Firestore를 써서 해당 없음)뿐입니다.
 - **Firestore 무료 한도:** 10/21 실제 두 반(엔트리)은 읽기 약 3만·쓰기 약 1.4만이었고 저장·채점만 반당 쓰기 약 1천 회라, 일일 무료 읽기 5만 회 안을 보장하지 않습니다.

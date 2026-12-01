@@ -452,6 +452,10 @@ try {
         if (programming) for (const variable of message.project.variables ?? []) {
           if (["cs-A", "cs-B"].includes(variable.id)) variable.visible = showVariables;
         }
+        // loadProject fits the threads into the board's cached rect, which lags behind a stage resize (stage-size, sent
+        // just before load on narrow screens). On a slow PC the stale rect pushed threads without saved anchors aside
+        // (x 50 → 76.84), so untouched work read as edited. Measure the board first.
+        Entry.getMainWS()?.board?.updateOffset?.();
         Entry.loadProject(message.project);
         // Selecting the module shows the connect button; the browser's port chooser opens only from that click.
         if (robot && Entry.hwLite?.getStatus() !== "connected") Entry.do("objectAddHardwareLiteBlocks", Entry.HARDWARE_LITE_LIST["020E01"]);
