@@ -186,6 +186,12 @@ export async function selectScope(env, baseline = findBaseline, diff = changedFi
   }
 }
 
+// verify.yml's last job, `app`, is the deploy gate. The check jobs may be skipped only when the plan needs no app check.
+export function gatePassed({ PLAN_MODE, PLAN_RESULT, CHECKS_RESULT, E2E_RESULT }) {
+  const expected = PLAN_MODE === "docs" || PLAN_MODE === "verified" ? "skipped" : "success";
+  return PLAN_RESULT === "success" && CHECKS_RESULT === expected && E2E_RESULT === expected;
+}
+
 export function ignoreBuild(env, diff = changedFiles) {
   try { return classify(diff(env.VERCEL_GIT_PREVIOUS_SHA)) === "docs"; }
   catch { return false; }
@@ -206,14 +212,19 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       console.warn("Could not write scratch/ci/e2e-plan.json:", err.message);
     }
     if (process.env.GITHUB_OUTPUT) {
-      appendFileSync(process.env.GITHUB_OUTPUT, `mode=${result.mode}\nbase=${result.base ?? ""}\nplan=scratch/ci/e2e-plan.json\ncode=${codeToRecord(process.env, result)}\n`);
+      // plan: one line of JSON, handed to every E2E shard so they all run this same plan.
+      appendFileSync(process.env.GITHUB_OUTPUT, `mode=${result.mode}\nbase=${result.base ?? ""}\nplan=${JSON.stringify(result)}\ncode=${codeToRecord(process.env, result)}\n`);
     }
     if (process.env.GITHUB_STEP_SUMMARY) {
       appendFileSync(process.env.GITHUB_STEP_SUMMARY,
         `### Verification scope\n- Mode: ${result.mode}\n- Reason: ${result.reason}\n- Baseline: ${result.base ?? "none"}\n- Lessons: ${result.lessonIds.join(", ") || "none"}\n- Test files: ${result.testFiles.length}\n`);
     }
+  } else if (process.argv[2] === "gate") {
+    const { PLAN_MODE, PLAN_RESULT, CHECKS_RESULT, E2E_RESULT } = process.env;
+    console.log(JSON.stringify({ PLAN_MODE, PLAN_RESULT, CHECKS_RESULT, E2E_RESULT }));
+    process.exitCode = gatePassed(process.env) ? 0 : 1;
   } else {
-    console.error("Usage: node scripts/ci-policy.mjs scope|ignore-build");
+    console.error("Usage: node scripts/ci-policy.mjs scope|gate|ignore-build");
     process.exitCode = 1;
   }
 }

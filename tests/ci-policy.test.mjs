@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, renameSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { changedFiles, classify, codeFingerprint, codeToRecord, findBaseline, findTestedRun, findVerifiedRun, ignoreBuild, selectScope } from "../scripts/ci-policy.mjs";
+import { changedFiles, classify, codeFingerprint, codeToRecord, findBaseline, findTestedRun, findVerifiedRun, gatePassed, ignoreBuild, selectScope } from "../scripts/ci-policy.mjs";
 
 const sha = "a".repeat(40);
 const env = { GITHUB_EVENT_NAME: "push", GITHUB_REF: "refs/heads/main", GITHUB_TOKEN: "test-only",
@@ -284,28 +284,69 @@ test("only a pull_request run on its normal scope leaves a record", async () => 
   }
 });
 
-test("the workflow records tested code last, under the name the next run looks for", () => {
-  const workflow = readFileSync(new URL("../.github/workflows/verify.yml", import.meta.url), "utf8");
-  const step = workflow.indexOf("- name: Record tested code ${{ steps.scope.outputs.code }}");
-  const e2e = workflow.lastIndexOf("run: npm run test:e2e:scope");
-  assert.ok(e2e > 0 && step > e2e, "must run after E2E");
-  assert.doesNotMatch(workflow.slice(step + 1), /^\s+- /m, "must be the last step");
-  // No status function here: a failed step above skips the record.
-  assert.match(workflow.slice(step), /\n\s+if: steps\.scope\.outputs\.code != ''\s/);
+// verify.yml's jobs by id, each as its own text.
+function workflowJobs() {
+  const workflow = readFileSync(new URL("../.github/workflows/verify.yml", import.meta.url), "utf8").replaceAll("\r\n", "\n");
+  const parts = workflow.slice(workflow.indexOf("\njobs:\n") + 7).split(/^ {2}(\w+):\n/m);
+  return Object.fromEntries(parts.slice(1).flatMap((part, index, all) => index % 2 ? [] : [[part, all[index + 1]]]));
+}
+
+test("the gate passes only when every job succeeded, or a docs or verified plan skipped the app checks", () => {
+  const passed = { PLAN_MODE: "smoke", PLAN_RESULT: "success", CHECKS_RESULT: "success", E2E_RESULT: "success" };
+  const skipped = { ...passed, CHECKS_RESULT: "skipped", E2E_RESULT: "skipped" };
+  for (const mode of ["smoke", "affected", "full"]) {
+    assert.equal(gatePassed({ ...passed, PLAN_MODE: mode }), true);
+    assert.equal(gatePassed({ ...skipped, PLAN_MODE: mode }), false);
+  }
+  for (const mode of ["docs", "verified"]) assert.equal(gatePassed({ ...skipped, PLAN_MODE: mode }), true);
+  for (const key of ["PLAN_RESULT", "CHECKS_RESULT", "E2E_RESULT"]) {
+    for (const result of ["failure", "cancelled", "skipped", "", undefined]) {
+      assert.equal(gatePassed({ ...passed, [key]: result }), false, key + "=" + result);
+    }
+  }
+  // A failed or cancelled plan job leaves no mode, and its dependents are skipped.
+  for (const result of ["failure", "cancelled", "skipped"]) {
+    assert.equal(gatePassed({ ...skipped, PLAN_MODE: "", PLAN_RESULT: result }), false);
+    assert.equal(gatePassed({ ...skipped, PLAN_MODE: "docs", PLAN_RESULT: result }), false);
+  }
+  // One failed or cancelled shard fails the whole matrix result.
+  for (const mode of ["docs", "verified"]) assert.equal(gatePassed({ ...skipped, PLAN_MODE: mode, E2E_RESULT: "failure" }), false);
 });
 
-test("verified skips repeated caches and app checks while policy and the final record remain", () => {
-  const workflow = readFileSync(new URL("../.github/workflows/verify.yml", import.meta.url), "utf8");
-  const steps = workflow.split(/(?=^ {6}- )/m);
-  const repeated = steps.filter(step => /actions\/cache@v4|run: npm (?:ci|run (?:lint|typecheck|test:review|build))\s*$/m.test(step));
-  assert.equal(repeated.length, 7);
-  for (const step of repeated) {
-    assert.match(step, /if: steps\.scope\.outputs\.mode != 'docs' && steps\.scope\.outputs\.mode != 'verified'/);
+test("app is the last job, always runs the gate over every job, and records tested code last", () => {
+  const jobs = workflowJobs();
+  assert.deepEqual(Object.keys(jobs), ["plan", "checks", "e2e", "app"]);
+  const { app } = jobs;
+  // always(): without it a failed or cancelled job would leave the deploy gate's check skipped instead of failed.
+  assert.match(app, /^ {4}needs: \[plan, checks, e2e\]\n {4}if: always\(\)\n/);
+  for (const line of ["PLAN_MODE: ${{ needs.plan.outputs.mode }}", "PLAN_RESULT: ${{ needs.plan.result }}",
+    "CHECKS_RESULT: ${{ needs.checks.result }}", "E2E_RESULT: ${{ needs.e2e.result }}"]) assert.ok(app.includes(line), line);
+  const gate = app.indexOf("run: node scripts/ci-policy.mjs gate");
+  const step = app.indexOf("- name: Record tested code ${{ needs.plan.outputs.code }}");
+  assert.ok(gate > 0 && step > gate, "must run after the gate");
+  assert.doesNotMatch(app.slice(step + 1), /^\s+- /m, "must be the last step");
+  // No status function on a step: a failed gate skips the record.
+  assert.deepEqual(app.match(/^ {6,}if: .*$/gm), ["        if: needs.plan.outputs.code != ''"]);
+});
+
+test("docs and verified skip the app check jobs while policy stays, and every shard runs the plan job's plan", () => {
+  const { plan, checks, e2e } = workflowJobs();
+  for (const job of [checks, e2e]) {
+    assert.match(job, /^ {4}needs: plan\n(?: {4}#.*\n)* {4}if: needs\.plan\.outputs\.mode != 'docs' && needs\.plan\.outputs\.mode != 'verified'\n/);
+    assert.doesNotMatch(job, /^ {6,}if: /m);
   }
-  const policy = steps.find(step => step.includes('name: Verify policy and documentation'));
-  assert.ok(policy.includes('node --test'));
-  assert.ok(policy.includes('node scripts/check-docs.mjs'));
-  assert.doesNotMatch(policy, /^\s+if:/m);
+  for (const command of ["ci", "run lint", "run typecheck", "run test:review", "run build"]) assert.ok(checks.includes("- run: npm " + command + "\n"), command);
+  assert.doesNotMatch(plan, /^\s+if: /m);
+  const policy = plan.slice(plan.indexOf("name: Verify policy and documentation"));
+  assert.ok(policy.includes("node --test"));
+  assert.ok(policy.includes("node scripts/check-docs.mjs"));
+  assert.ok(plan.includes("e2e: ${{ steps.scope.outputs.plan }}"));
+  assert.ok(e2e.includes("CS_E2E_PLAN: ${{ needs.plan.outputs.e2e }}"));
+  assert.ok(e2e.includes("CS_E2E_SHARD: ${{ matrix.shard }}/3"));
+  assert.match(e2e, /shard: \[1, 2, 3\]/);
+  // Without this file the runner would work out its own scope, and shards could disagree.
+  const write = e2e.indexOf("printf '%s' \"$CS_E2E_PLAN\" > scratch/ci/e2e-plan.json");
+  assert.ok(write > 0 && e2e.indexOf("npm run test:e2e:scope") > write);
 });
 
 test("the fingerprint changes with every non-document file and with nothing else", () => {

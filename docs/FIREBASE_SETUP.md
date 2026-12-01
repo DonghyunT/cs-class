@@ -1,6 +1,6 @@
 # Firebase·Vercel 운영 설정과 배포
 
-갱신: 2026-11-30(Asia/Seoul). 운영 Firebase·Vercel의 설정·배포·복구 절차와 실제 학생 명부·첫 수업 운영 절차입니다. 승인 대상은 `cs-class-f74c4`, 기본 Firestore Standard DB는 서울(`asia-northeast3`)입니다. V1이나 도구가 이전에 가리키던 다른 프로젝트를 사용하지 않습니다. 지금 설정이 어떤 상태인지는 끝의 [운영 환경 현황](#운영-환경-현황)에 모읍니다.
+갱신: 2026-12-01(Asia/Seoul). 운영 Firebase·Vercel의 설정·배포·복구 절차와 실제 학생 명부·첫 수업 운영 절차입니다. 승인 대상은 `cs-class-f74c4`, 기본 Firestore Standard DB는 서울(`asia-northeast3`)입니다. V1이나 도구가 이전에 가리키던 다른 프로젝트를 사용하지 않습니다. 지금 설정이 어떤 상태인지는 끝의 [운영 환경 현황](#운영-환경-현황)에 모읍니다.
 
 ## 연결 기준
 
@@ -73,15 +73,16 @@ Preview와 Production 양쪽에 Config 유형의 `NODE_OPTIONS=--experimental-re
 
 ### CI와 운영 공개
 
-main push는 CI와 Vercel 빌드를 병행합니다. Vercel 프로젝트의 Deployment Checks에 GitHub `app` 검사를 Production 조건으로 연결하며, 성공 전에는 새 배포를 운영 도메인에 연결하지 않습니다. 실패·취소·대기는 기존 운영 버전을 유지합니다. 불안정한 검사 때문에 `app`이 실패하면 Production 배포가 `failure`로 표시되며, 실패한 단계만 재실행(`gh run rerun <run-id> --failed`)해 성공하면 같은 SHA가 운영에 반영됩니다. `app`이 Vercel 빌드 READY보다 먼저 끝나면 `app` 성공 뒤에도 배포가 `Waiting for checks`로 멈출 수 있습니다. 그 `app` 실행을 다시 돌리면(`gh run rerun <run-id>`) 연결됩니다. 두 재실행 모두 그 SHA를 운영에 공개하므로 [AGENTS의 승인 범위](../AGENTS.md#검증-및-배포-규칙)를 따릅니다. 이 설정은 Vercel 대시보드에서만 바꿀 수 있어 코드나 문서만으로는 현재 상태를 알 수 없습니다. 빌드 READY와 운영 별칭 연결을 구분합니다. 게이트의 연결 상태는 [운영 환경 현황](#운영-환경-현황)에 두며, 게이트를 추가·제거하면 같은 작업에서 이 절과 현황 표를 함께 고칩니다.
+main push는 CI와 Vercel 빌드를 병행합니다. Vercel 프로젝트의 Deployment Checks에 GitHub `app` 검사를 Production 조건으로 연결하며, 성공 전에는 새 배포를 운영 도메인에 연결하지 않습니다. 실패·취소·대기는 기존 운영 버전을 유지합니다. 불안정한 검사 때문에 `app`이 실패하면 Production 배포가 `failure`로 표시되며, 실패한 작업과 그 뒤의 `app`만 재실행(`gh run rerun <run-id> --failed`)해 성공하면 같은 SHA가 운영에 반영됩니다. `app`이 Vercel 빌드 READY보다 먼저 끝나면 `app` 성공 뒤에도 배포가 `Waiting for checks`로 멈출 수 있습니다. 그 `app` 실행을 다시 돌리면(`gh run rerun <run-id>`) 연결됩니다. 두 재실행 모두 그 SHA를 운영에 공개하므로 [AGENTS의 승인 범위](../AGENTS.md#검증-및-배포-규칙)를 따릅니다. 이 설정은 Vercel 대시보드에서만 바꿀 수 있어 코드나 문서만으로는 현재 상태를 알 수 없습니다. 빌드 READY와 운영 별칭 연결을 구분합니다. 게이트의 연결 상태는 [운영 환경 현황](#운영-환경-현황)에 두며, 게이트를 추가·제거하면 같은 작업에서 이 절과 현황 표를 함께 고칩니다.
 
 자동 `app` 범위와 전체 E2E 실행 조건은 [검증](DEVELOPMENT.md#검증)을 따르며, 배포 검사 통과를 전체 E2E 통과로 기록하지 않습니다. 실제 검사한 코드 지문이 같은 성공 PR 실행을 재사용하는 `verified`도 성공한 `app`이므로 게이트를 통과합니다. 재사용하는 검사와 기록 조건은 개발 안내가 단일 기준이며 Vercel Production 빌드는 별도로 실행합니다.
 
 게이트와 workflow는 `app`이라는 검사 이름으로 맺어져 있어 아래를 함께 지킵니다.
 
+- `app`은 `verify.yml`의 마지막 작업이며, 앞선 `plan`·`checks`·`e2e` 작업이 모두 성공해야(문서·`verified` 실행은 `checks`·`e2e`를 건너뛴 경우에만) 성공합니다. 판정은 [`ci-policy.mjs`](../scripts/ci-policy.mjs)의 `gatePassed`입니다. `app`의 `needs`와 `if: always()`를 지우지 않습니다. 없으면 앞 작업이 실패·취소됐을 때 `app`이 실패가 아니라 건너뜀으로 끝나며, 게이트가 건너뜀을 어떻게 다루는지는 확인하지 않았습니다.
 - `.github/workflows/verify.yml`의 job ID `app`을 바꾸거나 지우기 전에 Vercel의 Deployment Checks를 먼저 새 이름으로 바꿉니다. 이름이 어긋나면 새 배포가 운영에 연결되지 않고 대기합니다.
 - 커밋 메시지에 `[skip ci]`를 쓰지 않습니다. 앱 변경 커밋에서 `app` 검사가 만들어지지 않아 같은 이유로 대기합니다. 문서만 바꾼 커밋은 Vercel이 빌드를 생략(CANCELED)하므로 게이트와 무관하며 `app`도 문서 모드로 짧게 끝나, `[skip ci]`로 얻는 것이 없습니다.
-- `main`에 연달아 push하면 앞선 실행이 취소되고(`verify.yml`의 `concurrency`), 그 SHA는 `app` 성공 없이 운영에 연결되지 않은 채 다음 SHA의 결과를 기다립니다. 공개 순서가 꼬이지 않도록 앞 커밋의 `app` 결과를 본 뒤 다음 push를 합니다.
+- `main`에 연달아 push하면 앞선 실행이 취소되고(`verify.yml`의 `concurrency`), 그 SHA는 `app` 성공 없이 운영에 연결되지 않은 채 다음 SHA의 결과를 기다립니다. 취소된 실행의 `app`은 취소가 아니라 실패로 끝납니다(앞 작업이 취소돼도 `app`은 실행되어 판정하기 때문이며, 12/1 #141에서 확인). 그 SHA의 Production 배포가 `failure`로 보이는지는 확인하지 않았습니다. 공개 순서가 꼬이지 않도록 앞 커밋의 `app` 결과를 본 뒤 다음 push를 합니다.
 - 전체 E2E 수동 실행은 같은 SHA에 별도 `app` 실행을 만들어 배포 대기를 늘릴 수 있습니다(미확인). 언제 어디서 돌리는지는 [검증](DEVELOPMENT.md#검증)을 따릅니다.
 
 문서 전용 변경은 `vercel.json`의 Ignored Build Step으로 앱 빌드를 생략합니다. `VERCEL_GIT_PREVIOUS_SHA`(같은 프로젝트·브랜치의 마지막 성공 배포)부터 비교하며 기준 없음·이력 부족·판정 실패는 빌드를 진행합니다. Vercel은 판정 전에 제외 파일을 지우므로 `.vercelignore`에서 Git commit 메타데이터는 남기고 인증 config·hooks·logs는 제외합니다. 생략은 CANCELED로 표시되고 배포 한도에 포함될 수 있습니다. 문서 push 뒤 main과 운영 SHA가 달라도 정상입니다.

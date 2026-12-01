@@ -51,7 +51,14 @@ if (plan.mode === "full" && !isCI && !allowFull) {
   process.exit(1);
 }
 
-console.log(`[E2E Runner] Mode: ${plan.mode}, Reason: ${plan.reason}`);
+// CI runs one plan as several jobs (verify.yml). Playwright deals out whole files, so a small plan leaves some shards empty.
+const shard = process.env.CS_E2E_SHARD;
+if (shard && !/^[1-9]\d*\/[1-9]\d*$/.test(shard)) {
+  console.error(`Invalid CS_E2E_SHARD: ${shard}`);
+  process.exit(1);
+}
+
+console.log(`[E2E Runner] Mode: ${plan.mode}, Reason: ${plan.reason}${shard ? `, Shard: ${shard}` : ""}`);
 
 if (plan.mode === "docs") {
   console.log("Documents only: skipping E2E tests.");
@@ -87,7 +94,7 @@ if (plan.mode === "affected" || plan.mode === "smoke") {
 if (isRunning) {
   // Execute playwright directly against already running server/emulators
   const playwrightBin = path.join("node_modules", "@playwright", "test", "cli.js");
-  const child = spawn(process.execPath, [playwrightBin, "test", ...testTargets], {
+  const child = spawn(process.execPath, [playwrightBin, "test", ...testTargets, ...(shard ? [`--shard=${shard}`] : [])], {
     env,
     stdio: "inherit"
   });
