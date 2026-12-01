@@ -8,8 +8,6 @@ on:
     paths-ignore:
       - 'docs/**'
       - '**/*.md'
-  # TEMP: lets this pull request run the job once before merge; removed before merge.
-  pull_request:
 permissions:
   contents: read
 concurrency:
