@@ -58,12 +58,16 @@ export function reviewSandwich(state) {
     }
 
 export function parseSandwichCommand(text) {
-      const t = text.trim();
+      // A bread knife ('빵칼', '식빵 칼') is the knife: its 빵 names no bread.
+      const t = text.trim().replace(/식?빵\s*칼/g, '칼');
       const clauses = t.split(/(?:하고|한 뒤|한 후|다음에|그리고|,|\n)\s*/).filter(Boolean);
       if (clauses.length > 1) {
         const results = clauses.map(clause => parseSandwichCommand(clause));
         if (results.some(result => !result || result.type !== 'ACTION')) return { type:'CLARIFY', clarify_message:'동작을 한 문장씩 나누어 입력해 주세요.' };
-        return { type:'ACTION', actions:results.flatMap(result=>result.actions) };
+        const actions = results.flatMap(result=>result.actions);
+        // A saved command and the server's answer hold 30 actions at most.
+        if (actions.length > 30) return { type:'CLARIFY', clarify_message:'한 번에 30개 동작까지만 실행할 수 있어요. 문장을 나누어 입력해 주세요.' };
+        return { type:'ACTION', actions };
       }
       const actions = [];
 
@@ -78,8 +82,10 @@ export function parseSandwichCommand(text) {
       }
 
       if (t.includes('식빵') || t.includes('빵')) {
-        // With cheese in the sentence, 올려 puts the cheese on the bread ('치즈를 식빵 위에 올려').
-        if (t.includes('꺼내') || t.includes('놓') || (t.includes('올려') && !t.includes('치즈')) || t.includes('배치') || t.includes('준비')) {
+        // With cheese in the sentence, one 올려 or an ending like '올려놓아' puts the cheese on the bread ('치즈를 식빵 위에 올려놓아').
+        // Only the first is the cheese's: a second placing verb still takes out bread, so the two-action sentence is refused below.
+        const placing = t.includes('치즈') ? t.replace(/(?:올려|얹어|넣어)\s*놓|올려/, '') : t;
+        if (t.includes('꺼내') || placing.includes('놓') || placing.includes('올려') || t.includes('배치') || t.includes('준비')) {
           if (t.includes('2') || t.includes('두') || t.includes('두장') || t.includes('둘')) {
             actions.push('TAKE_BREAD', 'TAKE_BREAD');
           } else {

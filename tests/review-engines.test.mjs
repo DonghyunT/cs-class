@@ -28,3 +28,20 @@ test('샌드위치 규칙: 치즈 올리기·칼에 바르기는 한 동작으�
   assert.equal(parseSandwichCommand('칼에 묻은 잼을 식빵에 발라').type, 'CLARIFY');
   assert.deepEqual(parseSandwichCommand('식빵 두 장을 접시에 올려').actions, ['TAKE_BREAD', 'TAKE_BREAD']);
 });
+test('샌드위치 규칙: 빵칼은 칼로, 올려놓기는 치즈 동작으로 읽고 30개를 넘는 동작은 나누어 달라고 안내한다', () => {
+  assert.deepEqual(parseSandwichCommand('빵칼에 딸기잼을 발라').actions, ['SCOOP_JAM']);
+  assert.deepEqual(parseSandwichCommand('식빵 칼에 땅콩버터를 묻혀').actions, ['SCOOP_PB']);
+  assert.equal(parseSandwichCommand('빵칼을 준비해'), null);
+  assert.deepEqual(parseSandwichCommand('치즈를 식빵 위에 올려놓아').actions, ['PUT_CHEESE_BREAD1']);
+  assert.deepEqual(parseSandwichCommand('치즈를 식빵 2 위에 얹어 놓아').actions, ['PUT_CHEESE_BREAD2']);
+  // 치즈가 없는 문장과, 치즈와 식빵을 따로 다루는 문장은 전과 같이 읽는다.
+  assert.deepEqual(parseSandwichCommand('식빵을 접시에 올려놓아').actions, ['TAKE_BREAD']);
+  assert.deepEqual(parseSandwichCommand('식빵을 접시에 얹어 놓아').actions, ['TAKE_BREAD']);
+  assert.equal(parseSandwichCommand('치즈를 넣고 식빵을 놓아').type, 'CLARIFY');
+  assert.equal(parseSandwichCommand('치즈 비닐을 벗기고 식빵을 접시에 놓아').type, 'CLARIFY');
+  // 치즈 동작은 올리는 말 하나만 가져가고, 한 문장에 식빵도 올리면 나누어 달라고 안내한다.
+  assert.equal(parseSandwichCommand('식빵을 접시에 올려놓고 치즈를 식빵 위에 올려놓아').type, 'CLARIFY');
+  assert.equal(parseSandwichCommand('치즈를 식빵 위에 올려 주고 식빵을 하나 더 올려').type, 'CLARIFY');
+  assert.equal(parseSandwichCommand(Array(30).fill('봉지를 열어').join(', ')).actions.length, 30);
+  assert.deepEqual(parseSandwichCommand(Array(31).fill('봉지를 열어').join(', ')), { type: 'CLARIFY', clarify_message: '한 번에 30개 동작까지만 실행할 수 있어요. 문장을 나누어 입력해 주세요.' });
+});
