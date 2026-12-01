@@ -78,7 +78,8 @@ export function parseSandwichCommand(text) {
       }
 
       if (t.includes('식빵') || t.includes('빵')) {
-        if (t.includes('꺼내') || t.includes('놓') || t.includes('올려') || t.includes('배치') || t.includes('준비')) {
+        // With cheese in the sentence, 올려 puts the cheese on the bread ('치즈를 식빵 위에 올려').
+        if (t.includes('꺼내') || t.includes('놓') || (t.includes('올려') && !t.includes('치즈')) || t.includes('배치') || t.includes('준비')) {
           if (t.includes('2') || t.includes('두') || t.includes('두장') || t.includes('둘')) {
             actions.push('TAKE_BREAD', 'TAKE_BREAD');
           } else {
@@ -103,7 +104,9 @@ export function parseSandwichCommand(text) {
         else actions.push('SCOOP_JAM');
       }
 
-      if (t.includes('발라') || t.includes('칠해') || t.includes('도포') || t.includes('문질')) {
+      // '칼에 딸기잼을 발라' names no bread: it loads the knife (above) and spreads nothing.
+      const knifeOnly = (t.includes('칼에') || t.includes('나이프에')) && !t.includes('빵');
+      if (!knifeOnly && (t.includes('발라') || t.includes('칠해') || t.includes('도포') || t.includes('문질'))) {
         const isTargetBread2 = t.includes('식빵2') || t.includes('식빵 2') || t.includes('오른쪽');
         const isFlat = t.includes('넓은') || t.includes('표면') || t.includes('면적') || t.includes('골고루') || t.includes('가운데');
         const isPB = t.includes('땅콩') || t.includes('버터');
@@ -118,7 +121,7 @@ export function parseSandwichCommand(text) {
       }
 
       if (t.includes('치즈') && (t.includes('올려') || t.includes('얹') || t.includes('넣'))) {
-        if (t.includes('식빵2') || t.includes('오른쪽')) actions.push('PUT_CHEESE_BREAD2');
+        if (t.includes('식빵2') || t.includes('식빵 2') || t.includes('오른쪽')) actions.push('PUT_CHEESE_BREAD2');
         else actions.push('PUT_CHEESE_BREAD1');
       }
 

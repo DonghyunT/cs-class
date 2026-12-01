@@ -1,6 +1,6 @@
 # 이어갈 작업
 
-갱신: 2026-11-30(Asia/Seoul). [작성 기준](DEVELOPMENT.md#문서-작성-기준)·[주제별 문서](../AGENTS.md).
+갱신: 2026-12-01(Asia/Seoul). [작성 기준](DEVELOPMENT.md#문서-작성-기준)·[주제별 문서](../AGENTS.md).
 
 ## 현재 작업 상태
 
@@ -9,11 +9,11 @@
 
 ## 최근 반영
 
+- **#138 복습 수업 작은 버그 4건** (12/1): 순서도 퍼즐 제출이 대기 중인 자유 작품 확인 요청을 취소하지 않고, 순서도 실행기가 글자 500자에서 멈추며, 샌드위치 규칙 해석이 `치즈를 식빵 위에 올려`·`칼에 딸기잼을 발라`·띄어 쓴 `식빵 2`를 한 동작으로 읽고, AI 요청의 부가 기록 실패가 응답을 덮지 않습니다. 검증: `check`(단위 156), 지정 E2E 6파일 57 통과, PR CI. 전체 E2E 미실행. AI 부가 기록 실패 경로는 자동 검사가 없습니다.
 - **#137 햄스터S 퀴즈·`mc1` 가독성·경보기 버저 끄기 허용** (11/30): `hamster-robot`·`hamster-board` 퀴즈 10문항에 캡처 6종(`public/concepts/`)·`QuizVisual`을 붙여 코드·그림을 질문과 나누고(`hq5`·`mq5`는 글만, `hq4`는 시작 블록 제외), `mc1`을 비교 상자로 분리했으며 `robot-sensor`에 `버저 끄기` 비노출 허용을 더했습니다. 검증: QA 2회(35건), `check`, `hamster-robot` 8·이전 커밋 `build`·E2E 5파일 37 통과, PR CI 17파일 144 통과·공개 후 확인 완료. 미확인: 전체 E2E·실기기.
 - **#136 문서 재편** (11/30): 엔트리 구현을 [ENTRY](ENTRY.md)로, 명부·첫 수업을 [FIREBASE_SETUP](FIREBASE_SETUP.md#실제-학생-명부와-첫-수업)으로, 데이터 구조를 [DEVELOPMENT §4.5](DEVELOPMENT.md#데이터-구조)로 옮기고 [PRD](PRD.md#엔트리-수업-공통) 수업 표를 정리([원문](archive/cs-class/2026-11-30-before-docs-restructure/README.md)·[계획](archive/cs-class/2026-11-30-completed-plans/2026-11-30-docs-restructure.md)). 검증: `check-docs`, 링크·보존 49문장 확인. 전체 E2E 미실행(문서만 변경).
 - **#135 문서 중복·낡은 내용 정리** (11/30): 전수조사(11/29)로 DESIGN·PRD·DEVELOPMENT·FIREBASE_SETUP의 중복·어긋남을 정리하고 `private/` 경로 통일, 축제 인계 문서 흡수, 끝난 기록 `docs/reference/` 이동을 마쳤습니다([원문](archive/cs-class/2026-11-30-before-docs-dedupe/README.md)). 검증: `check`(단위 53·155, 축제 61), 문서 검토, PR CI. 전체 E2E 미실행.
 - **#134 문서 규칙·판정 정리** (11/30): 공개 후 확인은 PR 설명에 남기고 전체 E2E는 인증·저장·공통 요청·`LessonShell` 변경 시만 묻기로 정했습니다. 문서 판정 확대·운영 조회 주의 추가·은퇴 `check-cloud-flow.mjs` 삭제. 검증: `check`(단위 53·155, 축제 61), 지정 E2E 2파일 20 통과, PR CI. 전체 E2E 미실행.
-- **#133 햄스터S 말판 수업** (11/29): 정규 `hamster-board`(개념 5·퀴즈 5·미션 3·탐구 1)·말판 채점·슬라이드·A4 말판을 추가했습니다([계획](archive/cs-class/2026-11-29-completed-plans/2026-11-29-hamster-board.md)). 검증: `check`(단위 155), `build`, 지정 E2E 26파일 212 통과(8 건너뜀), QA 8회, PR CI. 전체 E2E·실기기·인쇄 미확인.
 
 ## 다음에 이어갈 작업
 

@@ -27,6 +27,8 @@ export function stepFlowRun(project, previous, answer) {
     if (node.shape === 'process' && text.includes('=')) {
       const assign = parseFlowchartAssign(text), value = evalFlowchartAST(assign.ast,run.vars);
       if (typeof value !== 'string' && !Number.isFinite(value)) throw Error('계산 결과가 유한한 수가 아니에요.');
+      // Text that doubles in a loop would fill the tab's memory long before the 300-step limit (the Entry grader's MAX_TEXT).
+      if (typeof value === 'string' && value.length > 500) throw Error('글자가 500자를 넘었어요. 반복하면서 글자를 계속 이어 붙이고 있지 않은지 확인해 주세요.');
       assignVariable(assign.name, value); run.log.push(`${assign.name} = ${value}`);
     } else if (node.shape === 'io' && /입력|받기|센서|측정|감지/.test(text) && !/출력|표시/.test(text)) {
       const name = text.replace(/입력받기|입력|받기|센서|측정|감지/g,'').replace(/[()[\]:]/g,'').trim() || '값';
