@@ -91,7 +91,7 @@ node --input-type=module -e "import { spawn } from 'node:child_process'; import 
 - 의존성 변경
 
 **직접 push 대상:**
-- 문서: CI가 문서로 보는 파일([`isDocument`](../scripts/ci-policy.mjs)). `README.md`·`AGENTS.md`·PR 템플릿, `docs/` 아래 글·보관 목록·그림(`.md`·`.json`·이미지·PDF), `teaching-materials/` 아래 `.md`, 앱이 쓰지 않는 `teaching-materials/hamster-board/`·`instructor-guide/`의 HTML·그림·PDF입니다. 스크립트는 어디 있든 코드입니다. 단 위 PR 경로 대상의 에이전트 규칙 변경은 제외
+- 문서: CI가 문서로 보는 파일([`isDocument`](../scripts/ci-policy.mjs)). `README.md`·`AGENTS.md`·PR 템플릿, `docs/` 아래 글·보관 목록·그림(`.md`·`.json`·이미지·PDF), `teaching-materials/` 아래 `.md`, 앱이 쓰지 않는 `teaching-materials/hamster-board/`·`hamster-line/`·`instructor-guide/`의 HTML·그림·PDF입니다. 스크립트는 어디 있든 코드입니다. 단 위 PR 경로 대상의 에이전트 규칙 변경은 제외
 - 이미 있는 한 수업·한 화면의 문구·스타일·표시용 화면 코드(서버 API 호출·저장·권한 처리를 바꾸지 않는 것)
 - `tests/` 아래 파일만 바꾸는 변경(단 `tests/fixtures/entry-legacy-*.json` 제외)
 

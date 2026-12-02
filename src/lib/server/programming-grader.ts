@@ -539,16 +539,20 @@ export function checkProgrammingMission(id: string, raw: unknown): { passed: boo
   }
   // Free play has no answer: one robot block under any start block is enough.
   const usesRobot = (n: EntryNode): boolean => n.type.startsWith("hamsterlite_") || n.params.some((v) => !!v && typeof v === "object" && usesRobot(v as EntryNode)) || (n.statements ?? []).flat().some(usesRobot);
-  // The board missions follow the one start line that drives the robot and check the crossing it ends on.
-  function gradeBoard(layout: BoardLayout): boolean {
+  const restarts = (n: EntryNode): boolean => n.type === "restart_project" || (n.statements ?? []).flat().some(restarts);
+  function singleRobotStartLine(): EntryNode[] | null {
     // A click or key line that drives the robot, or restarts the project (and so the start line), would move it again after the grader's path.
-    const restarts = (n: EntryNode): boolean => n.type === "restart_project" || (n.statements ?? []).flat().some(restarts);
     const events = p!.added.flatMap((o) => o.threads).filter((t) => /^(when_|mouse_click)/.test(t[0]?.type ?? ""));
     if (events.some((t) => t[0].type !== "when_run_button_click" && t.slice(1).some((n) => usesRobot(n) || restarts(n)))) throw new MissionError("이번 미션은 ‘시작하기 버튼을 클릭했을 때’ 줄로만 로봇을 움직여요. 다른 시작 블록 아래의 로봇 블록과 ‘처음부터 다시 실행하기’는 빼 주세요.");
     const lines = events.filter((t) => t[0].type === "when_run_button_click" && t.slice(1).some(usesRobot));
     if (lines.length > 1) throw new MissionError("로봇은 한 번에 한 줄만 따라가요. 시작하기 코드를 한 줄로 이어 주세요.");
-    if (!lines.length) return false;
-    const run = simulateBoard(lines[0].slice(1), layout);
+    return lines[0] ?? null;
+  }
+  // The board missions follow the one start line that drives the robot and check the crossing it ends on.
+  function gradeBoard(layout: BoardLayout): boolean {
+    const line = singleRobotStartLine();
+    if (!line) return false;
+    const run = simulateBoard(line.slice(1), layout);
     if (run.problem) throw new MissionError(run.problem);
     if (layout.notes) {
       const wanted = Object.entries(layout.notes);
@@ -566,9 +570,219 @@ export function checkProgrammingMission(id: string, raw: unknown): { passed: boo
     if (id === "board-avoid" && !run.beepAtEnd) throw new MissionError(`${layout.goal}에 도착한 뒤 마지막에 ‘삐 소리내기’를 붙여 주세요.`);
     return true;
   }
+  // Line-following lesson (`hamster-line`): floor sensor measurement, treasure hunt, and DIY feedback wheel control.
+  type SensorEnv = { leftFloor: number; rightFloor: number; leftProximity: number; rightProximity: number; hand: boolean };
+  function evalSensorNum(node: unknown, env: SensorEnv): number | null {
+    if (!node || typeof node !== "object") return null;
+    const entry = node as EntryNode;
+    if (entry.type === "text" || entry.type === "number" || entry.type === "angle") {
+      const v = entry.params?.[0];
+      return entryNumeric(v) ? Number(v) : null;
+    }
+    if (entry.type === "hamsterlite_value") {
+      const s = String(entry.params?.[0] ?? "");
+      return s in env ? (env[s as keyof SensorEnv] as number) : null;
+    }
+    if (entry.type === "calc_basic") {
+      const a = evalSensorNum(entry.params?.[0], env), b = evalSensorNum(entry.params?.[2], env);
+      if (a === null || b === null) return null;
+      const op = entry.params?.[1];
+      if (op === "PLUS") return a + b;
+      if (op === "MINUS") return a - b;
+      if (op === "MULTI") return a * b;
+      if (op === "DIVIDE") return b === 0 ? null : a / b;
+    }
+    return null;
+  }
+  function evalSensorBool(node: unknown, env: SensorEnv): boolean | null {
+    if (!node || typeof node !== "object") return null;
+    const entry = node as EntryNode;
+    if (entry.type === "True" || entry.type === "False") return entry.type === "True";
+    if (entry.type === "hamsterlite_hand_found") return env.hand;
+    if (entry.type === "boolean_not") {
+      const inner = evalSensorBool(entry.params?.[1], env);
+      return inner === null ? null : !inner;
+    }
+    if (entry.type === "boolean_and_or") {
+      const l = evalSensorBool(entry.params?.[0], env), r = evalSensorBool(entry.params?.[2], env);
+      if (l === null || r === null) return null;
+      return entry.params?.[1] === "OR" ? l || r : l && r;
+    }
+    if (entry.type === "boolean_basic_operator") {
+      const l = evalSensorNum(entry.params?.[0], env), r = evalSensorNum(entry.params?.[2], env);
+      if (l === null || r === null) return null;
+      const cmp: Record<string, boolean> = {
+        EQUAL: l === r, NOT_EQUAL: l !== r, GREATER: l > r, LESS: l < r,
+        SMALLER: l < r, GREATER_OR_EQUAL: l >= r, LESS_OR_EQUAL: l <= r, SMALLER_OR_EQUAL: l <= r,
+      };
+      return cmp[String(entry.params?.[1])] ?? null;
+    }
+    return null;
+  }
+  function gradeLineMeasure(): boolean {
+    const line = singleRobotStartLine();
+    if (!line) return false;
+    const isFloorTalk = (n: EntryNode) => (n.type === "dialog" || n.type === "dialog_time") && (n.params?.[0] as EntryNode | null)?.type === "hamsterlite_value";
+    const isFloorSensor = (n: EntryNode) => ["leftFloor", "rightFloor"].includes(String((n.params?.[0] as EntryNode | null)?.params?.[0]));
+    const modeOk = (n: EntryNode) => n.params?.[n.type === "dialog_time" ? 2 : 1] !== "think" || thinkSpeaks;
+    const hasFloorInside = (nodes: readonly EntryNode[], inLoop: boolean): boolean => {
+      for (const n of nodes) {
+        if (n.type === "repeat_inf" && hasFloorInside(n.statements?.[0] ?? [], true)) return true;
+        if (inLoop && isFloorTalk(n) && modeOk(n)) {
+          if (!isFloorSensor(n)) throw new MissionError("센서가 아직 바닥 센서가 아니에요. ▾를 눌러 ‘왼쪽 바닥 센서’나 ‘오른쪽 바닥 센서’로 바꿔 주세요.");
+          return true;
+        }
+        if ((n.statements ?? []).some((branch) => hasFloorInside(branch, inLoop))) return true;
+      }
+      return false;
+    };
+    if (hasFloorInside(line.slice(1), false)) return true;
+    const flatSpeech = (nodes: readonly EntryNode[]): EntryNode[] => nodes.flatMap((n) => [n, ...(n.statements ?? []).flatMap(flatSpeech)]);
+    const outsideTalk = flatSpeech(line.slice(1)).find((n) => isFloorTalk(n) && isFloorSensor(n) && modeOk(n));
+    if (outsideTalk) throw new MissionError("‘계속 반복하기’ 안에 넣어야 로봇을 옮길 때마다 숫자가 바로 바뀌어요.");
+    return false;
+  }
+  function gradeLineTreasure(): boolean {
+    const line = singleRobotStartLine();
+    if (!line) return false;
+    const body = line.slice(1);
+    const followIdx = body.findIndex((n) => n.type === "hamsterlite_follow_line_using");
+    if (followIdx < 0) return false;
+    if (body[followIdx].params?.[0] === "WHITE") throw new MissionError("검은 선 보물지도를 따라가야 해요. ‘하얀색’을 ‘검은색’으로 바꿔 주세요.");
+    const nearEnv: SensorEnv = { leftFloor: 15, rightFloor: 15, leftProximity: 80, rightProximity: 80, hand: true };
+    const farEnv: SensorEnv = { leftFloor: 15, rightFloor: 15, leftProximity: 0, rightProximity: 0, hand: false };
+    const isNearTrigger = (cond: unknown, mode: "until" | "while" = "until") => {
+      const a = evalSensorBool(cond, nearEnv), b = evalSensorBool(cond, farEnv);
+      return mode === "while" ? a === false && b === true : a === true && b === false;
+    };
+    const isSound = (n: EntryNode) => n.type === "hamsterlite_beep" || n.type === "hamsterlite_play_note" || (n.type === "hamsterlite_play_note_for" && entryNumeric((n.params?.[2] as EntryNode | null)?.params?.[0]) && Number((n.params?.[2] as EntryNode).params[0]) > 0);
+    const afterFollow = body.slice(followIdx + 1);
+    const isWaitNode = (n: EntryNode) => n.type === "wait_until_true" || n.type === "repeat_while_true" || n.type === "repeat_inf";
+    const firstWaitIdx = afterFollow.findIndex(isWaitNode);
+    const firstStopIdx = afterFollow.findIndex((n) => n.type === "hamsterlite_stop");
+    if (firstStopIdx >= 0 && (firstWaitIdx < 0 || firstStopIdx < firstWaitIdx)) throw new MissionError("선 따라가기 바로 아래에 ‘정지하기’가 있어요. 사이에 ‘(손 찾음?)이 될 때까지 기다리기’를 넣어 주세요.");
+    if (firstWaitIdx < 0) return false;
+    const waitNode = afterFollow[firstWaitIdx];
+    const outcome = { stopped: false, led: false, sound: false };
+    const recordActions = (nodes: readonly EntryNode[], env: SensorEnv) => {
+      for (const n of nodes) {
+        if (n.type === "hamsterlite_stop") outcome.stopped = true;
+        else if (n.type === "hamsterlite_set_led_to") outcome.led = true;
+        else if (isSound(n)) outcome.sound = true;
+        else if (n.type === "_if" || n.type === "if_else") {
+          const cond = evalSensorBool(n.params?.[0], env);
+          if (cond === true) recordActions(n.statements?.[0] ?? [], env);
+          else if (cond === false && n.type === "if_else") recordActions(n.statements?.[1] ?? [], env);
+        }
+      }
+    };
+    if (waitNode.type === "wait_until_true" || waitNode.type === "repeat_while_true") {
+      if (waitNode.type === "wait_until_true" && (waitNode.params?.[0] as EntryNode | null)?.type === "True") throw new MissionError("‘참이 될 때까지 기다리기’의 참 자리에 ‘손 찾음?’을 넣어 주세요.");
+      const mode = waitNode.type === "repeat_while_true" && waitNode.params?.[1] === "while" ? "while" : "until";
+      if (!isNearTrigger(waitNode.params?.[0], mode)) return false;
+      recordActions(afterFollow.slice(firstWaitIdx + 1), nearEnv);
+    } else {
+      const hasTriggerInLoop = (nodes: readonly EntryNode[]): boolean => nodes.some((n) => {
+        if ((n.type === "_if" || n.type === "if_else") && isNearTrigger(n.params?.[0], "until")) return true;
+        return (n.statements ?? []).some(hasTriggerInLoop);
+      });
+      if (!hasTriggerInLoop(waitNode.statements?.[0] ?? [])) return false;
+      const farCheck = { stopped: false };
+      const scanFar = (nodes: readonly EntryNode[]) => {
+        for (const n of nodes) {
+          if (n.type === "hamsterlite_stop") farCheck.stopped = true;
+          else if (n.type === "_if" || n.type === "if_else") {
+            const cond = evalSensorBool(n.params?.[0], farEnv);
+            if (cond === true) scanFar(n.statements?.[0] ?? []);
+            else if (cond === false && n.type === "if_else") scanFar(n.statements?.[1] ?? []);
+          }
+        }
+      };
+      scanFar(waitNode.statements?.[0] ?? []);
+      if (farCheck.stopped) return false;
+      recordActions([...(waitNode.statements?.[0] ?? []), ...afterFollow.slice(firstWaitIdx + 1)], nearEnv);
+    }
+    if (!outcome.stopped) throw new MissionError("보물을 만나면 로봇을 멈춰야 해요. 기다리기 아래에 ‘정지하기’를 붙여 주세요.");
+    if (!outcome.led) throw new MissionError("보물을 찾았을 때 ‘LED 정하기’ 블록으로 불을 켜 주세요.");
+    if (!outcome.sound) throw new MissionError("보물을 찾았을 때 ‘삐 소리내기’나 ‘음 연주하기’로 소리를 내 주세요.");
+    return true;
+  }
+  function gradeLineDiy(): boolean {
+    const line = singleRobotStartLine();
+    if (!line) return false;
+    const loop = line.find((n) => n.type === "repeat_inf");
+    if (!loop) return false;
+    const body = loop.statements?.[0] ?? [];
+    const usedSensors = new Set<string>(), floorSensors = new Set<string>(), thresholds: number[] = [];
+    const scanExpr = (node: unknown) => {
+      if (!node || typeof node !== "object") return;
+      const entry = node as EntryNode;
+      if (entry.type === "hamsterlite_value") {
+        const s = String(entry.params?.[0] ?? "");
+        usedSensors.add(s);
+        if (s === "leftFloor" || s === "rightFloor") floorSensors.add(s);
+      } else if (entry.type === "boolean_basic_operator") {
+        const l = entry.params?.[0] as EntryNode | undefined, r = entry.params?.[2] as EntryNode | undefined;
+        const isFloor = (n?: EntryNode) => n?.type === "hamsterlite_value" && ["leftFloor", "rightFloor"].includes(String(n.params?.[0]));
+        const numVal = (n?: EntryNode) => n && ["text", "number"].includes(n.type) && entryNumeric(n.params?.[0]) ? Number(n.params[0]) : null;
+        if (isFloor(l)) { const t = numVal(r); if (t !== null) thresholds.push(t); }
+        if (isFloor(r)) { const t = numVal(l); if (t !== null) thresholds.push(t); }
+      }
+      entry.params.forEach(scanExpr);
+      (entry.statements ?? []).flat().forEach(scanExpr);
+    };
+    body.forEach(scanExpr);
+    if (!floorSensors.size) {
+      if (usedSensors.size || body.some((n) => JSON.stringify(n).includes("hamsterlite_hand_found"))) throw new MissionError("바닥의 검은 선을 보려면 ‘왼쪽 바닥 센서’나 ‘오른쪽 바닥 센서’를 골라야 해요.");
+      return false;
+    }
+    if (thresholds.some((t) => !Number.isFinite(t) || t <= 0 || t >= 100)) throw new MissionError("바닥 센서 기준값은 검은 선 값과 흰 바탕 값 사이(1~99)의 숫자로 정해 주세요.");
+    if (!thresholds.length && floorSensors.size === 1) return false;
+    const black = thresholds.length ? Math.max(0, Math.min(...thresholds) - 1) : 15;
+    const white = thresholds.length ? Math.min(100, Math.max(...thresholds) + 1) : 85;
+    const simulateWheels = (lf: number, rf: number) => {
+      const env: SensorEnv = { leftFloor: lf, rightFloor: rf, leftProximity: 0, rightProximity: 0, hand: false };
+      let left: number | null = null, right: number | null = null;
+      const runNodes = (nodes: readonly EntryNode[]) => {
+        for (const n of nodes) {
+          if (n.type === "hamsterlite_set_both_wheels_to") {
+            const l = evalSensorNum(n.params?.[0], env), r = evalSensorNum(n.params?.[1], env);
+            if (l !== null && r !== null) { left = l; right = r; }
+          } else if (n.type === "hamsterlite_set_wheel_to") {
+            const v = evalSensorNum(n.params?.[1], env), side = n.params?.[0];
+            if (v !== null) {
+              if (side === "LEFT" || side === "BOTH") left = v;
+              if (side === "RIGHT" || side === "BOTH") right = v;
+            }
+          } else if (n.type === "hamsterlite_stop") { left = 0; right = 0; }
+          else if (n.type === "_if" || n.type === "if_else") {
+            const cond = evalSensorBool(n.params?.[0], env);
+            if (cond === true) runNodes(n.statements?.[0] ?? []);
+            else if (cond === false && n.type === "if_else") runNodes(n.statements?.[1] ?? []);
+          }
+        }
+      };
+      runNodes(body);
+      return left !== null && right !== null ? { left, right } : null;
+    };
+    if (floorSensors.size === 1) {
+      const onBlack = simulateWheels(black, black), onWhite = simulateWheels(white, white);
+      if (!onBlack || !onWhite) return false;
+      if (onBlack.left + onBlack.right <= 0 || onWhite.left + onWhite.right <= 0) return false;
+      if ((onBlack.left - onBlack.right) * (onWhite.left - onWhite.right) >= 0) throw new MissionError("검은 선일 때와 흰 바탕일 때 로봇이 서로 반대쪽으로 휘어야 해요. 두 갈래의 왼쪽·오른쪽 바퀴 속도를 반대로 정해 주세요.");
+      return true;
+    }
+    const bw = simulateWheels(black, white), wb = simulateWheels(white, black), bb = simulateWheels(black, black), ww = simulateWheels(white, white);
+    if (!bw || !wb || bw.left + bw.right <= 0 || wb.left + wb.right <= 0) return false;
+    if ((bw.left - bw.right) * (wb.left - wb.right) >= 0) throw new MissionError("왼쪽·오른쪽 바닥 센서 상태에 따라 로봇이 서로 반대쪽으로 휘어지게 바퀴 속도를 정해 주세요.");
+    return (!!bb && bb.left + bb.right > 0) || (!!ww && ww.left + ww.right > 0);
+  }
   function grade(): boolean {
     if (mission!.board && !mission!.explore) return gradeBoard(mission!.board);
     if (mission!.explore && mission!.robot) return p!.added.flatMap((o) => o.threads).some((line) => /^(when_|mouse_click)/.test(line[0]?.type ?? "") && line.slice(1).some(usesRobot));
+    if (id === "line-measure") return gradeLineMeasure();
+    if (id === "line-treasure") return gradeLineTreasure();
+    if (id === "line-diy") return gradeLineDiy();
     if (id === "robot-go") return p!.added.flatMap((o) => o.threads).some((line) => {
       if (line[0]?.type !== "when_run_button_click") return false;
       const moves = line.filter((n) => n.type === "hamsterlite_move_forward_for_secs" || n.type === "hamsterlite_move_backward_for_secs");

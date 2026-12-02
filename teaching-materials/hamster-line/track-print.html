@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>햄스터S 출력용 보물지도 트랙</title>
+<style id="page-rule">@page { size: A4 landscape; margin: 8mm; }</style>
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #e9e4da; color: #1f2937; font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; }
+.controls { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: center; padding: 16px; font-size: 16px; }
+.controls label { display: inline-flex; gap: 8px; align-items: center; font-weight: 700; }
+.controls select, .controls button { font: inherit; padding: 6px 10px; border-radius: 10px; border: 2px solid #c9b48a; background: #fff; }
+.controls select:disabled { opacity: .45; }
+.controls button { background: #2563eb; border-color: #2563eb; color: #fff; font-weight: 800; cursor: pointer; }
+.controls p { flex-basis: 100%; margin: 0; text-align: center; color: #5b6475; font-size: 15px; }
+.sheet { margin: 0 auto 24px; padding: 5mm 0 0; background: #fff; box-shadow: 0 6px 24px rgba(0, 0, 0, .18); display: flex; flex-direction: column; align-items: center; gap: 3mm; }
+.sheet.a4 { width: 281mm; height: 194mm; }
+.sheet.a3 { width: 404mm; height: 281mm; }
+.sheet h1 { margin: 0; font-size: 5.5mm; color: #9ca3af; font-weight: 700; }
+.sheet .note { margin: 0; padding: 0 10mm; font-size: 3.8mm; color: #6b7280; text-align: center; line-height: 1.45; }
+.sheet ol.note { text-align: left; color: #374151; font-size: 4mm; }
+@media print {
+  html, body { background: #fff; }
+  .controls { display: none; }
+  .sheet { margin: 0; box-shadow: none; }
+}
+</style>
+</head>
+<body>
+<div class="controls">
+  <label>인쇄할 것 <select id="what">
+    <option value="oval" selected>기본 보물섬 트랙 (교차점 없음 · 추천)</option>
+    <option value="wave">구불구불 탐험 트랙 (교차점 없음 · 도전)</option>
+    <option value="test">선생님용 선 굵기·센서 시험지</option>
+  </select></label>
+  <label>용지 크기 <select id="paper"><option value="a4" selected>A4 가로</option><option value="a3">A3 가로</option></select></label>
+  <label>선 굵기 <select id="line"><option value="10">10mm</option><option value="12">12mm</option><option value="15" selected>15mm</option><option value="18">18mm</option></select></label>
+  <button type="button" id="print">🖨 인쇄</button>
+  <p>인쇄 창에서 <b>배율 100%(실제 크기)</b>로 인쇄해요. 교차점이 없는 닫힌 트랙이라 ‘선 따라가기’와 ‘내가 만든 라인트레이서’에 모두 쓸 수 있어요.</p>
+</div>
+<main class="sheet a4" id="sheet">
+  <h1 id="title">햄스터S 보물섬 트랙</h1>
+  <div id="track"></div>
+  <div id="note"></div>
+</main>
+<script>
+"use strict";
+const GRAY = "#b8b8b8";
+const svgOpen = (w, h, label) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}">`;
+
+// Crossing-free oval track; light-gray markers sit >= 22mm clear of the black line so floor sensors read them as white.
+function drawOval(paper, line) {
+  const w = paper === "a3" ? 372 : 254, h = paper === "a3" ? 232 : 154;
+  const pad = Math.max(20, line + 8), tw = w - pad * 2, th = h - pad * 2, rx = th / 2;
+  let svg = svgOpen(w, h, `교차점 없는 기본 보물섬 트랙, ${paper.toUpperCase()} 가로, 선 굵기 ${line}mm`);
+  svg += `<rect x="${pad}" y="${pad}" width="${tw}" height="${th}" rx="${rx}" ry="${rx}" fill="none" stroke="#000" stroke-width="${line}"/>`;
+  // Start indicator below bottom straight (clear of line).
+  const sx = w * 0.35, sy = pad + th + line / 2 + 11;
+  svg += `<path d="M${sx - 8} ${sy - 2} h12 v-3 l6 4.5 -6 4.5 v-3 h-12 z" fill="${GRAY}"/>`;
+  svg += `<text x="${sx + 13}" y="${sy + 2}" font-size="5" font-weight="700" fill="${GRAY}">출발 자리 (선 위에 올리기)</text>`;
+  // Treasure spot hints placed well inside the loop so sensors never trigger falsely.
+  for (const [tx, ty, tag] of [[w * 0.72, pad + line / 2 + 12, "보물 후보 ①"], [w * 0.24, h * 0.5, "보물 후보 ②"], [w * 0.74, pad + th - line / 2 - 10, "보물 후보 ③"]]) {
+    svg += `<text x="${tx}" y="${ty}" text-anchor="middle" font-size="4.8" font-weight="700" fill="${GRAY}">★ ${tag} (가까운 선 위에 컵·지우개)</text>`;
+  }
+  return {
+    title: "햄스터S 보물섬 트랙 (기본)",
+    svg: svg + "</svg>",
+    note: `<p class="note">${paper.toUpperCase()} 가로 · 선 굵기 ${line}mm · 교차점 없음<br>트랙 선 위 아무 곳에나 작은 종이컵·지우개(보물)를 올려 두고 찾아 보세요.</p>`,
+  };
+}
+
+// Smooth kidney-bean / wave loop without any self-intersections so both left and right turns happen naturally.
+function drawWave(paper, line) {
+  const w = paper === "a3" ? 372 : 254, h = paper === "a3" ? 232 : 154;
+  const s = paper === "a3" ? 1.46 : 1;
+  const x = (v) => (v * s).toFixed(1), y = (v) => (v * s).toFixed(1);
+  // Closed smooth C1 cubic path inside [24..230] x [22..132] at scale 1 (no crossings, gentle curves).
+  const d = `M ${x(72)} ${y(26)} C ${x(118)} ${y(26)} ${x(132)} ${y(52)} ${x(166)} ${y(42)} C ${x(204)} ${y(30)} ${x(228)} ${y(46)} ${x(228)} ${y(78)} C ${x(228)} ${y(112)} ${x(198)} ${y(128)} ${x(158)} ${y(124)} C ${x(124)} ${y(120)} ${x(108)} ${y(96)} ${x(76)} ${y(118)} C ${x(44)} ${y(136)} ${x(24)} ${y(112)} ${x(24)} ${y(76)} C ${x(24)} ${y(42)} ${x(42)} ${y(26)} ${x(72)} ${y(26)} Z`;
+  let svg = svgOpen(w, h, `교차점 없는 구불구불 탐험 트랙, ${paper.toUpperCase()} 가로, 선 굵기 ${line}mm`);
+  svg += `<path d="${d}" fill="none" stroke="#000" stroke-width="${line}" stroke-linejoin="round" stroke-linecap="round"/>`;
+  svg += `<text x="${x(72)}" y="${y(13)}" text-anchor="middle" font-size="5" font-weight="700" fill="${GRAY}">출발 ▸ (위쪽 직선 위에 놓기)</text>`;
+  svg += `<text x="${x(172)}" y="${y(84)}" text-anchor="middle" font-size="4.8" font-weight="700" fill="${GRAY}">★ 커브마다 속도를 조절해 보세요</text>`;
+  return {
+    title: "햄스터S 구불구불 탐험 트랙 (도전)",
+    svg: svg + "</svg>",
+    note: `<p class="note">${paper.toUpperCase()} 가로 · 선 굵기 ${line}mm · 교차점 없음 · 안쪽/바깥쪽 커브 포함<br>직접 만든 라인트레이서로 선을 놓치지 않고 한 바퀴 완주해 보세요.</p>`,
+  };
+}
+
+function drawTest(paper) {
+  const w = paper === "a3" ? 360 : 254, h = paper === "a3" ? 225 : 150;
+  const widths = [10, 12, 15, 18];
+  let svg = svgOpen(w, h, `선생님용 선 굵기·센서 시험지 (${widths.join("·")}mm)`);
+  const colW = w / 2, rowH = (h - 36) / 2;
+  widths.forEach((lw, i) => {
+    const ox = (i % 2) * colW, oy = Math.floor(i / 2) * rowH;
+    svg += `<text x="${ox + 10}" y="${oy + 10}" font-size="6" font-weight="800" fill="#4b5563">${lw}mm</text>`;
+    svg += `<path d="M ${ox + 12} ${oy + rowH - 12} L ${ox + colW * 0.45} ${oy + rowH - 12} Q ${ox + colW - 20} ${oy + rowH - 12} ${ox + colW - 20} ${oy + 14}" fill="none" stroke="#000" stroke-width="${lw}" stroke-linecap="round"/>`;
+  });
+  // Calibration pads at bottom
+  const py = h - 28;
+  svg += `<rect x="14" y="${py}" width="${w * 0.4}" height="20" rx="3" fill="#000"/>`;
+  svg += `<text x="${14 + w * 0.2}" y="${py + 26}" text-anchor="middle" font-size="4.8" font-weight="700" fill="#4b5563">검은 선 눈금 측정 칸</text>`;
+  svg += `<rect x="${w * 0.56}" y="${py}" width="${w * 0.4}" height="20" rx="3" fill="#fff" stroke="#cbd5e1" stroke-width="0.8"/>`;
+  svg += `<text x="${w * 0.76}" y="${py + 26}" text-anchor="middle" font-size="4.8" font-weight="700" fill="#4b5563">흰 바탕 눈금 측정 칸</text>`;
+  return {
+    title: "햄스터S 선 굵기·바닥 센서 시험지 (선생님용)",
+    svg: svg + "</svg>",
+    note: `<ol class="note">
+      <li>미션 1(‘보물지도 눈금 재기’)로 아래 측정 칸의 검은 선·흰 바탕 값을 먼저 재어 봅니다.</li>
+      <li>굵기별 곡선 위에서 ‘검은색 선을 양쪽 바닥 센서로 따라가기’가 끊기지 않고 도는 굵기를 골라 학생용 트랙을 뽑아요(기본 추천: 15mm).</li>
+    </ol>`,
+  };
+}
+
+function draw() {
+  const what = document.getElementById("what").value, paper = document.getElementById("paper").value, line = Number(document.getElementById("line").value);
+  document.getElementById("line").disabled = what === "test";
+  document.getElementById("page-rule").textContent = `@page { size: ${paper.toUpperCase()} landscape; margin: 8mm; }`;
+  const sheet = document.getElementById("sheet");
+  sheet.className = `sheet ${paper}`;
+  const out = what === "test" ? drawTest(paper) : what === "wave" ? drawWave(paper, line) : drawOval(paper, line);
+  document.getElementById("title").textContent = out.title;
+  document.getElementById("track").innerHTML = out.svg;
+  document.getElementById("note").innerHTML = out.note;
+}
+
+for (const id of ["what", "paper", "line"]) document.getElementById(id).onchange = draw;
+document.getElementById("print").onclick = () => window.print();
+draw();
+</script>
+</body>
+</html>

@@ -292,6 +292,7 @@ test("비슷한 블록과 다른 오브젝트에 만든 시작 줄을 구체적�
 const CHIP_WORDS: Record<string, RegExp> = {
   wait_second: /^\d+ 초 기다리기$/, hamsterlite_play_note_for: /음을 [\d.]+ 박자 연주하기$/, hamsterlite_set_both_wheels_to: /^왼쪽 바퀴 -?\d+ 오른쪽 바퀴 -?\d+ \(으\)로 정하기$/, hamsterlite_stop: /^정지하기$/,
   hamsterlite_hand_found: /^손 찾음\?$/,hamsterlite_move_forward_for_secs: /^앞으로 \d+초 이동하기$/, hamsterlite_move_backward_for_secs: /^뒤로 \d+초 이동하기$/, hamsterlite_set_led_to: /LED를 .+으로 정하기$/, hamsterlite_clear_led: /LED 끄기$/, hamsterlite_beep: /^삐 소리내기$/, hamsterlite_move_forward_once: /^말판 앞으로 한 칸 이동하기$/, hamsterlite_turn_once: /^말판 (왼쪽|오른쪽)으로 한 번 돌기$/,
+  hamsterlite_value: /^(왼쪽|오른쪽) (바닥|근접) 센서$/, hamsterlite_follow_line_using: /선을 (왼쪽|오른쪽|양쪽) 바닥 센서로 따라가기$/, wait_until_true: /될 때까지 기다리기$/,
   when_run_button_click: /^시작하기 버튼을 클릭했을 때$/, when_some_key_pressed: /^.+ 키를 눌렀을 때$/, mouse_clicked: /^마우스를 클릭했을 때$/, ask_and_wait: /^.+[을를] 묻고 대답 기다리기$/,
   dialog: /^.+[을를] 말하기$/, set_variable: /^[AB]를 .+로 정하기$/, change_variable: /^.+에 \d+만큼 더하기$/, calc_basic: / [+\-x/] /, combine_something: /^.+ 과\(와\) .+ 을\(를\) 합친 값$/, boolean_basic_operator: /^.+ (=|!=|>|<|≥|≤) .+$/,
   boolean_and_or: /^참 (그리고|또는) /, if_else: /^만일 .+라면 아니면$/, _if: /^만일 .+라면$/, repeat_basic: /^.+번 반복하기$/, repeat_while_true: /될 때까지 반복하기$/,
@@ -615,9 +616,13 @@ test("조립 순서대로 만든 미션 해답(정사각형은 두 회전 블록
     ["board-avoid", oneObject([[start(), node("hamsterlite_turn_once", "RIGHT", null), loopOf(number("2"), [node("hamsterlite_move_forward_once", null)]), node("hamsterlite_turn_once", "LEFT", null), loopOf(number("2"), [node("hamsterlite_move_forward_once", null)]), node("hamsterlite_beep", null)]], [])],
     ["board-music", oneObject([[start(), ...["4", "6", "8", "9"].flatMap((value, i) => [...(i ? [node("hamsterlite_move_forward_once", null)] : []), node("hamsterlite_play_note_for", value, "4", text("0.5"), null)])]], [])],
     ["board-free", oneObject([[start(), node("hamsterlite_move_forward_once", null), node("hamsterlite_beep", null)]], [])],
+    ["line-measure", oneObject([[start(), forever([speak2(node("hamsterlite_value", "leftFloor"))])]], [])],
+    ["line-treasure", oneObject([[start(), node("hamsterlite_follow_line_using", "BLACK", "BOTH", null), node("wait_until_true", node("hamsterlite_hand_found"), null), node("hamsterlite_stop", null), node("hamsterlite_set_led_to", "BOTH", "6", null), node("hamsterlite_play_note_for", "4", "4", text("0.5"), null)]], [])],
+    ["line-diy", oneObject([[start(), forever([ifElse(compare(node("hamsterlite_value", "leftFloor"), "LESS", text("50")), [node("hamsterlite_set_both_wheels_to", text("40"), text("10"), null)], [node("hamsterlite_set_both_wheels_to", text("10"), text("40"), null)])])]], [])],
+    ["line-free", oneObject([[start(), forever([ifElse(node("hamsterlite_hand_found"), [node("hamsterlite_stop", null)], [node("hamsterlite_set_both_wheels_to", text("30"), text("30"), null)])])]], [])],
   ];
   // Every mission a lesson still offers has a solution; retired ones (escape) are no longer graded.
-  expect(new Set(solutions.map(([id]) => id))).toEqual(new Set(["programming-13", "conditionals", "loops", "functions", "brick-breaker", "hamster-robot", "hamster-board"].flatMap((lesson) => missionsFor(lesson).map((mission) => mission.id))));
+  expect(new Set(solutions.map(([id]) => id))).toEqual(new Set(["programming-13", "conditionals", "loops", "functions", "brick-breaker", "hamster-robot", "hamster-board", "hamster-line"].flatMap((lesson) => missionsFor(lesson).map((mission) => mission.id))));
   // The steps name the values and slots these solutions use.
   expect(hintPlain(missionById("polygon")!.steps[1])).toContain("70만큼 움직이기");
   // After drawing, the pen lifts and Entrybot steps aside so it does not hide the shape.
@@ -628,8 +633,9 @@ test("조립 순서대로 만든 미션 해답(정사각형은 두 회전 블록
   const MENTION: Record<string, string> = { ask_and_wait: "묻", dialog: "말하기", dialog_time: "말하기", get_canvas_input_value: "대답", get_variable: " 값" };
   const typesIn = (raw: string) => { const out = new Set<string>(); const walk = (v: unknown): void => { if (typeof v === "string" && v.startsWith("[")) { try { walk(JSON.parse(v)); } catch { /* plain text */ } } else if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === "object") { const t = (v as { type?: unknown }).type; if (typeof t === "string" && PALETTE_BLOCKS.has(t)) out.add(t); Object.values(v).forEach(walk); } }; walkProject(raw, walk); return out; };
   // Values each solution uses, as the hint writes them (palette symbols; Entry key codes 37–40 as key names).
-  const SYMBOL: Record<string, string> = { GREATER_OR_EQUAL: "≥", EQUAL: "=", MULTI: "x", DIVIDE: "/", PLUS: "+", MINUS: "-" }, KEY: Record<string, string> = { 37: "왼쪽", 38: "위쪽", 39: "오른쪽", 40: "아래쪽" };
+  const SYMBOL: Record<string, string> = { GREATER_OR_EQUAL: "≥", EQUAL: "=", MULTI: "x", DIVIDE: "/", PLUS: "+", MINUS: "-", LESS: "<", GREATER: ">", SMALLER: "<", LESS_OR_EQUAL: "≤", SMALLER_OR_EQUAL: "≤" }, KEY: Record<string, string> = { 37: "왼쪽", 38: "위쪽", 39: "오른쪽", 40: "아래쪽" };
   const VARIABLE: Record<string, string> = { "cs-A": "A", "cs-B": "B", "cs-clicks": "클릭 수", score: "점수" };
+  const SENSOR: Record<string, string> = { leftFloor: "왼쪽 바닥 센서", rightFloor: "오른쪽 바닥 센서", leftProximity: "왼쪽 근접 센서", rightProximity: "오른쪽 근접 센서" };
   // The tree's later thresholds are written in words instead of four more chips.
   const VALUE_IN_WORDS: Record<string, RegExp> = { "brick 점수 값 = 3": /99를 3으로/, "tree 클릭 수 값 = 10": /5를 10으로/, ...Object.fromEntries(["15", "20", "25"].map((n) => [`tree 클릭 수 값 = ${n}`, /15·20·25도/])) };
   const LOGIC: Record<string, string> = { AND: "그리고", OR: "또는" };
@@ -637,7 +643,7 @@ test("조립 순서대로 만든 미션 해답(정사각형은 두 회전 블록
     const out: string[] = [], lit = (v: unknown) => { const n = v as EntryNode | null; return n && typeof n === "object" && ["number", "angle", "text"].includes(n.type) ? String(n.params[0]) : undefined; };
     const symbol = (op: unknown) => { expect(SYMBOL[op as string], `operator ${op}`).toBeTruthy(); return SYMBOL[op as string]; };
     // An operand as the chip writes it: ‘대답’, ‘A 값’, or a nested calculation in brackets.
-    const term = (v: unknown): string => { const n = v as EntryNode; return lit(n) ?? (n.type === "get_canvas_input_value" ? "대답" : n.type === "get_variable" ? `${VARIABLE[n.params[0] as string]} 값` : `(${term(n.params[0])} ${symbol(n.params[1])} ${term(n.params[2])})`); };
+    const term = (v: unknown): string => { const n = v as EntryNode; return lit(n) ?? (n.type === "get_canvas_input_value" ? "대답" : n.type === "get_variable" ? `${VARIABLE[n.params[0] as string]} 값` : n.type === "hamsterlite_value" ? SENSOR[n.params[0] as string] : `(${term(n.params[0])} ${symbol(n.params[1])} ${term(n.params[2])})`); };
     const walk = (v: unknown): void => {
       if (typeof v === "string" && v.startsWith("[")) { try { walk(JSON.parse(v)); } catch { /* plain text */ } return; }
       if (Array.isArray(v)) return v.forEach(walk);

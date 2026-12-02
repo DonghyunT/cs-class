@@ -86,6 +86,10 @@ export const MISSION_BLOCKS: Readonly<Record<string, ReadonlySet<string>>> = {
   "board-avoid": mission([...START, ...BOARD_BASIC]),
   "board-music": mission([...START, ...BOARD_BASIC, "hamsterlite_play_note_for"]),
   "board-free": new Set([...PALETTE_BLOCKS, ...VALUE_BLOCKS]),
+  "line-measure": mission([...START, "repeat_inf", ...SAY, "hamsterlite_value"]),
+  "line-treasure": mission([...START, "True", "False", "wait_until_true", "repeat_inf", "repeat_while_true", "_if", "if_else", "stop_repeat", "boolean_basic_operator", "boolean_and_or", "boolean_not", "hamsterlite_follow_line_using", "hamsterlite_set_following_speed_to", "hamsterlite_hand_found", "hamsterlite_value", "hamsterlite_stop", "hamsterlite_set_led_to", "hamsterlite_clear_led", "hamsterlite_beep", "hamsterlite_play_note_for", "hamsterlite_play_note"]),
+  "line-diy": mission([...START, "repeat_inf", "if_else", "_if", "boolean_basic_operator", "boolean_and_or", "boolean_not", "hamsterlite_value", "hamsterlite_set_both_wheels_to", "hamsterlite_set_wheel_to", "hamsterlite_stop", "hamsterlite_hand_found", "hamsterlite_set_led_to", "hamsterlite_clear_led", "hamsterlite_beep"]),
+  "line-free": new Set([...PALETTE_BLOCKS, ...VALUE_BLOCKS]),
 };
 
 export const BLOCK_LABELS: Readonly<Record<string, string>> = {
@@ -157,7 +161,7 @@ export const blockLabel = (type: string) => BLOCK_LABELS[type] ?? "기타 블록
 // name the first one and how many there are.
 export const PALETTE_TEXT: Readonly<Record<string, string>> = {
   when_run_button_click: "시작하기 버튼을 클릭했을 때", when_some_key_pressed: "위쪽 화살표 키를 눌렀을 때", mouse_clicked: "마우스를 클릭했을 때", when_object_click: "오브젝트를 클릭했을 때",
-  repeat_basic: "10 번 반복하기", repeat_inf: "계속 반복하기", repeat_while_true: "참 이 될 때까지 반복하기", stop_repeat: "반복 중단하기", _if: "만일 참 (이)라면", if_else: "만일 참 (이)라면 아니면", stop_object: "모든 코드 멈추기",
+  repeat_basic: "10 번 반복하기", repeat_inf: "계속 반복하기", repeat_while_true: "참 이 될 때까지 반복하기", stop_repeat: "반복 중단하기", _if: "만일 참 (이)라면", if_else: "만일 참 (이)라면 아니면", wait_until_true: "참 이 될 때까지 기다리기", stop_object: "모든 코드 멈추기",
   move_direction: "이동 방향으로 10 만큼 움직이기", bounce_wall: "화면 끝에 닿으면 튕기기", locate_x: "x: 10 위치로 이동하기", locate_xy: "x: 0 y: 0 위치로 이동하기", locate: "마우스포인터 위치로 이동하기", rotate_relative: "방향을 90° 만큼 회전하기", direction_relative: "이동 방향을 90° 만큼 회전하기", direction_absolute: "이동 방향을 90° (으)로 정하기",
   hide: "모양 숨기기", change_to_some_shape: "(모양 이름) 모양으로 바꾸기", change_to_next_shape: "다음 모양으로 바꾸기", dialog_time: "안녕! 을(를) 4 초 동안 말하기", dialog: "안녕! 을(를) 말하기",
   start_drawing: "그리기 시작하기", stop_drawing: "그리기 멈추기", brush_erase_all: "모든 붓 지우기",
@@ -186,7 +190,11 @@ const UNLISTED: Readonly<Record<string, readonly string[]>> = {
   "robot-sensor": ["boolean_not", "hamsterlite_move_forward_for_secs", "hamsterlite_move_backward_for_secs", "hamsterlite_turn_for_secs", "hamsterlite_clear_buzzer"],
   "robot-free": EXPLORE_UNLISTED,
   "board-free": EXPLORE_UNLISTED,
+  "line-measure": ["dialog_time"],
+  "line-treasure": ["repeat_inf", "repeat_while_true", "_if", "if_else", "stop_repeat", "boolean_basic_operator", "boolean_and_or", "boolean_not", "hamsterlite_set_following_speed_to", "hamsterlite_value", "hamsterlite_clear_led", "hamsterlite_play_note"],
+  "line-diy": ["_if", "boolean_and_or", "boolean_not", "hamsterlite_set_wheel_to", "hamsterlite_stop", "hamsterlite_hand_found", "hamsterlite_set_led_to", "hamsterlite_clear_led", "hamsterlite_beep"],
+  "line-free": EXPLORE_UNLISTED,
 };
-const LISTED_HARMLESS: Readonly<Record<string, readonly string[]>> = { brick: ["hide"], "brick-bounce": ["hide"], "robot-free": ["wait_second"], "board-free": ["wait_second"] };
+const LISTED_HARMLESS: Readonly<Record<string, readonly string[]>> = { brick: ["hide"], "brick-bounce": ["hide"], "robot-free": ["wait_second"], "board-free": ["wait_second"], "line-free": ["wait_second"] };
 // Mission blocks shown to students in palette order; literal inputs, the harmless extras and same-meaning extras are left out.
 export const missionBlockTypes = (id: string): string[] => [...ENTRY_PALETTE.flatMap((group) => group.blocks), ...ROBOT_BLOCKS].filter((type) => MISSION_BLOCKS[id]?.has(type) && (!HARMLESS_BLOCKS.has(type) || LISTED_HARMLESS[id]?.includes(type)) && !ALSO_ACCEPTED.has(type) && !UNLISTED[id]?.includes(type));

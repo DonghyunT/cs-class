@@ -41,7 +41,7 @@ test("teacher smoke groups cover management, previews, assessment and work revie
   assert.ok(smokeRelatedTests(["src/components/teacher/presentation.ts"]).includes("tests/teacher-assessment.spec.ts"));
   assert.deepEqual(smokeRelatedTests(["src/lib/server/classroom.ts", "src/app/api/classroom/[...path]/route.ts",
     "src/components/teacher/assessment-helper.ts", "src/components/teacher/dashboard.ts", "src/components/teacher/new-feature.tsx"]), []);
-  assert.deepEqual(matchLessons("src/components/teacher/entry-project-preview.tsx"), ["programming-13", "conditionals", "loops", "functions", "brick-breaker", "hamster-robot", "hamster-board"]);
+  assert.deepEqual(matchLessons("src/components/teacher/entry-project-preview.tsx"), ["programming-13", "conditionals", "loops", "functions", "brick-breaker", "hamster-robot", "hamster-board", "hamster-line"]);
 });
 
 function runRunner({ plan, planFile = "plan.json", args = [], event = "push", setup, shard } = {}) {
@@ -96,11 +96,11 @@ test("matchLesson matches lesson specific files accurately", () => {
   assert.equal(matchLesson("tests/entry-palette.test.ts"), "programming-13");
   assert.equal(matchLesson("tests/fixtures/entry-legacy-keys.json"), "programming-13");
   assert.equal(matchLesson("src/lib/server/programming-grader.ts"), "programming-13");
-  assert.deepEqual(matchLessons("src\\lib\\classroom\\programming-entry.ts"), ["programming-13", "conditionals", "loops", "functions", "brick-breaker", "hamster-robot", "hamster-board"]);
-  assert.deepEqual(matchLessons("src/components/teacher/entry-project-preview.tsx"), ["programming-13", "conditionals", "loops", "functions", "brick-breaker", "hamster-robot", "hamster-board"]);
-  assert.deepEqual(matchLessons("tests/programming-learning.spec.ts"), ["programming-13", "conditionals", "loops", "functions", "brick-breaker", "hamster-robot", "hamster-board"]);
+  assert.deepEqual(matchLessons("src\\lib\\classroom\\programming-entry.ts"), ["programming-13", "conditionals", "loops", "functions", "brick-breaker", "hamster-robot", "hamster-board", "hamster-line"]);
+  assert.deepEqual(matchLessons("src/components/teacher/entry-project-preview.tsx"), ["programming-13", "conditionals", "loops", "functions", "brick-breaker", "hamster-robot", "hamster-board", "hamster-line"]);
+  assert.deepEqual(matchLessons("tests/programming-learning.spec.ts"), ["programming-13", "conditionals", "loops", "functions", "brick-breaker", "hamster-robot", "hamster-board", "hamster-line"]);
   for (const file of ["src/lib/classroom/entry-workspace-frame.ts", "src/lib/classroom/entry-workspace.json"]) {
-    assert.deepEqual(matchLessons(file), ["programming-13", "conditionals", "loops", "functions", "brick-breaker", "hamster-robot", "hamster-board"], file);
+    assert.deepEqual(matchLessons(file), ["programming-13", "conditionals", "loops", "functions", "brick-breaker", "hamster-robot", "hamster-board", "hamster-line"], file);
   }
   for (const file of ["scripts/entryjs-cdn.mjs", "scripts/entryjs-cdn.json", "cloudflare/entry-cdn/wrangler.jsonc", "next.config.ts", "src/proxy.ts"]) {
     assert.deepEqual(matchLessons(file), ["programming-13"], file);
@@ -153,7 +153,7 @@ test("selectE2E classifies single lesson changes as affected", () => {
   // The shared Entry practice screen selects every Entry lesson's tests.
   const programming = selectE2E(["src/components/student/programming-lesson.tsx"]);
   assert.equal(programming.mode, "affected");
-  assert.deepEqual(programming.lessonIds, ["brick-breaker", "conditionals", "functions", "hamster-board", "hamster-robot", "loops", "programming-13"]);
+  assert.deepEqual(programming.lessonIds, ["brick-breaker", "conditionals", "functions", "hamster-board", "hamster-line", "hamster-robot", "loops", "programming-13"]);
   assert.ok(programming.testFiles.includes("tests/conditionals.spec.ts"));
   assert.ok(programming.testFiles.includes("tests/programming-classroom.spec.ts"));
   assert.ok(programming.testFiles.includes("tests/entryjs-ui.spec.ts"));
@@ -197,24 +197,25 @@ test("selectE2E elevates to full if unmapped or shared code is modified", () => 
 });
 
 test("selectE2E maps concept pictures, Entry specs and logic-only tests", () => {
-  assert.deepEqual(matchLessons("src/components/student/concept-visual.module.css"), ["conditionals", "loops", "functions", "brick-breaker", "hamster-robot", "hamster-board"]);
+  assert.deepEqual(matchLessons("src/components/student/concept-visual.module.css"), ["conditionals", "loops", "functions", "brick-breaker", "hamster-robot", "hamster-board", "hamster-line"]);
   assert.deepEqual(matchLessons("public/concepts/loops-repeat-triangle.png"), ["loops"]);
   assert.deepEqual(matchLessons("public/concepts/conditionals-nested-if.png"), ["conditionals"]);
   assert.deepEqual(matchLessons("public/concepts/hamster-robot-input.png"), ["hamster-robot"]);
   assert.deepEqual(matchLessons("public/concepts/hamster-board-quiz-path.png"), ["hamster-board"]);
+  assert.deepEqual(matchLessons("public/concepts/hamster-line-track.png"), ["hamster-line"]);
   assert.deepEqual(matchLessons("public/concepts/other.png"), []);
   assert.deepEqual(matchLessons("tests/ui-workspace-refinement.spec.ts"), ["programming-13"]);
   assert.deepEqual(matchLessons("tests/programming-name-mission.spec.ts"), ["programming-13"]);
 
   const picture = selectE2E(["src/components/student/concept-visual.tsx", "public/concepts/loops-repeat-until.png", "tests/lesson-feedback.test.ts"]);
   assert.equal(picture.mode, "affected");
-  assert.deepEqual(picture.lessonIds, ["brick-breaker", "conditionals", "functions", "hamster-board", "hamster-robot", "loops"]);
-  assert.deepEqual(picture.testFiles, ["tests/brick-breaker.spec.ts", "tests/conditionals.spec.ts", "tests/functions.spec.ts", "tests/hamster-board.spec.ts", "tests/hamster-robot.spec.ts", "tests/loops.spec.ts", "tests/teacher-lesson-preview.spec.ts"]);
+  assert.deepEqual(picture.lessonIds, ["brick-breaker", "conditionals", "functions", "hamster-board", "hamster-line", "hamster-robot", "loops"]);
+  assert.deepEqual(picture.testFiles, ["tests/brick-breaker.spec.ts", "tests/conditionals.spec.ts", "tests/functions.spec.ts", "tests/hamster-board.spec.ts", "tests/hamster-line.spec.ts", "tests/hamster-robot.spec.ts", "tests/loops.spec.ts", "tests/teacher-lesson-preview.spec.ts"]);
   assert.deepEqual(matchLessons("src/lib/classroom/brick-breaker-data.ts"), ["brick-breaker"]);
   assert.deepEqual(matchLessons("public/concepts/brick-quiz-ball.png"), ["brick-breaker"]);
   // The manifest pins the Entry library version, and the answers file grades every Entry lesson's concept checks and quizzes.
   for (const file of ["scripts/entryjs-assets.json", "src/lib/server/lesson-answers.ts"]) {
-    assert.deepEqual(matchLessons(file), ["programming-13", "conditionals", "loops", "functions", "brick-breaker", "hamster-robot", "hamster-board"], file);
+    assert.deepEqual(matchLessons(file), ["programming-13", "conditionals", "loops", "functions", "brick-breaker", "hamster-robot", "hamster-board", "hamster-line"], file);
   }
   assert.ok(selectE2E(["src/components/student/review/flow-execution.tsx"]).testFiles.includes("tests/review-flowchart-execution-fixes.spec.ts"));
   assert.deepEqual(matchLessons("src/lib/classroom/brick-breaker-lesson.ts"), ["brick-breaker"]);

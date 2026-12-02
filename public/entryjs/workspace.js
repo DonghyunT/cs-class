@@ -432,7 +432,8 @@ try {
         if (!asking && !waitingIdle) activeTime += now - lastTick;
         lastTick = now;
       }
-      if ((traced ? activeTime : Date.now() - startedAt) >= 15000) void stop("timeout");
+      const runLimitMs = robot ? 120000 : 15000;
+      if ((traced ? activeTime : Date.now() - startedAt) >= runLimitMs) void stop("timeout");
     }, 100);
   });
   Entry.addEventListener("beforeStop", () => {
