@@ -56,6 +56,10 @@ test("선 따라 보물찾기: 검은 선 따라가기 뒤 보물을 기다렸�
   expect(check("line-treasure", [start, follow(), untilLoop(hand, [wait]), stop, led(), beep]).passed).toBe(true);
   expect(check("line-treasure", [start, follow(), untilLoop(notHand, [wait], "while"), stop, led(), beep]).passed).toBe(true);
   expect(check("line-treasure", [start, follow(), forever([_if(cmp(sensor("leftProximity"), "GREATER", text("40")), [stop, led(), beep, node("stop_repeat", null)])])]).passed).toBe(true);
+  expect(check("line-treasure", [start, follow(), forever([_if(hand, [node("stop_repeat", null)])]), stop, led(), beep]).passed).toBe(true);
+  expect(check("line-treasure", [start, follow(), forever([_if(hand, [stop, led(), beep])])]).passed).toBe(true);
+  expect(check("line-treasure", [start, follow(), forever([_if(hand, [beep])]), stop, led()]).passed).toBe(false);
+  expect(check("line-treasure", [start, follow(), untilLoop(hand, [stop]), stop, led(), beep]).passed).toBe(false);
 
   expect(check("line-treasure", [start, follow("WHITE", "BOTH"), waitUntil(hand), stop, led(), beep]).message).toContain("검은색");
   expect(check("line-treasure", [start, follow(), stop, waitUntil(hand), led(), beep]).message).toContain("정지하기");

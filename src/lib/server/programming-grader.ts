@@ -663,23 +663,37 @@ export function checkProgrammingMission(id: string, raw: unknown): { passed: boo
     if (firstStopIdx >= 0 && (firstWaitIdx < 0 || firstStopIdx < firstWaitIdx)) throw new MissionError("선 따라가기 바로 아래에 ‘정지하기’가 있어요. 사이에 ‘(손 찾음?)이 될 때까지 기다리기’를 넣어 주세요.");
     if (firstWaitIdx < 0) return false;
     const waitNode = afterFollow[firstWaitIdx];
-    const outcome = { stopped: false, led: false, sound: false };
+    const outcome = { stopped: false, led: false, sound: false, exited: false };
     const recordActions = (nodes: readonly EntryNode[], env: SensorEnv) => {
       for (const n of nodes) {
         if (n.type === "hamsterlite_stop") outcome.stopped = true;
         else if (n.type === "hamsterlite_set_led_to") outcome.led = true;
         else if (isSound(n)) outcome.sound = true;
+        else if (n.type === "stop_repeat") { outcome.exited = true; return; }
         else if (n.type === "_if" || n.type === "if_else") {
           const cond = evalSensorBool(n.params?.[0], env);
           if (cond === true) recordActions(n.statements?.[0] ?? [], env);
           else if (cond === false && n.type === "if_else") recordActions(n.statements?.[1] ?? [], env);
+          if (outcome.exited) return;
         }
       }
+    };
+    const stopsWhileFar = (nodes: readonly EntryNode[]): boolean => {
+      for (const n of nodes) {
+        if (n.type === "hamsterlite_stop") return true;
+        if (n.type === "_if" || n.type === "if_else") {
+          const cond = evalSensorBool(n.params?.[0], farEnv);
+          if (cond === true && stopsWhileFar(n.statements?.[0] ?? [])) return true;
+          if (cond === false && n.type === "if_else" && stopsWhileFar(n.statements?.[1] ?? [])) return true;
+        }
+      }
+      return false;
     };
     if (waitNode.type === "wait_until_true" || waitNode.type === "repeat_while_true") {
       if (waitNode.type === "wait_until_true" && (waitNode.params?.[0] as EntryNode | null)?.type === "True") throw new MissionError("‘참이 될 때까지 기다리기’의 참 자리에 ‘손 찾음?’을 넣어 주세요.");
       const mode = waitNode.type === "repeat_while_true" && waitNode.params?.[1] === "while" ? "while" : "until";
       if (!isNearTrigger(waitNode.params?.[0], mode)) return false;
+      if (waitNode.type === "repeat_while_true" && stopsWhileFar(waitNode.statements?.[0] ?? [])) return false;
       recordActions(afterFollow.slice(firstWaitIdx + 1), nearEnv);
     } else {
       const hasTriggerInLoop = (nodes: readonly EntryNode[]): boolean => nodes.some((n) => {
@@ -687,20 +701,9 @@ export function checkProgrammingMission(id: string, raw: unknown): { passed: boo
         return (n.statements ?? []).some(hasTriggerInLoop);
       });
       if (!hasTriggerInLoop(waitNode.statements?.[0] ?? [])) return false;
-      const farCheck = { stopped: false };
-      const scanFar = (nodes: readonly EntryNode[]) => {
-        for (const n of nodes) {
-          if (n.type === "hamsterlite_stop") farCheck.stopped = true;
-          else if (n.type === "_if" || n.type === "if_else") {
-            const cond = evalSensorBool(n.params?.[0], farEnv);
-            if (cond === true) scanFar(n.statements?.[0] ?? []);
-            else if (cond === false && n.type === "if_else") scanFar(n.statements?.[1] ?? []);
-          }
-        }
-      };
-      scanFar(waitNode.statements?.[0] ?? []);
-      if (farCheck.stopped) return false;
-      recordActions([...(waitNode.statements?.[0] ?? []), ...afterFollow.slice(firstWaitIdx + 1)], nearEnv);
+      if (stopsWhileFar(waitNode.statements?.[0] ?? [])) return false;
+      recordActions(waitNode.statements?.[0] ?? [], nearEnv);
+      if (outcome.exited) recordActions(afterFollow.slice(firstWaitIdx + 1), nearEnv);
     }
     if (!outcome.stopped) throw new MissionError("보물을 만나면 로봇을 멈춰야 해요. 기다리기 아래에 ‘정지하기’를 붙여 주세요.");
     if (!outcome.led) throw new MissionError("보물을 찾았을 때 ‘LED 정하기’ 블록으로 불을 켜 주세요.");
@@ -728,7 +731,7 @@ export function checkProgrammingMission(id: string, raw: unknown): { passed: boo
         if (isFloor(l)) { const t = numVal(r); if (t !== null) thresholds.push(t); }
         if (isFloor(r)) { const t = numVal(l); if (t !== null) thresholds.push(t); }
       }
-      entry.params.forEach(scanExpr);
+      if (Array.isArray(entry.params)) entry.params.forEach(scanExpr);
       (entry.statements ?? []).flat().forEach(scanExpr);
     };
     body.forEach(scanExpr);
