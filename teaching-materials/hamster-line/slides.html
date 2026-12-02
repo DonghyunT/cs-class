@@ -14,7 +14,7 @@ html, body { margin: 0; height: 100%; background: #f3e7cf; font-family: "Pretend
 button { font: inherit; cursor: pointer; }
 button:focus-visible, input:focus-visible { outline: 4px solid #93c5fd; outline-offset: 3px; }
 .viewport { position: fixed; inset: 0; }
-.deck { position: absolute; left: 50%; width: 1280px; height: 720px; background: var(--cream); border-radius: 28px; box-shadow: 0 20px 60px rgba(120, 80, 20, .25); overflow: hidden; transform-origin: center; }
+.deck { position: absolute; left: 50%; width: 1280px; height: 720px; background: var(--cream); border-radius: 0; box-shadow: 0 12px 40px rgba(120, 80, 20, .18); overflow: hidden; transform-origin: center; }
 .deck::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(#f3dfb8 1.6px, transparent 1.6px); background-size: 28px 28px; opacity: .55; pointer-events: none; }
 .slide { position: absolute; inset: 0; padding: 44px 60px 92px; display: none; flex-direction: column; gap: 18px; }
 .slide.active { display: flex; animation: pop .35s cubic-bezier(.2, .9, .3, 1.2); }
@@ -313,10 +313,10 @@ function beep(freq = 660, ms = 110) {
 }
 
 function fit() {
-  const nh = notesEl.hidden ? 0 : notesEl.offsetHeight;
-  const s = Math.min(innerWidth / 1280, (innerHeight - nh) / 720, 1);
-  deck.style.transform = `translateX(-50%) scale(${s})`;
-  deck.style.top = `${Math.max(0, (innerHeight - nh - 720 * s) / 2)}px`;
+  const room = innerHeight - (notesEl.hidden ? 0 : notesEl.offsetHeight);
+  const s = Math.min(innerWidth / 1280, room / 720);
+  deck.style.top = `${room / 2}px`;
+  deck.style.transform = `translate(-50%, -50%) scale(${s})`;
 }
 
 function show(i) {
@@ -342,6 +342,7 @@ document.getElementById("notes-btn").onclick = () => { notesEl.hidden = !notesEl
 document.getElementById("sound-btn").onclick = (e) => { soundOn = !soundOn; e.currentTarget.textContent = soundOn ? "🔊" : "🔇"; };
 document.getElementById("fs-btn").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
 window.addEventListener("resize", fit);
+document.addEventListener("fullscreenchange", fit);
 window.addEventListener("keydown", (e) => {
   if (e.key === "ArrowRight") show(idx + 1);
   else if (e.key === "ArrowLeft") show(idx - 1);
