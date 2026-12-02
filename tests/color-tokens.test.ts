@@ -24,3 +24,16 @@ test("단계·성취·일정 색의 글자는 4.5:1, 선과 채움은 3:1 이상
   expect(contrast("#ffffff", token("primary")), "button text on primary").toBeGreaterThanOrEqual(4.5);
   expect(contrast(token("warm-foreground"), token("warm-surface")), "warm hint text").toBeGreaterThanOrEqual(4.5);
 });
+
+test("힌트 블록 칩의 모든 엔트리 꾸러미 색상은 글자 대비 4.5:1 이상이다", () => {
+  const lessonCss = readFileSync(path.join(__dirname, "../src/components/student/programming-lesson.module.css"), "utf8");
+  const base = lessonCss.match(/\.blockChip\{--chip:(#[0-9a-f]{6});[^}]*--chip-ink:(#[0-9a-f]{3,6})/i);
+  expect(base).toBeTruthy();
+  const expand = (hex: string) => hex.length === 4 ? `#${hex[1]}${hex[1]}${hex[2]}${hex[2]}${hex[3]}${hex[3]}` : hex;
+  expect(contrast(expand(base![1]), expand(base![2])), "flow base").toBeGreaterThanOrEqual(4.5);
+  for (const cat of ["start", "moving", "looks", "brush", "judgement", "calc", "variable", "func", "arduino"]) {
+    const m = lessonCss.match(new RegExp(`\\.blockChip\\[data-category=${cat}\\]\\{--chip:(#[0-9a-f]{6})(?:;--chip-border:#[0-9a-f]{6})?(?:;--chip-ink:(#[0-9a-f]{3,6}))?`, "i"));
+    expect(m, cat).toBeTruthy();
+    expect(contrast(expand(m![1]), expand(m![2] ?? "#ffffff")), `blockChip ${cat}`).toBeGreaterThanOrEqual(4.5);
+  }
+});
