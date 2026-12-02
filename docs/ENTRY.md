@@ -1,6 +1,6 @@
 # 엔트리 실습 구현 (Entry Implementation)
 
-갱신: 2026-11-30(Asia/Seoul). EntryJS 4.0.23 기반 엔트리 실습의 작업실·팔레트·실행·채점 구현 기준입니다. 학생이 보는 수업 구성·통과 기준과 학생이 겪는 한도는 [PRD](PRD.md#엔트리-수업-공통), 반영 경로·검증·새 수업 체크리스트는 [DEVELOPMENT](DEVELOPMENT.md), 작업실 주소·CDN이 지금 켜져 있는지 같은 운영 상태는 [운영 환경 현황](FIREBASE_SETUP.md#운영-환경-현황)을 따릅니다. 이 문서는 2026-11-30에 개발 안내 §4.1에서 옮겼습니다([옮기기 전 원문](archive/cs-class/2026-11-30-before-docs-restructure/DEVELOPMENT.md)).
+갱신: 2026-12-02(Asia/Seoul). EntryJS 4.0.23 기반 엔트리 실습의 작업실·팔레트·실행·채점 구현 기준입니다. 학생이 보는 수업 구성·통과 기준과 학생이 겪는 한도는 [PRD](PRD.md#엔트리-수업-공통), 반영 경로·검증·새 수업 체크리스트는 [DEVELOPMENT](DEVELOPMENT.md), 작업실 주소·CDN이 지금 켜져 있는지 같은 운영 상태는 [운영 환경 현황](FIREBASE_SETUP.md#운영-환경-현황)을 따릅니다. 이 문서는 2026-11-30에 개발 안내 §4.1에서 옮겼습니다([옮기기 전 원문](archive/cs-class/2026-11-30-before-docs-restructure/DEVELOPMENT.md)).
 
 ---
 
@@ -113,7 +113,7 @@
   - **로드 순서:** 하드웨어 모드는 팔레트 블록을 잠시 x -99999에 두고 지연 정렬합니다. 그 사이에 끌면 블록이 보드 밖에 놓이므로 정렬을 기다린 뒤 `loaded`를 보냅니다.
   - **채점:** `programming-grader.ts`가 해석기로 실행하지 않고 블록 구조와 순서를 봅니다(`robot-go`는 앞·뒤 이동 초 합계, `robot-signal`은 `robotLine`, `robot-sensor`는 `repeat_inf` 안 `checkSensorBody`, `line-measure`·`line-treasure`·`line-diy`는 `gradeLineMeasure`·`gradeLineTreasure`·`gradeLineDiy`, `robot-free`는 시작 블록 아래 `hamsterlite_` 블록 하나). 미션의 `explore`는 선택 미션을 화면에서 `선택 도전` 대신 `자유 탐구`로 부르게 하고, `explore`인 로봇 미션(`robot-free`·`board-free`·`line-free`)은 같은 규칙으로 채점합니다.
   - **말판 수업:** 미션의 `board`(`BoardLayout`: 출발·도착·장애물·칸별 음)를 학생 화면이 `board-map.tsx`로 그리고, 서버는 `hamster-board.ts`의 `simulateBoard`로 시작하기 줄을 따라가 멈춘 칸·장애물·반복·음 순서를 봅니다(`gradeBoard`). 기본 미션 세 개는 시작·숫자 블록과 `HARMLESS_BLOCKS`, `BOARD_BASIC`(반복·말판 이동·말판 돌기·삐)을 받고, `board-music`만 `hamsterlite_play_note_for`를 더 받습니다. 다른 시작 블록(마우스·키 등) 아래에 로봇 블록이나 `restart_project`가 있으면 거부합니다. 수업 슬라이드(`teaching-materials/hamster-board/slides.html`)는 같은 규칙을 따로 들고 있어, 규칙을 바꾸면 두 곳을 함께 고칩니다(슬라이드의 자체 점검이 콘솔에 실패를 찍습니다).
-  - **실행 결과:** `workspace.js`는 로봇 미션의 `running`·`result` 메시지에 `robotConnected`를 함께 보냅니다. 학생 화면은 `false`일 때 실행 시작과 종료 모두 연결 안내를, 연결된 채 끝나거나(`finished`) `robot-sensor`를 수동 정지(`stopped`)했을 때 로봇 확인 안내를 보여 줍니다.
+  - **실행 결과:** `workspace.js`는 로봇 미션의 `running`·`result` 메시지에 `robotConnected`를 함께 보냅니다. 학생 화면은 `false`일 때 실행 시작과 종료 모두 연결 안내를, 연결된 채 끝나거나(`finished`) 계속 반복 미션(`robot-sensor`·`line-measure`·`line-diy`)을 수동 정지(`stopped`)했을 때 로봇 확인(측정값) 안내를 보여 줍니다.
   - **검사의 한계:** 실물 없이 자동 검사로 확인할 수 있는 것은 포트 권한(`getPorts`)까지이고, `requestPort`는 포트가 없어 `NotFoundError`로 끝납니다. 연결된 실행은 E2E가 그 `result` 메시지를 직접 보내 화면 문구만 확인하며, 실제 연결 상태 읽기(`Entry.hwLite.getStatus()`)는 실물로 확인해야 합니다.
   - **말판 채점 한도:** 반복 횟수(0~20)와 실행 블록 수(200개) 한도는 학생이 안내 문구로 겪는 한도라 [PRD §4.1.7](PRD.md#417-정규-수업-햄스터s-말판-위-길-찾기)에 있고, 코드는 `hamster-board.ts`의 `MAX_REPEAT`·`MAX_STEPS`입니다.
 
