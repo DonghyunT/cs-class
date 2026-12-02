@@ -96,6 +96,115 @@ export const CONCEPT_VISUALS: Record<string, { label: string; node: ReactNode; i
   mc2: { label: "위를 보던 햄스터가 오른쪽으로 한 번 돌면 오른쪽을, 한 번 더 돌면 아래를 보는 그림. 자리는 그대로이고 방향만 90°씩 바뀜", node: <div className={styles.timeline}>{[["처음", "위를 봐요"], ["오른쪽으로 한 번 돌기", "오른쪽을 봐요"], ["한 번 더 돌기", "아래를 봐요"]].map(([step, way], i) => <div key={step} className={styles.timelineStep} data-tone={i ? "teal" : "blue"}><svg viewBox="-40 -42 80 84" width="72" height="76" aria-hidden="true"><Hamster facing={i} /></svg><small>{step}</small><strong>{way}</strong></div>)}</div> },
   mc3: { label: "말판 앞으로 한 칸 이동하기 블록 세 개를 이어 붙인 코드와, 3번 반복하기 안에 그 블록 하나를 넣은 코드가 똑같이 세 칸을 간다는 비교", node: <Row><div className={styles.stack}><Block kind="hardware">말판 앞으로 한 칸 이동하기</Block><Block kind="hardware">말판 앞으로 한 칸 이동하기</Block><Block kind="hardware">말판 앞으로 한 칸 이동하기</Block></div><Op>=</Op><Nest head="3번 반복하기"><Block kind="hardware">말판 앞으로 한 칸 이동하기</Block></Nest></Row> },
   mc4: { label: "C3로 가야 하는데 말판 앞으로 한 칸 이동하기 블록만 네 개라 A1에서 A4까지 위로만 가는 빨간 길. 손으로 한 줄씩 따라가면 세 번째 블록부터 길이 달라지고 네 번째 블록에서 말판 밖으로 나가려 함. 두 번째 블록 뒤에 오른쪽으로 돌기를 넣어 고침", node: <div className={styles.robotVisual}><div className={styles.robotMain}><BoardMap layout={{ start: "A1", goal: "C3" }} paths={[{ spots: ["A1", "A2", "A3", "A4"], tone: "red" }]} /><div className={styles.robotTags}><div className={styles.stack}><Block kind="hardware">① 앞으로 한 칸 → A2</Block><Block kind="hardware">② 앞으로 한 칸 → A3</Block><Block kind="warn">③ 앞으로 한 칸 → A4 ✗</Block><Block kind="wrong">④ 앞으로 한 칸 → 말판 밖!</Block></div><Tag tone="true" title="고치기" text="② 뒤에 오른쪽으로 돌기" /></div></div></div> },
+  // The line-following & treasure-hunt lesson (`hamster-line`).
+  sc0: {
+    label: "바닥 센서 값 비교: 검은 선 위는 빛을 많이 흡수해 작은 값 15, 흰 바탕 위는 빛을 많이 반사해 큰 값 85가 나옴",
+    node: (
+      <div className={styles.robotVisual}>
+        <div className={styles.robotMain}>
+          <svg viewBox="0 0 280 148" width="280" height="148" aria-hidden="true">
+            <rect x="8" y="10" width="122" height="128" rx="14" fill="#ffffff" stroke="#dce5f2" strokeWidth="2" />
+            <rect x="26" y="24" width="86" height="16" rx="4" fill="#1f2937" />
+            <rect x="44" y="92" width="50" height="16" rx="6" fill="#0f766e" />
+            <text x="69" y="84" textAnchor="middle" fontSize="18" fontWeight="800" fill="#0f766e">15</text>
+            <text x="69" y="126" textAnchor="middle" fontSize="13" fontWeight="700" fill="#334155">검은 선 위</text>
+            <rect x="150" y="10" width="122" height="128" rx="14" fill="#ffffff" stroke="#dce5f2" strokeWidth="2" />
+            <rect x="168" y="24" width="86" height="16" rx="4" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="2" />
+            <rect x="186" y="60" width="50" height="48" rx="6" fill="#2563eb" />
+            <text x="211" y="54" textAnchor="middle" fontSize="18" fontWeight="800" fill="#1e40af">85</text>
+            <text x="211" y="126" textAnchor="middle" fontSize="13" fontWeight="700" fill="#334155">흰 바탕 위</text>
+          </svg>
+          <div className={styles.robotTags}>
+            <Tag title="검은 선 위" text="빛 흡수 · 작은 값 (예: 15)" />
+            <Tag tone="blue" title="흰 바탕 위" text="빛 반사 · 큰 값 (예: 85)" />
+          </div>
+        </div>
+      </div>
+    ),
+  },
+  sc1: {
+    label: "0부터 100 사이에서 검은 선 15와 흰 바탕 85의 중간인 50을 기준값으로 정하면, 50 미만은 검은 선, 50 이상은 흰 바탕으로 나눔",
+    node: (
+      <div className={styles.robotVisual}>
+        <svg viewBox="0 0 320 110" width="320" height="110" aria-hidden="true">
+          <rect x="18" y="42" width="142" height="14" rx="7" fill="#cbd5e1" />
+          <rect x="160" y="42" width="142" height="14" rx="7" fill="#dbeafe" />
+          <line x1="160" y1="22" x2="160" y2="76" stroke="#b45309" strokeWidth="3" strokeDasharray="5 4" />
+          <circle cx="62" cy="49" r="9" fill="#1f2937" />
+          <circle cx="258" cy="49" r="9" fill="#ffffff" stroke="#2563eb" strokeWidth="3" />
+          <text x="62" y="84" textAnchor="middle" fontSize="13" fontWeight="800" fill="#1f2937">검정 15</text>
+          <text x="160" y="16" textAnchor="middle" fontSize="13" fontWeight="800" fill="#b45309">기준값 50</text>
+          <text x="258" y="84" textAnchor="middle" fontSize="13" fontWeight="800" fill="#1e40af">흰색 85</text>
+          <text x="90" y="102" textAnchor="middle" fontSize="12" fontWeight="700" fill="#0f766e">센서 &lt; 50 (선 위)</text>
+          <text x="230" y="102" textAnchor="middle" fontSize="12" fontWeight="700" fill="#2563eb">센서 ≥ 50 (흰 바탕)</text>
+        </svg>
+        <div className={styles.robotTags}>
+          <Tag tone="true" title="기준값 50" text="검은 선과 흰 바탕의 중간값" />
+        </div>
+      </div>
+    ),
+  },
+  sc2: {
+    label: "교차점 없는 보물섬 트랙에서 선 따라가기를 켠 뒤 손 찾음?이 될 때까지 기다렸다가 정지·노란 LED·소리를 내는 3단계 흐름",
+    node: (
+      <div className={styles.robotVisual}>
+        <div className={styles.robotMain}>
+          <svg viewBox="0 0 220 132" width="220" height="132" aria-hidden="true">
+            <rect x="24" y="22" width="172" height="88" rx="44" fill="none" stroke="#1f2937" strokeWidth="10" />
+            <g transform="translate(66 22) rotate(90)"><Hamster facing={0} /></g>
+            <circle cx="166" cy="44" r="14" fill="#fef08a" stroke="#ca8a04" strokeWidth="3" />
+            <text x="166" y="49" textAnchor="middle" fontSize="14" fontWeight="900" fill="#854d0e">★</text>
+            <text x="166" y="16" textAnchor="middle" fontSize="12" fontWeight="800" fill="#854d0e">보물</text>
+          </svg>
+          <div className={styles.robotTags}>
+            <Tag tone="blue" title="① 선 따라가기" text="켜 두고 바로 다음 줄로" />
+            <Tag title="② 될 때까지 기다리기" text="보물(손 찾음?) 만날 때까지" />
+            <Tag tone="true" title="③ 발견 신호" text="정지하기 → LED → 소리" />
+          </div>
+        </div>
+      </div>
+    ),
+  },
+  sc3: {
+    label: "두 바퀴 속도가 같으면 직진하고, 왼쪽 10 오른쪽 40이면 왼쪽으로, 왼쪽 40 오른쪽 10이면 오른쪽으로 휘어짐",
+    node: (
+      <div className={styles.timeline}>
+        {[
+          { step: "왼쪽 30 · 오른쪽 30", way: "똑바로 직진", tone: "blue", d: "M 0 34 L 0 -30", head: "M -8 -20 L 0 -34 L 8 -20" },
+          { step: "왼쪽 10 · 오른쪽 40", way: "왼쪽으로 휘어요", tone: "teal", d: "M 10 34 Q 10 -6 -22 -24", head: "M -14 -28 L -26 -26 L -18 -14" },
+          { step: "왼쪽 40 · 오른쪽 10", way: "오른쪽으로 휘어요", tone: "teal", d: "M -10 34 Q -10 -6 22 -24", head: "M 18 -14 L 26 -26 L 14 -28" },
+        ].map((item) => (
+          <div key={item.step} className={styles.timelineStep} data-tone={item.tone}>
+            <svg viewBox="-40 -42 80 84" width="72" height="76" aria-hidden="true">
+              <path d={item.d} fill="none" stroke="#2563eb" strokeWidth="5" strokeLinecap="round" />
+              <path d={item.head} fill="none" stroke="#2563eb" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <small>{item.step}</small>
+            <strong>{item.way}</strong>
+          </div>
+        ))}
+      </div>
+    ),
+  },
+  sc4: {
+    label: "계속 반복 안에서 바닥 센서 읽기, 기준값 비교, 바퀴 속도 조정을 되풀이하며 검은 선 가장자리를 따라가는 되먹임 제어",
+    node: (
+      <div className={styles.robotVisual}>
+        <div className={styles.robotMain}>
+          <svg viewBox="0 0 240 132" width="240" height="132" aria-hidden="true">
+            <path d="M 16 96 Q 90 28 164 68 T 226 42" fill="none" stroke="#1f2937" strokeWidth="14" strokeLinecap="round" />
+            <path d="M 24 88 Q 52 54 74 62 T 118 46 T 164 60 T 208 42" fill="none" stroke="#0f9488" strokeWidth="3.5" strokeDasharray="6 4" />
+            <g transform="translate(118 52) rotate(72)"><Hamster facing={0} /></g>
+          </svg>
+          <div className={styles.robotTags}>
+            <Tag title="① 바닥 센서 확인" text="선 위인가? 흰 바탕인가?" />
+            <Tag tone="blue" title="② 바퀴 속도 조정" text="반대쪽으로 살짝 틀기" />
+            <Tag tone="true" title="③ 계속 반복" text="커브에서도 스스로 따라가요" />
+          </div>
+        </div>
+      </div>
+    ),
+  },
 };
 
 const QuizBoard = ({ layout }: { layout: Parameters<typeof BoardMap>[0]["layout"] }) =>
@@ -131,6 +240,85 @@ export const QUIZ_VISUALS: Record<string, { label: string; node: ReactNode }> = 
   mq4: {
     label: "4×4 말판의 A1 교차점에서 위를 보고 선 햄스터와 A3 장애물",
     node: <QuizBoard layout={{ start: "A1", blocked: ["A3"] }} />,
+  },
+  sq1: {
+    label: "검은 선 위에서 18을 읽은 바닥 센서와 흰 바탕 위의 물음표",
+    node: (
+      <svg viewBox="0 0 210 112" width="210" height="112" aria-hidden="true">
+        <rect x="8" y="8" width="92" height="96" rx="12" fill="#fff" stroke="#dce5f2" strokeWidth="2" />
+        <rect x="22" y="18" width="64" height="12" rx="4" fill="#1f2937" />
+        <text x="54" y="62" textAnchor="middle" fontSize="22" fontWeight="800" fill="#0f766e">18</text>
+        <text x="54" y="92" textAnchor="middle" fontSize="13" fontWeight="700" fill="#334155">검은 선</text>
+        <rect x="110" y="8" width="92" height="96" rx="12" fill="#fff" stroke="#dce5f2" strokeWidth="2" />
+        <rect x="124" y="18" width="64" height="12" rx="4" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="2" />
+        <text x="156" y="62" textAnchor="middle" fontSize="22" fontWeight="800" fill="#2563eb">?</text>
+        <text x="156" y="92" textAnchor="middle" fontSize="13" fontWeight="700" fill="#334155">흰 바탕</text>
+      </svg>
+    ),
+  },
+  sq2: {
+    label: "수직선 위의 검은 선 14, 기준값 45, 흰 바탕 74",
+    node: (
+      <svg viewBox="0 0 220 96" width="220" height="96" aria-hidden="true">
+        <rect x="14" y="40" width="96" height="12" rx="6" fill="#cbd5e1" />
+        <rect x="110" y="40" width="96" height="12" rx="6" fill="#dbeafe" />
+        <line x1="110" y1="22" x2="110" y2="66" stroke="#b45309" strokeWidth="3" strokeDasharray="4 3" />
+        <circle cx="44" cy="46" r="8" fill="#1f2937" />
+        <circle cx="176" cy="46" r="8" fill="#fff" stroke="#2563eb" strokeWidth="3" />
+        <text x="44" y="82" textAnchor="middle" fontSize="13" fontWeight="800" fill="#1f2937">검정 14</text>
+        <text x="110" y="16" textAnchor="middle" fontSize="13" fontWeight="800" fill="#b45309">기준 45</text>
+        <text x="176" y="82" textAnchor="middle" fontSize="13" fontWeight="800" fill="#1e40af">흰색 74</text>
+      </svg>
+    ),
+  },
+  sq3: {
+    label: "교차점 없는 보물섬 트랙과 4단계 블록: 검은색 선 따라가기, ①이 될 때까지 기다리기, 정지하기, 양쪽 LED 노란색 정하기",
+    node: (
+      <div className={styles.robotMain}>
+        <svg viewBox="0 0 200 118" width="200" height="118" aria-hidden="true">
+          <rect x="20" y="20" width="160" height="78" rx="39" fill="none" stroke="#1f2937" strokeWidth="9" />
+          <g transform="translate(64 20) rotate(90)"><Hamster facing={0} /></g>
+          <circle cx="152" cy="38" r="13" fill="#fef08a" stroke="#ca8a04" strokeWidth="3" />
+          <text x="152" y="43" textAnchor="middle" fontSize="13" fontWeight="900" fill="#854d0e">★</text>
+        </svg>
+        <div className={styles.stack}>
+          <div className={styles.block} data-kind="hardware">검은색 선을 양쪽 바닥 센서로 따라가기</div>
+          <div className={styles.block} data-kind="flow"><span className={styles.quizBlank}>①</span>이(가) 될 때까지 기다리기</div>
+          <div className={styles.block} data-kind="hardware">정지하기</div>
+          <div className={styles.block} data-kind="hardware">양쪽 LED를 노란색으로 정하기</div>
+        </div>
+      </div>
+    ),
+  },
+  sq4: {
+    label: "왼쪽으로 휘어지며 나아가는 화살표와 왼쪽 바퀴·오른쪽 바퀴 물음표",
+    node: (
+      <div className={styles.quizFacing}>
+        <svg viewBox="-48 -46 96 92" width="88" height="84" aria-hidden="true">
+          <path d="M 16 36 Q 16 -4 -22 -24" fill="none" stroke="#2563eb" strokeWidth="5" strokeLinecap="round" />
+          <path d="M -14 -29 L -27 -26 L -18 -14" fill="none" stroke="#2563eb" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        <strong>왼쪽으로 휘어지기</strong>
+      </div>
+    ),
+  },
+  sq5: {
+    label: "계속 반복하기 안에서 왼쪽 바닥 센서 < 50이면 왼쪽 바퀴 40·오른쪽 바퀴 10, 아니면 왼쪽 바퀴 10·오른쪽 바퀴 40으로 정하는 블록",
+    node: (
+      <div className={styles.nest}>
+        <div>계속 반복하기</div>
+        <div className={styles.nest} style={{ background: "#2563eb" }}>
+          <div>만일 왼쪽 바닥 센서 &lt; 50이라면</div>
+          <div className={styles.inner}>
+            <div className={styles.block} data-kind="hardware">왼쪽 바퀴 40 · 오른쪽 바퀴 10</div>
+          </div>
+          <div className={styles.nestLabel}>아니면</div>
+          <div className={styles.inner}>
+            <div className={styles.block} data-kind="hardware">왼쪽 바퀴 10 · 오른쪽 바퀴 40</div>
+          </div>
+        </div>
+      </div>
+    ),
   },
 };
 

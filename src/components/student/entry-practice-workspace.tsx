@@ -167,19 +167,25 @@ export function EntryPracticeWorkspace({ lesson, work, draft, locked, busy, acti
           setResult(!mission ? "엔트리봇이 실행 중이에요." : mission.robot && message.robotConnected === false ? "실행 중이에요. 로봇이 연결되지 않았어요. ‘하드웨어’ 꾸러미의 ‘햄스터S 연결하기’를 먼저 눌러 주세요." : program?.order.some((type) => type === "ask_and_wait") ? "실행 중이에요. 질문에는 무대 안의 입력칸으로 답해 주세요." : mission.keyEvents ? `실행 중이에요.${WAITING}` : "실행 중이에요.");
         }
       } else if (message.type === "result" && typeof message.x === "number" && Number.isFinite(message.x) && typeof message.y === "number" && Number.isFinite(message.y) && typeof message.speech === "string") {
-        const finish = message.reason === "timeout" ? "15초가 지나 실행을 멈췄어요." : message.reason === "reset" ? "무대를 처음 위치로 돌렸어요." : message.reason === "finished" ? "실행을 마쳤어요." : "실행을 멈췄어요.";
+        const timeoutMessage = mission?.robot ? "120초가 지나 실행을 멈췄어요." : "15초가 지나 실행을 멈췄어요.";
+        const finish = message.reason === "timeout" ? timeoutMessage : message.reason === "reset" ? "무대를 처음 위치로 돌렸어요." : message.reason === "finished" ? "실행을 마쳤어요." : "실행을 멈췄어요.";
         if (message.reason === "finished" && startOnly.current) {
-          const nextBlock = mission?.id === "name" ? "질문 블록" : mission?.variables ? "두 수를 묻고 변수에 대답을 저장하는 블록" : asksQuestion ? "질문 블록과 ‘만일’ 블록" : mission?.id === "robot-sensor" ? "‘계속 반복하기’와 ‘만일’ 블록" : "이동 블록";
+          const nextBlock = mission?.id === "name" ? "질문 블록" : mission?.variables ? "두 수를 묻고 변수에 대답을 저장하는 블록" : asksQuestion ? "질문 블록과 ‘만일’ 블록" : mission?.id === "robot-sensor" || mission?.id === "line-diy" ? "‘계속 반복하기’와 ‘만일’ 블록" : mission?.id === "line-measure" ? "‘계속 반복하기’와 ‘말하기’ 블록" : mission?.id === "line-treasure" ? "선 따라가기 블록" : "이동 블록";
           setResult(`시작 신호가 준비됐어요. 시작하기 아래에 ${nextBlock}을 연결해 보세요.`);
         // Robot: a run without a connection finishes just the same, so say why the robot stayed still; only a finished run (or manual stop of the infinite sensor loop) asks to watch it.
         // An older workspace.js sends no robotConnected and keeps the plain message.
-        } else if (mission?.robot) setResult(message.reason === "reset" ? finish : message.robotConnected === false ? `${finish} 로봇이 연결되지 않았어요. ‘하드웨어’ 꾸러미의 ‘햄스터S 연결하기’를 먼저 눌러 주세요.` : message.reason === "finished" || (mission.id === "robot-sensor" && message.reason === "stopped") ? `${finish} 로봇이 코드대로 움직였는지 확인해 보세요.` : finish);
-        else if (asksQuestion) setResult(`${finish} 마지막 말: ${message.speech.slice(0, 80) || "아직 없음"}`);
+        } else if (mission?.robot) {
+          const continuousLoop = mission.id === "robot-sensor" || mission.id === "line-measure" || mission.id === "line-diy";
+          const checkNote = mission.id === "line-measure"
+            ? message.speech ? `마지막 측정값: ${message.speech.slice(0, 80)}` : "무대 말풍선에 센서 숫자가 나왔는지 확인해 보세요."
+            : "로봇이 코드대로 움직였는지 확인해 보세요.";
+          setResult(message.reason === "reset" ? finish : message.robotConnected === false ? `${finish} 로봇이 연결되지 않았어요. ‘하드웨어’ 꾸러미의 ‘햄스터S 연결하기’를 먼저 눌러 주세요.` : message.reason === "finished" || (continuousLoop && message.reason === "stopped") ? `${finish} ${checkNote}` : finish);
+        } else if (asksQuestion) setResult(`${finish} 마지막 말: ${message.speech.slice(0, 80) || "아직 없음"}`);
         else setResult(`${finish} 현재 위치 X ${Math.round(message.x * 100) / 100} · Y ${Math.round(message.y * 100) / 100}${message.speech ? ` · 마지막 말: ${message.speech.slice(0, 80)}` : ""}`);
       } else if (message.type === "error") { window.clearTimeout(bootTimer.current); setPhase("failed"); setError("작업실을 불러오지 못했어요. 입력한 작품은 이 화면에 유지하고 있어요."); }
       else if (message.type === "focus-return") document.getElementById(mission ? "entry-reset" : "entry-run")?.focus();
       else if (mission && message.type === "waiting") setResult((text) => `${withoutWaiting(text)}${message.result === true ? RESULT : message.drawing === true ? DRAWING : WAITING}`);
-      else if (mission && message.type === "waiting-ended") setResult((text) => `${withoutWaiting(text)} ${message.reason === "timeout" ? "15초가 지나 실행을 멈췄어요." : "실행을 멈췄어요."}`);
+      else if (mission && message.type === "waiting-ended") setResult((text) => `${withoutWaiting(text)} ${message.reason === "timeout" ? (mission.robot ? "120초가 지나 실행을 멈췄어요." : "15초가 지나 실행을 멈췄어요.") : "실행을 멈췄어요."}`);
       else if (free && message.type === "clone-blocked") setResult(`오브젝트는 ${MAX_FREE_OBJECTS}개까지 둘 수 있어요.`);
       else if (mission && message.type === "clone-blocked") setResult(message.reason === "main" ? "강아지는 복제할 수 없어요. ‘오브젝트 추가하기’로 새 오브젝트를 더해 주세요." : `오브젝트는 강아지 말고 ${MAX_ADDED_OBJECTS}개까지 추가할 수 있어요.`);
       else if (free && message.type === "object-added" && typeof message.name === "string") setResult(`‘${message.name.slice(0, 20)}’을(를) 추가했어요. 오브젝트 목록에서 고른 오브젝트에 코드를 만들어요.`);

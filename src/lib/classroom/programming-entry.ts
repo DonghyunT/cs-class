@@ -59,7 +59,74 @@ export const PROGRAMMING_MISSIONS: readonly ProgrammingMission[] = [
   { id: "board-path", title: "도착 칸까지 가기", goal: "A1에서 위를 보고 출발한 햄스터S를 말판의 C3 칸까지 보내 주세요.", hint: "‘하드웨어’의 말판 블록으로 한 칸씩 움직여요.", steps: ["`when_run_button_click: 시작하기 버튼을 클릭했을 때` 아래에 말판 블록 붙이기", "`hamsterlite_move_forward_once: 말판 앞으로 한 칸 이동하기` 두 번이면 A3", "`hamsterlite_turn_once: 말판 오른쪽으로 한 번 돌기`(왼쪽▾을 오른쪽으로)", "앞으로 한 칸 두 번 더 가면 C3"], tip: "손으로 먼저 따라가 보면 실수를 찾기 쉬워요.", failure: "시작하기 아래에 말판 이동·돌기 블록을 이어 C3 칸에서 멈추게 해 주세요.", experiment: "로봇 가운데를 A1 교차점에 맞추고 실행해요. 다른 길로도 C3에 갈 수 있을까요? 블록이 가장 적은 길을 찾아보세요.", robot: true, board: { start: "A1", goal: "C3" } },
   { id: "board-avoid", title: "장애물 피해 가기", goal: "A3과 B2의 장애물을 피해 C3 칸까지 가고, 도착하면 마지막에 삐 소리를 내 주세요. ‘앞으로 한 칸’이 이어지는 곳은 모두 반복으로 묶어요.", hint: "같은 블록이 이어지면 ‘흐름’의 반복으로 묶어요.", steps: ["`when_run_button_click: 시작하기 버튼을 클릭했을 때` 아래에 말판 블록 붙이기", "`hamsterlite_turn_once: 말판 오른쪽으로 한 번 돌기`(왼쪽▾을 오른쪽으로)", "`repeat_basic: 2번 반복하기` 안에 `hamsterlite_move_forward_once: 말판 앞으로 한 칸 이동하기`", "`hamsterlite_turn_once: 말판 왼쪽으로 한 번 돌기` → 다시 2번 반복으로 두 칸", "마지막에 `hamsterlite_beep: 삐 소리내기`"], tip: "반복 안의 블록은 적힌 횟수만큼 실행돼요.", failure: "장애물 칸을 피해 C3까지 가고 마지막에 삐 소리를 내 주세요. ‘앞으로 한 칸’이 이어지는 곳은 모두 반복 블록으로 묶어요.", experiment: "A3·B2에 지우개를 놓고 실행해요. 제출한 뒤 지우개를 옮겨 실물로 다시 풀어 보세요. 다시 검증할 때는 코드를 A3·B2를 피하는 처음 길로 되돌려요. 미션 3 전에는 지우개를 치워요.", robot: true, board: { start: "A1", goal: "C3", blocked: ["A3", "B2"] } },
   { id: "board-music", title: "칸마다 연주하기", goal: "A1에서 도를 연주하고, 위로 한 칸 갈 때마다 레·미·파를 차례로 연주하며 A4까지 가 주세요.", hint: "연주 블록의 음 이름(도▾)을 바꿔 가며 써요.", steps: ["`when_run_button_click: 시작하기 버튼을 클릭했을 때` → `hamsterlite_play_note_for: 도 4 음을 0.5 박자 연주하기`", "`hamsterlite_move_forward_once: 말판 앞으로 한 칸 이동하기` → 레 음 연주(도▾를 레로)", "다시 한 칸 가서 미, 한 칸 더 가서 파 연주"], tip: "한 칸 가고 한 음, 순서를 지켜요.", failure: "A1에서 도, A2에서 레, A3에서 미, A4에서 파를 연주하도록 이동과 연주 블록을 번갈아 붙여 주세요.", experiment: "먼저 조건 검증과 제출을 해요. 그다음 실물 로봇에서 박자나 음 순서를 바꿔 보면 어떤 노래처럼 들릴까요? 다시 검증할 때는 도·레·미·파로 되돌려요.", robot: true, board: { start: "A1", goal: "A4", notes: { A1: "도", A2: "레", A3: "미", A4: "파" } } },
-  { id: "board-free", title: "탐구 · 짝에게 말판 문제 내기", goal: "짝에게 도착 칸과 장애물 칸을 정해 문제를 내고, 짝이 낸 문제를 A1에서 출발하는 블록으로 풀어 보세요. 정해진 답은 없어요.", hint: "말판·연주·LED 블록을 마음껏 써 보세요.", steps: ["`when_run_button_click: 시작하기 버튼을 클릭했을 때` 아래에 말판 블록 붙이기", "돌 때는 `hamsterlite_turn_once: 말판 오른쪽으로 한 번 돌기`(▾로 방향 고르기)", "짝이 정한 칸까지 `hamsterlite_move_forward_once: 말판 앞으로 한 칸 이동하기`", "도착하면 `hamsterlite_beep: 삐 소리내기`"], tip: "문제를 내기 전에 손으로 길이 있는지 확인해요.", failure: "시작 블록 아래에 ‘하드웨어’ 꾸러미의 블록을 하나 이상 붙여 주세요.", experiment: "로봇을 출발 칸 교차점에 맞춰 놓고 실행해요. 짝의 코드가 도착 칸에서 멈췄나요? 실행은 15초까지라, 이동·돌기 8번 안에 풀 수 있는 문제를 내요.", optional: true, explore: true, robot: true, board: { start: "A1" } },
+  { id: "board-free", title: "탐구 · 짝에게 말판 문제 내기", goal: "짝에게 도착 칸과 장애물 칸을 정해 문제를 내고, 짝이 낸 문제를 A1에서 출발하는 블록으로 풀어 보세요. 정해진 답은 없어요.", hint: "말판·연주·LED 블록을 마음껏 써 보세요.", steps: ["`when_run_button_click: 시작하기 버튼을 클릭했을 때` 아래에 말판 블록 붙이기", "돌 때는 `hamsterlite_turn_once: 말판 오른쪽으로 한 번 돌기`(▾로 방향 고르기)", "짝이 정한 칸까지 `hamsterlite_move_forward_once: 말판 앞으로 한 칸 이동하기`", "도착하면 `hamsterlite_beep: 삐 소리내기`"], tip: "문제를 내기 전에 손으로 길이 있는지 확인해요.", failure: "시작 블록 아래에 ‘하드웨어’ 꾸러미의 블록을 하나 이상 붙여 주세요.", experiment: "로봇을 출발 칸 교차점에 맞춰 놓고 실행해요. 짝의 코드가 도착 칸에서 멈췄나요? 실행은 120초까지라, 이동·돌기 8번 안에 풀 수 있는 문제를 내요.", optional: true, explore: true, robot: true, board: { start: "A1" } },
+  {
+    id: "line-measure",
+    title: "보물지도 눈금 재기",
+    goal: "계속 반복하면서 왼쪽 바닥 센서 값을 말하게 만들어 주세요. 오른쪽 바닥 센서도 좋아요.",
+    hint: "‘흐름’의 반복, ‘생김새’의 말하기, ‘하드웨어’ 센서를 써요.",
+    steps: [
+      "`when_run_button_click: 시작하기 버튼을 클릭했을 때` 아래 `repeat_inf: 계속 반복하기`",
+      "반복 안에 `dialog: 안녕을 말하기` 넣기",
+      "안녕 칸에 `hamsterlite_value: 왼쪽 바닥 센서`(근접▾ 바꾸기)",
+    ],
+    tip: "검은 선 위는 작고, 흰 바탕 위는 큰 숫자가 나와요.",
+    failure: "시작하기 아래 ‘계속 반복하기’ 안에서 ‘말하기’ 블록에 ‘왼쪽 바닥 센서’(또는 오른쪽 바닥 센서) 값을 넣어 주세요.",
+    experiment: "실행한 뒤 로봇을 검은 선과 흰 바탕 위에 번갈아 올려 보세요. 두 값의 중간쯤을 다음 미션의 기준값으로 기억해 두어요.",
+    robot: true,
+  },
+  {
+    id: "line-treasure",
+    title: "선 따라 보물찾기",
+    goal: "검은 선을 따라가다 앞의 보물이 감지될 때까지 기다려 주세요. 보물을 만나면 정지한 뒤 LED를 켜고 소리를 내요.",
+    hint: "‘하드웨어’ 선 따라가기 뒤 ‘될 때까지 기다리기’를 붙여요.",
+    steps: [
+      "`when_run_button_click: 시작하기 버튼을 클릭했을 때` 놓기",
+      "`hamsterlite_follow_line_using: 검은색 선을 양쪽 바닥 센서로 따라가기`",
+      "`wait_until_true: 참이 될 때까지 기다리기` 안에 `hamsterlite_hand_found: 손 찾음?`",
+      "`hamsterlite_stop: 정지하기` → `hamsterlite_set_led_to: 양쪽 LED를 노란색으로 정하기`",
+      "마지막에 `hamsterlite_play_note_for: 도 4 음을 0.5 박자 연주하기`",
+    ],
+    tip: "‘선 따라가기’ 뒤 바로 기다리기를 둬야 보물 앞에서 멈춰요.",
+    failure: "‘검은색 선 따라가기’ 뒤에 ‘손 찾음?이 될 때까지 기다리기’, ‘정지하기’, LED 켜기, 소리 내기를 차례로 붙여 주세요.",
+    experiment: "트랙 아무 곳에나 지우개나 종이컵(보물)을 놓고 실행해 보세요. 짝이 보물 자리를 몰래 바꿔도 로봇이 찾아 멈추나요?",
+    robot: true,
+  },
+  {
+    id: "line-diy",
+    title: "내 손으로 라인트레이서",
+    goal: "‘선 따라가기’ 없이 계속 반복하며 바닥 센서와 기준값(예: 50)을 비교해요. 선 위와 흰 바탕에서 양쪽 바퀴 속도를 반대로 정해 선을 따라가요.",
+    hint: "‘계속 반복하기’ 안에서 바닥 센서 값으로 바퀴 속도를 나눠요.",
+    steps: [
+      "`when_run_button_click: 시작하기 버튼을 클릭했을 때` → `repeat_inf: 계속 반복하기`",
+      "`if_else: 만일 참(이)라면 아니면`에 `boolean_basic_operator: 왼쪽 바닥 센서 < 50`",
+      "‘<’ 조건 왼쪽에 `hamsterlite_value: 왼쪽 바닥 센서` 넣기",
+      "위 칸 `hamsterlite_set_both_wheels_to: 왼쪽 바퀴 40 오른쪽 바퀴 10 (으)로 정하기`",
+      "아래 칸 `hamsterlite_set_both_wheels_to: 왼쪽 바퀴 10 오른쪽 바퀴 40 (으)로 정하기`",
+    ],
+    tip: "검은 선 값과 흰 바탕 값의 중간을 50 자리에 넣어요.",
+    failure: "‘계속 반복하기’ 안 ‘만일~아니면’에서 바닥 센서 값을 기준값과 비교하고, 두 갈래의 두 바퀴 속도를 서로 반대로 휘어지게 정해 주세요.",
+    experiment: "로봇의 왼쪽 센서를 검은 선 가장자리에 올려 실행해 보세요. 커브에서 선을 놓치면 속도를 낮추거나 기준값을 고쳐 보세요.",
+    robot: true,
+  },
+  {
+    id: "line-free",
+    title: "탐구 · 보물 탐험 업그레이드",
+    goal: "직접 만든 라인트레이서에 보물 찾기를 합치거나, 양쪽 바닥 센서로 주행을 업그레이드해 보세요. 정해진 답은 없어요.",
+    hint: "‘하드웨어’와 ‘흐름’ 블록으로 탐험 기능을 더해 보세요.",
+    steps: [
+      "`when_run_button_click: 시작하기 버튼을 클릭했을 때` 아래 블록 붙이기",
+      "`repeat_inf: 계속 반복하기` 안에 `if_else: 만일 참(이)라면 아니면`",
+      "조건에 `hamsterlite_hand_found: 손 찾음?` 넣으면 `hamsterlite_stop: 정지하기`",
+      "‘아니면’ 칸에 `hamsterlite_set_both_wheels_to: 왼쪽 바퀴 30 오른쪽 바퀴 30 (으)로 정하기`",
+    ],
+    tip: "바닥 센서 두 개를 모두 쓰면 직진·좌회전·우회전을 나눌 수 있어요.",
+    failure: "시작 블록 아래에 ‘하드웨어’ 꾸러미의 블록을 하나 이상 붙여 주세요.",
+    experiment: "짝이 보물을 숨긴 트랙을 얼마나 빠르고 안정적으로 도는지 시험해 보세요. 실행 제한은 120초예요.",
+    optional: true,
+    explore: true,
+    robot: true,
+  },
   { id: "brick-bounce", title: "도전 · 벽돌에서도 튕기는 공", goal: "공이 벽돌1·벽돌2·벽돌3에 닿았을 때도 방향을 회전해 통통 튕기며 깨게 만들어요.", hint: "공의 `repeat_inf: 계속 반복하기` 안에 벽돌에 닿을 때 회전을 더해요.", steps: ["공의 반복 안에 `_if: 만일 참(이)라면`과 `reach_something: 마우스포인터에 닿았는가?`(▾를 벽돌1로)", "그 안에 `direction_relative: 180° 회전하기`를 넣어 벽돌에서 튕기게 해요", "아래에 벽돌2·벽돌3에 닿았을 때 180° 회전하는 만일도 더해요"], tip: "90°나 180° 회전 모두 벽돌에서 튕길 수 있어요.", failure: "공이 벽돌1·벽돌2·벽돌3에 닿았을 때도 이동 방향을 회전해 튕기도록 공의 반복 안에 조건을 넣어 주세요.", experiment: "시작하기를 누르고 공을 클릭해 공이 벽돌1·벽돌2·벽돌3을 깰 때마다 방향을 바꿔 튕겨 나오는지 확인해 보세요.", optional: true, objects: true, functions: true },
 ];
 
@@ -80,9 +147,10 @@ const LESSON_MISSIONS: Readonly<Record<string, { active: readonly string[]; reti
   "brick-breaker": { active: ["paddle", "ball", "brick", "brick-bounce"] },
   "hamster-robot": { active: ["robot-go", "robot-signal", "robot-sensor", "robot-free"] },
   "hamster-board": { active: ["board-path", "board-avoid", "board-music", "board-free"] },
+  "hamster-line": { active: ["line-measure", "line-treasure", "line-diy", "line-free"] },
 };
 // These lessons start without the dog: every object is equal and students pick from the Entry library.
-const FREE_MISSIONS: ReadonlySet<string> = new Set([...LESSON_MISSIONS.conditionals.active, ...LESSON_MISSIONS.conditionals.retired!, ...LESSON_MISSIONS.loops.active, ...LESSON_MISSIONS.functions.active, ...LESSON_MISSIONS["brick-breaker"].active, ...LESSON_MISSIONS["hamster-robot"].active, ...LESSON_MISSIONS["hamster-board"].active]);
+const FREE_MISSIONS: ReadonlySet<string> = new Set([...LESSON_MISSIONS.conditionals.active, ...LESSON_MISSIONS.conditionals.retired!, ...LESSON_MISSIONS.loops.active, ...LESSON_MISSIONS.functions.active, ...LESSON_MISSIONS["brick-breaker"].active, ...LESSON_MISSIONS["hamster-robot"].active, ...LESSON_MISSIONS["hamster-board"].active, ...LESSON_MISSIONS["hamster-line"].active]);
 export const isFreeMission = (id: string) => FREE_MISSIONS.has(id);
 // Starter objects the mission needs; they cannot be deleted.
 const BRICK_OBJECTS = ["paddle", "ball", "brick1", "brick2", "brick3", "youwin"] as const;
@@ -489,6 +557,7 @@ export function formatEntryNode(node: EntryNode, names: Readonly<Record<string, 
     if (n.type === "move_direction") return `이동 방향으로 ${expression(n.params[0] as EntryNode)}만큼 움직이기`;
     if (REPORTER_BLOCKS.has(n.type)) return `${expression(n)} · 아직 연결하지 않은 블록`;
     if (n.type === "repeat_while_true") return `${val(n, 0)}${n.params[1] === "while" ? "인 동안" : "이(가) 될 때까지"} 반복하기`;
+    if (n.type === "wait_until_true") return `${val(n, 0)}이(가) 될 때까지 기다리기`;
     if (n.type === "stop_object") return n.params[0] ? `${val(n, 0)} 멈추기` : "코드 멈추기";
     if (n.type === "create_clone") return n.params[0] && n.params[0] !== "self" ? `${val(n, 0)}의 복제본 만들기` : "복제본 만들기";
     if (n.type === "move_xy_time") return `${val(n, 0)}초 동안 x: ${val(n, 1)} y: ${val(n, 2)}만큼 움직이기`;

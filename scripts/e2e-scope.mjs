@@ -267,6 +267,20 @@ export const LESSON_MAPPINGS = {
       "tests/hamster-board.spec.ts",
       "tests/teacher-lesson-preview.spec.ts"
     ]
+  },
+  "hamster-line": {
+    lessonId: "hamster-line",
+    patterns: [
+      ...ENTRY_SHARED,
+      /^src\/lib\/classroom\/hamster-line-(?:lesson|data)\.ts$/,
+      /^tests\/hamster-line\.(?:spec|test)\.ts$/,
+      CONCEPT_VISUAL,
+      /^public\/concepts\/hamster-line-[\w-]+\.png$/
+    ],
+    tests: [
+      "tests/hamster-line.spec.ts",
+      "tests/teacher-lesson-preview.spec.ts"
+    ]
   }
 };
 

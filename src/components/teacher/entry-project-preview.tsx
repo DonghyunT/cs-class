@@ -197,9 +197,10 @@ export function EntryProjectPreview({
         Number.isFinite(message.y) &&
         typeof message.speech === "string"
       ) {
+        const timeoutMessage = missionById(missionId)?.robot ? "120초가 지나 실행을 멈췄어요." : "15초가 지나 실행을 멈췄어요.";
         const finish =
           message.reason === "timeout"
-            ? "15초가 지나 실행을 멈췄어요."
+            ? timeoutMessage
             : message.reason === "reset"
               ? "무대를 처음 위치로 돌렸어요."
               : message.reason === "finished"
@@ -211,7 +212,7 @@ export function EntryProjectPreview({
       } else if (message.type === "waiting") {
         setResult((text) => `${withoutWaiting(text)}${message.result === true ? RESULT : message.drawing === true ? DRAWING : WAITING}`);
       } else if (message.type === "waiting-ended") {
-        setResult((text) => `${withoutWaiting(text)} ${message.reason === "timeout" ? "15초가 지나 실행을 멈췄어요." : "실행을 멈췄어요."}`);
+        setResult((text) => `${withoutWaiting(text)} ${message.reason === "timeout" ? (missionById(missionId)?.robot ? "120초가 지나 실행을 멈췄어요." : "15초가 지나 실행을 멈췄어요.") : "실행을 멈췄어요."}`);
       } else if (message.type === "error") {
         setPhase("failed");
         setResult("작업실을 불러오지 못했어요. 다시 불러와 주세요.");

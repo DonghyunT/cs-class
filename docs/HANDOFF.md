@@ -1,6 +1,6 @@
 # 이어갈 작업
 
-갱신: 2026-12-01(Asia/Seoul). [작성 기준](DEVELOPMENT.md#문서-작성-기준)·[주제별 문서](../AGENTS.md).
+갱신: 2026-12-02(Asia/Seoul). [작성 기준](DEVELOPMENT.md#문서-작성-기준)·[주제별 문서](../AGENTS.md).
 
 ## 현재 작업 상태
 
@@ -9,15 +9,15 @@
 
 ## 최근 반영
 
+- **#146 햄스터S 자율주행 수업(`hamster-line`)·로봇 실행 시간 120초** (12/2): 교차점 없는 트랙 기반 4개 미션(`line-measure`·`line-treasure`·`line-diy`·`line-free`), 120초 실행 제한, 개념·퀴즈(3·5번 블록 시각화·5번 되먹임 제어 판독)와 `.quizCodeGroup` 세로 배치 수정, 엔트리 4.0.23 색 기준 힌트 블록 칩(명암비 4.5:1 검사 포함), 창에 꽉 차는 슬라이드·A4/A3 출력용 트랙([`teaching-materials/hamster-line/`](../teaching-materials/hamster-line/README.md))을 반영했습니다([PRD §4.1.8](PRD.md#418-정규-수업-햄스터s-보물찾기-자율주행)). 검증: `check`(scope 56·로직 162), `build`, 선별 E2E(`hamster-line.spec.ts` 5·`ui-workspace-refinement.spec.ts` 7 포함), 슬라이드·트랙 Chromium 0오류, PR CI. 미확인: 전체 E2E·실기기.
 - **#145 함수 수업 11번째 함수·삭제·블록 수** (12/1): 함수가 10개면 두 추가 버튼이 아무것도 바꾸지 않고 안내 줄(보이게 스크롤)에 지우는 곳을 알리고, 엔트리 확인창 부품이 없어 막혀 있던 속성 탭 ✕ 삭제를 수업 화면 확인창(이름·호출 블록 수)으로 살리고, 머리줄을 함수 본문까지 센 `작품 전체 블록 N 개`로 바꿨습니다([ENTRY §6](ENTRY.md#entry-함수)). 좁은 화면(1,366px 등)의 느린 PC에서 손대지 않은 작품이 ‘저장하지 않은 변경 있음’이 되던 원인(무대를 줄인 직후의 조립판 크기 캐시, [ENTRY §3](ENTRY.md#entry-팔레트))도 고쳤습니다. 학생 역할 Codex 3명 11회 검토 끝에 모두 만족. 검증: `check`(로직 156), `functions.spec.ts` 21 통과, PR CI. 전체 E2E 미실행.
 - **#144 README 개편** (12/1): 대문을 가운데 정렬 로고·한 줄 소개(영어 요약 포함)·화면 캡처 5장으로 시작하게 바꾸고, 실행 방법·문서 목록·저장소 구조는 아래로 내렸습니다. 캡처는 로컬 데모의 게스트 계정으로 찍으며 `scripts/capture-readme.mjs`로 다시 만듭니다([원문](archive/cs-class/2026-12-01-before-readme-refresh/README.md)). 오픈소스 라이선스는 두지 않기로 했습니다(선생님 결정). 검증: `check`, GitHub 화면에서 렌더링 확인. 전체 E2E 미실행(앱 코드 변경 없음).
 - **#141~#143 CI 정비** (12/1): PR CI의 E2E를 3개 작업으로 나누고(`app`은 마지막 작업으로 이름 유지, Vercel 설정 변경 없음), 사용 중단 경고가 뜨던 Actions 버전을 올리고, `main` push마다 설치·빌드 캐시를 저장하는 `cache.yml`을 더했습니다([CI 구성·시간](DEVELOPMENT.md#검증), [게이트 규칙](FIREBASE_SETUP.md#ci와-운영-공개)). 엔트리 17파일 144개 기준 PR CI는 20.4분에서 10.3분이 됐습니다. 검증: `check`, PR CI, 전체 E2E(#142 브랜치 `96cd16d`, 3묶음 524 통과·14 건너뜀). `main` 캐시는 #144의 첫 실행에서 읽혔습니다(작업당 `npm ci` 26~32초, 스모크 실행 2.8분).
 - **#140 안 쓰는 코드·옛 시안 정리** (12/1): 어디서도 연결되지 않던 초기 데모 화면 `/explore/[id]`(4파일)와 `scripts/measure-public-home.mjs`, 엔트리 파서의 `gradeKey`, 축제 옛 캐릭터 시안 PNG 19개(v3~v13, 약 36MB, [이미지 기록](reference/2026-11-23-festival-image-notes.md))를 지웠습니다. `src/lib/utils.ts`는 `components.json`이 가리키는 자리라, 지금 쓰는 그림의 원본 PNG(약 27MB)는 다시 만들 수 없어 남겼습니다. 검증: `check`(단위 156), `build`, 지정 E2E 6파일 55 통과, PR CI. 전체 E2E 미실행.
-- **#139 샌드위치 규칙 해석 보완** (12/1): 규칙 해석이 `빵칼`·`식빵 칼`을 칼로, 치즈 문장의 `올려놓아`·`얹어 놓아`를 치즈 올리기로 읽고, 한 번에 30개를 넘는 동작은 서버 오류 대신 나누어 입력하라고 안내합니다. 검증: `check`(단위 156), 지정 E2E 3파일 23 통과, PR CI. 전체 E2E 미실행.
 
 ## 다음에 이어갈 작업
 
-1. **햄스터S 수업(#122·#133):** 교사 PC Chrome 연결과 `robot-go`는 11/27 확인했습니다. 남은 확인: 학생 PC·Edge·웨일, 센서/LED/소리, 새 블록 24종(집게·포트는 부품 필요), `robot-sensor` 15초 제한 체감, 말판 수업의 [수업 전 실기기 확인](../teaching-materials/hamster-board/README.md#수업-전-실기기-확인).
+1. **햄스터S 수업(#122·#133·#146):** 교사 PC Chrome 연결과 `robot-go`는 11/27 확인했습니다. 남은 확인: 학생 PC·Edge·웨일, 센서/LED/소리, 새 블록 24종(집게·포트는 부품 필요), 말판 수업의 [수업 전 실기기 확인](../teaching-materials/hamster-board/README.md#수업-전-실기기-확인), 자율주행 수업의 [수업 전 실기기 확인](../teaching-materials/hamster-line/README.md#수업-전-실기기-확인)(바닥 센서·15mm 트랙·보물 정지·120초 실행).
 2. **수행평가 운영:** 세 번째 수행평가 전에 반마다 `수행평가` CSV를 내려받아 보관합니다(앱 미저장). 2단계는 필요할 때만([보관 계획](archive/cs-class/2026-10-30-assessment-plan/assessment-portfolio.md) 5절).
 3. **함수 수업 후속 후보(#145 검토):** 속성 목록에 함수별 호출 수 표시, 새 함수 편집을 ‘취소’해도 빈 함수가 남는 엔트리 동작. 학생 PC에서 키보드만으로 ✕를 누를 때 확인창의 함수 이름은 미확인.
 4. **저장 응답 유실 뒤 충돌 안내(11/6):** 사용자가 수정을 미룸(미착수). [진단·수정안](reference/2026-11-06-save-conflict.md).

@@ -7,6 +7,7 @@ import { functionConcepts, functionQuestions } from "../src/lib/classroom/functi
 import { brickBreakerQuestions } from "../src/lib/classroom/brick-breaker-data";
 import { hamsterConcepts, hamsterQuestions } from "../src/lib/classroom/hamster-robot-data";
 import { boardQuestions } from "../src/lib/classroom/hamster-board-data";
+import { lineQuestions } from "../src/lib/classroom/hamster-line-data";
 import { UNIT_QUIZ_DATA } from "../src/lib/server/review-quiz.mjs";
 import { missionById } from "../src/lib/classroom/programming-entry";
 import { BRICK_ASSEMBLY } from "../src/lib/server/brick-assembly";
@@ -31,6 +32,7 @@ test("공개 수업의 개념 확인·퀴즈 선택지 수와 정답 번호는 �
     ["brick-breaker", [["bc0", 0, 0], ["bc1", 0, 0], ["bc2", 0, 0], ["bc3", 0, 0]], [["bq1", 3, 0], ["bq2", 3, 0], ["bq3", 3, 0], ["bq4", 3, 0], ["bq5", 3, 0]]],
     ["hamster-robot", [["hc0", 3, 0], ["hc1", 3, 0], ["hc2", 3, 0], ["hc3", 3, 0], ["hc4", 3, 0]], [["hq1", 3, 0], ["hq2", 3, 0], ["hq3", 3, 0], ["hq4", 3, 0], ["hq5", 3, 0]]],
     ["hamster-board", [["mc0", 3, 0], ["mc1", 3, 0], ["mc2", 3, 0], ["mc3", 3, 0], ["mc4", 3, 0]], [["mq1", 3, 0], ["mq2", 3, 0], ["mq3", 3, 0], ["mq4", 3, 0], ["mq5", 3, 0]]],
+    ["hamster-line", [["sc0", 3, 0], ["sc1", 3, 0], ["sc2", 3, 0], ["sc3", 3, 0], ["sc4", 3, 0]], [["sq1", 3, 0], ["sq2", 3, 0], ["sq3", 3, 0], ["sq4", 3, 0], ["sq5", 3, 0]]],
     ["review-abstraction", [["essential", 2, 0], ["state", 2, 0], ["decompose", 2, 0]], [["1", 4, 1], ["2", 4, 2], ["3", 4, 0], ["4", 4, 0]]],
     ["review-sandwich", [["clear", 2, 0], ["finite", 2, 0], ["structure", 2, 0]], [["1", 4, 1], ["2", 4, 0], ["3", 4, 0], ["4", 4, 1]]],
     ["review-flowchart", [["symbols", 2, 0], ["branches", 2, 0], ["loop", 2, 0]], [["1", 4, 0], ["2", 4, 1], ["3", 4, 2], ["4", 4, 0]]],
@@ -58,7 +60,7 @@ const noAnswer = (text: string, label: string) => {
 
 test("엔트리 수업 퀴즈의 모든 오답 보기에는 힌트·보기와 다른 이유 문구가 있고 정답 보기에는 없다", () => {
   const answers = Object.assign({}, ...Object.values(LESSON_ANSWERS).map((lesson) => lesson.quiz)) as (typeof LESSON_ANSWERS)[string]["quiz"];
-  for (const q of [...questions, ...conditionalQuestions, ...loopQuestions, ...functionQuestions, ...brickBreakerQuestions, ...hamsterQuestions, ...boardQuestions]) {
+  for (const q of [...questions, ...conditionalQuestions, ...loopQuestions, ...functionQuestions, ...brickBreakerQuestions, ...hamsterQuestions, ...boardQuestions, ...lineQuestions]) {
     const why: Record<string, string> = answers[q.id].why;
     expect(Object.keys(why).sort(), q.id).toEqual(q.options.map((_, i) => String(i)).filter((id) => id !== String(answers[q.id].correct)));
     for (const [id, text] of Object.entries(why)) {
