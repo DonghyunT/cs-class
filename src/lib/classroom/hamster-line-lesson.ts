@@ -20,7 +20,6 @@ export const HAMSTER_LINE_LESSON: Lesson = {
   quiz: lineQuestions.map((q) => ({
     id: q.id,
     prompt: q.prompt,
-    ...("scene" in q ? { scene: [...q.scene] } : {}),
     options: options(q.id, q.options),
     hint: q.hint,
   })),

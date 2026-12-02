@@ -272,14 +272,22 @@ export const QUIZ_VISUALS: Record<string, { label: string; node: ReactNode }> = 
     ),
   },
   sq3: {
-    label: "교차점 없는 보물섬 트랙 위에서 보물 쪽으로 달리는 햄스터",
+    label: "교차점 없는 보물섬 트랙과 4단계 블록: 검은색 선 따라가기, ①이 될 때까지 기다리기, 정지하기, 양쪽 LED 노란색 정하기",
     node: (
-      <svg viewBox="0 0 200 118" width="200" height="118" aria-hidden="true">
-        <rect x="20" y="20" width="160" height="78" rx="39" fill="none" stroke="#1f2937" strokeWidth="9" />
-        <g transform="translate(64 20) rotate(90)"><Hamster facing={0} /></g>
-        <circle cx="152" cy="38" r="13" fill="#fef08a" stroke="#ca8a04" strokeWidth="3" />
-        <text x="152" y="43" textAnchor="middle" fontSize="13" fontWeight="900" fill="#854d0e">★</text>
-      </svg>
+      <div className={styles.robotMain}>
+        <svg viewBox="0 0 200 118" width="200" height="118" aria-hidden="true">
+          <rect x="20" y="20" width="160" height="78" rx="39" fill="none" stroke="#1f2937" strokeWidth="9" />
+          <g transform="translate(64 20) rotate(90)"><Hamster facing={0} /></g>
+          <circle cx="152" cy="38" r="13" fill="#fef08a" stroke="#ca8a04" strokeWidth="3" />
+          <text x="152" y="43" textAnchor="middle" fontSize="13" fontWeight="900" fill="#854d0e">★</text>
+        </svg>
+        <div className={styles.stack}>
+          <div className={styles.block} data-kind="hardware">검은색 선을 양쪽 바닥 센서로 따라가기</div>
+          <div className={styles.block} data-kind="flow"><span className={styles.quizBlank}>①</span>이(가) 될 때까지 기다리기</div>
+          <div className={styles.block} data-kind="hardware">정지하기</div>
+          <div className={styles.block} data-kind="hardware">양쪽 LED를 노란색으로 정하기</div>
+        </div>
+      </div>
     ),
   },
   sq4: {
@@ -291,6 +299,24 @@ export const QUIZ_VISUALS: Record<string, { label: string; node: ReactNode }> = 
           <path d="M -14 -29 L -27 -26 L -18 -14" fill="none" stroke="#2563eb" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
         <strong>왼쪽으로 휘어지기</strong>
+      </div>
+    ),
+  },
+  sq5: {
+    label: "계속 반복하기 안에서 왼쪽 바닥 센서 < 50이면 왼쪽 바퀴 40·오른쪽 바퀴 10, 아니면 왼쪽 바퀴 10·오른쪽 바퀴 40으로 정하는 블록",
+    node: (
+      <div className={styles.nest}>
+        <div>계속 반복하기</div>
+        <div className={styles.nest} style={{ background: "#2563eb" }}>
+          <div>만일 왼쪽 바닥 센서 &lt; 50이라면</div>
+          <div className={styles.inner}>
+            <div className={styles.block} data-kind="hardware">왼쪽 바퀴 40 · 오른쪽 바퀴 10</div>
+          </div>
+          <div className={styles.nestLabel}>아니면</div>
+          <div className={styles.inner}>
+            <div className={styles.block} data-kind="hardware">왼쪽 바퀴 10 · 오른쪽 바퀴 40</div>
+          </div>
+        </div>
       </div>
     ),
   },

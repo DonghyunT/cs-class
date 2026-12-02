@@ -74,6 +74,8 @@ test("다섯 개 퀴즈 문항의 시각 자료가 깨지지 않고 가로로 �
     const card = page.locator("#panel-quiz article");
     await expect(card).toBeVisible();
     if (i < 4) await expect(card.locator("svg").first()).toBeVisible();
+    if (i === 2) await expect(card).toContainText("양쪽 LED를 노란색으로 정하기");
+    if (i === 4) await expect(card).toContainText("만일 왼쪽 바닥 센서 < 50이라면");
     for (const [width, height] of [[1280, 720], [320, 900]]) {
       await page.setViewportSize({ width, height });
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `quiz ${i} width ${width}`).toBe(true);

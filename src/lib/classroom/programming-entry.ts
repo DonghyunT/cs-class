@@ -63,7 +63,7 @@ export const PROGRAMMING_MISSIONS: readonly ProgrammingMission[] = [
   {
     id: "line-measure",
     title: "보물지도 눈금 재기",
-    goal: "‘계속 반복하기’ 안에서 엔트리봇이 로봇의 ‘왼쪽 바닥 센서’(또는 오른쪽 바닥 센서) 값을 말풍선으로 말하게 만들어 주세요. 실행한 뒤 로봇을 검은 선과 흰 바탕에 올려 숫자가 어떻게 달라지는지 확인해요.",
+    goal: "계속 반복하면서 왼쪽 바닥 센서 값을 말하게 만들어 주세요. 오른쪽 바닥 센서도 좋아요.",
     hint: "‘흐름’의 반복, ‘생김새’의 말하기, ‘하드웨어’ 센서를 써요.",
     steps: [
       "`when_run_button_click: 시작하기 버튼을 클릭했을 때` 아래 `repeat_inf: 계속 반복하기`",
@@ -78,7 +78,7 @@ export const PROGRAMMING_MISSIONS: readonly ProgrammingMission[] = [
   {
     id: "line-treasure",
     title: "선 따라 보물찾기",
-    goal: "‘검은색 선 따라가기’로 출발한 뒤, 앞에 보물(손이나 물체)이 감지될 때까지 기다렸다가 멈추고 LED를 켜고 소리(삐 또는 음 연주)로 발견을 알리게 만들어 주세요.",
+    goal: "검은 선을 따라가다 앞의 보물이 감지될 때까지 기다려 주세요. 보물을 만나면 정지한 뒤 LED를 켜고 소리를 내요.",
     hint: "‘하드웨어’ 선 따라가기 뒤 ‘될 때까지 기다리기’를 붙여요.",
     steps: [
       "`when_run_button_click: 시작하기 버튼을 클릭했을 때` 놓기",
@@ -95,7 +95,7 @@ export const PROGRAMMING_MISSIONS: readonly ProgrammingMission[] = [
   {
     id: "line-diy",
     title: "내 손으로 라인트레이서",
-    goal: "‘선 따라가기’ 블록 없이 ‘계속 반복하기’ 안의 ‘만일 ~ 아니면’으로 바닥 센서 값과 기준값(예: 50)을 비교해 보세요. 검은 선 위와 흰 바탕 위에서 왼쪽·오른쪽 바퀴 속도를 서로 반대로 정해(예: 40·10 / 10·40) 선을 따라가게 만들어 주세요.",
+    goal: "‘선 따라가기’ 없이 계속 반복하며 바닥 센서와 기준값(예: 50)을 비교해요. 선 위와 흰 바탕에서 양쪽 바퀴 속도를 반대로 정해 선을 따라가요.",
     hint: "‘계속 반복하기’ 안에서 바닥 센서 값으로 바퀴 속도를 나눠요.",
     steps: [
       "`when_run_button_click: 시작하기 버튼을 클릭했을 때` → `repeat_inf: 계속 반복하기`",
@@ -112,7 +112,7 @@ export const PROGRAMMING_MISSIONS: readonly ProgrammingMission[] = [
   {
     id: "line-free",
     title: "탐구 · 보물 탐험 업그레이드",
-    goal: "‘내 손으로 라인트레이서’에 보물을 만나면 멈추고 빛·소리를 내는 기능을 합치거나, 양쪽 바닥 센서를 모두 써서 더 매끄러운 자율주행을 만들어 보세요. 정해진 답은 없어요.",
+    goal: "직접 만든 라인트레이서에 보물 찾기를 합치거나, 양쪽 바닥 센서로 주행을 업그레이드해 보세요. 정해진 답은 없어요.",
     hint: "‘하드웨어’와 ‘흐름’ 블록으로 탐험 기능을 더해 보세요.",
     steps: [
       "`when_run_button_click: 시작하기 버튼을 클릭했을 때` 아래 블록 붙이기",
