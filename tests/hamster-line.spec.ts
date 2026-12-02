@@ -115,16 +115,17 @@ test("눈금 재기·보물찾기·라인트레이서 미션이 검증·제출�
   await page.getByRole("button", { name: "작품 제출", exact: true }).click();
   await expect(page.getByRole("button", { name: "이 작품 제출 완료", exact: true })).toBeVisible();
 
-  // 3. line-diy: clear requirements visible before hint, plus real Entry block colors in hint chips
+  // 3. line-diy: friendly goal prose and left-accent + soft EntryJS colors in hint chips
   await setMission(page, "line-diy", project("line-diy", [[start, forever([ifElse(cmp(sensor("leftFloor"), "LESS", text("50")), [node("hamsterlite_set_both_wheels_to", text("40"), text("10"), null)], [node("hamsterlite_set_both_wheels_to", text("10"), text("40"), null)])])]]));
-  await expect(page.getByRole("list", { name: "만들 조건" })).toBeVisible();
-  await expect(page.getByRole("list", { name: "만들 조건" }).getByRole("listitem")).toHaveCount(3);
+  await expect(page.getByText("기준값(예: 50)")).toBeVisible();
   await page.getByText("블록 연결 힌트 보기", { exact: true }).click();
   const startChip = page.locator('[data-category="start"]').first();
   const arduinoChip = page.locator('[data-category="arduino"]').first();
-  await expect(startChip).toHaveCSS("background-color", "rgb(0, 138, 0)");
-  await expect(startChip).toHaveCSS("color", "rgb(255, 255, 255)");
-  await expect(arduinoChip).toHaveCSS("background-color", "rgb(0, 131, 128)");
+  await expect(startChip).toHaveCSS("border-left-color", "rgb(0, 180, 0)");
+  await expect(startChip).toHaveCSS("background-color", "rgb(227, 249, 227)");
+  await expect(startChip).toHaveCSS("color", "rgb(31, 42, 56)");
+  await expect(arduinoChip).toHaveCSS("border-left-color", "rgb(0, 182, 177)");
+  await expect(arduinoChip).toHaveCSS("background-color", "rgb(223, 248, 247)");
   await page.getByRole("button", { name: "조건 검증", exact: true }).click();
   await expect(page.locator("#practice-feedback")).toContainText("목표 조건을 확인했어요");
   await page.getByRole("button", { name: "작품 제출", exact: true }).click();

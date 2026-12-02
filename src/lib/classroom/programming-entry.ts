@@ -5,11 +5,10 @@ import { CAT_SPRITE, CONTAINER_BLOCKS, ENTRYBOT_SPRITE, ENTRY_PALETTE, ENTRY_SPR
 // `variables` shows A·B on the stage; `keyEvents` keeps the run waiting for arrow keys.
 // `objects` missions grade every object's event code instead of only the dog's.
 // `explore` marks an optional mission as free play (‘자유 탐구’) instead of a challenge.
-// `hint` is the summary line, `steps` the folded assembly order and `tip` one 💡 reason.
-// `requirements` lists clear build conditions right below `goal` so students can work without opening the hint.
-// They write block chips as `type: text` (the Entry block type and the filled-in block a student builds);
+// `hint` is the summary line, `steps` the folded assembly order and `tip` one 💡 reason. They write
+// block chips as `type: text` (the Entry block type and the filled-in block a student builds);
 // read them with `hintParts`/`hintPlain`. `failure` is the grader's plain failure message.
-export type ProgrammingMission = { id: string; title: string; goal: string; requirements?: readonly string[]; hint: string; steps: readonly string[]; tip?: string; failure: string; experiment: string; optional?: true; explore?: true; variables?: true; keyEvents?: true; objects?: true; functions?: true; robot?: true; board?: BoardLayout };
+export type ProgrammingMission = { id: string; title: string; goal: string; hint: string; steps: readonly string[]; tip?: string; failure: string; experiment: string; optional?: true; explore?: true; variables?: true; keyEvents?: true; objects?: true; functions?: true; robot?: true; board?: BoardLayout };
 
 // Every mission across lessons, keyed by an id no other lesson reuses. Grading and
 // saved records look missions up here; lessons list theirs in LESSON_MISSIONS.
@@ -64,11 +63,7 @@ export const PROGRAMMING_MISSIONS: readonly ProgrammingMission[] = [
   {
     id: "line-measure",
     title: "보물지도 눈금 재기",
-    goal: "로봇의 바닥 센서 값이 검은 선과 흰 바탕에서 어떻게 달라지는지 엔트리봇 말풍선으로 확인해요.",
-    requirements: [
-      "시작하기 아래 ‘계속 반복하기’ 안에서 ‘말하기’ 블록 실행",
-      "말하기 안에 ‘왼쪽 바닥 센서’(또는 오른쪽 바닥 센서) 값 넣기",
-    ],
+    goal: "‘계속 반복하기’ 안에서 엔트리봇이 로봇의 ‘왼쪽 바닥 센서’(또는 오른쪽 바닥 센서) 값을 말풍선으로 말하게 만들어 주세요. 실행한 뒤 로봇을 검은 선과 흰 바탕에 올려 숫자가 어떻게 달라지는지 확인해요.",
     hint: "‘흐름’의 반복, ‘생김새’의 말하기, ‘하드웨어’ 센서를 써요.",
     steps: [
       "`when_run_button_click: 시작하기 버튼을 클릭했을 때` 아래 `repeat_inf: 계속 반복하기`",
@@ -83,12 +78,7 @@ export const PROGRAMMING_MISSIONS: readonly ProgrammingMission[] = [
   {
     id: "line-treasure",
     title: "선 따라 보물찾기",
-    goal: "검은 선을 따라 달리다가 앞의 보물(손이나 물체)을 만나면 멈추고, 빛과 소리로 발견을 알려 주세요.",
-    requirements: [
-      "‘검은색 선 따라가기’로 보물지도 출발하기",
-      "앞에 보물이 감지될 때까지(‘손 찾음?’ 등) 기다리기",
-      "보물을 만나면 ‘정지하기’ → LED 켜기 → 소리(삐 또는 음 연주) 내기",
-    ],
+    goal: "‘검은색 선 따라가기’로 출발한 뒤, 앞에 보물(손이나 물체)이 감지될 때까지 기다렸다가 멈추고 LED를 켜고 소리(삐 또는 음 연주)로 발견을 알리게 만들어 주세요.",
     hint: "‘하드웨어’ 선 따라가기 뒤 ‘될 때까지 기다리기’를 붙여요.",
     steps: [
       "`when_run_button_click: 시작하기 버튼을 클릭했을 때` 놓기",
@@ -105,12 +95,7 @@ export const PROGRAMMING_MISSIONS: readonly ProgrammingMission[] = [
   {
     id: "line-diy",
     title: "내 손으로 라인트레이서",
-    goal: "‘선 따라가기’ 블록 없이 바닥 센서 값으로 두 바퀴 속도를 직접 조절해 선을 따라가게 만들어 주세요.",
-    requirements: [
-      "‘계속 반복하기’ 안에서 ‘만일 ~ 아니면’으로 두 갈래 나누기",
-      "조건: 바닥 센서 값과 1~99 사이 기준값(예: 50) 비교하기",
-      "두 갈래의 양쪽 바퀴 속도를 서로 반대로 정해 좌·우로 휘기 (예: 40·10 / 10·40)",
-    ],
+    goal: "‘선 따라가기’ 블록 없이 ‘계속 반복하기’ 안의 ‘만일 ~ 아니면’으로 바닥 센서 값과 기준값(예: 50)을 비교해 보세요. 검은 선 위와 흰 바탕 위에서 왼쪽·오른쪽 바퀴 속도를 서로 반대로 정해(예: 40·10 / 10·40) 선을 따라가게 만들어 주세요.",
     hint: "‘계속 반복하기’ 안에서 바닥 센서 값으로 바퀴 속도를 나눠요.",
     steps: [
       "`when_run_button_click: 시작하기 버튼을 클릭했을 때` → `repeat_inf: 계속 반복하기`",
@@ -127,12 +112,7 @@ export const PROGRAMMING_MISSIONS: readonly ProgrammingMission[] = [
   {
     id: "line-free",
     title: "탐구 · 보물 탐험 업그레이드",
-    goal: "‘내 손으로 라인트레이서’에 보물 찾기를 합치거나, 양쪽 바닥 센서로 더 매끄러운 자율주행을 만들어 보세요.",
-    requirements: [
-      "아이디어 ①: 선을 따라가다 ‘손 찾음?’이면 정지 + LED + 멜로디",
-      "아이디어 ②: 양쪽 바닥 센서로 직진·좌회전·우회전 세 갈래 나누기",
-      "정해진 답은 없어요. 시작 아래 ‘하드웨어’ 블록 1개 이상이면 제출돼요.",
-    ],
+    goal: "‘내 손으로 라인트레이서’에 보물을 만나면 멈추고 빛·소리를 내는 기능을 합치거나, 양쪽 바닥 센서를 모두 써서 더 매끄러운 자율주행을 만들어 보세요. 정해진 답은 없어요.",
     hint: "‘하드웨어’와 ‘흐름’ 블록으로 탐험 기능을 더해 보세요.",
     steps: [
       "`when_run_button_click: 시작하기 버튼을 클릭했을 때` 아래 블록 붙이기",
