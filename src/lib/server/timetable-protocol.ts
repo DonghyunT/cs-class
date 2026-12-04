@@ -74,9 +74,12 @@ export function readTimetableFields(client: string): TimetableFields | null {
   const field = (pattern: string) => only(client, pattern)?.[0];
   // The field a variable is read from: `name = fn(data.FIELD[`.
   const source = (name: string) => field(`${named(name)}\\s*=\\s*${ID}\\(${ID}\\.(${ID})\\[`);
-  // The cell splitter takes today's cell first and the original second, beside the change-notice flag.
-  const cells = only(client, `\\((${ID}),\\s*(${ID}),\\s*${ID}\\.변경알림\\)`);
-  const subjects = source("과목명"), current = cells && source(cells[0]), original = cells && source(cells[1]);
+  // The cell splitter takes today's cell and the original one. A changed cell starts with ">" (parseTimetableWeek reads it
+  // the same way), so the parameter the splitter tests for ">" is today's; argument order alone would be a guess.
+  const splitter = only(client, `function (${ID})\\((${ID}),\\s*(${ID}),\\s*${ID}\\)\\s*\\{[^}]*?String\\((${ID})\\)\\.startsWith\\(">"\\)`);
+  const today = splitter ? splitter.slice(1, 3).indexOf(splitter[3]) : -1;
+  const cells = splitter && today >= 0 ? only(client, `${named(splitter[0])}\\((${ID}),\\s*(${ID}),\\s*${ID}\\.변경알림\\)`) : null;
+  const subjects = source("과목명"), current = cells && source(cells[today]), original = cells && source(cells[1 - today]);
   if (!subjects || !original || !current) return null;
   // Since 2026-11 the week's start, period times and week list are renamed fields too; older pages keep their plain names.
   const start = field(`new Date\\(${ID}\\(${ID}\\.(${ID})\\)\\)`);

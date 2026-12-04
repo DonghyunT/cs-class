@@ -112,7 +112,8 @@ test.describe("시간표 파서 (v1 및 v2 프로토콜 규격)", () => {
 
   test("v2 화면 코드: 난독화 해제와 항목 이름 읽기", () => {
     const key = 83;
-    const hidden = "원자료=Q자료(자료.자료186[학년][반][요일][교시]);일일자료=Q자료(자료.자료169[학년]);var ma=자료분석(일일자료,원자료,자료.변경알림);";
+    const hidden = "원자료=Q자료(자료.자료186[학년][반][요일][교시]);일일자료=Q자료(자료.자료169[학년]);var ma=자료분석(일일자료,원자료,자료.변경알림);"
+      + "function 자료분석(일일자료,원자료,변경알림) {if(String(일일자료).startsWith(\">\")) {}}";
     const encoded = [...hidden].map((char, i) => (char.charCodeAt(0) ^ ((key + i * 13) & 255)).toString(16).padStart(4, "0")).join("");
     const source = `/* hour-obfuscated-v2 */(function(a,k){})([[0,"${encoded}"],[1,"과목명=Q과목명(자료.자료185[sb]);"]],${key});`;
     const payload = extractPayload(source, "/* hour-obfuscated-v2 */");
@@ -131,7 +132,7 @@ test.describe("시간표 파서 (v1 및 v2 프로토콜 규격)", () => {
     const ajax = `function QnmsbChange(암호문) { var 키=String.fromCharCode(${key.join(",")}); var 값=atob(암호문); return 값; }`;
     const client = "var 시작일=new Date(QnmsbChange(자료.자료185));p+=\"<td class='교시'>\"+자료.자료199[교시-1];"
       + "일자설정하기(H시간표.자료180,r2);원자료=Q자료(자료.자료103[학년]);일일자료=Q자료(자료.자료189[학년]);var ma=자료분석(일일자료,원자료,자료.변경알림);과목명=Q과목명(자료.자료190[sb]);"
-      + "var r=Math.floor(학교명단[i][0]/6347)+2;";
+      + "var r=Math.floor(학교명단[i][0]/6347)+2;function 자료분석(일일자료,원자료,변경알림) {if(String(일일자료).startsWith(\">\")) {}}";
     const decode = readFieldCipher(ajax)!;
     const fields = readTimetableFields(client)!;
     expect(fields).toEqual({ subjects: "자료190", original: "자료103", current: "자료189", start: "자료185", times: "자료199", weeks: "자료180" });
@@ -181,15 +182,17 @@ test.describe("시간표 파서 (v1 및 v2 프로토콜 규격)", () => {
       return `${marker}(function(a,k){})([[0,"${hex}"]],${key});`;
     };
     const part = {
-      requests: "var Q안내중 = false,Zx='POST';function aB1(sc, success) {var q1='31415l'+encodeURIComponent(sc);    return $.ajax({        url:'./271828', method:Zx, contentType:'text/plain; charset=UTF-8',"
+      // yZx, the unused cipher-like function and the long hex run are decoys a loose or slow pattern would trip over.
+      requests: "var Q안내중 = false,Zx='POST',yZx='GET';function aB1(sc, success) {var q1='31415l'+encodeURIComponent(sc);    return $.ajax({        url:'./271828', method:Zx, contentType:'text/plain; charset=UTF-8',"
         + "        data:encodeURIComponent(btoa(q1+'_4242')),        headers:{'X-Hour-Token':window.__HourRequestToken || ''},        dataType:'text', success:success    });}"
-        + "function cD2(sc, sc2, da1, r, success) {    var q1=sc+sc2,q2=q1+'_'+da1;    return $.ajax({        url:'./271828', method:Zx, contentType:'text/plain; charset=UTF-8',"
-        + "        data:btoa(q2+'_'+r+'_4242'),        headers:{'X-Hour-Token':window.__HourRequestToken || ''},        dataType:'text', success:success    });}",
-      crypto: "    function eF3(data) {        if(data==undefined || data==='') return '';        var a1=String.fromCharCode(43,53,90,113);        var a2=atob(data);        var a3=new Uint8Array(a2.length);"
+        + "function cD2(sc, sc2, da1, r, success) {    var q1=sc+sc2,q2=q1+'_'+da1;    return $.ajax({        url:'./314159', method:Zx, contentType:'text/plain; charset=UTF-8',"
+        + "        data:btoa(q2+'_'+r+'_4343'),        headers:{'X-Hour-Token':window.__HourRequestToken || ''},        dataType:'text', success:success    });}",
+      crypto: "function zZ9(data) {        if(data) { return String.fromCharCode(1,2,3); }        return atob(data);    }    function eF3(data) {        if(data==undefined || data==='') return '';        var a1=String.fromCharCode(43,53,90,113);        var a2=atob(data);        var a3=new Uint8Array(a2.length);"
         + "        for(var a4=0;a4<a3.length;a4++) {            a3[a4]=a2.charCodeAt(a4)^a1.charCodeAt(a4%a1.length);        }        return new TextDecoder('euc-kr',{fatal:true}).decode(a3);    }"
         + "function gH4(data) {        if(data.indexOf('enc1:') !== 0 && data.indexOf('4242:') !== 0) return data;        var parts=data.split(':');        var useBase64=(parts[0]==='4242');"
         + "        var key=CryptoJS.enc.Hex.parse((function(a){return a[2]+a[1]+a[3]+a[0];})(['aaaaaaaaaaaaaaaa','bbbbbbbbbbbbbbbb','cccccccccccccccc','dddddddddddddddd']));    }",
-      client: "function iJ5(m){if(m==undefined) { return 0; } else { return m; }}function yo(){if(k==(m.length)) {k=1;}}"
+      client: "function iJ5(m){if(m==undefined) { return 0; } else { return m; }}function yo(){if(k==(m.length)) {k=1;}}var pad='" + "EC00E500".repeat(5000) + "';"
+        + "function oP8(mN7,kL6,변경알림) {var th=0;if(변경알림==1) {if(String(mN7).startsWith(\">\")) {th=1;}}return th;}"
         + "function 학급시간표(자료,학년,반){var 시작일=new Date(eF3(자료.MNO333));var 제한일=new Date(자료.열람제한일);for(var 교시=1;교시<=8;교시++) {p+=\"<tr><td class='교시'>\"+자료.PQR444[교시-1]+\"</td>\";"
         + "kL6=iJ5(자료.ABC111[학년][반][요일][교시]);mN7=iJ5(자료.DEF222[학년][반][요일][교시]);var ma=oP8(mN7,kL6,자료.변경알림);성명=qR8(자료.STU777[th]);과목명=qR9(자료.GHI555[sb]);}}"
         + "function 학년시간표(자료,학년,요일){kL6=iJ5(자료.ABC111[학년][반][요일][교시]); mN7=iJ5(자료.DEF222[학년][반][요일][교시]);var ma=oP8(mN7,kL6,자료.변경알림);}"
@@ -211,7 +214,7 @@ test.describe("시간표 파서 (v1 및 v2 프로토콜 규격)", () => {
     expect(school.path).toBe("/271828");
     expect(plain(school.body)).toBe(`31415l${encodeURIComponent("금옥")}_4242`);
     expect(school.body).toBe(encodeURIComponent(Buffer.from(`31415l${encodeURIComponent("금옥")}_4242`).toString("base64")));
-    expect(week).toEqual({ path: "/271828", body: Buffer.from("60606_74022_0_2_4242").toString("base64") });
+    expect(week).toEqual({ path: "/314159", body: Buffer.from("60606_74022_0_2_4343").toString("base64") });
     expect(protocol.token).toBe("fixture-token");
     expect(protocol.label).toBe("4242");
     expect(protocol.aesKey.toString("hex")).toBe("c".repeat(16) + "b".repeat(16) + "d".repeat(16) + "a".repeat(16));
@@ -258,7 +261,8 @@ test.describe("시간표 파서 (v1 및 v2 프로토콜 규격)", () => {
     expect(readProtocol("표시 없음")).toBeNull();
     // A request the code does not know how to send.
     expect(broken((part) => { part.requests = part.requests.replace("Zx='POST'", "Zx='GET'"); })).toBeNull();
-    expect(broken((part) => { part.requests = part.requests.replace("data:btoa(q2+'_'+r+'_4242')", "data:btoa(q2+'_4242')"); })).toBeNull();
+    expect(broken((part) => { part.requests = part.requests.replace("url:'./314159', method:Zx", "url:'./314159', method:'GET'"); })).toBeNull();
+    expect(broken((part) => { part.requests = part.requests.replace("data:btoa(q2+'_'+r+'_4343')", "data:btoa(q2+'_4343')"); })).toBeNull();
     expect(broken((part) => { part.requests = part.requests.replace("'31415l'", "'31415'"); })).toBeNull();
     // Values stated twice must agree.
     expect(broken((part) => { part.client = part.client.replace("var k=1877;var r=Math.floor(uV1", "var k=1878;var r=Math.floor(uV1"); })).toBeNull();
@@ -266,6 +270,9 @@ test.describe("시간표 파서 (v1 및 v2 프로토콜 규격)", () => {
     expect(broken((part) => { part.startup = part.startup.replace("60606_", "60607_"); })).toBeNull();
     expect(broken((part) => { part.client = part.client.replace("mN7=iJ5(자료.DEF222[학년][반][요일][교시]);var ma", "mN7=iJ5(자료.DEF223[학년][반][요일][교시]);var ma"); })).toBeNull();
     expect(broken((part) => { part.client = part.client.replace("oP8(mN7,kL6,자료.변경알림);성명", "oP8(kL6,mN7,자료.변경알림);성명"); })).toBeNull();
+    // Today's grid is the one tested for ">", wherever it sits among the arguments; without that test it is unknown.
+    expect(broken((part) => { part.client = part.client.replaceAll("oP8(mN7,kL6,", "oP8(kL6,mN7,"); })?.fields).toMatchObject({ current: "DEF222", original: "ABC111" });
+    expect(broken((part) => { part.client = part.client.replace("String(mN7).startsWith", "String(mN7).endsWith"); })).toBeNull();
     // Missing pieces.
     expect(broken((part) => { part.crypto = part.crypto.replace("var a2=atob(data);", ""); })).toBeNull();
     expect(broken((part) => { part.crypto = part.crypto.replace("'aaaaaaaaaaaaaaaa'", "'aaaaaaaaaaaaaa'"); })).toBeNull();
