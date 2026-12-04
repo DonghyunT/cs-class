@@ -79,6 +79,9 @@ test("보물 3개 연속 찾기: 속도·반복·보물 정지 뒤 치울 때까
   expect(check("line-diy", [start, forever([speed("3"), follow(), waitUntil(hand), stop, led("2"), playNote(), wait, clearLed()])]).passed).toBe(true);
   expect(check("line-diy", [start, speed("4"), loop("3", [follow(), waitUntil(hand), stop, led(), beep, untilLoop(hand, [wait], "while"), clearLed()])]).passed).toBe(true);
   expect(check("line-diy", [start, speed("4"), loop("3", [follow(), waitUntil(cmp(sensor("leftProximity"), "GREATER", text("40"))), stop, led(), beep, waitUntil(cmp(sensor("leftProximity"), "LESS", text("20"))), clearLed()])]).passed).toBe(true);
+  expect(check("line-diy", [start, speed("5"), loop("3", [clearLed(), follow(), waitUntil(hand), stop, led(), beep, waitUntil(notHand)])]).passed).toBe(true);
+  expect(check("line-diy", [start, speed("5"), loop("3", [follow(), waitUntil(hand), stop, wait, led(), beep, waitUntil(notHand), clearLed()])]).passed).toBe(true);
+  expect(check("line-diy", [start, speed("5"), loop("3", [follow(), waitUntil(hand), stop, led(), wait, beep, waitUntil(notHand), clearLed()])]).passed).toBe(true);
   // Existing wheel-speed line-follower submissions remain valid.
   expect(check("line-diy", [start, forever([ifElse(cmp(sensor("leftFloor"), "LESS", text("50")), [wheels("40", "10")], [wheels("10", "40")])])]).passed).toBe(true);
   expect(check("line-diy", [start, forever([ifElse(cmp(sensor("leftFloor"), "LESS", text("50")), [wheel("LEFT", "40"), wheel("RIGHT", "10")], [wheel("LEFT", "10"), wheel("RIGHT", "40")])])]).passed).toBe(true);
@@ -103,6 +106,11 @@ test("보물 3개 연속 찾기: 속도·반복·보물 정지 뒤 치울 때까
   expect(check("line-diy", [start, speed("5"), loop("3", [follow(), waitUntil(hand), stop, led(), beep, clearLed()])]).message).toContain("치울 때까지");
   expect(check("line-diy", [start, speed("5"), loop("3", [follow(), waitUntil(hand), stop, led(), beep, node("wait_second", number("0"), null), clearLed()])]).message).toContain("치울 때까지");
   expect(check("line-diy", [start, speed("5"), loop("3", [follow(), waitUntil(hand), stop, led(), beep, waitUntil(notHand)])]).message).toContain("LED 끄기");
+  expect(check("line-diy", [start, speed("5"), loop("3", [node("stop_repeat", null), follow(), waitUntil(hand), stop, led(), beep, waitUntil(notHand), clearLed()])]).message).toContain("빼고 다시 검증해 주세요");
+  expect(check("line-diy", [start, speed("5"), loop("3", [follow(), waitUntil(hand), stop, waitUntil(notHand), led(), beep, clearLed()])]).message).toContain("먼저 LED를 켜고 소리를 낸 뒤");
+  expect(check("line-diy", [start, speed("5"), loop("3", [follow(), waitUntil(hand), stop, led(), beep, clearLed(), waitUntil(notHand)])]).message).toContain("보물을 치울 때까지 LED를 켜 두었다가");
+  expect(check("line-diy", [start, speed("5"), loop("3", [follow(), waitUntil(hand), stop, wait, led(), beep, clearLed()])]).message).toContain("먼저 LED를 켜고 소리를 낸 뒤");
+  expect(check("line-diy", [start, speed("5"), loop("3", [follow(), waitUntil(hand), stop, wait, led(), beep, waitUntil(hand), clearLed()])]).message).toContain("아니다");
 });
 
 test("자율주행 자유 탐구는 시작 블록 아래 하드웨어 블록 하나면 통과한다", () => {

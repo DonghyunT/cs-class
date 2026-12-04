@@ -831,7 +831,8 @@ export function checkProgrammingMission(id: string, raw: unknown): { passed: boo
     if (stopIdx < 0) throw new MissionError("보물을 만나면 로봇을 멈춰야 해요. 기다리기 아래에 ‘정지하기’를 붙여 주세요.");
     const ledIdx = afterDetect.findIndex((n) => n.type === "hamsterlite_set_led_to");
     if (ledIdx < 0) throw new MissionError("보물을 찾았을 때 ‘LED 정하기’ 블록으로 불을 켜 주세요.");
-    if (!afterDetect.some(isSound)) throw new MissionError("보물을 찾았을 때 ‘삐 소리내기’나 ‘음 연주하기’로 소리를 내 주세요.");
+    const soundIdx = afterDetect.findIndex(isSound);
+    if (soundIdx < 0) throw new MissionError("보물을 찾았을 때 ‘삐 소리내기’나 ‘음 연주하기’로 소리를 내 주세요.");
     const afterStop = afterDetect.slice(stopIdx + 1);
     const isRemovalWait = (n: EntryNode): boolean => {
       if (n.type === "wait_until_true") return isFarTrigger(n.params?.[0], "until");
@@ -845,16 +846,32 @@ export function checkProgrammingMission(id: string, raw: unknown): { passed: boo
       }
       return false;
     };
-    if (!afterStop.some(isRemovalWait)) {
-      const secondWait = afterStop.find((n) => n.type === "wait_until_true");
-      if (secondWait && ((secondWait.params?.[0] as EntryNode | null)?.type === "True" || isNearTrigger(secondWait.params?.[0], "until"))) {
+    const isWrongSecondWait = (n: EntryNode) =>
+      n.type === "wait_until_true" && ((n.params?.[0] as EntryNode | null)?.type === "True" || isNearTrigger(n.params?.[0], "until"));
+    const signalEndIdx = Math.max(stopIdx, ledIdx, soundIdx);
+    const afterSignal = afterDetect.slice(signalEndIdx + 1);
+    const removalAfterSignalRelIdx = afterSignal.findIndex(isRemovalWait);
+    if (removalAfterSignalRelIdx < 0) {
+      if (afterSignal.some(isWrongSecondWait)) {
+        throw new MissionError("두 번째 기다리기에는 ‘(손 찾음?)이(가) 아니다’를 넣어야 보물을 치울 때까지 기다려요.");
+      }
+      if (afterStop.some(isRemovalWait)) {
+        throw new MissionError("보물을 찾았을 때 먼저 LED를 켜고 소리를 낸 뒤, 보물을 치울 때까지 기다려 주세요.");
+      }
+      if (afterStop.some(isWrongSecondWait)) {
         throw new MissionError("두 번째 기다리기에는 ‘(손 찾음?)이(가) 아니다’를 넣어야 보물을 치울 때까지 기다려요.");
       }
       throw new MissionError("보물을 치울 때까지 기다리지 않으면 한 자리에서 반복이 바로 끝나 버려요. ‘(손 찾음?)이(가) 아니다’ 기다리기나 ‘2초 기다리기’를 붙여 주세요.");
     }
-    const clearedAfterLed = afterDetect.slice(ledIdx + 1).some((n) => n.type === "hamsterlite_clear_led");
+    const removalIdx = signalEndIdx + 1 + removalAfterSignalRelIdx;
+    const clearedAfterRemoval = afterDetect.slice(removalIdx + 1).some((n) => n.type === "hamsterlite_clear_led");
     const clearedBeforeFollow = loopBody.slice(0, followIdx).some((n) => n.type === "hamsterlite_clear_led");
-    if (!clearedAfterLed && !clearedBeforeFollow) throw new MissionError("다음 보물을 찾으러 출발하기 전에 ‘LED 끄기’ 블록으로 불을 꺼 주세요.");
+    if (!clearedAfterRemoval && !clearedBeforeFollow) {
+      if (afterDetect.slice(ledIdx + 1, removalIdx).some((n) => n.type === "hamsterlite_clear_led")) {
+        throw new MissionError("보물을 치울 때까지 LED를 켜 두었다가, 치운 뒤 ‘LED 끄기’로 불을 꺼 주세요.");
+      }
+      throw new MissionError("다음 보물을 찾으러 출발하기 전에 ‘LED 끄기’ 블록으로 불을 꺼 주세요.");
+    }
     return true;
   }
   function grade(): boolean {
