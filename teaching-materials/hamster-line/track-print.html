@@ -15,15 +15,16 @@ html, body { margin: 0; background: #e9e4da; color: #1f2937; font-family: "Prete
 .controls button { background: #2563eb; border-color: #2563eb; color: #fff; font-weight: 800; cursor: pointer; }
 .controls p { flex-basis: 100%; margin: 0; text-align: center; color: #5b6475; font-size: 15px; }
 .sheet { margin: 0 auto 24px; padding: 5mm 0 0; background: #fff; box-shadow: 0 6px 24px rgba(0, 0, 0, .18); display: flex; flex-direction: column; align-items: center; gap: 3mm; }
-.sheet.a4 { width: 281mm; height: 194mm; }
-.sheet.a3 { width: 404mm; height: 281mm; }
+.sheet.a4 { width: 281mm; height: 192mm; overflow: hidden; }
+.sheet.a3 { width: 404mm; height: 279mm; overflow: hidden; }
 .sheet h1 { margin: 0; font-size: 5.5mm; color: #9ca3af; font-weight: 700; }
 .sheet .note { margin: 0; padding: 0 10mm; font-size: 3.8mm; color: #6b7280; text-align: center; line-height: 1.45; }
 .sheet ol.note { text-align: left; color: #374151; font-size: 4mm; }
 @media print {
   html, body { background: #fff; }
   .controls { display: none; }
-  .sheet { margin: 0; box-shadow: none; }
+  .sheet { margin: 0; box-shadow: none; break-after: page; }
+  .sheet:last-child { break-after: auto; }
 }
 </style>
 </head>
@@ -32,6 +33,7 @@ html, body { margin: 0; background: #e9e4da; color: #1f2937; font-family: "Prete
   <label>인쇄할 것 <select id="what">
     <option value="oval" selected>기본 보물섬 트랙 (교차점 없음 · 추천)</option>
     <option value="wave">구불구불 탐험 트랙 (교차점 없음 · 도전)</option>
+    <option value="both">기본 + 구불구불 양면 (2쪽)</option>
     <option value="test">선생님용 선 굵기·센서 시험지</option>
   </select></label>
   <label>용지 크기 <select id="paper"><option value="a4" selected>A4 가로</option><option value="a3">A3 가로</option></select></label>
@@ -39,11 +41,7 @@ html, body { margin: 0; background: #e9e4da; color: #1f2937; font-family: "Prete
   <button type="button" id="print">🖨 인쇄</button>
   <p>인쇄 창에서 <b>배율 100%(실제 크기)</b>로 인쇄해요. 교차점이 없는 닫힌 트랙이라 ‘선 따라가기’와 ‘내가 만든 라인트레이서’에 모두 쓸 수 있어요.</p>
 </div>
-<main class="sheet a4" id="sheet">
-  <h1 id="title">햄스터S 보물섬 트랙</h1>
-  <div id="track"></div>
-  <div id="note"></div>
-</main>
+<div id="sheets"></div>
 <script>
 "use strict";
 const GRAY = "#b8b8b8";
@@ -118,12 +116,8 @@ function draw() {
   const what = document.getElementById("what").value, paper = document.getElementById("paper").value, line = Number(document.getElementById("line").value);
   document.getElementById("line").disabled = what === "test";
   document.getElementById("page-rule").textContent = `@page { size: ${paper.toUpperCase()} landscape; margin: 8mm; }`;
-  const sheet = document.getElementById("sheet");
-  sheet.className = `sheet ${paper}`;
-  const out = what === "test" ? drawTest(paper) : what === "wave" ? drawWave(paper, line) : drawOval(paper, line);
-  document.getElementById("title").textContent = out.title;
-  document.getElementById("track").innerHTML = out.svg;
-  document.getElementById("note").innerHTML = out.note;
+  const pages = what === "both" ? [drawOval(paper, line), drawWave(paper, line)] : what === "test" ? [drawTest(paper)] : what === "wave" ? [drawWave(paper, line)] : [drawOval(paper, line)];
+  document.getElementById("sheets").innerHTML = pages.map((out, i) => `<main class="sheet ${paper}"${i === 0 ? ' id="sheet"' : ""}><h1>${out.title}</h1><div${i === 0 ? ' id="track"' : ""}>${out.svg}</div><div>${out.note}</div></main>`).join("");
 }
 
 for (const id of ["what", "paper", "line"]) document.getElementById(id).onchange = draw;
