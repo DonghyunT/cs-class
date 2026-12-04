@@ -35,9 +35,9 @@ export function parseTimetableWeek(input: unknown, fields: TimetableFields = FIX
     ...raw, 시작일: open(raw[fields.start ?? "시작일"]), 일과시간: raw[fields.times ?? "일과시간"],
     일자자료: Array.isArray(weeks) ? weeks.map((week) => Array.isArray(week) ? [week[0], open(week[1])] : week) : weeks,
   });
-  // The render code never shows the revision time, so it is the one numbered field holding a timestamp.
-  const stamps = Object.entries(raw).flatMap(([key, item]) => {
-    if (!/^자료\d+$/.test(key) || typeof item !== "string") return [];
+  // The render code never shows the revision time and its field has no fixed name, so it is the one value holding a timestamp.
+  const stamps = Object.values(raw).flatMap((item) => {
+    if (typeof item !== "string") return [];
     let text: unknown;
     try { text = open(item); } catch { return []; }
     return typeof text === "string" && updatedAtPattern.test(text) ? [text] : [];

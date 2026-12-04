@@ -2,8 +2,8 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { Transaction } from "firebase-admin/firestore";
-import { parseTimetableWeek, type TimetableFields } from "../classroom/timetable";
-import { decryptPayload, deobfuscate, extractPayload, readFieldCipher, readSchoolCodeDivisor, readTimetableFields } from "./timetable-protocol";
+import { parseTimetableWeek } from "../classroom/timetable";
+import { decryptPayload, OBFUSCATED_PAGE, readProtocol, type TimetableProtocol } from "./timetable-protocol";
 import { seoulToday, TIMETABLE_SCHOOL, type ClassTimetable, type TimetableSnapshot } from "../classroom/planner";
 import { admin } from "./firebase";
 import { requireCondition, ServiceError } from "./errors";
@@ -32,12 +32,14 @@ async function fetchSchoolTimetable(): Promise<TimetableSnapshot> {
   const base = fixture ? "http://127.0.0.1:4781" : "http://comci.net:4082";
   const signal = AbortSignal.timeout(45_000);
 
-  async function text(path: string, encoding = "utf-8", headers?: HeadersInit) {
+  // A body makes the request a POST, the way the live page sends its queries.
+  async function text(path: string, encoding = "utf-8", headers?: Record<string, string>, body?: string) {
     const response = await fetch(`${base}${path}`, {
       signal,
       redirect: "error",
       cache: "no-store",
-      headers: { Referer: `${base}/st`, "X-Requested-With": "XMLHttpRequest", ...headers },
+      ...(body === undefined ? {} : { method: "POST", body }),
+      headers: { Referer: `${base}/st`, "X-Requested-With": "XMLHttpRequest", ...(body === undefined ? {} : { "Content-Type": "text/plain; charset=UTF-8" }), ...headers },
     });
     if (!response.ok || !response.body) throw new Error("TIMETABLE_RESPONSE");
     const cookie = response.headers.getSetCookie?.()?.[0]?.split(";")?.[0]
@@ -58,64 +60,33 @@ async function fetchSchoolTimetable(): Promise<TimetableSnapshot> {
 
   const { text: page, cookie } = await text("/st", "euc-kr");
 
-  let endpoint = "";
-  let schoolQuery = "";
-  let weekQuery: (index: number) => string;
-  let aesKey: Buffer | undefined;
-  let fields: TimetableFields | undefined;
-  let decode: ((value: string) => string) | undefined;
-  let codeDivisor: number | null = null;
+  let school: { path: string; body?: string };
+  let week: (index: number) => { path: string; body?: string };
+  let live: TimetableProtocol | null = null;
   let apiHeaders: Record<string, string> = {};
 
-  if (page.includes("/* hour-obfuscated-v2 */")) {
-    const token = /window\.__HourRequestToken\s*=\s*['"]([^'"]+)['"]/.exec(page)?.[1] ?? "";
-    const p1 = extractPayload(page, "/* hour-obfuscated-v2 */");
-    const p2 = p1 ? extractPayload(page.slice(p1.nextIdx), "/* hour-obfuscated-v2 */") : null;
-    if (!p1 || !p2) throw new Error("TIMETABLE_PROTOCOL");
-    const decoded1 = deobfuscate(p1.array, p1.key);
-    const decoded2 = deobfuscate(p2.array, p2.key);
-
-    const a1 = extractPayload(decoded1, "/* hour-ajax-obfuscated-v1 */");
-    const a2 = a1 ? extractPayload(decoded1.slice(a1.nextIdx), "/* hour-ajax-obfuscated-v1 */") : null;
-    if (!a1 || !a2) throw new Error("TIMETABLE_PROTOCOL");
-    const inner0 = deobfuscate(a1.array, a1.key);
-    const inner1 = deobfuscate(a2.array, a2.key);
-
-    const ep = /url:['"]\.\/(\d+)\?\s*'\s*\+/g.exec(inner0)?.[1];
-    const searchPrefix = /btoa\(['"](\d+l)['"]\s*\+/g.exec(inner0)?.[1];
-    const timetablePrefix = /sc_data\(['"](\d+_)['"]/.exec(decoded2)?.[1];
-    const permMatch = /return\s+a\[(\d)\]\+a\[(\d)\]\+a\[(\d)\]\+a\[(\d)\]/.exec(inner1);
-    const keyPartsMatch = /\(\['([0-9a-f]+)',\s*'([0-9a-f]+)',\s*'([0-9a-f]+)',\s*'([0-9a-f]+)'\]\)/.exec(inner1);
-    const liveFields = readTimetableFields(decoded1);
-    if (!ep || !searchPrefix || !timetablePrefix || !permMatch || !keyPartsMatch || !liveFields) throw new Error("TIMETABLE_PROTOCOL");
-
-    const rawParts = [keyPartsMatch[1], keyPartsMatch[2], keyPartsMatch[3], keyPartsMatch[4]];
-    const hexKey = rawParts[Number(permMatch[1])] + rawParts[Number(permMatch[2])] + rawParts[Number(permMatch[3])] + rawParts[Number(permMatch[4])];
-    aesKey = Buffer.from(hexKey, "hex");
-    fields = liveFields;
-    // Absent on pages from before 2026-11, whose values were plain.
-    decode = readFieldCipher(inner1) ?? undefined;
-    codeDivisor = readSchoolCodeDivisor(decoded1);
-    if (decode && !codeDivisor) throw new Error("TIMETABLE_PROTOCOL");
-    endpoint = ep;
-    schoolQuery = encodeURIComponent(Buffer.from(`${searchPrefix}${encodeURIComponent(TIMETABLE_SCHOOL.name.slice(0, 2))}_enc5`).toString("base64"));
-    weekQuery = (index) => encodeURIComponent(Buffer.from(`${timetablePrefix}${TIMETABLE_SCHOOL.code}_0_${index}_enc5`).toString("base64"));
+  if (page.includes(OBFUSCATED_PAGE)) {
+    live = readProtocol(page);
+    if (!live) throw new Error("TIMETABLE_PROTOCOL");
+    const protocol = live;
+    school = protocol.school(TIMETABLE_SCHOOL.name.slice(0, 2));
+    week = (index) => protocol.week(TIMETABLE_SCHOOL.code, index);
     apiHeaders = {
-      ...(token ? { "X-Hour-Token": token } : {}),
+      ...(protocol.token ? { "X-Hour-Token": protocol.token } : {}),
       ...(cookie ? { Cookie: cookie } : {}),
     };
   } else {
+    // The plain page the synthetic local server keeps.
     const ep = /url:['"]\.\/(\d+)\?17384l/.exec(page)?.[1];
     const prefix = /sc_data\('(\d+)_',sc,/.exec(page)?.[1];
     if (!ep || !prefix) throw new Error("TIMETABLE_PROTOCOL");
-    endpoint = ep;
-    schoolQuery = "17384l%B1%DD%BF%C1";
-    weekQuery = (index) => Buffer.from(`${prefix}_${TIMETABLE_SCHOOL.code}_0_${index}`).toString("base64");
+    school = { path: `/${ep}?17384l%B1%DD%BF%C1` };
+    week = (index) => ({ path: `/${ep}?${Buffer.from(`${prefix}_${TIMETABLE_SCHOOL.code}_0_${index}`).toString("base64")}` });
   }
 
-  async function json(path: string) {
-    const { text: source } = await text(path, "utf-8", apiHeaders);
-    const decrypted = decryptPayload(source, aesKey);
+  async function json(request: { path: string; body?: string }) {
+    const { text: source } = await text(request.path, "utf-8", apiHeaders, request.body);
+    const decrypted = decryptPayload(source, live?.aesKey, live?.label);
     const end = decrypted.lastIndexOf("}");
     if (end < 0 || !/^[\x00 \t\r\n]*$/.test(decrypted.slice(end + 1))) throw new Error("TIMETABLE_JSON");
     return JSON.parse(decrypted.slice(0, end + 1)) as unknown;
@@ -123,21 +94,22 @@ async function fetchSchoolTimetable(): Promise<TimetableSnapshot> {
 
   const schools = z.object({
     학교검색: z.array(z.array(z.union([z.number(), z.string()]))).max(50),
-  }).parse(await json(`/${endpoint}?${schoolQuery}`));
+  }).parse(await json(school));
 
-  const found = schools.학교검색.some((school) => {
-    if (!decode) return school[1] === "서울" && school[2] === TIMETABLE_SCHOOL.name && school.slice(3).some((code) => String(code) === TIMETABLE_SCHOOL.code);
+  const found = schools.학교검색.some((row) => {
+    if (!live) return row[1] === "서울" && row[2] === TIMETABLE_SCHOOL.name && row.slice(3).some((code) => String(code) === TIMETABLE_SCHOOL.code);
+    const { decode, codeDivisor } = live;
     const text = (item: unknown) => typeof item === "string" ? decode(item) : "";
-    return school[0] !== 0 && text(school[1]) === "서울" && text(school[2]) === TIMETABLE_SCHOOL.name
-      && text(school[Math.floor(Number(school[0]) / codeDivisor!) + 2]) === TIMETABLE_SCHOOL.code;
+    return row[0] !== 0 && text(row[1]) === "서울" && text(row[2]) === TIMETABLE_SCHOOL.name
+      && text(row[Math.floor(Number(row[0]) / codeDivisor) + 2]) === TIMETABLE_SCHOOL.code;
   });
   if (!found) throw new Error("TIMETABLE_SCHOOL");
 
-  const week = async (index: number) => parseTimetableWeek(await json(`/${endpoint}?${weekQuery(index)}`), fields, decode);
-  const first = await week(1);
+  const read = async (index: number) => parseTimetableWeek(await json(week(index)), live?.fields, live?.decode);
+  const first = await read(1);
   const results = [first];
   if (!first.weeks.some(([index]) => index === 1) || new Set(first.weeks.map(([index]) => index)).size !== first.weeks.length) throw new Error("TIMETABLE_WEEKS");
-  for (const [index] of first.weeks) if (index !== 1) results.push(await week(index));
+  for (const [index] of first.weeks) if (index !== 1) results.push(await read(index));
   if (results.some((result) => result.updatedAt !== first.updatedAt)) throw new Error("TIMETABLE_CHANGED_DURING_REFRESH");
   const starts = results.map((result) => result.start).sort();
   if (new Set(starts).size !== results.length) throw new Error("TIMETABLE_WEEKS");
