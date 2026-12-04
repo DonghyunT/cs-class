@@ -221,6 +221,16 @@ test.describe("시간표 파서 (v1 및 v2 프로토콜 규격)", () => {
     expect(protocol.fields).toEqual({ subjects: "GHI555", original: "ABC111", current: "DEF222", start: "MNO333", times: "PQR444", weeks: "JKL666" });
     expect(protocol.codeDivisor).toBe(1877);
 
+    // Quote style and spacing are not part of what the page says.
+    const reformatted = readProtocol(renamedPage((part) => {
+      part.requests = part.requests.replaceAll("'", '"');
+      part.crypto = part.crypto.replace("(parts[0]==='4242')", '(parts[0] == "4242")').replace("a[2]+a[1]+a[3]+a[0]", "a[2] + a[1] + a[3] + a[0]");
+      part.client = part.client.replaceAll("var k=1877;var r=", "var k = 1877 ; var r = ");
+    }))!;
+    expect(reformatted.school("금옥")).toEqual(school);
+    expect(reformatted.week("74022", 2)).toEqual(week);
+    expect([reformatted.label, reformatted.codeDivisor, reformatted.aesKey.equals(protocol.aesKey)]).toEqual(["4242", 1877, true]);
+
     // The response carries the page's own label, and the week's values sit behind the page's own key.
     const iv = Buffer.alloc(16, 9);
     const cipher = createCipheriv("aes-256-cbc", protocol.aesKey, iv);

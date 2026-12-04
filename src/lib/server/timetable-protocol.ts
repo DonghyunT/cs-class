@@ -43,7 +43,7 @@ export function decryptPayload(raw: string, aesKey?: Buffer, label = "enc5"): st
   if (!aesKey) throw new Error("TIMETABLE_CRYPTO");
   const parts = trimmed.split(":");
   if (parts.length !== 4) throw new Error("TIMETABLE_CRYPTO");
-  const isBase64 = parts[0] === label;
+  const isBase64 = parts[0] !== "enc1";
   const iv = Buffer.from(parts[1], isBase64 ? "base64" : "hex");
   const ciphertext = Buffer.from(parts[2], isBase64 ? "base64" : "hex");
   const tag = parts[3];
@@ -63,6 +63,8 @@ export function decryptPayload(raw: string, aesKey?: Buffer, label = "enc5"): st
 const ID = String.raw`[\p{L}\p{N}_$]+`;
 const NAME_START = String.raw`(?<![\p{L}\p{N}_$.])`;
 const named = (name: string) => `${NAME_START}${name.replace(/\$/g, "\\$")}`;
+// Either quote: a reformatted page should not look like an unknown one.
+const Q = `['"]`;
 // Wherever the page states a value it must state the same one; otherwise the page is unknown and nothing is guessed.
 // Patterns start with fixed text: one that starts with a name rescans the page's long hex runs from every character.
 function only(source: string, pattern: string): string[] | null {
@@ -76,14 +78,14 @@ export function readTimetableFields(client: string): TimetableFields | null {
   const source = (name: string) => field(`${named(name)}\\s*=\\s*${ID}\\(${ID}\\.(${ID})\\[`);
   // The cell splitter takes today's cell and the original one. A changed cell starts with ">" (parseTimetableWeek reads it
   // the same way), so the parameter the splitter tests for ">" is today's; argument order alone would be a guess.
-  const splitter = only(client, `function (${ID})\\((${ID}),\\s*(${ID}),\\s*${ID}\\)\\s*\\{[^}]*?String\\((${ID})\\)\\.startsWith\\(">"\\)`);
+  const splitter = only(client, `function (${ID})\\((${ID}),\\s*(${ID}),\\s*${ID}\\)\\s*\\{[^}]*?String\\((${ID})\\)\\.startsWith\\(${Q}>${Q}\\)`);
   const today = splitter ? splitter.slice(1, 3).indexOf(splitter[3]) : -1;
   const cells = splitter && today >= 0 ? only(client, `${named(splitter[0])}\\((${ID}),\\s*(${ID}),\\s*${ID}\\.변경알림\\)`) : null;
   const subjects = source("과목명"), current = cells && source(cells[today]), original = cells && source(cells[1 - today]);
   if (!subjects || !original || !current) return null;
   // Since 2026-11 the week's start, period times and week list are renamed fields too; older pages keep their plain names.
   const start = field(`new Date\\(${ID}\\(${ID}\\.(${ID})\\)\\)`);
-  const times = field(`class='교시'>"\\s*\\+\\s*${ID}\\.(${ID})\\[`);
+  const times = field(`class=${Q}교시${Q}>${Q}\\s*\\+\\s*${ID}\\.(${ID})\\[`);
   const weeks = field(`일자설정하기\\(${ID}\\.(${ID}),`);
   return { subjects, original, current, ...(start ? { start } : {}), ...(times ? { times } : {}), ...(weeks ? { weeks } : {}) };
 }
@@ -106,14 +108,14 @@ export function readFieldCipher(client: string): ((value: string) => string) | n
 // The school code sits in a column that depends on the row's first number. The page divides it by a number written
 // in place (`[0]/6347)+2`) or held in a variable set just before (`var k=1877;var r=Math.floor(…[0]/k)+2`).
 export function readSchoolCodeDivisor(client: string): number | null {
-  const column = String.raw`Math\.floor\([^()]*\[0\]/`;
+  const column = String.raw`Math\.floor\([^()]*\[0\]\s*/\s*`, plusTwo = String.raw`\s*\)\s*\+\s*2`;
   const stated = [
-    ...client.matchAll(new RegExp(`${column}(\\d+)\\)\\+2`, "g")),
-    ...client.matchAll(new RegExp(`var (${ID})=(\\d+);\\s*var ${ID}=${column}\\1\\)\\+2`, "gu")),
+    ...client.matchAll(new RegExp(`${column}(\\d+)${plusTwo}`, "g")),
+    ...client.matchAll(new RegExp(`var (${ID})\\s*=\\s*(\\d+)\\s*;\\s*var ${ID}\\s*=\\s*${column}\\1${plusTwo}`, "gu")),
   ].map((match) => Number(match.at(-1)));
   const [divisor] = stated;
   // A column computed any other way is one this code cannot follow.
-  if (stated.length !== [...client.matchAll(new RegExp(`${column}${ID}\\)\\+2`, "gu"))].length || stated.some((value) => value !== divisor)) return null;
+  if (stated.length !== [...client.matchAll(new RegExp(`${column}${ID}${plusTwo}`, "gu"))].length || stated.some((value) => value !== divisor)) return null;
   return Number.isSafeInteger(divisor) && divisor > 0 ? divisor : null;
 }
 
@@ -136,27 +138,27 @@ export function readProtocol(page: string): TimetableProtocol | null {
 
   // Each $.ajax call: where it posts and how it builds its body.
   const calls = [...requests.matchAll(/\$\.ajax\(\{([^{}]*)/g)].map(([, options]) => {
-    const method = new RegExp(`\\bmethod:\\s*(?:'(\\w+)'|(${ID}))`, "u").exec(options);
+    const method = new RegExp(`\\bmethod:\\s*(?:${Q}(\\w+)${Q}|(${ID}))`, "u").exec(options);
     return {
-      path: /\burl:\s*'\.\/(\d+)'/.exec(options)?.[1],
-      method: method?.[1] ?? (method?.[2] ? only(requests, `${named(method[2])}\\s*=\\s*'(\\w+)'`)?.[0] : undefined),
+      path: /\burl:\s*['"]\.\/(\d+)['"]/.exec(options)?.[1],
+      method: method?.[1] ?? (method?.[2] ? only(requests, `${named(method[2])}\\s*=\\s*${Q}(\\w+)${Q}`)?.[0] : undefined),
       // btoa(text + '_label'), percent-encoded: the school search.
-      search: new RegExp(`\\bdata:\\s*encodeURIComponent\\(btoa\\((${ID})\\s*\\+\\s*'(_\\w+)'\\)\\)`, "u").exec(options),
+      search: new RegExp(`\\bdata:\\s*encodeURIComponent\\(btoa\\((${ID})\\s*\\+\\s*${Q}(_\\w+)${Q}\\)\\)`, "u").exec(options),
       // btoa(text + '_' + week + '_label'): one week of the timetable.
-      week: new RegExp(`\\bdata:\\s*btoa\\(${ID}\\s*\\+\\s*'_'\\s*\\+\\s*${ID}\\s*\\+\\s*'(_\\w+)'\\)`, "u").exec(options),
+      week: new RegExp(`\\bdata:\\s*btoa\\(${ID}\\s*\\+\\s*${Q}_${Q}\\s*\\+\\s*${ID}\\s*\\+\\s*${Q}(_\\w+)${Q}\\)`, "u").exec(options),
     };
   });
   const searches = calls.filter((call) => call.search), weeks = calls.filter((call) => call.week);
   const search = searches[0], week = weeks[0];
   if (searches.length !== 1 || weeks.length !== 1 || !search.path || !week.path || search.method !== "POST" || week.method !== "POST") return null;
-  const searchPrefix = only(requests, `${named(search.search![1])}\\s*=\\s*'(\\d+l)'\\s*\\+\\s*encodeURIComponent\\(${ID}\\)`)?.[0];
+  const searchPrefix = only(requests, `${named(search.search![1])}\\s*=\\s*${Q}(\\d+l)${Q}\\s*\\+\\s*encodeURIComponent\\(${ID}\\)`)?.[0];
   // The page asks for a week as fn('12345_', schoolCode, week, …), at startup and after a school is picked.
-  const weekPrefix = only(client + startup, `\\('(\\d+_)',\\s*(?:${ID}\\.)?${ID},`)?.[0];
+  const weekPrefix = only(client + startup, `\\(${Q}(\\d+_)${Q},\\s*(?:${ID}\\.)?${ID},`)?.[0];
 
-  const order = /return\s+a\[(\d)\]\+a\[(\d)\]\+a\[(\d)\]\+a\[(\d)\]/.exec(crypto);
-  const parts = /\(\['([0-9a-f]+)',\s*'([0-9a-f]+)',\s*'([0-9a-f]+)',\s*'([0-9a-f]+)'\]\)/.exec(crypto)?.slice(1);
+  const order = /return\s+a\[(\d)\]\s*\+\s*a\[(\d)\]\s*\+\s*a\[(\d)\]\s*\+\s*a\[(\d)\]/.exec(crypto);
+  const parts = /\(\[\s*['"]([0-9a-f]+)['"]\s*,\s*['"]([0-9a-f]+)['"]\s*,\s*['"]([0-9a-f]+)['"]\s*,\s*['"]([0-9a-f]+)['"]\s*\]\)/.exec(crypto)?.slice(1);
   const aesKey = order && parts ? Buffer.from(order.slice(1).map((index) => parts[Number(index)] ?? "").join(""), "hex") : null;
-  const label = only(crypto, `\\[0\\]\\s*===\\s*'(\\w+)'`)?.[0];
+  const label = only(crypto, `\\[0\\]\\s*===?\\s*${Q}(\\w+)${Q}`)?.[0];
   const fields = readTimetableFields(client), decode = readFieldCipher(crypto), codeDivisor = readSchoolCodeDivisor(client);
   if (!searchPrefix || !weekPrefix || aesKey?.length !== 32 || !label || !fields || !decode || !codeDivisor) return null;
 
