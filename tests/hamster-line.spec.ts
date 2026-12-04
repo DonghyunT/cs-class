@@ -8,10 +8,10 @@ const id = "hamster-line";
 const node = (type: string, ...params: unknown[]): EntryNode => ({ type, params });
 const text = (v: string) => node("text", v);
 const start = node("when_run_button_click", null);
+const number = (v: string) => node("number", v);
 const forever = (inner: EntryNode[]): EntryNode => ({ ...node("repeat_inf", null, null), statements: [inner] });
-const ifElse = (cond: EntryNode, yes: EntryNode[], no: EntryNode[]): EntryNode => ({ ...node("if_else", cond, null, null), statements: [yes, no] });
+const loop = (n: string, inner: EntryNode[]): EntryNode => ({ ...node("repeat_basic", number(n), null), statements: [inner] });
 const sensor = (kind = "leftFloor") => node("hamsterlite_value", kind);
-const cmp = (l: EntryNode, op: string, r: EntryNode) => node("boolean_basic_operator", l, op, r);
 
 function project(mission: string, threads: EntryNode[][]) {
   const parsed = parseProgrammingProject(missionStarter(mission))!;
@@ -117,9 +117,20 @@ test("눈금 재기·보물찾기·라인트레이서 미션이 검증·제출�
   await page.getByRole("button", { name: "작품 제출", exact: true }).click();
   await expect(page.getByRole("button", { name: "이 작품 제출 완료", exact: true })).toBeVisible();
 
-  // 3. line-diy: friendly goal prose and left-accent + soft EntryJS colors in hint chips
-  await setMission(page, "line-diy", project("line-diy", [[start, forever([ifElse(cmp(sensor("leftFloor"), "LESS", text("50")), [node("hamsterlite_set_both_wheels_to", text("40"), text("10"), null)], [node("hamsterlite_set_both_wheels_to", text("10"), text("40"), null)])])]]));
-  await expect(page.getByText("기준값(예: 50)")).toBeVisible();
+  // 3. line-diy: missing wait-after-stop error vs multi-treasure pass & submit, plus EntryJS chip colors
+  const follow = node("hamsterlite_follow_line_using", "BLACK", "BOTH", null);
+  const hand = node("hamsterlite_hand_found");
+  const notHand = node("boolean_not", null, hand, null);
+  const stop = node("hamsterlite_stop", null);
+  const led = node("hamsterlite_set_led_to", "BOTH", "6", null);
+  const beep = node("hamsterlite_beep", null);
+  const clearLed = node("hamsterlite_clear_led", "BOTH", null);
+  await setMission(page, "line-diy", project("line-diy", [[start, node("hamsterlite_set_following_speed_to", "5", null), loop("3", [follow, node("wait_until_true", hand, null), stop, led, beep, clearLed])]]));
+  await expect(page.getByText("보물 3개를 차례로 찾아 주세요")).toBeVisible();
+  await page.getByRole("button", { name: "조건 검증", exact: true }).click();
+  await expect(page.locator("#practice-feedback")).toContainText("보물을 치울 때까지 기다리지 않으면");
+
+  await setMission(page, "line-diy", project("line-diy", [[start, node("hamsterlite_set_following_speed_to", "5", null), loop("3", [follow, node("wait_until_true", hand, null), stop, led, beep, node("wait_until_true", notHand, null), clearLed])]]));
   await page.getByText("블록 연결 힌트 보기", { exact: true }).click();
   const startChip = page.locator('[data-category="start"]').first();
   const arduinoChip = page.locator('[data-category="arduino"]').first();
