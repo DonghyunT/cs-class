@@ -170,7 +170,7 @@ export function EntryPracticeWorkspace({ lesson, work, draft, locked, busy, acti
         const timeoutMessage = mission?.robot ? "120초가 지나 실행을 멈췄어요." : "15초가 지나 실행을 멈췄어요.";
         const finish = message.reason === "timeout" ? timeoutMessage : message.reason === "reset" ? "무대를 처음 위치로 돌렸어요." : message.reason === "finished" ? "실행을 마쳤어요." : "실행을 멈췄어요.";
         if (message.reason === "finished" && startOnly.current) {
-          const nextBlock = mission?.id === "name" ? "질문 블록" : mission?.variables ? "두 수를 묻고 변수에 대답을 저장하는 블록" : asksQuestion ? "질문 블록과 ‘만일’ 블록" : mission?.id === "robot-sensor" || mission?.id === "line-diy" ? "‘계속 반복하기’와 ‘만일’ 블록" : mission?.id === "line-measure" ? "‘계속 반복하기’와 ‘말하기’ 블록" : mission?.id === "line-treasure" ? "선 따라가기 블록" : "이동 블록";
+          const nextBlock = mission?.id === "name" ? "질문 블록" : mission?.variables ? "두 수를 묻고 변수에 대답을 저장하는 블록" : asksQuestion ? "질문 블록과 ‘만일’ 블록" : mission?.id === "robot-sensor" ? "‘계속 반복하기’와 ‘만일’ 블록" : mission?.id === "line-diy" ? "반복 블록과 선 따라가기 블록" : mission?.id === "line-measure" ? "‘계속 반복하기’와 ‘말하기’ 블록" : mission?.id === "line-treasure" ? "선 따라가기 블록" : "이동 블록";
           setResult(`시작 신호가 준비됐어요. 시작하기 아래에 ${nextBlock}을 연결해 보세요.`);
         // Robot: a run without a connection finishes just the same, so say why the robot stayed still; only a finished run (or manual stop of the infinite sensor loop) asks to watch it.
         // An older workspace.js sends no robotConnected and keeps the plain message.
