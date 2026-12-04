@@ -88,7 +88,7 @@ export const MISSION_BLOCKS: Readonly<Record<string, ReadonlySet<string>>> = {
   "board-free": new Set([...PALETTE_BLOCKS, ...VALUE_BLOCKS]),
   "line-measure": mission([...START, "repeat_inf", ...SAY, "hamsterlite_value"]),
   "line-treasure": mission([...START, "True", "False", "wait_until_true", "repeat_inf", "repeat_while_true", "_if", "if_else", "stop_repeat", "boolean_basic_operator", "boolean_and_or", "boolean_not", "hamsterlite_follow_line_using", "hamsterlite_set_following_speed_to", "hamsterlite_hand_found", "hamsterlite_value", "hamsterlite_stop", "hamsterlite_set_led_to", "hamsterlite_clear_led", "hamsterlite_beep", "hamsterlite_play_note_for", "hamsterlite_play_note"]),
-  "line-diy": mission([...START, "True", "False", "repeat_basic", "repeat_inf", "repeat_while_true", "wait_until_true", "_if", "if_else", "stop_repeat", "boolean_basic_operator", "boolean_and_or", "boolean_not", "hamsterlite_follow_line_using", "hamsterlite_set_following_speed_to", "hamsterlite_hand_found", "hamsterlite_value", "hamsterlite_stop", "hamsterlite_set_led_to", "hamsterlite_clear_led", "hamsterlite_beep", "hamsterlite_play_note_for", "hamsterlite_play_note", "hamsterlite_set_both_wheels_to", "hamsterlite_set_wheel_to"]),
+  "line-diy": mission([...START, "True", "False", "repeat_basic", "repeat_inf", "repeat_while_true", "wait_until_true", "_if", "if_else", "boolean_basic_operator", "boolean_and_or", "boolean_not", "hamsterlite_follow_line_using", "hamsterlite_set_following_speed_to", "hamsterlite_hand_found", "hamsterlite_value", "hamsterlite_stop", "hamsterlite_set_led_to", "hamsterlite_clear_led", "hamsterlite_beep", "hamsterlite_play_note_for", "hamsterlite_play_note", "hamsterlite_set_both_wheels_to", "hamsterlite_set_wheel_to"]),
   "line-free": new Set([...PALETTE_BLOCKS, ...VALUE_BLOCKS]),
 };
 
@@ -192,7 +192,7 @@ const UNLISTED: Readonly<Record<string, readonly string[]>> = {
   "board-free": EXPLORE_UNLISTED,
   "line-measure": ["dialog_time"],
   "line-treasure": ["repeat_inf", "repeat_while_true", "_if", "if_else", "stop_repeat", "boolean_basic_operator", "boolean_and_or", "boolean_not", "hamsterlite_set_following_speed_to", "hamsterlite_value", "hamsterlite_clear_led", "hamsterlite_play_note"],
-  "line-diy": ["repeat_while_true", "_if", "if_else", "stop_repeat", "boolean_basic_operator", "boolean_and_or", "hamsterlite_value", "hamsterlite_play_note", "hamsterlite_set_both_wheels_to", "hamsterlite_set_wheel_to"],
+  "line-diy": ["repeat_while_true", "_if", "if_else", "boolean_basic_operator", "boolean_and_or", "hamsterlite_value", "hamsterlite_play_note", "hamsterlite_set_both_wheels_to", "hamsterlite_set_wheel_to"],
   "line-free": EXPLORE_UNLISTED,
 };
 const LISTED_HARMLESS: Readonly<Record<string, readonly string[]>> = { brick: ["hide"], "brick-bounce": ["hide"], "robot-free": ["wait_second"], "board-free": ["wait_second"], "line-free": ["wait_second"] };
