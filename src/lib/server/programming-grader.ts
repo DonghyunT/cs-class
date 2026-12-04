@@ -846,18 +846,24 @@ export function checkProgrammingMission(id: string, raw: unknown): { passed: boo
       }
       return false;
     };
-    const removalRelIdx = afterStop.findIndex(isRemovalWait);
-    if (removalRelIdx < 0) {
-      const secondWait = afterStop.find((n) => n.type === "wait_until_true");
-      if (secondWait && ((secondWait.params?.[0] as EntryNode | null)?.type === "True" || isNearTrigger(secondWait.params?.[0], "until"))) {
+    const isWrongSecondWait = (n: EntryNode) =>
+      n.type === "wait_until_true" && ((n.params?.[0] as EntryNode | null)?.type === "True" || isNearTrigger(n.params?.[0], "until"));
+    const signalEndIdx = Math.max(stopIdx, ledIdx, soundIdx);
+    const afterSignal = afterDetect.slice(signalEndIdx + 1);
+    const removalAfterSignalRelIdx = afterSignal.findIndex(isRemovalWait);
+    if (removalAfterSignalRelIdx < 0) {
+      if (afterSignal.some(isWrongSecondWait)) {
+        throw new MissionError("두 번째 기다리기에는 ‘(손 찾음?)이(가) 아니다’를 넣어야 보물을 치울 때까지 기다려요.");
+      }
+      if (afterStop.some(isRemovalWait)) {
+        throw new MissionError("보물을 찾았을 때 먼저 LED를 켜고 소리를 낸 뒤, 보물을 치울 때까지 기다려 주세요.");
+      }
+      if (afterStop.some(isWrongSecondWait)) {
         throw new MissionError("두 번째 기다리기에는 ‘(손 찾음?)이(가) 아니다’를 넣어야 보물을 치울 때까지 기다려요.");
       }
       throw new MissionError("보물을 치울 때까지 기다리지 않으면 한 자리에서 반복이 바로 끝나 버려요. ‘(손 찾음?)이(가) 아니다’ 기다리기나 ‘2초 기다리기’를 붙여 주세요.");
     }
-    const removalIdx = stopIdx + 1 + removalRelIdx;
-    if (ledIdx > removalIdx || soundIdx > removalIdx) {
-      throw new MissionError("보물을 찾았을 때 먼저 LED를 켜고 소리를 낸 뒤, 보물을 치울 때까지 기다려 주세요.");
-    }
+    const removalIdx = signalEndIdx + 1 + removalAfterSignalRelIdx;
     const clearedAfterRemoval = afterDetect.slice(removalIdx + 1).some((n) => n.type === "hamsterlite_clear_led");
     const clearedBeforeFollow = loopBody.slice(0, followIdx).some((n) => n.type === "hamsterlite_clear_led");
     if (!clearedAfterRemoval && !clearedBeforeFollow) {
