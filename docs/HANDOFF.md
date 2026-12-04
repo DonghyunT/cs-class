@@ -4,12 +4,11 @@
 
 ## 현재 작업 상태
 
-- **진행 중 브랜치:** `fix/hamster-line-mission3-checks` (#148 후속 `line-diy` 채점 순서·`stop_repeat` 보완, PR 검토·병합 대기).
 - **운영·학생 계정:** 설정·배포 게이트·등록 현황·입장 방식은 [운영 환경 현황](FIREBASE_SETUP.md#운영-환경-현황)에 있습니다. 명부 CSV·등록 직후 백업은 등록 PC의 Git 제외 `private/`에만 있습니다.
 
 ## 최근 반영
 
-- **#148 햄스터S 자율주행 실습 3 난이도 조정** (12/4): `line-diy`를 `선 따라가기`를 유지하는 중급 미션 ‘보물 3개 연속 찾기’(속도 1~8·2회 이상 반복·보물 정지·LED/소리·치움 대기·LED 끄기)로 개편하고 기존 바퀴 속도 풀이는 `gradeLineDiyLegacy`로 호환 유지, 직접 라인트레이서 도전은 자유 탐구(`line-free`)로 옮겼습니다([PRD §4.1.8](PRD.md#418-정규-수업-햄스터s-보물찾기-자율주행)). 검증: `check`(scope 56·로직 164), `build`, 선별 E2E(`hamster-line.spec.ts` 5·`teacher-lesson-preview.spec.ts` 5), 슬라이드 Chromium 0오류, PR/main CI·공개 확인(`3406b07`). 전체 E2E 미실행·실기기 미확인.
+- **#148·#149 햄스터S 자율주행 실습 3 난이도 조정** (12/4): `line-diy`를 `선 따라가기`를 유지하는 중급 미션 ‘보물 3개 연속 찾기’(속도 1~8·2회 이상 반복·보물 정지·LED/소리·치움 대기·LED 끄기)로 개편하고 기존 바퀴 속도 풀이는 `gradeLineDiyLegacy`로 호환 유지, 직접 라인트레이서 도전은 자유 탐구(`line-free`)로 옮겼습니다([PRD §4.1.8](PRD.md#418-정규-수업-햄스터s-보물찾기-자율주행)). #149에서 `stop_repeat` 제외·알림 뒤 치움 대기·LED 끄기 순서 검증을 보강했습니다. 검증: `check`(scope 56·로직 164), `build`, 선별 E2E(`hamster-line.spec.ts` 5·`teacher-lesson-preview.spec.ts` 5), 슬라이드 Chromium 0오류, #148 main CI·공개 확인(`3406b07`), #149 PR CI(`90209fe`). 전체 E2E 미실행·실기기 미확인.
 - **#147 학교 시간표 갱신 복구** (12/4): 컴시간이 POST 요청·암호문 숫자·무작위 함수/변수/항목 이름으로 바꿔 `TIMETABLE_PROTOCOL` 단계에서 멈추던 문제를 고쳤습니다. 이름 대신 화면 코드의 사용 자리에서 읽고, 같은 값이 다르게 읽히면 실패합니다([DEVELOPMENT §4.4](DEVELOPMENT.md#학교-시간표-연동)). 검증: `check`(로직 164, 새 검사 2), `timetable.spec.ts` 4 통과, 저장소 함수 실제 컴시간 실행(1회 GET 1·POST 3, 2주 11개 반 44건), 독립 검토·자동 리뷰 반영, PR CI. 전체 E2E 미실행·운영 예약 실행 미확인.
 - **#146 햄스터S 자율주행(`hamster-line`)·로봇 120초** (12/2, 후속 `a065218`): 교차점 없는 트랙 4미션(`line-measure`·`line-treasure`·`line-diy`·`line-free`), 120초 제한, 개념·퀴즈(3·5번 시각화·5번 되먹임 제어 판독)·`.quizCodeGroup` 배치, 엔트리 4.0.23 색 힌트 칩(명암비 4.5:1), 창 맞춤 슬라이드·A4/A3 트랙([`teaching-materials/hamster-line/`](../teaching-materials/hamster-line/README.md))을 반영했고([PRD §4.1.8](PRD.md#418-정규-수업-햄스터s-보물찾기-자율주행)), `a065218`로 보물찾기 반복 검사·`params` 가드를 보완했습니다. 검증: `check`(scope 56·로직 162), `build`, 선별 E2E(`hamster-line.spec.ts` 5·`ui-workspace-refinement.spec.ts` 7 포함), 슬라이드·트랙 Chromium 0오류, PR/main CI. 전체 E2E 미실행·실기기 미확인.
 - **#145 함수 11번째·삭제·블록 수** (12/1): 함수 10개면 두 추가 버튼이 아무것도 바꾸지 않고 안내 줄을 스크롤하며, 속성 탭 ✕ 삭제를 수업 화면 확인창(이름·호출 블록 수)으로 살리고, 머리줄을 `작품 전체 블록 N 개`로 바꿨습니다([ENTRY §6](ENTRY.md#entry-함수)). 좁은 화면(1,366px) 느린 PC 거짓 미저장 원인(무대 축소 직후 조립판 크기 캐시, [ENTRY §3](ENTRY.md#entry-팔레트))도 수정. 학생 역할 Codex 3명 11회 검토 모두 만족. 검증: `check`(로직 156), `functions.spec.ts` 21 통과, PR CI. 전체 E2E 미실행.
