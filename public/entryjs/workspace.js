@@ -385,7 +385,7 @@ try {
         const original = Entry.stateManager?.[name];
         if (typeof original === "function") Entry.stateManager[name] = function (...rest) {
           const result = original.apply(this, rest);
-          if (Object.keys(variables.functions_ ?? {}).length > MAX_FUNCTIONS) { this[back](); send("function-limit"); }
+          if (Object.keys(variables?.functions_ ?? {}).length > MAX_FUNCTIONS) { this[back](); send("function-limit"); }
           return result;
         };
       }
@@ -397,7 +397,7 @@ try {
           const cancelled = name === "endEdit" && rest[0] === "cancelEdit" && created !== null && this.targetFunc?.id === created ? created : null;
           created = null;
           const result = original.apply(this, rest);
-          if (cancelled !== null && variables.getFunction?.(cancelled)) variables.removeFunction({ id: cancelled });
+          if (cancelled !== null && variables?.getFunction?.(cancelled)) variables.removeFunction({ id: cancelled });
           send("function-editing", { editing: Entry.Func.isEdit === true });
           if (name === "endEdit") queueMicrotask(changed);
           // ‘취소’ puts the old body back without a code change event, so recount once the editor has closed.
