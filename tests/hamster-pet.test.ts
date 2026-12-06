@@ -90,30 +90,37 @@ test("손 따라오기: 두 근접 센서를 비교해 손이 있는 쪽으로 �
   expect(follow(toHand, led()).message).toContain("빼고 다시 검증해 주세요");
 });
 
-test("내 반려 로봇: 다가오면 두 가지 이상으로 반기고, 떠나면 멈추고 LED를 꺼야 통과한다", () => {
+test("내 반려 로봇: 다가오면 LED·소리·돌기 세 가지를 모두 하고, 떠나면 멈추고 LED를 꺼야 통과한다", () => {
   expect(pet(ifElse(near, [led(), beep, turn()], [stop, clearLed()])).passed).toBe(true);
-  expect(pet(ifElse(near, [led(), playNote()], [clearLed()])).passed).toBe(true);
-  // ‘손 찾음?’ and the right sensor are accepted too, and so is a robot that only moves and sounds.
-  expect(pet(ifElse(hand, [led("LEFT", "4"), beep], [clearLed("LEFT")])).passed).toBe(true);
-  expect(pet(ifElse(cmp(right, "GREATER", text("120")), [beep, ahead()], [stop])).passed).toBe(true);
-  expect(pet(_if(near, [beep, turn("RIGHT")])).passed).toBe(true);
-  expect(pet(ifElse(cmp(left, "LESS", text("30")), [stop, clearLed()], [led(), wheels("30", "30")])).passed).toBe(true);
+  // The colour, the sound and the way of moving are the student's choice: one LED, a note, a forward step.
+  expect(pet(ifElse(near, [led("LEFT", "4"), playNote(), ahead()], [stop, clearLed("LEFT")])).passed).toBe(true);
+  expect(pet(ifElse(near, [turn("RIGHT", "1"), beep, led()], [clearLed()])).passed).toBe(true);
+  // ‘손 찾음?’, the right sensor and a reversed condition are accepted too.
+  expect(pet(ifElse(hand, [led(), beep, turn()], [stop, clearLed()])).passed).toBe(true);
+  expect(pet(ifElse(cmp(right, "GREATER", text("120")), [led(), beep, ahead()], [stop, clearLed()])).passed).toBe(true);
+  expect(pet(ifElse(cmp(left, "LESS", text("30")), [stop, clearLed()], [led(), beep, wheels("30", "30")])).passed).toBe(true);
   // The challenge: following inside the greeting, and the three-way version.
   expect(pet(ifElse(near, [led(), beep, toHand], [stop, clearLed()])).passed).toBe(true);
-  expect(pet(ifElse(both(cmp(left, "LESS", text("20")), cmp(right, "LESS", text("20"))), [stop, clearLed()], [led(), toHand])).passed).toBe(true);
+  expect(pet(ifElse(both(cmp(left, "LESS", text("20")), cmp(right, "LESS", text("20"))), [stop, clearLed()], [led(), beep, toHand])).passed).toBe(true);
 
-  expect(pet(ifElse(near, [led()], [clearLed()])).message).toBe("손이 다가왔을 때 반응이 한 가지뿐이에요. 움직임·빛·소리 중 하나를 더해 주세요.");
-  expect(pet(ifElse(near, [beep, playNote()], [stop])).message).toContain("한 가지뿐");
-  expect(pet(ifElse(near, [led(), playNote("0")], [clearLed()])).message).toContain("한 가지뿐");
-  expect(pet(ifElse(near, [stop], [led(), beep])).message).toContain("반응이 없어요");
-  expect(pet(ifElse(near, [led(), wheels("30", "30")], [clearLed()])).message).toBe("손이 떠난 뒤에도 로봇이 움직여요. 손이 없을 때 실행되는 칸에 ‘정지하기’를 넣어 주세요.");
-  expect(pet(ifElse(near, [led(), beep], [stop])).message).toBe("손이 떠난 뒤에도 LED가 켜져 있어요. 손이 없을 때 실행되는 칸에 ‘양쪽 LED 끄기’를 넣어 주세요.");
-  expect(pet(ifElse(near, [led(), beep], [clearLed("LEFT")])).message).toContain("LED가 켜져 있어요");
-  expect(pet(_if(near, [led(), beep])).message).toContain("LED가 켜져 있어요");
-  expect(pet(led(), beep, say(left)).message).toContain("손이 없을 때도 소리가 나요");
-  expect(pet(ifElse(near, [led(), beep], [clearLed(), ahead()])).message).toContain("로봇이 움직여요");
-  expect(check("pet-character", [start, ifElse(near, [led(), beep], [clearLed()])]).message).toContain("손이 다가올 때마다 바로 반겨요");
-  expect(pet(led(), beep).passed).toBe(false);
+  // Each missing reaction is named with the block the steps use for it.
+  expect(pet(ifElse(near, [led()], [stop, clearLed()])).message).toBe("손이 다가왔을 때 소리 내기·돌기가 빠졌어요. 손이 가까울 때 실행되는 칸에 ‘삐 소리내기’·‘왼쪽으로 0.5초 돌기’를 넣어 주세요.");
+  expect(pet(ifElse(near, [led(), beep], [stop, clearLed()])).message).toBe("손이 다가왔을 때 돌기가 빠졌어요. 손이 가까울 때 실행되는 칸에 ‘왼쪽으로 0.5초 돌기’를 넣어 주세요.");
+  expect(pet(ifElse(near, [led(), turn()], [stop, clearLed()])).message).toBe("손이 다가왔을 때 소리 내기가 빠졌어요. 손이 가까울 때 실행되는 칸에 ‘삐 소리내기’를 넣어 주세요.");
+  expect(pet(ifElse(near, [beep, turn()], [stop])).message).toBe("손이 다가왔을 때 LED 켜기가 빠졌어요. 손이 가까울 때 실행되는 칸에 ‘양쪽 LED를 초록색으로 정하기’를 넣어 주세요.");
+  expect(pet(ifElse(near, [beep, playNote()], [stop])).message).toContain("LED 켜기·돌기가 빠졌어요");
+  expect(pet(ifElse(near, [led(), playNote("0"), turn()], [stop, clearLed()])).message).toContain("소리 내기가 빠졌어요");
+  expect(pet(_if(near, [beep, turn("RIGHT")])).message).toContain("LED 켜기가 빠졌어요");
+  expect(pet(ifElse(near, [stop], [led(), beep, turn()])).message).toBe("손이 다가왔을 때의 반응이 없어요. LED 켜기·소리 내기·돌기 세 가지를 모두 넣어 주세요.");
+
+  expect(pet(ifElse(near, [led(), beep, wheels("30", "30")], [clearLed()])).message).toBe("손이 떠난 뒤에도 로봇이 움직여요. 손이 없을 때 실행되는 칸에 ‘정지하기’를 넣어 주세요.");
+  expect(pet(ifElse(near, [led(), beep, turn()], [stop])).message).toBe("손이 떠난 뒤에도 LED가 켜져 있어요. 손이 없을 때 실행되는 칸에 ‘양쪽 LED 끄기’를 넣어 주세요.");
+  expect(pet(ifElse(near, [led(), beep, turn()], [clearLed("LEFT")])).message).toContain("LED가 켜져 있어요");
+  expect(pet(_if(near, [led(), beep, turn()])).message).toContain("LED가 켜져 있어요");
+  expect(pet(led(), beep, turn(), say(left)).message).toContain("손이 없을 때도 소리가 나요");
+  expect(pet(ifElse(near, [led(), beep, turn()], [clearLed(), ahead()])).message).toContain("로봇이 움직여요");
+  expect(check("pet-character", [start, ifElse(near, [led(), beep, turn()], [stop, clearLed()])]).message).toContain("손이 다가올 때마다 바로 반겨요");
+  expect(pet(led(), beep, turn()).passed).toBe(false);
   expect(check("pet-character", [start, wait]).passed).toBe(false);
 });
 

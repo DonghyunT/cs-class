@@ -119,12 +119,13 @@ test("손 거리 재기·손 따라오기·내 반려 로봇 미션이 검증·�
   await setMission(page, "pet-follow", project("pet-follow", [[start, forever([ifElse(compare, [wheels("10", "40")], [wheels("40", "10")])])]]));
   await submit(page);
 
-  // 3. pet-character: one reaction is not enough, greeting and waiting passes.
+  // 3. pet-character: all three reactions are required and the missing ones are named; greeting and waiting passes.
   const near = cmp(sensor("leftProximity"), "GREATER", text("30"));
   const led = node("hamsterlite_set_led_to", "BOTH", "2", null), beep = node("hamsterlite_beep", null), turn = node("hamsterlite_turn_for_secs", "LEFT", text("0.5"), null);
   const stop = node("hamsterlite_stop", null), clearLed = node("hamsterlite_clear_led", "BOTH", null);
   await setMission(page, "pet-character", project("pet-character", [[start, forever([ifElse(near, [led], [stop, clearLed])])]]));
-  await verify(page, "반응이 한 가지뿐이에요");
+  await expect(page.getByText("① LED 켜기 ② 삐 소리 내기 ③ 제자리 돌기를 모두 해서 반기고")).toBeVisible();
+  await verify(page, "소리 내기·돌기가 빠졌어요");
   await setMission(page, "pet-character", project("pet-character", [[start, forever([ifElse(near, [led, beep, turn], [stop, clearLed])])]]));
   await submit(page);
   await expect(page.locator("#tab-practice")).toHaveAttribute("aria-label", "실습 100%");

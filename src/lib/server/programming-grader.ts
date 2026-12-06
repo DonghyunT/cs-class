@@ -967,9 +967,14 @@ export function checkProgrammingMission(id: string, raw: unknown): { passed: boo
     if (!readsSensor(body, "leftProximity") && !readsSensor(body, "rightProximity") && !usesNode(body, "hamsterlite_hand_found")) return false;
     const value = petNear(body);
     const greet = runPet(body, { ...nearEnv, leftProximity: value, rightProximity: value }, petStart());
-    const kinds = [greet.moved || greet.left !== 0 || greet.right !== 0, greet.lit, greet.sound].filter(Boolean).length;
-    if (kinds === 0) throw new MissionError("손이 다가왔을 때의 반응이 없어요. 움직임·빛·소리 중 두 가지 이상으로 반겨 주세요.");
-    if (kinds === 1) throw new MissionError("손이 다가왔을 때 반응이 한 가지뿐이에요. 움직임·빛·소리 중 하나를 더해 주세요.");
+    // All three reactions are required; each missing one is named with the block the steps use for it.
+    const missing = [
+      { done: greet.lit, name: "LED 켜기", block: "‘양쪽 LED를 초록색으로 정하기’" },
+      { done: greet.sound, name: "소리 내기", block: "‘삐 소리내기’" },
+      { done: greet.moved || greet.left !== 0 || greet.right !== 0, name: "돌기", block: "‘왼쪽으로 0.5초 돌기’" },
+    ].filter((reaction) => !reaction.done);
+    if (missing.length === 3) throw new MissionError("손이 다가왔을 때의 반응이 없어요. LED 켜기·소리 내기·돌기 세 가지를 모두 넣어 주세요.");
+    if (missing.length) throw new MissionError(`손이 다가왔을 때 ${missing.map((reaction) => reaction.name).join("·")}가 빠졌어요. 손이 가까울 때 실행되는 칸에 ${missing.map((reaction) => reaction.block).join("·")}를 넣어 주세요.`);
     // The hand leaves after a greeting: whatever the greeting left on has to be switched off.
     const wait = runPet(body, farEnv, petStart(greet));
     if (wait.sound) throw new MissionError("손이 없을 때도 소리가 나요. 소리 블록은 손이 가까울 때만 실행되게 해 주세요.");

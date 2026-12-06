@@ -163,7 +163,7 @@ export const PROGRAMMING_MISSIONS: readonly ProgrammingMission[] = [
   {
     id: "pet-character",
     title: "내 반려 로봇",
-    goal: "손이 다가오면 움직임·빛·소리 중 두 가지 이상으로 반기고, 손이 떠나면 멈추고 LED를 끄는 반려 로봇을 만들어 주세요.",
+    goal: "손이 다가오면 ① LED 켜기 ② 삐 소리 내기 ③ 제자리 돌기를 모두 해서 반기고, 손이 떠나면 정지하고 LED를 끄는 반려 로봇을 만들어 주세요.",
     hint: "미션 1에서 정한 기준값으로 ‘가깝다’를 판단해요.",
     steps: [
       "`when_run_button_click: 시작하기 버튼을 클릭했을 때` → `repeat_inf: 계속 반복하기`",
@@ -173,8 +173,8 @@ export const PROGRAMMING_MISSIONS: readonly ProgrammingMission[] = [
       "아래 칸 `hamsterlite_stop: 정지하기` → `hamsterlite_clear_led: 양쪽 LED 끄기`",
     ],
     tip: "30은 예시예요. 미션 1에서 잰 값으로 바꿔요.",
-    failure: "‘계속 반복하기’ 안에서 손이 가까운지 판단해, 가까우면 움직임·빛·소리 중 두 가지 이상으로 반기고, 아니면 정지하고 LED를 끄게 해 주세요.",
-    experiment: "손을 대었다 떼어 보세요. 너무 멀리서 반기면 기준값을 키우고, 잘 반기지 않으면 줄여요. 도전: ‘돌기’ 자리에 미션 2의 ‘만일~아니면’을 넣으면 따라오며 반기는 로봇이 돼요.",
+    failure: "‘계속 반복하기’ 안에서 손이 가까운지 판단해, 가까우면 LED 켜기·소리 내기·돌기 세 가지를 모두 하고, 아니면 정지하고 LED를 끄게 해 주세요.",
+    experiment: "손을 대었다 떼어 보세요. 너무 멀리서 반기면 기준값을 키우고, 잘 반기지 않으면 줄여요. LED 색, 소리, 도는 방향과 시간은 내 로봇답게 바꿔도 돼요. 도전: ‘돌기’ 자리에 미션 2의 ‘만일~아니면’을 넣으면 따라오며 반기는 로봇이 돼요.",
     robot: true,
   },
   {
