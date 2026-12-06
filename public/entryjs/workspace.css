@@ -9,3 +9,10 @@ html, body { margin: 0; width: 100%; height: 100%; background: #fff; font-family
 .entryPlaygroundPainter { display: none !important; }
 /* Student variables are saved in the work; cloud and real-time variables need Entry's server and sliders are not saved. */
 .entryVariableTypeBoxWrapper, .slide_inpt { display: none !important; }
+
+/* Functions lesson: how many blocks call each function, under its name on its row in the attribute tab. */
+.entryVariableSplitterWorkspace .attr_box .list.default_func .inpt_box .inpt { height: auto; }
+.entryVariableSplitterWorkspace .attr_box .list.default_func .inpt_box .inpt span { padding: 1px 8px; line-height: 12px; }
+.entryVariableSplitterWorkspace .attr_box .list.default_func .inpt_box .inpt .csCallCount { font-weight: 400; color: #4d616e; }
+/* Value functions and local variables are not read by the lesson; one click on these made the work unsaveable. */
+.entryVariableSplitterWorkspace .attr_box .list.default_func .attr_inner_box .func_attr { display: none; }
