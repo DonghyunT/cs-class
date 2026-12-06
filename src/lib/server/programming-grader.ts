@@ -619,17 +619,19 @@ export function checkProgrammingMission(id: string, raw: unknown): { passed: boo
     }
     return null;
   }
-  function gradeLineMeasure(): boolean {
+  // Both measuring missions say one sensor value inside the forever loop: floor sensors on the line track, proximity sensors for the pet robot.
+  function gradeMeasure(kind: "Floor" | "Proximity"): boolean {
     const line = singleRobotStartLine();
     if (!line) return false;
+    const word = kind === "Floor" ? "바닥" : "근접";
     const isFloorTalk = (n: EntryNode) => (n.type === "dialog" || n.type === "dialog_time") && (n.params?.[0] as EntryNode | null)?.type === "hamsterlite_value";
-    const isFloorSensor = (n: EntryNode) => ["leftFloor", "rightFloor"].includes(String((n.params?.[0] as EntryNode | null)?.params?.[0]));
+    const isFloorSensor = (n: EntryNode) => [`left${kind}`, `right${kind}`].includes(String((n.params?.[0] as EntryNode | null)?.params?.[0]));
     const modeOk = (n: EntryNode) => n.params?.[n.type === "dialog_time" ? 2 : 1] !== "think" || thinkSpeaks;
     const hasFloorInside = (nodes: readonly EntryNode[], inLoop: boolean): boolean => {
       for (const n of nodes) {
         if (n.type === "repeat_inf" && hasFloorInside(n.statements?.[0] ?? [], true)) return true;
         if (inLoop && isFloorTalk(n) && modeOk(n)) {
-          if (!isFloorSensor(n)) throw new MissionError("센서가 아직 바닥 센서가 아니에요. ▾를 눌러 ‘왼쪽 바닥 센서’나 ‘오른쪽 바닥 센서’로 바꿔 주세요.");
+          if (!isFloorSensor(n)) throw new MissionError(`센서가 아직 ${word} 센서가 아니에요. ▾를 눌러 ‘왼쪽 ${word} 센서’나 ‘오른쪽 ${word} 센서’로 바꿔 주세요.`);
           return true;
         }
         if ((n.statements ?? []).some((branch) => hasFloorInside(branch, inLoop))) return true;
@@ -639,7 +641,7 @@ export function checkProgrammingMission(id: string, raw: unknown): { passed: boo
     if (hasFloorInside(line.slice(1), false)) return true;
     const flatSpeech = (nodes: readonly EntryNode[]): EntryNode[] => nodes.flatMap((n) => [n, ...(n.statements ?? []).flatMap(flatSpeech)]);
     const outsideTalk = flatSpeech(line.slice(1)).find((n) => isFloorTalk(n) && isFloorSensor(n) && modeOk(n));
-    if (outsideTalk) throw new MissionError("‘계속 반복하기’ 안에 넣어야 로봇을 옮길 때마다 숫자가 바로 바뀌어요.");
+    if (outsideTalk) throw new MissionError(`‘계속 반복하기’ 안에 넣어야 ${kind === "Floor" ? "로봇을 옮길" : "손을 움직일"} 때마다 숫자가 바로 바뀌어요.`);
     return false;
   }
   const nearEnv: SensorEnv = { leftFloor: 15, rightFloor: 15, leftProximity: 80, rightProximity: 80, hand: true };
@@ -874,10 +876,109 @@ export function checkProgrammingMission(id: string, raw: unknown): { passed: boo
     }
     return true;
   }
+  // Pet lesson (`hamster-pet`): one pass of the forever loop is followed with the hand on each side, near and away.
+  // Wheel speeds and LEDs stay as set; a timed move or turn ends with the wheels stopped.
+  type PetState = { left: number; right: number; ledLeft: boolean; ledRight: boolean; turns: ("L" | "R")[]; moved: boolean; lit: boolean; sound: boolean };
+  const petStart = (from?: PetState): PetState => ({ left: from?.left ?? 0, right: from?.right ?? 0, ledLeft: from?.ledLeft ?? false, ledRight: from?.ledRight ?? false, turns: [], moved: false, lit: false, sound: false });
+  function runPet(nodes: readonly EntryNode[], env: SensorEnv, state: PetState): PetState {
+    const side = (n: EntryNode, left: () => void, right: () => void) => { if (n.params?.[0] !== "RIGHT") left(); if (n.params?.[0] !== "LEFT") right(); };
+    for (const n of nodes) {
+      if (n.type === "hamsterlite_set_both_wheels_to") {
+        const l = evalSensorNum(n.params?.[0], env), r = evalSensorNum(n.params?.[1], env);
+        if (l !== null && r !== null) { state.left = l; state.right = r; }
+      } else if (n.type === "hamsterlite_set_wheel_to") {
+        const v = evalSensorNum(n.params?.[1], env);
+        if (v !== null) side(n, () => { state.left = v; }, () => { state.right = v; });
+      } else if (n.type === "hamsterlite_stop") { state.left = 0; state.right = 0; }
+      else if (n.type === "hamsterlite_turn_for_secs" || n.type === "hamsterlite_move_forward_for_secs" || n.type === "hamsterlite_move_backward_for_secs") {
+        const turn = n.type === "hamsterlite_turn_for_secs", secs = evalSensorNum(n.params?.[turn ? 1 : 0], env);
+        if (secs !== null && secs > 0) { state.moved = true; state.left = 0; state.right = 0; if (turn) state.turns.push(n.params?.[0] === "RIGHT" ? "R" : "L"); }
+      } else if (n.type === "hamsterlite_set_led_to") { state.lit = true; side(n, () => { state.ledLeft = true; }, () => { state.ledRight = true; }); }
+      else if (n.type === "hamsterlite_clear_led") side(n, () => { state.ledLeft = false; }, () => { state.ledRight = false; });
+      else if (isSound(n)) state.sound = true;
+      else if (n.type === "_if" || n.type === "if_else") {
+        const cond = evalSensorBool(n.params?.[0], env);
+        if (cond === true) runPet(n.statements?.[0] ?? [], env, state);
+        else if (cond === false && n.type === "if_else") runPet(n.statements?.[1] ?? [], env, state);
+      } else if (n.type === "repeat_basic") {
+        const count = evalSensorNum(n.params?.[0], env);
+        if (count !== null && count >= 1) runPet(n.statements?.[0] ?? [], env, state);
+      }
+    }
+    return state;
+  }
+  // A hand in front reads above every number the student compares with, whatever range their robot showed.
+  function petNear(body: readonly EntryNode[]): number {
+    let top = 80;
+    const scan = (node: unknown) => {
+      if (!node || typeof node !== "object") return;
+      const entry = node as EntryNode;
+      if (entry.type === "boolean_basic_operator") for (const at of [0, 2]) { const v = entry.params?.[at] as EntryNode | null; if (v && (v.type === "text" || v.type === "number") && entryNumeric(v.params?.[0])) top = Math.max(top, Math.min(Number(v.params[0]), 1e6) + 1); }
+      if (Array.isArray(entry.params)) entry.params.forEach(scan);
+      (entry.statements ?? []).flat().forEach(scan);
+    };
+    body.forEach(scan);
+    return top;
+  }
+  const readsSensor = (node: unknown, sensor: string): boolean => {
+    if (!node || typeof node !== "object") return false;
+    if (Array.isArray(node)) return node.some((item) => readsSensor(item, sensor));
+    const entry = node as EntryNode;
+    return (entry.type === "hamsterlite_value" && entry.params?.[0] === sensor) || (Array.isArray(entry.params) && entry.params.some((v) => readsSensor(v, sensor))) || (entry.statements ?? []).some((branch) => readsSensor(branch, sensor));
+  };
+  const petLoop = (line: EntryNode[], outside: string): EntryNode[] | null => {
+    const loop = line.find((n) => n.type === "repeat_inf");
+    if (loop) return loop.statements?.[0] ?? [];
+    if (line.some((n) => n.type === "_if" || n.type === "if_else")) throw new MissionError(outside);
+    return null;
+  };
+  function gradePetFollow(): boolean {
+    const line = singleRobotStartLine();
+    if (!line) return false;
+    const body = petLoop(line, "‘계속 반복하기’ 안에 넣어야 손을 옮길 때마다 방향을 다시 정해요.");
+    if (!body) return false;
+    const reads = ["leftProximity", "rightProximity"].filter((sensor) => readsSensor(body, sensor));
+    if (!reads.length) return false;
+    if (reads.length === 1) throw new MissionError(`${reads[0] === "leftProximity" ? "오른쪽" : "왼쪽"} 근접 센서도 함께 써서 두 값을 비교해 주세요.`);
+    const near = petNear(body);
+    // The robot heads for the slower wheel; a timed turn counts as a turn to that side.
+    const heading = (leftProximity: number, rightProximity: number) => {
+      const run = runPet(body, { leftFloor: 15, rightFloor: 15, leftProximity, rightProximity, hand: true }, petStart());
+      const turns = [...run.turns, ...(run.left === run.right || run.left + run.right < 0 ? [] : [run.left < run.right ? "L" : "R"])];
+      return turns.length && turns.every((turn) => turn === turns[0]) ? turns[0] : null;
+    };
+    const atLeft = heading(near, 0), atRight = heading(0, near);
+    if (atLeft === "L" && atRight === "R") return true;
+    if (atLeft === "R" && atRight === "L") throw new MissionError("손이 왼쪽에 있을 때 오른쪽으로 휘어요. 두 칸의 바퀴 값을 서로 바꿔 보세요.");
+    if (atLeft && atLeft === atRight) throw new MissionError(`손이 어느 쪽에 있어도 ${atLeft === "L" ? "왼쪽" : "오른쪽"}으로만 휘어요. 조건과 두 칸의 바퀴 값을 확인해 주세요.`);
+    const [where, slow, fast] = atLeft !== "L" ? ["왼쪽", "왼쪽", "오른쪽"] : ["오른쪽", "오른쪽", "왼쪽"];
+    throw new MissionError(`손이 ${where}에 있을 때 로봇이 ${where}으로 휘지 않아요. ${slow} 바퀴를 ${fast} 바퀴보다 느리게 정해 주세요.`);
+  }
+  function gradePetCharacter(): boolean {
+    const line = singleRobotStartLine();
+    if (!line) return false;
+    const body = petLoop(line, "‘계속 반복하기’ 안에 넣어야 손이 다가올 때마다 바로 반겨요.");
+    if (!body) return false;
+    if (!readsSensor(body, "leftProximity") && !readsSensor(body, "rightProximity") && !usesNode(body, "hamsterlite_hand_found")) return false;
+    const value = petNear(body);
+    const greet = runPet(body, { ...nearEnv, leftProximity: value, rightProximity: value }, petStart());
+    const kinds = [greet.moved || greet.left !== 0 || greet.right !== 0, greet.lit, greet.sound].filter(Boolean).length;
+    if (kinds === 0) throw new MissionError("손이 다가왔을 때의 반응이 없어요. 움직임·빛·소리 중 두 가지 이상으로 반겨 주세요.");
+    if (kinds === 1) throw new MissionError("손이 다가왔을 때 반응이 한 가지뿐이에요. 움직임·빛·소리 중 하나를 더해 주세요.");
+    // The hand leaves after a greeting: whatever the greeting left on has to be switched off.
+    const wait = runPet(body, farEnv, petStart(greet));
+    if (wait.sound) throw new MissionError("손이 없을 때도 소리가 나요. 소리 블록은 손이 가까울 때만 실행되게 해 주세요.");
+    if (wait.moved || wait.left !== 0 || wait.right !== 0) throw new MissionError("손이 떠난 뒤에도 로봇이 움직여요. 손이 없을 때 실행되는 칸에 ‘정지하기’를 넣어 주세요.");
+    if (wait.ledLeft || wait.ledRight) throw new MissionError("손이 떠난 뒤에도 LED가 켜져 있어요. 손이 없을 때 실행되는 칸에 ‘양쪽 LED 끄기’를 넣어 주세요.");
+    return true;
+  }
   function grade(): boolean {
     if (mission!.board && !mission!.explore) return gradeBoard(mission!.board);
     if (mission!.explore && mission!.robot) return p!.added.flatMap((o) => o.threads).some((line) => /^(when_|mouse_click)/.test(line[0]?.type ?? "") && line.slice(1).some(usesRobot));
-    if (id === "line-measure") return gradeLineMeasure();
+    if (id === "line-measure") return gradeMeasure("Floor");
+    if (id === "pet-measure") return gradeMeasure("Proximity");
+    if (id === "pet-follow") return gradePetFollow();
+    if (id === "pet-character") return gradePetCharacter();
     if (id === "line-treasure") return gradeLineTreasure();
     if (id === "line-diy") return gradeLineDiy();
     if (id === "robot-go") return p!.added.flatMap((o) => o.threads).some((line) => {

@@ -128,6 +128,74 @@ export const PROGRAMMING_MISSIONS: readonly ProgrammingMission[] = [
     explore: true,
     robot: true,
   },
+  {
+    id: "pet-measure",
+    title: "손 거리 재기",
+    goal: "계속 반복하면서 왼쪽 근접 센서 값을 말하게 만들어 주세요. 오른쪽 근접 센서도 좋아요.",
+    hint: "‘흐름’의 반복, ‘생김새’의 말하기, ‘하드웨어’ 센서를 써요.",
+    steps: [
+      "`when_run_button_click: 시작하기 버튼을 클릭했을 때` 아래 `repeat_inf: 계속 반복하기`",
+      "반복 안에 `dialog: 안녕을 말하기` 넣기",
+      "안녕 칸에 `hamsterlite_value: 왼쪽 근접 센서` 넣기",
+    ],
+    tip: "손이 가까울수록 큰 숫자가 나와요.",
+    failure: "시작하기 아래 ‘계속 반복하기’ 안에서 ‘말하기’ 블록에 ‘왼쪽 근접 센서’(또는 오른쪽 근접 센서) 값을 넣어 주세요.",
+    experiment: "실행한 뒤 손을 멀리, 한 뼘 거리, 바로 앞에 대 보며 숫자를 확인해요. ‘가깝다’고 볼 기준값을 정해 기억해 두어요. ▾를 오른쪽 근접 센서로 바꿔서도 재 보세요.",
+    robot: true,
+  },
+  {
+    id: "pet-follow",
+    title: "손 따라오기",
+    goal: "왼쪽·오른쪽 근접 센서 값을 비교해, 값이 더 큰 쪽(손이 있는 쪽)으로 휘어 가게 만들어 주세요.",
+    hint: "‘판단’의 비교 블록 양쪽에 근접 센서를 하나씩 넣어요.",
+    steps: [
+      "`when_run_button_click: 시작하기 버튼을 클릭했을 때` → `repeat_inf: 계속 반복하기`",
+      "반복 안 `if_else: 만일 참(이)라면 아니면`, 조건은 `boolean_basic_operator: 왼쪽 근접 센서 > 오른쪽 근접 센서`",
+      "비교(=▾을 >로) 두 칸에 `hamsterlite_value: 왼쪽 근접 센서`·`hamsterlite_value: 오른쪽 근접 센서`",
+      "위 칸 `hamsterlite_set_both_wheels_to: 왼쪽 바퀴 10 오른쪽 바퀴 40 (으)로 정하기`",
+      "아래 칸 `hamsterlite_set_both_wheels_to: 왼쪽 바퀴 40 오른쪽 바퀴 10 (으)로 정하기`",
+    ],
+    tip: "로봇은 더 느린 바퀴 쪽으로 휘어요.",
+    failure: "‘계속 반복하기’ 안에서 왼쪽·오른쪽 근접 센서 값을 비교해, 손이 왼쪽에 있으면 왼쪽으로, 오른쪽에 있으면 오른쪽으로 휘도록 두 칸의 바퀴 속도를 정해 주세요.",
+    experiment: "실행한 뒤 로봇 앞에서 손을 왼쪽·오른쪽으로 천천히 옮겨 보세요. 손을 치우면 로봇은 어떻게 되나요? 책상 가운데에서 실행하고, 끝으로 가면 로봇을 들어 올려요.",
+    robot: true,
+  },
+  {
+    id: "pet-character",
+    title: "내 반려 로봇",
+    goal: "손이 다가오면 움직임·빛·소리 중 두 가지 이상으로 반기고, 손이 떠나면 멈추고 LED를 끄는 반려 로봇을 만들어 주세요.",
+    hint: "미션 1에서 정한 기준값으로 ‘가깝다’를 판단해요.",
+    steps: [
+      "`when_run_button_click: 시작하기 버튼을 클릭했을 때` → `repeat_inf: 계속 반복하기`",
+      "`if_else: 만일 참(이)라면 아니면`에 `boolean_basic_operator: 왼쪽 근접 센서 > 30`",
+      "‘>’ 앞 칸에 `hamsterlite_value: 왼쪽 근접 센서` 넣기(=▾은 >로)",
+      "위 칸 `hamsterlite_set_led_to: 양쪽 LED를 초록색으로 정하기`·`hamsterlite_beep: 삐 소리내기`·`hamsterlite_turn_for_secs: 왼쪽으로 0.5초 돌기`",
+      "아래 칸 `hamsterlite_stop: 정지하기` → `hamsterlite_clear_led: 양쪽 LED 끄기`",
+    ],
+    tip: "30은 예시예요. 미션 1에서 잰 값으로 바꿔요.",
+    failure: "‘계속 반복하기’ 안에서 손이 가까운지 판단해, 가까우면 움직임·빛·소리 중 두 가지 이상으로 반기고, 아니면 정지하고 LED를 끄게 해 주세요.",
+    experiment: "손을 대었다 떼어 보세요. 너무 멀리서 반기면 기준값을 키우고, 잘 반기지 않으면 줄여요. 도전: ‘돌기’ 자리에 미션 2의 ‘만일~아니면’을 넣으면 따라오며 반기는 로봇이 돼요.",
+    robot: true,
+  },
+  {
+    id: "pet-free",
+    title: "탐구 · 짝의 로봇 써 보고 고치기",
+    goal: "짝의 반려 로봇을 써 보고 한마디를 들은 뒤, 내 로봇을 고치거나 새 반응을 더해 보세요. 정해진 답은 없어요.",
+    hint: "짝의 한마디 중 한 가지를 골라 고쳐요. 세 갈래 판단도 좋아요.",
+    steps: [
+      "`when_run_button_click: 시작하기 버튼을 클릭했을 때` → `repeat_inf: 계속 반복하기`",
+      "`if_else: 만일 참(이)라면 아니면`에 `boolean_and_or: 참 그리고 참`",
+      "앞 참에 `boolean_basic_operator: 왼쪽 근접 센서 < 20`",
+      "뒤 참에 `boolean_basic_operator: 오른쪽 근접 센서 < 20`",
+      "위 칸 `hamsterlite_stop: 정지하기`, 아래 칸에 미션 2의 ‘만일~아니면’",
+    ],
+    tip: "‘<’ 앞 칸에는 `hamsterlite_value: 왼쪽 근접 센서`를 넣어요.",
+    failure: "시작 블록 아래에 ‘하드웨어’ 꾸러미의 블록을 하나 이상 붙여 주세요.",
+    experiment: "짝과 로봇을 바꿔 써 보고 ‘이럴 때 이렇게 움직이면 좋겠다’를 한 가지씩 말해 주세요. 들은 말대로 기준값이나 반응을 고쳐 보세요. 실행 제한은 120초예요.",
+    optional: true,
+    explore: true,
+    robot: true,
+  },
   { id: "brick-bounce", title: "도전 · 벽돌에서도 튕기는 공", goal: "공이 벽돌1·벽돌2·벽돌3에 닿았을 때도 방향을 회전해 통통 튕기며 깨게 만들어요.", hint: "공의 `repeat_inf: 계속 반복하기` 안에 벽돌에 닿을 때 회전을 더해요.", steps: ["공의 반복 안에 `_if: 만일 참(이)라면`과 `reach_something: 마우스포인터에 닿았는가?`(▾를 벽돌1로)", "그 안에 `direction_relative: 180° 회전하기`를 넣어 벽돌에서 튕기게 해요", "아래에 벽돌2·벽돌3에 닿았을 때 180° 회전하는 만일도 더해요"], tip: "90°나 180° 회전 모두 벽돌에서 튕길 수 있어요.", failure: "공이 벽돌1·벽돌2·벽돌3에 닿았을 때도 이동 방향을 회전해 튕기도록 공의 반복 안에 조건을 넣어 주세요.", experiment: "시작하기를 누르고 공을 클릭해 공이 벽돌1·벽돌2·벽돌3을 깰 때마다 방향을 바꿔 튕겨 나오는지 확인해 보세요.", optional: true, objects: true, functions: true },
 ];
 
@@ -149,9 +217,10 @@ const LESSON_MISSIONS: Readonly<Record<string, { active: readonly string[]; reti
   "hamster-robot": { active: ["robot-go", "robot-signal", "robot-sensor", "robot-free"] },
   "hamster-board": { active: ["board-path", "board-avoid", "board-music", "board-free"] },
   "hamster-line": { active: ["line-measure", "line-treasure", "line-diy", "line-free"] },
+  "hamster-pet": { active: ["pet-measure", "pet-follow", "pet-character", "pet-free"] },
 };
 // These lessons start without the dog: every object is equal and students pick from the Entry library.
-const FREE_MISSIONS: ReadonlySet<string> = new Set([...LESSON_MISSIONS.conditionals.active, ...LESSON_MISSIONS.conditionals.retired!, ...LESSON_MISSIONS.loops.active, ...LESSON_MISSIONS.functions.active, ...LESSON_MISSIONS["brick-breaker"].active, ...LESSON_MISSIONS["hamster-robot"].active, ...LESSON_MISSIONS["hamster-board"].active, ...LESSON_MISSIONS["hamster-line"].active]);
+const FREE_MISSIONS: ReadonlySet<string> = new Set([...LESSON_MISSIONS.conditionals.active, ...LESSON_MISSIONS.conditionals.retired!, ...LESSON_MISSIONS.loops.active, ...LESSON_MISSIONS.functions.active, ...LESSON_MISSIONS["brick-breaker"].active, ...LESSON_MISSIONS["hamster-robot"].active, ...LESSON_MISSIONS["hamster-board"].active, ...LESSON_MISSIONS["hamster-line"].active, ...LESSON_MISSIONS["hamster-pet"].active]);
 export const isFreeMission = (id: string) => FREE_MISSIONS.has(id);
 // Starter objects the mission needs; they cannot be deleted.
 const BRICK_OBJECTS = ["paddle", "ball", "brick1", "brick2", "brick3", "youwin"] as const;

@@ -34,7 +34,7 @@ A browser-based classroom for middle-school informatics: learn, check, then buil
 
 - **정규 수업:** 브라우저 안 EntryJS 작업실에서 미션을 블록으로 조립·실행하고, 서버 채점을 통과한 뒤 학생이 직접 제출합니다. 프로그래밍 기초와 조건·반복·함수부터 게임 만들기, 로봇 제어까지 다루며 수업은 계속 추가됩니다. 로봇 수업은 USB 동글로 실제 햄스터S 로봇을 연결합니다.
 - **선택 복습(성적 미반영):** 문제 추상화·알고리즘 설계·순서도를 연습하는 활동과 정보 1~3단원 복습 게임입니다. 일부 활동은 Upstage Solar AI를 씁니다.
-- **독립 자료:** 로그인 없이 바로 열리는 [축제 복습 게임](https://cs-class-donghyunt.vercel.app/festival-romance.html)과 [교사 도입 수업](https://cs-class-donghyunt.vercel.app/festival-lesson.html), 내려받아 쓰는 [햄스터S 말판 슬라이드와 A4 말판](teaching-materials/hamster-board/README.md)·[햄스터S 자율주행 슬라이드와 보물지도 트랙](teaching-materials/hamster-line/README.md)이 있습니다. 원본과 만드는 방법은 [`teaching-materials/`](teaching-materials/festival-romance/README.md)에 있습니다.
+- **독립 자료:** 로그인 없이 바로 열리는 [축제 복습 게임](https://cs-class-donghyunt.vercel.app/festival-romance.html)과 [교사 도입 수업](https://cs-class-donghyunt.vercel.app/festival-lesson.html), 내려받아 쓰는 [햄스터S 말판 슬라이드와 A4 말판](teaching-materials/hamster-board/README.md)·[햄스터S 자율주행 슬라이드와 보물지도 트랙](teaching-materials/hamster-line/README.md)·[햄스터S 반려 로봇 슬라이드](teaching-materials/hamster-pet/README.md)가 있습니다. 원본과 만드는 방법은 [`teaching-materials/`](teaching-materials/festival-romance/README.md)에 있습니다.
 
 수업별 개념·퀴즈·미션과 완료 기준은 [PRD §4](docs/PRD.md#4-수업-카탈로그-명세), 화면별 기능·한도는 [PRD §5](docs/PRD.md#5-핵심-서비스-기능-요구사항)가 기준입니다. 공개 수업 목록(정규·복습 모두)은 `src/lib/classroom/catalog.ts`의 `RELEASED_LESSONS`입니다.
 
@@ -180,6 +180,7 @@ cs-class/
 ├─ teaching-materials/    # 독립 수업·복습·안내 자료 (로그인·DB 미사용)
 │  ├─ hamster-board/      # 햄스터S 말판 수업 슬라이드와 A4 출력용 말판
 │  ├─ hamster-line/       # 햄스터S 자율주행 수업 슬라이드와 출력용 보물지도 트랙
+│  ├─ hamster-pet/        # 햄스터S 반려 로봇 수업 슬라이드
 │  ├─ festival-romance/   # 학생용 CS 복습 게임과 교사 도입 수업 자료
 │  └─ instructor-guide/   # 강사님께 보내는 사이트 사용법 안내서(PDF·HTML)
 ├─ docs/                  # PRD, DESIGN, DEVELOPMENT, ENTRY 등 핵심 문서

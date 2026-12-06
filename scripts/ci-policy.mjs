@@ -7,7 +7,7 @@ import { matchLesson, selectE2E, smokeRelatedTests } from "./e2e-scope.mjs";
 // Documents never reach the app build: the root guides, text and pictures under docs/, every lesson-material note, and the
 // two class-material folders the app never imports (festival-romance is app source, so only its notes count). Scripts stay code anywhere.
 const DOCS_FILE = /^docs\/.+\.(?:md|json|png|jpe?g|webp|gif|svg|pdf)$/;
-const CLASS_MATERIAL = /^teaching-materials\/(?:hamster-board|hamster-line|instructor-guide)\/.+\.(?:html|png|jpe?g|webp|svg|pdf)$/;
+const CLASS_MATERIAL = /^teaching-materials\/(?:hamster-board|hamster-line|hamster-pet|instructor-guide)\/.+\.(?:html|png|jpe?g|webp|svg|pdf)$/;
 export function isDocument(file) {
   return file === "README.md" || file === "AGENTS.md" || file === ".github/pull_request_template.md"
     || DOCS_FILE.test(file) || /^teaching-materials\/.+\.md$/.test(file) || CLASS_MATERIAL.test(file);

@@ -14,7 +14,8 @@ const ALL_LESSON_IDS = [
   "brick-breaker",
   "hamster-robot",
   "hamster-board",
-  "hamster-line"
+  "hamster-line",
+  "hamster-pet"
 ];
 
 function getSelectedLessonIds(): string[] {
@@ -231,6 +232,23 @@ test.describe("선별 수업 스모크 검증 (Lesson Smoke)", () => {
       await db.collection("csWork").doc("student-20101__hamster-line").delete();
       const marker = `자율주행 스모크 소감 ${Date.now()}`;
       await page.goto("/classroom/hamster-line?from=lessons");
+      await page.getByRole("tab", { name: /실습/ }).click();
+
+      const textarea = page.getByRole("textbox", { name: "오늘 발견한 것을 한 줄로 남겨볼까요?" });
+      await textarea.fill(marker);
+      await saveDraft(page);
+
+      await page.reload();
+      await page.getByRole("tab", { name: /실습/ }).click();
+      await expect(page.getByRole("textbox", { name: "오늘 발견한 것을 한 줄로 남겨볼까요?" })).toHaveValue(marker);
+    });
+  }
+
+  if (selectedLessons.includes("hamster-pet")) {
+    test("반려 로봇 수업: 후기 입력 후 저장 및 새로고침 복원", async ({ page }) => {
+      await db.collection("csWork").doc("student-20101__hamster-pet").delete();
+      const marker = `반려 로봇 스모크 소감 ${Date.now()}`;
+      await page.goto("/classroom/hamster-pet?from=lessons");
       await page.getByRole("tab", { name: /실습/ }).click();
 
       const textarea = page.getByRole("textbox", { name: "오늘 발견한 것을 한 줄로 남겨볼까요?" });

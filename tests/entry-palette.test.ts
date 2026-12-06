@@ -290,7 +290,7 @@ test("비슷한 블록과 다른 오브젝트에 만든 시작 줄을 구체적�
 
 // Words each chip must keep so students can find that one block on the palette (and not its look-alike).
 const CHIP_WORDS: Record<string, RegExp> = {
-  wait_second: /^\d+ 초 기다리기$/, hamsterlite_play_note_for: /음을 [\d.]+ 박자 연주하기$/, hamsterlite_set_both_wheels_to: /^왼쪽 바퀴 -?\d+ 오른쪽 바퀴 -?\d+ \(으\)로 정하기$/, hamsterlite_stop: /^정지하기$/,
+  wait_second: /^\d+ 초 기다리기$/, hamsterlite_play_note_for: /음을 [\d.]+ 박자 연주하기$/, hamsterlite_set_both_wheels_to: /^왼쪽 바퀴 -?\d+ 오른쪽 바퀴 -?\d+ \(으\)로 정하기$/, hamsterlite_stop: /^정지하기$/, hamsterlite_turn_for_secs: /^(왼쪽|오른쪽)으로 [\d.]+초 돌기$/,
   hamsterlite_hand_found: /^손 찾음\?$/,hamsterlite_move_forward_for_secs: /^앞으로 \d+초 이동하기$/, hamsterlite_move_backward_for_secs: /^뒤로 \d+초 이동하기$/, hamsterlite_set_led_to: /LED를 .+으로 정하기$/, hamsterlite_clear_led: /LED 끄기$/, hamsterlite_beep: /^삐 소리내기$/, hamsterlite_move_forward_once: /^말판 앞으로 한 칸 이동하기$/, hamsterlite_turn_once: /^말판 (왼쪽|오른쪽)으로 한 번 돌기$/,
   hamsterlite_value: /^(왼쪽|오른쪽) (바닥|근접) 센서$/, hamsterlite_follow_line_using: /선을 (왼쪽|오른쪽|양쪽) 바닥 센서로 따라가기$/, hamsterlite_set_following_speed_to: /^선 따라가기 속도를 \d+ \(으\)로 정하기$/, wait_until_true: /될 때까지 기다리기$/, boolean_not: /\(이\)가 아니다$/,
   when_run_button_click: /^시작하기 버튼을 클릭했을 때$/, when_some_key_pressed: /^.+ 키를 눌렀을 때$/, mouse_clicked: /^마우스를 클릭했을 때$/, ask_and_wait: /^.+[을를] 묻고 대답 기다리기$/,
@@ -620,9 +620,13 @@ test("조립 순서대로 만든 미션 해답(정사각형은 두 회전 블록
     ["line-treasure", oneObject([[start(), node("hamsterlite_follow_line_using", "BLACK", "BOTH", null), node("wait_until_true", node("hamsterlite_hand_found"), null), node("hamsterlite_stop", null), node("hamsterlite_set_led_to", "BOTH", "6", null), node("hamsterlite_play_note_for", "4", "4", text("0.5"), null)]], [])],
     ["line-diy", oneObject([[start(), node("hamsterlite_set_following_speed_to", "5", null), loopOf(number("3"), [node("hamsterlite_follow_line_using", "BLACK", "BOTH", null), node("wait_until_true", node("hamsterlite_hand_found"), null), node("hamsterlite_stop", null), node("hamsterlite_set_led_to", "BOTH", "6", null), node("hamsterlite_beep", null), node("wait_until_true", node("boolean_not", null, node("hamsterlite_hand_found"), null), null), node("hamsterlite_clear_led", "BOTH", null)])]], [])],
     ["line-free", oneObject([[start(), forever([ifElse(compare(node("hamsterlite_value", "leftFloor"), "LESS", text("50")), [node("hamsterlite_set_both_wheels_to", text("40"), text("10"), null)], [node("hamsterlite_set_both_wheels_to", text("10"), text("40"), null)])])]], [])],
+    ["pet-measure", oneObject([[start(), forever([speak2(node("hamsterlite_value", "leftProximity"))])]], [])],
+    ["pet-follow", oneObject([[start(), forever([ifElse(compare(node("hamsterlite_value", "leftProximity"), "GREATER", node("hamsterlite_value", "rightProximity")), [node("hamsterlite_set_both_wheels_to", text("10"), text("40"), null)], [node("hamsterlite_set_both_wheels_to", text("40"), text("10"), null)])])]], [])],
+    ["pet-character", oneObject([[start(), forever([ifElse(compare(node("hamsterlite_value", "leftProximity"), "GREATER", text("30")), [node("hamsterlite_set_led_to", "BOTH", "2", null), node("hamsterlite_beep", null), node("hamsterlite_turn_for_secs", "LEFT", text("0.5"), null)], [node("hamsterlite_stop", null), node("hamsterlite_clear_led", "BOTH", null)])])]], [])],
+    ["pet-free", oneObject([[start(), forever([ifElse(node("boolean_and_or", compare(node("hamsterlite_value", "leftProximity"), "LESS", text("20")), "AND", compare(node("hamsterlite_value", "rightProximity"), "LESS", text("20"))), [node("hamsterlite_stop", null)], [])])]], [])],
   ];
   // Every mission a lesson still offers has a solution; retired ones (escape) are no longer graded.
-  expect(new Set(solutions.map(([id]) => id))).toEqual(new Set(["programming-13", "conditionals", "loops", "functions", "brick-breaker", "hamster-robot", "hamster-board", "hamster-line"].flatMap((lesson) => missionsFor(lesson).map((mission) => mission.id))));
+  expect(new Set(solutions.map(([id]) => id))).toEqual(new Set(["programming-13", "conditionals", "loops", "functions", "brick-breaker", "hamster-robot", "hamster-board", "hamster-line", "hamster-pet"].flatMap((lesson) => missionsFor(lesson).map((mission) => mission.id))));
   // The steps name the values and slots these solutions use.
   expect(hintPlain(missionById("polygon")!.steps[1])).toContain("70만큼 움직이기");
   // After drawing, the pen lifts and Entrybot steps aside so it does not hide the shape.
