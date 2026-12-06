@@ -1,6 +1,6 @@
 # 개발 환경 및 엔지니어링 가이드 (Development Guide)
 
-갱신: 2026-12-04(Asia/Seoul). 빠른 실행과 저장소 소개는 [README](../README.md), 에이전트 핵심 행동 지침은 [AGENTS](../AGENTS.md), 기능 요구사항은 [PRD](PRD.md), 엔트리 실습 구현은 [ENTRY](ENTRY.md), 화면 디자인 시스템은 [DESIGN](DESIGN.md), 인계 상태는 [HANDOFF](HANDOFF.md)를 따릅니다. 모든 명령어는 저장소 루트에서 실행합니다.
+갱신: 2026-12-06(Asia/Seoul). 빠른 실행과 저장소 소개는 [README](../README.md), 에이전트 핵심 행동 지침은 [AGENTS](../AGENTS.md), 기능 요구사항은 [PRD](PRD.md), 엔트리 실습 구현은 [ENTRY](ENTRY.md), 화면 디자인 시스템은 [DESIGN](DESIGN.md), 인계 상태는 [HANDOFF](HANDOFF.md)를 따릅니다. 모든 명령어는 저장소 루트에서 실행합니다.
 
 ---
 
@@ -228,6 +228,8 @@ node --input-type=module -e "import { spawn } from 'node:child_process'; import 
 - `checks`(lint, typecheck, 단위 검사, 빌드)와 `e2e`(위 선별/스모크 검사): 비문서 변경일 때 함께 돕니다. `verified`이면 앞선 PR 실행 결과로 대신해 둘 다 건너뜁니다. `e2e`는 검사 파일을 3개 작업이 나누어 돌며, 작업마다 가상 머신과 에뮬레이터가 따로입니다(한 작업 안은 `playwright.config.ts`의 `workers: 1`).
 - `app`: 앞의 작업이 모두 성공했을 때만 성공합니다(판정은 [`ci-policy.mjs`](../scripts/ci-policy.mjs)의 `gatePassed`).
 - 캐시: [`cache.yml`](../.github/workflows/cache.yml)이 `main` push마다(문서만 바뀐 push 제외) 설치·빌드 캐시를 저장해, PR의 첫 실행도 캐시를 읽게 합니다. PR이 저장한 캐시는 그 PR만 읽을 수 있고, `verify.yml`의 `main` 실행은 대부분 `verified`라 설치·빌드를 건너뛰기 때문입니다. 두 파일의 캐시 단계가 다르면 오류 없이 빗나가므로 `tests/ci-policy.test.mjs`가 같음을 확인합니다.
+
+**엔트리 CDN이 막힌 작업 환경:** 엔트리 작업실을 여는 E2E는 그 환경에서 돌지 않습니다. 작업실 화면이 바뀌는 변경은 PR 경로로 올려 작업실 검사를 PR CI 결과로 확인하고, 로컬에서는 나머지(개념·퀴즈 등)만 돌립니다. 로컬에서 돌리지 못한 검사는 PR 설명에 적습니다.
 
 **PR CI 시간:**
 - 엔트리 공통 파일(`ENTRY_SHARED`)을 바꾸면 모든 엔트리 수업의 검사가 돌아 PR CI가 push마다 약 10분 걸립니다(12/1 #141 측정: 17파일 144개, 나누기 전 약 20분. 공통 스모크 1파일만 돌면 약 3분).
