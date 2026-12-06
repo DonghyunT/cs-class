@@ -80,6 +80,10 @@ test("손 따라오기: 두 근접 센서를 비교해 손이 있는 쪽으로 �
   expect(follow(ifElse(cmp(left, "GREATER", right), [stop], [wheels("40", "10")])).message).toBe("손이 왼쪽에 있을 때 로봇이 왼쪽으로 휘지 않아요. 왼쪽 바퀴를 오른쪽 바퀴보다 느리게 정해 주세요.");
   expect(follow(ifElse(cmp(left, "GREATER", text("30")), [wheels("10", "40")], [wheels("40", "10")])).message).toBe("오른쪽 근접 센서도 함께 써서 두 값을 비교해 주세요.");
   expect(follow(ifElse(cmp(right, "GREATER", text("30")), [wheels("40", "10")], [wheels("10", "40")])).message).toBe("왼쪽 근접 센서도 함께 써서 두 값을 비교해 주세요.");
+  // Wheel speeds stay as set: one wheel per branch follows at first, then drives straight once the hand changes sides.
+  expect(follow(ifElse(cmp(left, "GREATER", right), [wheel("RIGHT", "40")], [wheel("LEFT", "40")])).message).toBe("손이 오른쪽에서 왼쪽으로 옮겨 가면 로봇이 왼쪽으로 휘지 않아요. 두 칸 모두 왼쪽·오른쪽 바퀴를 함께 정해 주세요.");
+  expect(follow(ifElse(cmp(left, "GREATER", right), [wheels("10", "40")], [wheel("LEFT", "40")])).message).toContain("손이 왼쪽에서 오른쪽으로 옮겨 가면");
+  expect(follow(ifElse(cmp(left, "GREATER", right), [wheel("LEFT", "10"), wheel("RIGHT", "40")], [wheel("RIGHT", "10"), wheel("LEFT", "40")])).passed).toBe(true);
   expect(check("pet-follow", [start, toHand]).message).toContain("손을 옮길 때마다 방향을 다시 정해요");
   expect(follow(ifElse(hand, [wheels("10", "40")], [wheels("40", "10")])).passed).toBe(false);
   expect(follow(ifElse(cmp(sensor("leftFloor"), "GREATER", sensor("rightFloor")), [wheels("10", "40")], [wheels("40", "10")])).passed).toBe(false);

@@ -942,13 +942,18 @@ export function checkProgrammingMission(id: string, raw: unknown): { passed: boo
     if (reads.length === 1) throw new MissionError(`${reads[0] === "leftProximity" ? "오른쪽" : "왼쪽"} 근접 센서도 함께 써서 두 값을 비교해 주세요.`);
     const near = petNear(body);
     // The robot heads for the slower wheel; a timed turn counts as a turn to that side.
-    const heading = (leftProximity: number, rightProximity: number) => {
-      const run = runPet(body, { leftFloor: 15, rightFloor: 15, leftProximity, rightProximity, hand: true }, petStart());
+    const pass = (leftProximity: number, rightProximity: number, from?: PetState) => runPet(body, { leftFloor: 15, rightFloor: 15, leftProximity, rightProximity, hand: true }, petStart(from));
+    const way = (run: PetState) => {
       const turns = [...run.turns, ...(run.left === run.right || run.left + run.right < 0 ? [] : [run.left < run.right ? "L" : "R"])];
       return turns.length && turns.every((turn) => turn === turns[0]) ? turns[0] : null;
     };
-    const atLeft = heading(near, 0), atRight = heading(0, near);
-    if (atLeft === "L" && atRight === "R") return true;
+    const handLeft = pass(near, 0), handRight = pass(0, near), atLeft = way(handLeft), atRight = way(handRight);
+    if (atLeft === "L" && atRight === "R") {
+      // Wheel speeds stay as set, so each side is followed again right after the other: a branch that sets one wheel only ends up driving straight.
+      const moved = way(pass(near, 0, handRight)) !== "L" ? ["오른쪽", "왼쪽"] : way(pass(0, near, handLeft)) !== "R" ? ["왼쪽", "오른쪽"] : null;
+      if (moved) throw new MissionError(`손이 ${moved[0]}에서 ${moved[1]}으로 옮겨 가면 로봇이 ${moved[1]}으로 휘지 않아요. 두 칸 모두 왼쪽·오른쪽 바퀴를 함께 정해 주세요.`);
+      return true;
+    }
     if (atLeft === "R" && atRight === "L") throw new MissionError("손이 왼쪽에 있을 때 오른쪽으로 휘어요. 두 칸의 바퀴 값을 서로 바꿔 보세요.");
     if (atLeft && atLeft === atRight) throw new MissionError(`손이 어느 쪽에 있어도 ${atLeft === "L" ? "왼쪽" : "오른쪽"}으로만 휘어요. 조건과 두 칸의 바퀴 값을 확인해 주세요.`);
     const [where, slow, fast] = atLeft !== "L" ? ["왼쪽", "왼쪽", "오른쪽"] : ["오른쪽", "오른쪽", "왼쪽"];

@@ -334,6 +334,8 @@ document.getElementById("fs-btn").onclick = () => document.fullscreenElement ? d
 window.addEventListener("resize", fit);
 document.addEventListener("fullscreenchange", fit);
 window.addEventListener("keydown", (e) => {
+  // Arrow keys on a focused slider move the slider, not the deck.
+  if (e.target instanceof HTMLInputElement) return;
   if (e.key === "ArrowRight") show(idx + 1);
   else if (e.key === "ArrowLeft") show(idx - 1);
   else if (e.key.toLowerCase() === "f") document.getElementById("fs-btn").click();
