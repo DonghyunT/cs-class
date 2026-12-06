@@ -47,6 +47,10 @@ const PEN = [...MOVE, ...SAY, "start_drawing", "stop_drawing", "repeat_basic", "
 const CHOICE = [...NAME, ...VARIABLES, "_if", "if_else", "boolean_basic_operator", "boolean_and_or", "boolean_not", "True", "False", "calc_basic", "quotient_and_mod"];
 const BRICK_MOVE = [...START, "repeat_inf", "locate_x", "locate_xy", "locate_xy_time", "coordinate_mouse", "locate"];
 const BRICK_BALL = [...BRICK_MOVE, "when_object_click", "move_x", "move_direction", "bounce_wall", "_if", "if_else", "reach_something", "direction_relative", "direction_absolute", "rotate_relative", "rotate_absolute", "coordinate_object", "calc_rand", "angle", "stop_object", "stop_repeat", ...SAY, ...VARIABLES, "change_variable", "boolean_basic_operator", "boolean_and_or", "boolean_not", "calc_basic", "True", "False"];
+// The pet missions judge with proximity values inside a forever loop.
+const PET_JUDGE = ["True", "False", "repeat_inf", "_if", "if_else", "boolean_basic_operator", "boolean_and_or", "boolean_not", ...SAY, "calc_basic", "hamsterlite_hand_found", "hamsterlite_value"];
+const PET_WHEELS = ["hamsterlite_move_forward_for_secs", "hamsterlite_move_backward_for_secs", "hamsterlite_turn_for_secs", "hamsterlite_set_both_wheels_to", "hamsterlite_set_wheel_to", "hamsterlite_stop"];
+const PET_SIGNALS = ["hamsterlite_set_led_to", "hamsterlite_clear_led", "hamsterlite_beep", "hamsterlite_play_note_for", "hamsterlite_play_note", "hamsterlite_rest_for"];
 const mission = (blocks: string[]) => new Set([...blocks, ...HARMLESS_BLOCKS]);
 // Same-meaning moves and timed turns the interpreter also accepts. The block list shown to
 // students leaves them out (with the harmless set) so it keeps the blocks the mission is about.
@@ -90,6 +94,10 @@ export const MISSION_BLOCKS: Readonly<Record<string, ReadonlySet<string>>> = {
   "line-treasure": mission([...START, "True", "False", "wait_until_true", "repeat_inf", "repeat_while_true", "_if", "if_else", "stop_repeat", "boolean_basic_operator", "boolean_and_or", "boolean_not", "hamsterlite_follow_line_using", "hamsterlite_set_following_speed_to", "hamsterlite_hand_found", "hamsterlite_value", "hamsterlite_stop", "hamsterlite_set_led_to", "hamsterlite_clear_led", "hamsterlite_beep", "hamsterlite_play_note_for", "hamsterlite_play_note"]),
   "line-diy": mission([...START, "True", "False", "repeat_basic", "repeat_inf", "repeat_while_true", "wait_until_true", "_if", "if_else", "boolean_basic_operator", "boolean_and_or", "boolean_not", "hamsterlite_follow_line_using", "hamsterlite_set_following_speed_to", "hamsterlite_hand_found", "hamsterlite_value", "hamsterlite_stop", "hamsterlite_set_led_to", "hamsterlite_clear_led", "hamsterlite_beep", "hamsterlite_play_note_for", "hamsterlite_play_note", "hamsterlite_set_both_wheels_to", "hamsterlite_set_wheel_to"]),
   "line-free": new Set([...PALETTE_BLOCKS, ...VALUE_BLOCKS]),
+  "pet-measure": mission([...START, "repeat_inf", ...SAY, "hamsterlite_value"]),
+  "pet-follow": mission([...START, ...PET_JUDGE, ...PET_WHEELS]),
+  "pet-character": mission([...START, ...PET_JUDGE, ...PET_WHEELS, ...PET_SIGNALS]),
+  "pet-free": new Set([...PALETTE_BLOCKS, ...VALUE_BLOCKS]),
 };
 
 export const BLOCK_LABELS: Readonly<Record<string, string>> = {
@@ -194,7 +202,11 @@ const UNLISTED: Readonly<Record<string, readonly string[]>> = {
   "line-treasure": ["repeat_inf", "repeat_while_true", "_if", "if_else", "stop_repeat", "boolean_basic_operator", "boolean_and_or", "boolean_not", "hamsterlite_set_following_speed_to", "hamsterlite_value", "hamsterlite_clear_led", "hamsterlite_play_note"],
   "line-diy": ["repeat_while_true", "_if", "if_else", "boolean_basic_operator", "boolean_and_or", "hamsterlite_value", "hamsterlite_play_note", "hamsterlite_set_both_wheels_to", "hamsterlite_set_wheel_to"],
   "line-free": EXPLORE_UNLISTED,
+  "pet-measure": ["dialog_time"],
+  "pet-follow": [...SAY, "_if", "boolean_and_or", "boolean_not", "calc_basic", "hamsterlite_hand_found", "hamsterlite_move_forward_for_secs", "hamsterlite_move_backward_for_secs", "hamsterlite_turn_for_secs", "hamsterlite_set_wheel_to", "hamsterlite_stop"],
+  "pet-character": [...SAY, "_if", "boolean_not", "calc_basic", "hamsterlite_move_backward_for_secs", "hamsterlite_set_wheel_to", "hamsterlite_play_note", "hamsterlite_rest_for"],
+  "pet-free": EXPLORE_UNLISTED.filter((type) => !["boolean_basic_operator", "boolean_and_or"].includes(type)),
 };
-const LISTED_HARMLESS: Readonly<Record<string, readonly string[]>> = { brick: ["hide"], "brick-bounce": ["hide"], "robot-free": ["wait_second"], "board-free": ["wait_second"], "line-free": ["wait_second"] };
+const LISTED_HARMLESS: Readonly<Record<string, readonly string[]>> = { brick: ["hide"], "brick-bounce": ["hide"], "robot-free": ["wait_second"], "board-free": ["wait_second"], "line-free": ["wait_second"], "pet-free": ["wait_second"] };
 // Mission blocks shown to students in palette order; literal inputs, the harmless extras and same-meaning extras are left out.
 export const missionBlockTypes = (id: string): string[] => [...ENTRY_PALETTE.flatMap((group) => group.blocks), ...ROBOT_BLOCKS].filter((type) => MISSION_BLOCKS[id]?.has(type) && (!HARMLESS_BLOCKS.has(type) || LISTED_HARMLESS[id]?.includes(type)) && !ALSO_ACCEPTED.has(type) && !UNLISTED[id]?.includes(type));

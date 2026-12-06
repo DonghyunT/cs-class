@@ -36,6 +36,20 @@ const RobotArt = ({ src, width, height }: { src: string; width: number; height: 
   <img className={styles.robotArt} src={`/concepts/${src}.png`} alt="" width={width} height={height} />;
 
 const Tag = ({ tone, title, text }: { tone?: "blue" | "true" | "false"; title: string; text: string }) => <div className={styles.robotTag} data-tone={tone}><strong>{title}</strong><span>{text}</span></div>;
+// The pet lesson's hand in front of the robot, and the follow-the-hand code its quiz reads.
+const Hand = ({ x = 0, y = 0 }: { x?: number; y?: number }) => <g transform={`translate(${x} ${y})`}><ellipse rx="15" ry="9" fill="#fde2c4" stroke="#9c4221" strokeWidth="2" /><text y="4" textAnchor="middle" fontSize="11" fontWeight="800" fill="#7c2d12">손</text></g>;
+const PetFollowCode = () => (
+  <div className={styles.nest} style={{ background: "#2563eb" }}>
+    <div>만일 왼쪽 근접 센서 &gt; 오른쪽 근접 센서 이라면</div>
+    <div className={styles.inner}>
+      <div className={styles.block} data-kind="hardware">왼쪽 바퀴 10 · 오른쪽 바퀴 40</div>
+    </div>
+    <div className={styles.nestLabel}>아니면</div>
+    <div className={styles.inner}>
+      <div className={styles.block} data-kind="hardware">왼쪽 바퀴 40 · 오른쪽 바퀴 10</div>
+    </div>
+  </div>
+);
 
 const IPO_STEPS = [
   { id: "input", label: "입력 · 센서" },
@@ -205,6 +219,119 @@ export const CONCEPT_VISUALS: Record<string, { label: string; node: ReactNode; i
       </div>
     ),
   },
+  // The pet-robot lesson (`hamster-pet`).
+  tc0: {
+    label: "근접 센서 값 비교: 손이 멀리 있으면 3, 한 뼘 거리에서는 12, 바로 앞에서는 70으로 가까울수록 큰 값이 나옴",
+    node: (
+      <div className={styles.timeline}>
+        {[
+          { step: "손이 멀리 있을 때", value: "값 3", tone: "blue", hand: -64 },
+          { step: "한 뼘 거리일 때", value: "값 12", tone: "blue", hand: -44 },
+          { step: "바로 앞일 때", value: "값 70", tone: "teal", hand: -26 },
+        ].map((item) => (
+          <div key={item.step} className={styles.timelineStep} data-tone={item.tone}>
+            <svg viewBox="-40 -76 80 120" width="72" height="108" aria-hidden="true">
+              <line x1="-7" y1="-14" x2="-7" y2={item.hand + 9} stroke="#0f9488" strokeWidth="2.5" strokeDasharray="4 3" />
+              <line x1="7" y1="-14" x2="7" y2={item.hand + 9} stroke="#0f9488" strokeWidth="2.5" strokeDasharray="4 3" />
+              <Hand y={item.hand} />
+              <Hamster y={22} facing={0} />
+            </svg>
+            <small>{item.step}</small>
+            <strong>{item.value}</strong>
+          </div>
+        ))}
+      </div>
+    ),
+  },
+  tc1: {
+    label: "근접 센서 값의 수직선: 한 뼘 거리 12는 기준값 30보다 작아 ‘센서 > 30’이 거짓, 바로 앞 70은 30보다 커서 참. 기준값을 키우면 더 가까이 와야 참",
+    node: (
+      <div className={styles.robotVisual}>
+        <svg viewBox="0 0 320 110" width="320" height="110" aria-hidden="true">
+          <rect x="18" y="42" width="107" height="14" rx="7" fill="#cbd5e1" />
+          <rect x="125" y="42" width="177" height="14" rx="7" fill="#99f6e4" />
+          <line x1="125" y1="22" x2="125" y2="76" stroke="#b45309" strokeWidth="3" strokeDasharray="5 4" />
+          <circle cx="61" cy="49" r="9" fill="#64748b" />
+          <circle cx="267" cy="49" r="9" fill="#0f766e" />
+          <text x="61" y="84" textAnchor="middle" fontSize="13" fontWeight="800" fill="#334155">한 뼘 12</text>
+          <text x="125" y="16" textAnchor="middle" fontSize="13" fontWeight="800" fill="#b45309">기준값 30</text>
+          <text x="267" y="84" textAnchor="middle" fontSize="13" fontWeight="800" fill="#115e59">바로 앞 70</text>
+          <text x="66" y="102" textAnchor="middle" fontSize="12" fontWeight="700" fill="#475569">센서 &gt; 30 거짓</text>
+          <text x="214" y="102" textAnchor="middle" fontSize="12" fontWeight="700" fill="#0f766e">센서 &gt; 30 참 (가깝다)</text>
+        </svg>
+        <div className={styles.robotTags}>
+          <Tag tone="blue" title="기준값을 키우면" text="더 가까이 와야 참" />
+          <Tag title="기준값을 줄이면" text="멀리서도 참" />
+        </div>
+      </div>
+    ),
+  },
+  tc2: {
+    label: "왼쪽 근접 센서 65·오른쪽 20이면 손은 왼쪽 앞, 왼쪽 20·오른쪽 70이면 손은 오른쪽 앞. 손에 가까운 쪽 센서 값이 더 큼",
+    node: (
+      <div className={styles.timeline}>
+        {[
+          { step: "왼쪽 65 · 오른쪽 20", way: "손은 왼쪽 앞", hand: -24, left: "65", right: "20" },
+          { step: "왼쪽 20 · 오른쪽 70", way: "손은 오른쪽 앞", hand: 24, left: "20", right: "70" },
+        ].map((item) => (
+          <div key={item.step} className={styles.timelineStep} data-tone="teal">
+            <svg viewBox="-52 -62 104 106" width="94" height="96" aria-hidden="true">
+              <Hand x={item.hand} y={-46} />
+              <text x="-36" y="-12" textAnchor="middle" fontSize="15" fontWeight="800" fill={item.hand < 0 ? "#0f766e" : "#64748b"}>{item.left}</text>
+              <text x="36" y="-12" textAnchor="middle" fontSize="15" fontWeight="800" fill={item.hand > 0 ? "#0f766e" : "#64748b"}>{item.right}</text>
+              <Hamster y={22} facing={0} />
+            </svg>
+            <small>{item.step}</small>
+            <strong>{item.way}</strong>
+          </div>
+        ))}
+      </div>
+    ),
+  },
+  tc3: {
+    label: "세 갈래 판단: 먼저 두 값이 모두 20보다 작으면 손이 없으니 정지, 아니면 왼쪽 값이 더 클 때 왼쪽으로, 그 밖에는 오른쪽으로 휘기",
+    node: (
+      <div className={styles.timeline}>
+        {[
+          { step: "① 두 값이 모두 20보다 작다", way: "손 없음 → 정지", tone: "blue", d: "", head: "" },
+          { step: "② 왼쪽 값이 더 크다", way: "왼쪽으로 휘기", tone: "teal", d: "M 10 34 Q 10 -6 -22 -24", head: "M -14 -28 L -26 -26 L -18 -14" },
+          { step: "③ 둘 다 아니다", way: "오른쪽으로 휘기", tone: "teal", d: "M -10 34 Q -10 -6 22 -24", head: "M 18 -14 L 26 -26 L 14 -28" },
+        ].map((item) => (
+          <div key={item.step} className={styles.timelineStep} data-tone={item.tone}>
+            <svg viewBox="-40 -42 80 84" width="72" height="76" aria-hidden="true">
+              {item.d ? <>
+                <path d={item.d} fill="none" stroke="#0f9488" strokeWidth="5" strokeLinecap="round" />
+                <path d={item.head} fill="none" stroke="#0f9488" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+              </> : <rect x="-22" y="-22" width="44" height="44" rx="10" fill="#dbeafe" stroke="#2563eb" strokeWidth="4" />}
+            </svg>
+            <small>{item.step}</small>
+            <strong>{item.way}</strong>
+          </div>
+        ))}
+      </div>
+    ),
+  },
+  tc4: {
+    label: "반응 설계표: 다가오면 초록 불과 삐 소리와 빙글 돌기, 떠나면 정지하고 불 끄기. 다 만든 뒤 짝이 써 보고 기준값이나 반응을 고침",
+    node: (
+      <div className={styles.robotVisual}>
+        <div className={styles.robotMain}>
+          <svg viewBox="-44 -46 88 92" width="88" height="92" aria-hidden="true">
+            <circle cx="-26" cy="-26" r="7" fill="#4ade80" stroke="#15803d" strokeWidth="2" />
+            <circle cx="26" cy="-26" r="7" fill="#4ade80" stroke="#15803d" strokeWidth="2" />
+            <path d="M -30 30 A 36 36 0 0 0 30 30" fill="none" stroke="#0f9488" strokeWidth="3.5" strokeLinecap="round" strokeDasharray="6 4" />
+            <path d="M 22 36 L 31 29 L 33 40" fill="none" stroke="#0f9488" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+            <Hamster facing={0} />
+          </svg>
+          <div className={styles.robotTags}>
+            <Tag tone="true" title="다가오면" text="초록 불 · 삐 소리 · 빙글 돌기" />
+            <Tag title="떠나면" text="정지 · 불 끄기" />
+            <Tag tone="blue" title="짝이 써 본 뒤" text="기준값이나 반응 고치기" />
+          </div>
+        </div>
+      </div>
+    ),
+  },
 };
 
 const QuizBoard = ({ layout }: { layout: Parameters<typeof BoardMap>[0]["layout"] }) =>
@@ -316,6 +443,45 @@ export const QUIZ_VISUALS: Record<string, { label: string; node: ReactNode }> = 
           <div className={styles.inner}>
             <div className={styles.block} data-kind="hardware">왼쪽 바퀴 10 · 오른쪽 바퀴 40</div>
           </div>
+        </div>
+      </div>
+    ),
+  },
+  tq1: {
+    label: "한 뼘 거리에서 12를 읽은 근접 센서와 센서 바로 앞의 물음표",
+    node: (
+      <svg viewBox="0 0 210 112" width="210" height="112" aria-hidden="true">
+        <rect x="8" y="8" width="92" height="96" rx="12" fill="#fff" stroke="#dce5f2" strokeWidth="2" />
+        <g transform="translate(54 26)"><ellipse rx="15" ry="9" fill="#fde2c4" stroke="#9c4221" strokeWidth="2" /></g>
+        <text x="54" y="68" textAnchor="middle" fontSize="22" fontWeight="800" fill="#475569">12</text>
+        <text x="54" y="92" textAnchor="middle" fontSize="13" fontWeight="700" fill="#334155">한 뼘 거리</text>
+        <rect x="110" y="8" width="92" height="96" rx="12" fill="#fff" stroke="#dce5f2" strokeWidth="2" />
+        <g transform="translate(156 34)"><ellipse rx="15" ry="9" fill="#fde2c4" stroke="#9c4221" strokeWidth="2" /></g>
+        <text x="156" y="68" textAnchor="middle" fontSize="22" fontWeight="800" fill="#0f766e">?</text>
+        <text x="156" y="92" textAnchor="middle" fontSize="13" fontWeight="700" fill="#334155">바로 앞</text>
+      </svg>
+    ),
+  },
+  tq2: {
+    label: "계속 반복하기 안에서 왼쪽 근접 센서 > 오른쪽 근접 센서이면 왼쪽 바퀴 10·오른쪽 바퀴 40, 아니면 왼쪽 바퀴 40·오른쪽 바퀴 10으로 정하는 블록",
+    node: <div className={styles.nest}><div>계속 반복하기</div><PetFollowCode /></div>,
+  },
+  tq3: {
+    label: "계속 반복하기 안에서 왼쪽 근접 센서 > 오른쪽 근접 센서이면 왼쪽 바퀴 10·오른쪽 바퀴 40, 아니면 왼쪽 바퀴 40·오른쪽 바퀴 10으로 정하는 블록. 정지하기 블록은 없음",
+    node: <div className={styles.nest}><div>계속 반복하기</div><PetFollowCode /></div>,
+  },
+  tq4: {
+    label: "계속 반복하기 안에서 만일 ①이라면 정지하기, 아니면 왼쪽 근접 센서 > 오른쪽 근접 센서를 따져 왼쪽 바퀴 10·오른쪽 바퀴 40 또는 왼쪽 바퀴 40·오른쪽 바퀴 10으로 정하는 블록",
+    node: (
+      <div className={styles.nest}>
+        <div>계속 반복하기</div>
+        <div className={styles.nest} style={{ background: "#2563eb" }}>
+          <div>만일 <span className={styles.quizBlank}>①</span>이라면</div>
+          <div className={styles.inner}>
+            <div className={styles.block} data-kind="hardware">정지하기</div>
+          </div>
+          <div className={styles.nestLabel}>아니면</div>
+          <div className={styles.inner}><PetFollowCode /></div>
         </div>
       </div>
     ),

@@ -25,7 +25,7 @@ test("only explicit documentation paths are light checks", () => {
   // Archive manifests, captures, lesson-material notes and the class decks are documents too.
   assert.equal(classify(["docs/archive/cs-class/2026-11-29-completed-plans/manifest.json", "docs/reference/capture.png",
     ".github/pull_request_template.md", "teaching-materials/festival-romance/README.md", "teaching-materials/hamster-board/slides.html",
-    "teaching-materials/hamster-line/slides.html", "teaching-materials/hamster-line/track-print.html",
+    "teaching-materials/hamster-line/slides.html", "teaching-materials/hamster-line/track-print.html", "teaching-materials/hamster-pet/slides.html",
     "teaching-materials/instructor-guide/images/02-login.png", "teaching-materials/instructor-guide/guide.pdf"]), "docs");
   for (const file of ["src/app/page.tsx", "package-lock.json", ".github/workflows/verify.yml", ".gitattributes",
     "scripts/build.mjs", "docs/example.ts", "unknown.md", "vercel.json", "docs/reference/ui-component-lab/app.js",

@@ -93,7 +93,7 @@ test("공개 수업의 개념 확인·퀴즈 오답은 힌트와 다른 문구�
     const list = page.getByRole("navigation", { name: "개념 목록", exact: true });
     // Only lessons with a hands-on concept experience invite students to change things.
     if (lesson.id === "brick-breaker") await expect(list).toContainText("블록을 조립해 확인해 보세요");
-    else if (["conditionals", "loops", "hamster-robot", "hamster-board", "hamster-line"].includes(lesson.id)) { await expect(list).toContainText("예시를 읽고 결과를 예상한 뒤"); await expect(list).not.toContainText("직접 바꾸고"); }
+    else if (["conditionals", "loops", "hamster-robot", "hamster-board", "hamster-line", "hamster-pet"].includes(lesson.id)) { await expect(list).toContainText("예시를 읽고 결과를 예상한 뒤"); await expect(list).not.toContainText("직접 바꾸고"); }
     else await expect(list).toContainText("직접 바꾸고");
     await page.getByRole("tab", { name: /^퀴즈/ }).click();
     await expect(page.getByText("힌트 보기", { exact: true })).toBeVisible();
