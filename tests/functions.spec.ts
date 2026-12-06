@@ -410,6 +410,128 @@ test("작업실 머리줄의 블록 수는 함수 안 블록까지 세고, 함�
   await expect(count).toHaveText("작품 전체 블록 2 개");
 });
 
+const functionTypes = (page: Page) => workspaceFrame(page).evaluate(() => Object.values((window as unknown as { Entry: { variableContainer: { functions_: Record<string, { type: string }> } } }).Entry.variableContainer.functions_).map((item) => item.type));
+const cancelButton = (frame: ReturnType<Page["frameLocator"]>) => frame.locator("text", { hasText: "취소" }).filter({ hasText: /^취소$/ }).last();
+// Clicks the board so the workspace has the keyboard, as a student's last drag would.
+async function focusBoard(page: Page) {
+  const box = (await page.locator("iframe").boundingBox())!;
+  await page.mouse.click(box.x + box.width - 200, box.y + 400);
+}
+
+test("새 함수를 만들다 취소하면 빈 함수가 남지 않고, 저장한 함수는 다시 열어 취소해도 남는다", async ({ page }) => {
+  const frame = await open(page, id, "windows", windows);
+  await frame.locator("#entryCategoryfunc").click();
+  await press(page, frame.locator("tspan", { hasText: "함수 만들기" }));
+  await expect.poll(() => editing(page)).toBe(true);
+  // Entry saves the new function as soon as its editor opens; before, ‘취소’ left it in the work as an empty ‘함수’.
+  expect(await functionCount(page)).toBe(2);
+  await press(page, cancelButton(frame));
+  await expect.poll(() => editing(page)).toBe(false);
+  expect(await functionCount(page)).toBe(1);
+  // Nothing is left to save: the work is what it was before the button.
+  await expect(status(page)).toHaveText("저장 완료");
+  // Ctrl+Z takes the cancel back: the same new function opens again, as a plain function the work can still be read with.
+  await focusBoard(page);
+  await page.keyboard.press("Control+z");
+  await expect.poll(() => editing(page)).toBe(true);
+  expect(await functionCount(page)).toBe(2);
+  expect(await functionTypes(page)).toEqual(["normal", "normal"]);
+  // Ctrl+Z again undoes making it, which removes it like ‘취소’, and redo makes it once more.
+  await page.keyboard.press("Control+z");
+  await expect.poll(() => editing(page)).toBe(false);
+  expect(await functionCount(page)).toBe(1);
+  await focusBoard(page);
+  await page.keyboard.press("Control+Shift+z");
+  await expect.poll(() => editing(page)).toBe(true);
+  expect(await functionCount(page)).toBe(2);
+  // Once saved it is the student's function: opening it again and cancelling only drops that edit.
+  await press(page, frame.locator("text.entryFunctionButton", { hasText: "저장" }));
+  await expect.poll(() => editing(page)).toBe(false);
+  await expect(status(page)).toHaveText("저장하지 않은 변경 있음");
+  await expect(page.getByRole("button", { name: "시작 블록으로 다시 만들기" })).toHaveCount(0);
+  await workspaceFrame(page).evaluate(() => { const { Func, variableContainer } = (window as unknown as FunctionsWindow).Entry; Func.edit(Object.values(variableContainer.functions_).at(-1)); });
+  await expect.poll(() => editing(page)).toBe(true);
+  await press(page, cancelButton(frame));
+  await expect.poll(() => editing(page)).toBe(false);
+  expect(await functionCount(page)).toBe(2);
+  // The attribute tab's button makes one the same way, and Ctrl+Z while it is open removes it too.
+  await frame.locator("#entryVariableTab").click();
+  await frame.locator(".entryVariableSelectButtonWorkspace.func").click();
+  await frame.getByRole("button", { name: "함수 추가하기" }).click();
+  await expect.poll(() => editing(page)).toBe(true);
+  expect(await functionCount(page)).toBe(3);
+  await focusBoard(page);
+  await page.keyboard.press("Control+z");
+  await expect.poll(() => editing(page)).toBe(false);
+  expect(await functionCount(page)).toBe(2);
+});
+
+test("속성 탭 함수 목록은 줄마다 그 함수를 부르는 블록 수를 보여 주고, 함수 속성 상자는 보이지 않는다", async ({ page }) => {
+  // ‘창문 두 개’ calls ‘창문 그리기’ twice more; nothing calls it or ‘안 쓰는 함수’.
+  const called = onStarter("windows", [[start(), node("func_win1", null), node("move_x", number("100"), null), node("func_win1", null)]],
+    [{ id: "win1", name: "창문 그리기", body: square }, { id: "win2", name: "창문 두 개", body: [node("func_win1", null), node("func_win1", null)] }, { id: "win3", name: "안 쓰는 함수", body: [] }]);
+  const frame = await open(page, id, "windows", called);
+  await frame.locator("#entryVariableTab").click();
+  await frame.locator(".entryVariableSelectButtonWorkspace.func").click();
+  const counts = frame.locator(".entryVariableSplitterWorkspace.func .default_func .csCallCount");
+  // Calls in the object's code and in other functions both count, as in the delete question.
+  await expect(counts).toHaveText(["부르는 블록 4개", "부르는 블록 없음", "부르는 블록 없음"]);
+  // Taking a call block off the board changes the number at once, and Ctrl+Z puts it back.
+  await workspaceFrame(page).evaluate(() => {
+    const { Entry } = window as unknown as { Entry: { do: (command: string, block: unknown) => void; playground: { object: { script: { getBlockList: (excludePrimitive: boolean, type: string) => unknown[] } } } } };
+    Entry.do("destroyBlock", Entry.playground.object.script.getBlockList(false, "func_win1")[0]);
+  });
+  await expect(counts.first()).toHaveText("부르는 블록 3개");
+  await focusBoard(page);
+  await page.keyboard.press("Control+z");
+  await expect(counts.first()).toHaveText("부르는 블록 4개");
+  // The ‘전체’ list shows the same rows.
+  await frame.locator(".entryVariableSelectButtonWorkspace.all").click();
+  await expect(frame.locator(".default_func .csCallCount")).toHaveText(["부르는 블록 4개", "부르는 블록 없음", "부르는 블록 없음"]);
+  await frame.locator(".entryVariableSelectButtonWorkspace.func").click();
+  // Opening a row shows where it is used, but not Entry's ‘함수 속성’: one click on ‘지역변수를 사용’ or ‘결괏값을 가짐’
+  // made a function the lesson cannot read, so the work could no longer be saved.
+  await frame.locator(".entryVariableSplitterWorkspace.func .default_func .inpt_box").nth(2).click();
+  await expect.poll(() => editing(page)).toBe(true);
+  await expect(frame.locator(".default_func.selected .use_block")).toBeVisible();
+  await expect(frame.locator(".default_func.selected .func_attr")).toBeHidden();
+  // The number is the one the delete question gives.
+  await press(page, cancelButton(frame));
+  await expect.poll(() => editing(page)).toBe(false);
+  let question = "";
+  page.once("dialog", (dialog) => { question = dialog.message(); void dialog.dismiss(); });
+  await press(page, frame.locator(".entryVariableSplitterWorkspace.func a.del").first());
+  await expect.poll(() => question).toBe("‘창문 그리기’ 함수를 지울까요?\n이 함수를 부르는 블록 4개도 함께 지워지고, 그 블록들은 되돌릴 수 없어요.");
+});
+
+test("함수를 지우고 새로 만든 뒤 Ctrl+Z를 거듭 눌러도 11번째 함수는 되살아나지 않는다", async ({ page }) => {
+  const ten = onStarter("windows", [[start()]], Array.from({ length: 10 }, (_, i) => ({ id: `ten${i}`, name: `함수 ${i + 1}`, body: [] })));
+  const frame = await open(page, id, "windows", ten);
+  await frame.locator("#entryVariableTab").click();
+  await frame.locator(".entryVariableSelectButtonWorkspace.func").click();
+  page.once("dialog", (dialog) => void dialog.accept());
+  await press(page, frame.locator(".entryVariableSplitterWorkspace.func a.del").first());
+  await expect.poll(() => functionCount(page)).toBe(9);
+  await frame.getByRole("button", { name: "함수 추가하기" }).click();
+  await expect.poll(() => editing(page)).toBe(true);
+  await press(page, frame.locator("text.entryFunctionButton", { hasText: "저장" }));
+  await expect.poll(() => editing(page)).toBe(false);
+  expect(await functionCount(page)).toBe(10);
+  // Undo reopens the new function, then closes it (it was saved, so it stays), then would bring the deleted one back as
+  // the 11th. Undo skips the add buttons' refusal, and the parser cannot read 11, so that step is taken back.
+  await focusBoard(page);
+  await page.keyboard.press("Control+z");
+  await expect.poll(() => editing(page)).toBe(true);
+  await page.keyboard.press("Control+z");
+  await expect.poll(() => editing(page)).toBe(false);
+  expect(await functionCount(page)).toBe(10);
+  await focusBoard(page);
+  await page.keyboard.press("Control+z");
+  await expect(page.getByText(LIMIT)).toBeInViewport();
+  expect(await functionCount(page)).toBe(10);
+  await expect(page.getByRole("button", { name: "시작 블록으로 다시 만들기" })).toHaveCount(0);
+});
+
 // Each concept is a hands-on experience; finishing it offers the check question and moves focus there.
 async function openConcepts(page: Page) {
   await page.goto("about:blank");

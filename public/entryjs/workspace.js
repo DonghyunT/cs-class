@@ -62,6 +62,8 @@ const APP_ORIGIN = (() => {
 const send = (type, details = {}) => { if (!disposed) parent.postMessage({ channel: CHANNEL, type, ...details }, APP_ORIGIN); };
 // Questions Entry asked through window.EntryModal, waiting for the lesson page's answer (functions lesson only).
 const confirms = new Map();
+// Redraws each function's call count on its attribute-tab row (functions lesson only; set once Entry is ready).
+let showCalls = () => {};
 let lastConfirm = 0;
 let loading = false;
 let locked = false;
@@ -119,7 +121,7 @@ function changed() {
   // Menu clones live offscreen until the drop is committed.
   if (Entry.getMainWS().board.dragBlock || Entry.playground.blockMenu.dragBlock) return;
   // Ctrl+Z and redo bring function bodies back or take them away without a code change event; recount the header.
-  if (functionsEnabled) Entry.blockCountViewer?.updateView?.();
+  if (functionsEnabled) { Entry.blockCountViewer?.updateView?.(); showCalls(); }
   try { send("changed", { project: exportProject() }); }
   catch { send("error", { message: "작품의 저장 데이터를 읽지 못했어요." }); }
 }
@@ -298,16 +300,37 @@ try {
       let deletingRow = null;
       for (const type of ["pointerdown", "focusin"]) document.addEventListener(type, (event) => { deletingRow = event.target.closest?.("a.del")?.closest(".default_func") ?? null; }, true);
       const deleteQuestion = Lang.Workspace.will_you_delete_function;
+      // Blocks that call each function, by block type. Calls sit in objects' code and in other functions' bodies.
+      function callCounts() {
+        const counts = new Map();
+        const codes = [...(Entry.container?.objects_ ?? []).map((object) => object.script), ...Object.values(variables?.functions_ ?? {}).map((item) => item.content)];
+        for (const code of codes) for (const block of code?.getBlockList?.() ?? []) if (block.type?.startsWith("func_")) counts.set(block.type, (counts.get(block.type) ?? 0) + 1);
+        return counts;
+      }
+      // The list only named the functions; each row now says how many blocks call it (the number the delete question gives),
+      // so a function nobody calls shows without opening it. Entry reuses the rows, so the label is added once per row.
+      showCalls = () => {
+        const counts = callCounts();
+        for (const func of Object.values(variables?.functions_ ?? {})) {
+          const box = func.listElement?.querySelector(".inpt");
+          if (!box) continue;
+          const label = box.querySelector(".csCallCount") ?? box.appendChild(Object.assign(document.createElement("span"), { className: "csCallCount" }));
+          const calls = counts.get(`func_${func.id}`) ?? 0;
+          label.textContent = calls ? `부르는 블록 ${calls}개` : "부르는 블록 없음";
+        }
+      };
+      const updateList = variables?.updateList;
+      if (typeof updateList === "function") variables.updateList = function (...rest) { const result = updateList.apply(this, rest); showCalls(); return result; };
+      Entry.codeChangedEvent?.attach(window, showCalls);
       function askDelete() {
         const row = deletingRow, rows = [...(row?.parentElement?.querySelectorAll(".default_func") ?? [])];
         // Shortened like the saved name (20 characters). New functions are all named ‘함수’, so a shared name also gives the row.
         const short = (item) => { const full = item.querySelector(".input")?.textContent.trim() ?? ""; return full.length > 20 ? `${full.slice(0, 20)}…` : full; };
         const name = row ? short(row) : "";
         const label = !name ? "이 함수" : rows.filter((item) => short(item) === name).length > 1 ? `함수 중 위에서 ${rows.indexOf(row) + 1}번째(‘${name}’)` : `‘${name}’ 함수`;
-        // Entry keeps each function's row as listElement. Calls sit in objects' code and in other functions.
+        // Entry keeps each function's row as listElement.
         const func = row && Object.values(variables?.functions_ ?? {}).find((item) => item.listElement === row);
-        const codes = [...(Entry.container?.objects_ ?? []).map((object) => object.script), ...Object.values(variables?.functions_ ?? {}).map((item) => item.content)];
-        const calls = func ? codes.reduce((sum, code) => sum + (code?.getBlockList?.(false, `func_${func.id}`)?.length ?? 0), 0) : -1;
+        const calls = func ? callCounts().get(`func_${func.id}`) ?? 0 : -1;
         // Ctrl+Z brings a deleted function back, but not the blocks that called it.
         const warning = calls === 0 ? "이 함수를 부르는 블록은 없어요." : `이 함수를 부르는 블록${calls > 0 ? ` ${calls}개` : ""}도 함께 지워지고, 그 블록들은 되돌릴 수 없어요.`;
         return `${label}를 지울까요?\n${warning}`;
@@ -346,11 +369,35 @@ try {
         changed();
         return result;
       };
+      // Entry saves a new function the moment its editor opens, so ‘취소’ (or Ctrl+Z) left an empty ‘함수’ behind that was
+      // saved with the work and counted toward the limit. Remember the function the open editor created; cancelling removes it.
+      // Undoing that cancel creates it again through here, with the command's "cancel" where the type goes; all are plain.
+      let created = null;
+      const createFunction = variables?.createFunction;
+      if (typeof createFunction === "function") variables.createFunction = function (data, ...rest) {
+        const result = createFunction.call(this, { ...data, type: "normal" }, ...rest);
+        if (Entry.Func?.isEdit && Entry.Func.targetFunc?.id === data?.id) created = data.id;
+        return result;
+      };
+      // Undo and redo skip the Entry.do refusal above: undoing a delete after making another function brought an 11th
+      // back, which the parser refuses. Take the step back and say why.
+      for (const [name, back] of [["undo", "redo"], ["redo", "undo"]]) {
+        const original = Entry.stateManager?.[name];
+        if (typeof original === "function") Entry.stateManager[name] = function (...rest) {
+          const result = original.apply(this, rest);
+          if (Object.keys(variables?.functions_ ?? {}).length > MAX_FUNCTIONS) { this[back](); send("function-limit"); }
+          return result;
+        };
+      }
       // Entry has no event for the function editor; the page learns when it opens and closes.
       for (const name of ["edit", "endEdit"]) {
         const original = Entry.Func?.[name];
         if (typeof original === "function") Entry.Func[name] = function (...rest) {
+          // Opening another function applies the new one (Entry saves it first), so only a cancel of the same edit removes it.
+          const cancelled = name === "endEdit" && rest[0] === "cancelEdit" && created !== null && this.targetFunc?.id === created ? created : null;
+          created = null;
           const result = original.apply(this, rest);
+          if (cancelled !== null && variables?.getFunction?.(cancelled)) variables.removeFunction({ id: cancelled });
           send("function-editing", { editing: Entry.Func.isEdit === true });
           if (name === "endEdit") queueMicrotask(changed);
           // ‘취소’ puts the old body back without a code change event, so recount once the editor has closed.

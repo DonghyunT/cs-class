@@ -1,6 +1,6 @@
 # 이어갈 작업
 
-갱신: 2026-12-04(Asia/Seoul). [작성 기준](DEVELOPMENT.md#문서-작성-기준)·[주제별 문서](../AGENTS.md).
+갱신: 2026-12-06(Asia/Seoul). [작성 기준](DEVELOPMENT.md#문서-작성-기준)·[주제별 문서](../AGENTS.md).
 
 ## 현재 작업 상태
 
@@ -8,17 +8,17 @@
 
 ## 최근 반영
 
+- **#150 함수 후속: 새 함수 취소·호출 수·저장 불가 2건** (12/6): 방금 만든 함수의 편집을 취소(버튼·Ctrl+Z)하면 그 함수를 지우고, 속성 탭 함수 목록 줄마다 `부르는 블록 N개`를 보여 줍니다. 한 번 누르면 작품을 읽지 못하게 하던 엔트리 ‘함수 속성’ 상자를 숨기고, 되돌리기로 11번째 함수가 되살아나면 그 단계를 무릅니다([ENTRY §6](ENTRY.md#entry-함수)). 검증: `functions.spec.ts` 24 통과(새 3, main 코드에서는 실패 확인), `check`(scope 56·lint·typecheck, 로직 163 통과·`festival-project` 1개는 클라우드 세션에서 main도 실패). 로컬은 엔트리 CDN이 막힌 클라우드 세션(easeljs·소리 편집기 대체)이라 실제 파일 검사는 PR CI. 전체 E2E 미실행.
 - **#148·#149 햄스터S 자율주행 실습 3 난이도 조정** (12/4): `line-diy`를 `선 따라가기`를 유지하는 중급 미션 ‘보물 3개 연속 찾기’(속도 1~8·2회 이상 반복·보물 정지·LED/소리·치움 대기·LED 끄기)로 개편하고 기존 바퀴 속도 풀이는 `gradeLineDiyLegacy`로 호환 유지, 직접 라인트레이서 도전은 자유 탐구(`line-free`)로 옮겼습니다([PRD §4.1.8](PRD.md#418-정규-수업-햄스터s-보물찾기-자율주행)). #149에서 `stop_repeat` 제외·알림 뒤 치움 대기·LED 끄기 순서 검증을 보강했습니다. 검증: `check`(scope 56·로직 164), `build`, 선별 E2E(`hamster-line.spec.ts` 5·`teacher-lesson-preview.spec.ts` 5), 슬라이드 Chromium 0오류, #148 main CI·공개 확인(`3406b07`), #149 PR CI(`90209fe`). 전체 E2E 미실행·실기기 미확인.
 - **#147 학교 시간표 갱신 복구** (12/4): 컴시간이 POST 요청·암호문 숫자·무작위 함수/변수/항목 이름으로 바꿔 `TIMETABLE_PROTOCOL` 단계에서 멈추던 문제를 고쳤습니다. 이름 대신 화면 코드의 사용 자리에서 읽고, 같은 값이 다르게 읽히면 실패합니다([DEVELOPMENT §4.4](DEVELOPMENT.md#학교-시간표-연동)). 검증: `check`(로직 164, 새 검사 2), `timetable.spec.ts` 4 통과, 저장소 함수 실제 컴시간 실행(1회 GET 1·POST 3, 2주 11개 반 44건), 독립 검토·자동 리뷰 반영, PR CI. 전체 E2E 미실행·운영 예약 실행 미확인.
 - **#146 햄스터S 자율주행(`hamster-line`)·로봇 120초** (12/2, 후속 `a065218`): 교차점 없는 트랙 4미션(`line-measure`·`line-treasure`·`line-diy`·`line-free`), 120초 제한, 개념·퀴즈(3·5번 시각화·5번 되먹임 제어 판독)·`.quizCodeGroup` 배치, 엔트리 4.0.23 색 힌트 칩(명암비 4.5:1), 창 맞춤 슬라이드·A4/A3 트랙([`teaching-materials/hamster-line/`](../teaching-materials/hamster-line/README.md))을 반영했고([PRD §4.1.8](PRD.md#418-정규-수업-햄스터s-보물찾기-자율주행)), `a065218`로 보물찾기 반복 검사·`params` 가드를 보완했습니다. 검증: `check`(scope 56·로직 162), `build`, 선별 E2E(`hamster-line.spec.ts` 5·`ui-workspace-refinement.spec.ts` 7 포함), 슬라이드·트랙 Chromium 0오류, PR/main CI. 전체 E2E 미실행·실기기 미확인.
 - **#145 함수 11번째·삭제·블록 수** (12/1): 함수 10개면 두 추가 버튼이 아무것도 바꾸지 않고 안내 줄을 스크롤하며, 속성 탭 ✕ 삭제를 수업 화면 확인창(이름·호출 블록 수)으로 살리고, 머리줄을 `작품 전체 블록 N 개`로 바꿨습니다([ENTRY §6](ENTRY.md#entry-함수)). 좁은 화면(1,366px) 느린 PC 거짓 미저장 원인(무대 축소 직후 조립판 크기 캐시, [ENTRY §3](ENTRY.md#entry-팔레트))도 수정. 학생 역할 Codex 3명 11회 검토 모두 만족. 검증: `check`(로직 156), `functions.spec.ts` 21 통과, PR CI. 전체 E2E 미실행.
-- **#144 README 개편** (12/1): 대문을 가운데 로고·한 줄 소개(영어 요약)·캡처 5장으로 열고 실행·문서·구조는 아래로 내렸습니다(로컬 게스트 촬영, `scripts/capture-readme.mjs`, [원문](archive/cs-class/2026-12-01-before-readme-refresh/README.md)). 오픈소스 라이선스 미부여(선생님 결정). 검증: `check`, GitHub 렌더링 확인. 전체 E2E 미실행(앱 코드 무변경).
 
 ## 다음에 이어갈 작업
 
 1. **햄스터S(#122·#133·#146):** 교사 PC Chrome·`robot-go` 11/27 확인. 미확인: 학생 PC·Edge·웨일, 센서/LED/소리, 새 블록 24종(집게·포트 부품 필요), 말판 [실기기 확인](../teaching-materials/hamster-board/README.md#수업-전-실기기-확인), 자율주행 [실기기 확인](../teaching-materials/hamster-line/README.md#수업-전-실기기-확인)(바닥 센서·15mm 트랙·보물 정지·속도 3~5·치움 대기·LED 끄기·120초).
 2. **수행평가 운영:** 3차 수행평가 전 반별 `수행평가` CSV 저장(앱 미저장). 2단계는 필요 시만([보관 계획](archive/cs-class/2026-10-30-assessment-plan/assessment-portfolio.md) 5절).
-3. **함수 후속(#145):** 속성 목록 호출 수 표시, 새 함수 취소 시 빈 함수 잔류. 학생 PC 키보드 ✕ 삭제 시 확인창 함수명 미확인.
+3. **함수 후속(#145·#150):** 학생 PC 키보드 ✕ 삭제 시 확인창 함수명, #150의 학생 PC·Edge·웨일 실기기 미확인.
 4. **저장 응답 유실 충돌 안내(11/6):** 사용자 보류(미착수). [진단·수정안](reference/2026-11-06-save-conflict.md).
 5. **2027학년도 전환(10/27):** [검토 기록](reference/2026-10-27-school-year-reuse.md)(미구현, 연말 예정).
 6. **저장소 점검 잔여(11/24):** 교사 PC 시계 의존(첫 입장 남은 시간·활동 인원), 교사 실행 화면 미사용 코드·중복, `main` 범위 조회 실패 시 스모크 실행 설계([DEVELOPMENT §3.2](DEVELOPMENT.md#검증)) 재검토.
