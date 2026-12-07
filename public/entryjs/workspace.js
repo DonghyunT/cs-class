@@ -186,6 +186,25 @@ try {
     // Entry hides a robot's blocks until it connects; students assemble first, and work without a robot still opens.
     for (const type of ROBOT_PALETTE.blocks.slice(1)) if (Entry.block?.[type]) Entry.block[type].isNotFor = [];
     if (Entry.block?.arduino_lite_reconnect?.params?.[0]) Entry.block.arduino_lite_reconnect.params[0].text = "햄스터S 연결하기";
+    // Entry 4.0.23 starts ‘삐 소리내기’ and never stops it: the buzzer sounds until ‘버저 끄기’, a note block or the end
+    // of the run. Entry 4.0.25 plays 440 Hz for 100 ms and switches the buzzer off, and this does the same until the
+    // pinned Entry has it. The beep's own 200 ms timer is cleared when another sound block or a stop cancels the beep,
+    // so the buzzer is only switched off while that timer is still the pending one.
+    for (const hamster of [Entry.HamsterLite, Entry.HamsterSLite]) {
+      const runBeep = hamster?.__runBeep;
+      if (typeof runBeep !== "function") continue;
+      hamster.__runBeep = function (count, id, callback) {
+        runBeep.call(this, count, id, callback);
+        if (!count) return;
+        const motoring = this.motoring, pending = this.noteTimer2;
+        motoring.buzzer = 440;
+        const off = setTimeout(() => {
+          this.__removeTimeout(off);
+          if (this.noteTimer2 === pending) motoring.buzzer = 0;
+        }, 100);
+        this.timeouts.push(off);
+      };
+    }
   }
   EntryStatic.getAllBlocks = () => programming ? (robot ? [...PROGRAMMING_PALETTE, ROBOT_PALETTE] : functionsEnabled ? [...PROGRAMMING_PALETTE, FUNCTION_PALETTE] : PROGRAMMING_PALETTE) : [
     { category: "start", blocks: ["when_run_button_click"] },

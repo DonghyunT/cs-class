@@ -21,7 +21,7 @@ const hand = node("hamsterlite_hand_found");
 const stop = node("hamsterlite_stop", null);
 const led = (side = "BOTH", color = "2") => node("hamsterlite_set_led_to", side, color, null);
 const clearLed = (side = "BOTH") => node("hamsterlite_clear_led", side, null);
-const beep = node("hamsterlite_beep", null);
+const beep = node("hamsterlite_beep", null), buzzerOff = node("hamsterlite_clear_buzzer", null);
 const playNote = (beat = "0.5") => node("hamsterlite_play_note_for", "4", "4", text(beat), null);
 const wheels = (l: string, r: string) => node("hamsterlite_set_both_wheels_to", text(l), text(r), null);
 const wheel = (side: string, v: string) => node("hamsterlite_set_wheel_to", side, text(v), null);
@@ -102,6 +102,11 @@ test("내 반려 로봇: 다가오면 LED·소리·돌기 세 가지를 모두 �
   // The challenge: following inside the greeting, and the three-way version.
   expect(pet(ifElse(near, [led(), beep, toHand], [stop, clearLed()])).passed).toBe(true);
   expect(pet(ifElse(both(cmp(left, "LESS", text("20")), cmp(right, "LESS", text("20"))), [stop, clearLed()], [led(), beep, toHand])).passed).toBe(true);
+
+  // ‘버저 끄기’ may follow the beep or sit in the waiting branch; it does not count as a sound.
+  expect(pet(ifElse(near, [led(), beep, buzzerOff, turn()], [stop, clearLed()])).passed).toBe(true);
+  expect(pet(ifElse(near, [led(), beep, turn()], [stop, clearLed(), buzzerOff])).passed).toBe(true);
+  expect(pet(ifElse(near, [led(), buzzerOff, turn()], [stop, clearLed()])).message).toContain("소리 내기가 빠졌어요");
 
   // Each missing reaction is named with the block the steps use for it.
   expect(pet(ifElse(near, [led()], [stop, clearLed()])).message).toBe("손이 다가왔을 때 소리 내기·돌기가 빠졌어요. 손이 가까울 때 실행되는 칸에 ‘삐 소리내기’·‘왼쪽으로 0.5초 돌기’를 넣어 주세요.");

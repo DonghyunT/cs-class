@@ -65,13 +65,17 @@ test("로봇 수업은 공개 목록에 있고 기본 미션 세 개는 블록 �
   expect(go([[start, forward("1"), backward("2")]]), "시간이 다름").toBe(false);
   expect(go([[start, forward("1"), backward("1"), forward("5")]]), "뒤로 온 뒤 다시 앞으로 감").toBe(false);
   expect(go([[forward(), backward()]]), "시작 블록 없음").toBe(false);
+  const buzzerOff = node("hamsterlite_clear_buzzer", null);
+  expect(go([[start, forward(), beep, buzzerOff, backward()]]), "삐 뒤 버저 끄기").toBe(true);
   const signal = (threads: EntryNode[][]) => checkProgrammingMission("robot-signal", project("robot-signal", threads)).passed;
   expect(signal([[start, led, forward(), beep, off]])).toBe(true);
   expect(signal([[start, led, beep, forward(), off]]), "소리가 먼저").toBe(false);
   expect(signal([[start, led, forward(), beep]]), "LED를 끄지 않음").toBe(false);
   expect(signal([[start, led, forward("0"), beep, off]]), "0초라 움직이지 않음").toBe(false);
   expect(signal([[start, led, forward("-1"), beep, off]]), "음수 초는 뒤로 감").toBe(false);
-  const buzzerOff = node("hamsterlite_clear_buzzer", null);
+  // ‘버저 끄기’ may follow the beep; it does not stand in for the beep.
+  expect(signal([[start, led, forward(), beep, buzzerOff, off]])).toBe(true);
+  expect(signal([[start, led, forward(), buzzerOff, off]]), "삐 대신 버저 끄기").toBe(false);
   const sensor = (threads: EntryNode[][]) => checkProgrammingMission("robot-sensor", project("robot-sensor", threads)).passed;
   expect(sensor([[start, forever([ifElse(hand, [led, beep], [off])])]])).toBe(true);
   expect(sensor([[start, forever([ifElse(hand, [led, beep], [off, buzzerOff])])]])).toBe(true);
@@ -210,6 +214,32 @@ test("탐구 미션은 새 블록을 로봇 없이 실행해도 오류 없이 �
   // The explore mission is not a required one: the practice tab still counts three.
   await expect(page.locator("#tab-practice")).toContainText("0/3");
   expect(errors).toEqual([]);
+});
+
+test("삐 소리내기는 0.1초 울리고 저절로 꺼지며, 그 사이에 정한 버저 음은 끄지 않는다", async ({ page }) => {
+  type Hamster = { blockId: number; motoring: { buzzer: number }; __cancelNote(): void; __issueNoteBlockId(): number; __runBeep(count: number, id?: number, done?: () => void): void };
+  const hamster = () => { const { Entry } = window as unknown as { Entry: { hwLite?: { hwModule?: Hamster }; HamsterSLite: Hamster } }; return Entry.hwLite?.hwModule ?? Entry.HamsterSLite; };
+  const frame = await open(page, id, "robot-free", project("robot-free", [[start, beep, node("wait_second", node("number", "5"), null)]]));
+  const robot = await frame.evaluateHandle(hamster);
+  await entryStart(page).click();
+  // The beep block has run once it has taken its sound id. Entry 4.0.23 alone leaves 440 Hz on for the whole wait.
+  await expect.poll(() => robot.evaluate((it) => it.blockId)).toBeGreaterThan(0);
+  await expect.poll(() => robot.evaluate((it) => it.motoring.buzzer), { timeout: 2000 }).toBe(0);
+  await expect(page.getByRole("status").filter({ hasText: "실행 중이에요" })).toBeVisible();
+  // A beep sounds at 440 Hz at once; a buzzer block that cancels it within the 100 ms keeps its own tone.
+  const tones = await robot.evaluate(async (it) => {
+    const after = (ms: number) => new Promise((done) => setTimeout(done, ms));
+    it.__runBeep(1, it.__issueNoteBlockId(), () => {});
+    const sounding = it.motoring.buzzer;
+    await after(150);
+    const silent = it.motoring.buzzer;
+    it.__runBeep(1, it.__issueNoteBlockId(), () => {});
+    it.__cancelNote();
+    it.motoring.buzzer = 1000;
+    await after(250);
+    return [sounding, silent, it.motoring.buzzer];
+  });
+  expect(tones).toEqual([440, 0, 1000]);
 });
 
 test("작업실이 열리자마자 끌어온 블록도 보드 안에 놓인다", async ({ page }) => {

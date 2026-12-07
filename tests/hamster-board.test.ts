@@ -6,7 +6,7 @@ const node = (type: string, ...params: unknown[]): EntryNode => ({ type, params 
 const start = node("when_run_button_click", null);
 const go = node("hamsterlite_move_forward_once", null);
 const right = node("hamsterlite_turn_once", "RIGHT", null), left = node("hamsterlite_turn_once", "LEFT", null);
-const beep = node("hamsterlite_beep", null);
+const beep = node("hamsterlite_beep", null), buzzerOff = node("hamsterlite_clear_buzzer", null);
 const times = (count: string, inner: EntryNode[]): EntryNode => ({ ...node("repeat_basic", node("number", count), null), statements: [inner] });
 const note = (value: string, beat = "0.5") => node("hamsterlite_play_note_for", value, "4", node("text", beat), null);
 const wait = node("wait_second", node("number", "1"), null);
@@ -25,6 +25,8 @@ test("말판 수업은 기본 미션 세 개와 자유 탐구 하나를 둔다",
 test("말판 계산: 도착 칸 미션은 어느 길로든 C3에서 멈추면 통과하고, 멈춘 칸과 말판 밖을 알려 준다", () => {
   expect(check("board-path", [start, go, go, right, go, go]).passed).toBe(true);
   expect(check("board-path", [start, right, times("2", [go]), left, times("2", [go])]).passed).toBe(true);
+  // An extra beep may be switched off with ‘버저 끄기’.
+  expect(check("board-path", [start, go, go, right, go, go, beep, buzzerOff]).passed).toBe(true);
   // An unset turn dropdown is Entry's default, left: facing up, left then two rights is facing right.
   expect(check("board-path", [start, go, go, node("hamsterlite_turn_once", null, null), right, right, go, go]).passed).toBe(true);
   expect(check("board-path", [start, go, go, right, go]).message).toBe("햄스터가 B3에서 멈춰요. C3까지 가도록 블록을 고쳐 주세요.");
@@ -57,6 +59,9 @@ test("말판 계산: 장애물 미션은 장애물을 밟지 않고 반복으로
   expect(check("board-avoid", [start, right, go, wait, go, left, go, wait, go, beep, times("2", [times("0", [go])])]).message).toBe(MOVE_TWICE);
   expect(check("board-avoid", [start, right, go, wait, go, left, go, wait, go, beep]).message, "기다리기로 띄운 이동").toBe(MOVE_TWICE);
   expect(check("board-avoid", [start, right, times("2", [go]), left, times("2", [go])]).message).toBe(BEEP);
+  // ‘버저 끄기’ may follow the beep; it does not stand in for the beep.
+  expect(check("board-avoid", [start, right, times("2", [go]), left, times("2", [go]), beep, buzzerOff]).passed).toBe(true);
+  expect(check("board-avoid", [start, right, times("2", [go]), left, times("2", [go]), buzzerOff]).message, "삐 대신 버저 끄기").toBe(BEEP);
   expect(check("board-avoid", [start, right, times("2", [go]), beep, left, times("2", [go])]).message, "도착 전에 낸 삐").toBe(BEEP);
   expect(check("board-avoid", [start, right, times("2", [go]), left, times("2", [go]), beep, go, right, right, go]).message, "삐 뒤에 떠났다 돌아옴").toBe(BEEP);
   expect(check("board-avoid", [start, go, right, times("2", [go]), left, go, beep]).message).toBe("B2 칸에는 장애물이 있어요. 피해서 가 주세요.");
@@ -67,6 +72,7 @@ test("말판 계산: 장애물 미션은 장애물을 밟지 않고 반복으로
 
 test("말판 계산: 연주 미션은 A1·A2·A3·A4에서 도·레·미·파를 한 번씩 연주한다", () => {
   expect(check("board-music", [start, note("4"), go, note("6"), go, note("8"), go, note("9")]).passed).toBe(true);
+  expect(check("board-music", [start, note("4"), go, note("6"), go, note("8"), go, note("9"), buzzerOff]).passed, "버저 끄기").toBe(true);
   expect(check("board-music", [start, note("4"), go, note("6"), go, note("9"), go, note("8")]).message).toBe("A3에서는 미 음을 연주해요.");
   expect(check("board-music", [start, go, note("4"), go, note("6"), go, note("8"), note("9")]).message).toBe("A1에서는 도 음을 연주해요.");
   expect(check("board-music", [start, note("4"), go, note("6"), go, note("8"), go, note("9"), note("9")]).message).toBe("A4에서는 음을 한 번만 연주해요.");
