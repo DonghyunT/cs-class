@@ -27,6 +27,7 @@ const playNote = (n = "4", beat = "0.5") => node("hamsterlite_play_note_for", n,
 const wheels = (l: string, r: string) => node("hamsterlite_set_both_wheels_to", text(l), text(r), null);
 const wheel = (side: string, v: string) => node("hamsterlite_set_wheel_to", side, text(v), null);
 const wait = node("wait_second", number("1"), null);
+const clearBuzzer = node("hamsterlite_clear_buzzer", null);
 
 function project(mission: string, threads: EntryNode[][]) {
   const parsed = parseProgrammingProject(missionStarter(mission))!;
@@ -58,6 +59,9 @@ test("선 따라 보물찾기: 검은 선 따라가기 뒤 보물을 기다렸�
   expect(check("line-treasure", [start, follow(), forever([_if(cmp(sensor("leftProximity"), "GREATER", text("40")), [stop, led(), beep, node("stop_repeat", null)])])]).passed).toBe(true);
   expect(check("line-treasure", [start, follow(), forever([_if(hand, [node("stop_repeat", null)])]), stop, led(), beep]).passed).toBe(true);
   expect(check("line-treasure", [start, follow(), forever([_if(hand, [stop, led(), beep])])]).passed).toBe(true);
+  // ‘버저 끄기’ may follow the sound without changing the result.
+  expect(check("line-treasure", [start, follow(), waitUntil(hand), stop, led(), node("hamsterlite_play_note", "4", "4", null), wait, clearBuzzer]).passed).toBe(true);
+  expect(check("line-treasure", [start, follow(), waitUntil(hand), stop, led(), clearBuzzer]).message).toContain("삐 소리내기");
   expect(check("line-treasure", [start, follow(), forever([_if(hand, [beep])]), stop, led()]).passed).toBe(false);
   expect(check("line-treasure", [start, follow(), untilLoop(hand, [stop]), stop, led(), beep]).passed).toBe(false);
 
@@ -74,7 +78,15 @@ const speed = (v = "5") => node("hamsterlite_set_following_speed_to", v, null);
 const loop = (n: string, inner: EntryNode[]): EntryNode => ({ ...node("repeat_basic", number(n), null), statements: [inner] });
 const clearLed = (side = "BOTH") => node("hamsterlite_clear_led", side, null);
 
-test("보물 3개 연속 찾기: 속도·반복·보물 정지 뒤 치울 때까지 기다리고 LED를 꺼야 통과하고 기존 라인트레이서도 호환된다", () => {
+test("보물 3개 연속 찾기: 반복·보물 정지 뒤 치울 때까지 기다리고 LED를 꺼야 통과하고 속도 블록·버저 끄기는 있어도 없어도 되며 기존 라인트레이서도 호환된다", () => {
+  // The speed block is optional: the robot follows the line at its default speed.
+  expect(check("line-diy", [start, loop("3", [follow(), waitUntil(hand), stop, led(), beep, waitUntil(notHand), clearLed()])]).passed).toBe(true);
+  expect(check("line-diy", [start, forever([follow(), waitUntil(hand), stop, led(), playNote(), wait, clearLed()])]).passed).toBe(true);
+  // ‘버저 끄기’ is accepted anywhere, with or without the speed block.
+  expect(check("line-diy", [start, loop("3", [follow(), waitUntil(hand), stop, led(), beep, waitUntil(notHand), clearLed(), clearBuzzer])]).passed).toBe(true);
+  expect(check("line-diy", [start, loop("3", [follow(), waitUntil(hand), stop, led(), node("hamsterlite_play_note", "4", "4", null), waitUntil(notHand), clearBuzzer, clearLed()])]).passed).toBe(true);
+  expect(check("line-diy", [start, speed("5"), loop("3", [follow(), waitUntil(hand), stop, led(), beep, clearBuzzer, waitUntil(notHand), clearLed()])]).passed).toBe(true);
+  expect(check("line-diy", [start, loop("3", [follow(), waitUntil(hand), stop, led(), clearBuzzer, waitUntil(notHand), clearLed()])]).message).toContain("소리");
   expect(check("line-diy", [start, speed("5"), loop("3", [follow(), waitUntil(hand), stop, led(), beep, waitUntil(notHand), clearLed()])]).passed).toBe(true);
   expect(check("line-diy", [start, forever([speed("3"), follow(), waitUntil(hand), stop, led("2"), playNote(), wait, clearLed()])]).passed).toBe(true);
   expect(check("line-diy", [start, speed("4"), loop("3", [follow(), waitUntil(hand), stop, led(), beep, untilLoop(hand, [wait], "while"), clearLed()])]).passed).toBe(true);
@@ -93,7 +105,6 @@ test("보물 3개 연속 찾기: 속도·반복·보물 정지 뒤 치울 때까
 
   expect(check("line-diy", [start, speed("5"), follow(), waitUntil(hand), stop, led(), beep, waitUntil(notHand), clearLed()]).message).toContain("반복");
   expect(check("line-diy", [start, speed("5"), loop("1", [follow(), waitUntil(hand), stop, led(), beep, waitUntil(notHand), clearLed()])]).message).toContain("2 이상");
-  expect(check("line-diy", [start, loop("3", [follow(), waitUntil(hand), stop, led(), beep, waitUntil(notHand), clearLed()])]).message).toContain("속도");
   expect(check("line-diy", [start, speed("0"), loop("3", [follow(), waitUntil(hand), stop, led(), beep, waitUntil(notHand), clearLed()])]).message).toContain("1부터 8");
   expect(check("line-diy", [start, speed("9"), loop("3", [follow(), waitUntil(hand), stop, led(), beep, waitUntil(notHand), clearLed()])]).message).toContain("1부터 8");
   expect(check("line-diy", [start, speed("5"), loop("3", [follow("WHITE", "BOTH"), waitUntil(hand), stop, led(), beep, waitUntil(notHand), clearLed()])]).message).toContain("검은색");

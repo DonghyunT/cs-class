@@ -95,18 +95,18 @@ export const PROGRAMMING_MISSIONS: readonly ProgrammingMission[] = [
   {
     id: "line-diy",
     title: "보물 3개 연속 찾기",
-    goal: "선 따라가기 속도를 정하고, 선을 따라가다 보물 3개를 차례로 찾아 주세요. 보물을 치우면 LED를 끄고 다시 출발해요.",
+    goal: "선을 따라가다 보물 3개를 차례로 찾아 주세요. 보물을 치우면 LED를 끄고 다시 출발해요.",
     hint: "미션 2 코드를 반복에 넣고 치울 때까지 기다려요.",
     steps: [
-      "`when_run_button_click: 시작하기 버튼을 클릭했을 때` → `hamsterlite_set_following_speed_to: 선 따라가기 속도를 5 (으)로 정하기`",
-      "`repeat_basic: 3번 반복하기` 안에 `hamsterlite_follow_line_using: 검은색 선을 양쪽 바닥 센서로 따라가기`",
+      "`when_run_button_click: 시작하기 버튼을 클릭했을 때` 아래 `repeat_basic: 3번 반복하기`",
+      "반복 안에 `hamsterlite_follow_line_using: 검은색 선을 양쪽 바닥 센서로 따라가기`",
       "`wait_until_true: 참이 될 때까지 기다리기`에 `hamsterlite_hand_found: 손 찾음?` → `hamsterlite_stop: 정지하기`",
       "`hamsterlite_set_led_to: 양쪽 LED를 노란색으로 정하기` → `hamsterlite_beep: 삐 소리내기`",
       "다시 기다리기에 `boolean_not: 손 찾음?(이)가 아니다` → `hamsterlite_clear_led: 양쪽 LED 끄기`",
     ],
     tip: "보물을 치울 때까지 기다려야 한 자리에서 3번 끝나지 않아요.",
-    failure: "선 따라가기 속도를 정하고, 반복 안에서 검은 선 따라가기·보물 기다리기·정지·LED 켜기·소리·보물 치움 기다리기·LED 끄기를 차례로 이어 주세요.",
-    experiment: "짝이 보물 3개를 차례로 놓았다 치워 보며 모두 찾는지 확인해요. 구불구불 트랙에서는 속도를 3~5로 바꿔 보며 선을 놓치지 않는 속도를 찾아보세요.",
+    failure: "반복 안에서 검은 선 따라가기·보물 기다리기·정지·LED 켜기·소리·보물 치움 기다리기·LED 끄기를 차례로 이어 주세요.",
+    experiment: "짝이 보물 3개를 차례로 놓았다 치워 보며 모두 찾는지 확인해요. 구불구불 트랙에서 선을 놓치면 반복 위에 ‘선 따라가기 속도 정하기’ 블록을 붙여 속도를 낮춰 보세요.",
     robot: true,
   },
   {

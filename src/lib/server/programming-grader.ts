@@ -808,8 +808,8 @@ export function checkProgrammingMission(id: string, raw: unknown): { passed: boo
     const beforeFollow = followIdx >= 0 ? loopBody.slice(0, followIdx) : loopBody;
     const speedNode = [...beforeFollow].reverse().find((n) => n.type === "hamsterlite_set_following_speed_to")
       ?? [...body.slice(0, loopIdx)].reverse().find((n) => n.type === "hamsterlite_set_following_speed_to");
-    if (!speedNode) throw new MissionError("선을 따라갈 속도를 정해 주세요. ‘선 따라가기 속도를 ( )(으)로 정하기’ 블록을 붙여 보세요.");
-    const rawSpeed = speedNode.params?.[0];
+    // The speed block is optional (the robot follows the line at its default speed); when used it must be a real speed.
+    const rawSpeed = speedNode?.params?.[0];
     const speed = rawSpeed === null || rawSpeed === undefined
       ? 5
       : (typeof rawSpeed === "string" || typeof rawSpeed === "number")
