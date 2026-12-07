@@ -23,6 +23,9 @@ const ROBOT_BLOCKS: readonly string[] = ROBOT_PALETTE.blocks.slice(1);
 const ROBOT_BASIC = ["hamsterlite_hand_found", "hamsterlite_move_forward_for_secs", "hamsterlite_move_backward_for_secs", "hamsterlite_turn_for_secs", "hamsterlite_stop", "hamsterlite_set_led_to", "hamsterlite_clear_led", "hamsterlite_beep"];
 // The board missions move one crossing at a time, which is what their grader follows.
 const BOARD_BASIC = ["repeat_basic", "hamsterlite_move_forward_once", "hamsterlite_turn_once", "hamsterlite_beep"];
+// ‘버저 끄기’ changes nothing a grader reads. Every graded mission that accepts ‘삐 소리내기’ accepts it too and
+// leaves it off the block list shown to students (tests/entry-palette.test.ts keeps the two together).
+const BUZZER_OFF = "hamsterlite_clear_buzzer";
 
 export const PALETTE_BLOCKS: ReadonlySet<string> = new Set([...ENTRY_PALETTE.flatMap((group) => group.blocks), ...ROBOT_BLOCKS]);
 // Literal inputs EntryJS nests inside other blocks.
@@ -81,22 +84,22 @@ export const MISSION_BLOCKS: Readonly<Record<string, ReadonlySet<string>>> = {
   ball: mission(BRICK_BALL),
   brick: mission(BRICK_BALL),
   "brick-bounce": mission(BRICK_BALL),
-  "robot-go": mission([...START, ...ROBOT_BASIC]),
-  "robot-signal": mission([...START, ...ROBOT_BASIC]),
-  "robot-sensor": mission([...START, "repeat_inf", "if_else", "_if", "boolean_not", ...ROBOT_BASIC, "hamsterlite_clear_buzzer"]),
+  "robot-go": mission([...START, ...ROBOT_BASIC, BUZZER_OFF]),
+  "robot-signal": mission([...START, ...ROBOT_BASIC, BUZZER_OFF]),
+  "robot-sensor": mission([...START, "repeat_inf", "if_else", "_if", "boolean_not", ...ROBOT_BASIC, BUZZER_OFF]),
   // Free play: every palette block is accepted.
   "robot-free": new Set([...PALETTE_BLOCKS, ...VALUE_BLOCKS]),
-  "board-path": mission([...START, ...BOARD_BASIC]),
-  "board-avoid": mission([...START, ...BOARD_BASIC]),
-  "board-music": mission([...START, ...BOARD_BASIC, "hamsterlite_play_note_for"]),
+  "board-path": mission([...START, ...BOARD_BASIC, BUZZER_OFF]),
+  "board-avoid": mission([...START, ...BOARD_BASIC, BUZZER_OFF]),
+  "board-music": mission([...START, ...BOARD_BASIC, BUZZER_OFF, "hamsterlite_play_note_for"]),
   "board-free": new Set([...PALETTE_BLOCKS, ...VALUE_BLOCKS]),
   "line-measure": mission([...START, "repeat_inf", ...SAY, "hamsterlite_value"]),
-  "line-treasure": mission([...START, "True", "False", "wait_until_true", "repeat_inf", "repeat_while_true", "_if", "if_else", "stop_repeat", "boolean_basic_operator", "boolean_and_or", "boolean_not", "hamsterlite_follow_line_using", "hamsterlite_set_following_speed_to", "hamsterlite_hand_found", "hamsterlite_value", "hamsterlite_stop", "hamsterlite_set_led_to", "hamsterlite_clear_led", "hamsterlite_beep", "hamsterlite_clear_buzzer", "hamsterlite_play_note_for", "hamsterlite_play_note"]),
-  "line-diy": mission([...START, "True", "False", "repeat_basic", "repeat_inf", "repeat_while_true", "wait_until_true", "_if", "if_else", "boolean_basic_operator", "boolean_and_or", "boolean_not", "hamsterlite_follow_line_using", "hamsterlite_set_following_speed_to", "hamsterlite_hand_found", "hamsterlite_value", "hamsterlite_stop", "hamsterlite_set_led_to", "hamsterlite_clear_led", "hamsterlite_beep", "hamsterlite_clear_buzzer", "hamsterlite_play_note_for", "hamsterlite_play_note", "hamsterlite_set_both_wheels_to", "hamsterlite_set_wheel_to"]),
+  "line-treasure": mission([...START, "True", "False", "wait_until_true", "repeat_inf", "repeat_while_true", "_if", "if_else", "stop_repeat", "boolean_basic_operator", "boolean_and_or", "boolean_not", "hamsterlite_follow_line_using", "hamsterlite_set_following_speed_to", "hamsterlite_hand_found", "hamsterlite_value", "hamsterlite_stop", "hamsterlite_set_led_to", "hamsterlite_clear_led", "hamsterlite_beep", BUZZER_OFF, "hamsterlite_play_note_for", "hamsterlite_play_note"]),
+  "line-diy": mission([...START, "True", "False", "repeat_basic", "repeat_inf", "repeat_while_true", "wait_until_true", "_if", "if_else", "boolean_basic_operator", "boolean_and_or", "boolean_not", "hamsterlite_follow_line_using", "hamsterlite_set_following_speed_to", "hamsterlite_hand_found", "hamsterlite_value", "hamsterlite_stop", "hamsterlite_set_led_to", "hamsterlite_clear_led", "hamsterlite_beep", BUZZER_OFF, "hamsterlite_play_note_for", "hamsterlite_play_note", "hamsterlite_set_both_wheels_to", "hamsterlite_set_wheel_to"]),
   "line-free": new Set([...PALETTE_BLOCKS, ...VALUE_BLOCKS]),
   "pet-measure": mission([...START, "repeat_inf", ...SAY, "hamsterlite_value"]),
   "pet-follow": mission([...START, ...PET_JUDGE, ...PET_WHEELS]),
-  "pet-character": mission([...START, ...PET_JUDGE, ...PET_WHEELS, ...PET_SIGNALS]),
+  "pet-character": mission([...START, ...PET_JUDGE, ...PET_WHEELS, ...PET_SIGNALS, BUZZER_OFF]),
   "pet-free": new Set([...PALETTE_BLOCKS, ...VALUE_BLOCKS]),
 };
 
@@ -193,18 +196,21 @@ const UNLISTED: Readonly<Record<string, readonly string[]>> = {
   ball: ["rotate_absolute", "coordinate_object", "calc_rand", "locate_x", "locate_xy", "coordinate_mouse", "locate", "stop_repeat", ...SAY, ...VARIABLES, "change_variable", "boolean_basic_operator", "boolean_and_or", "boolean_not", "calc_basic"],
   brick: ["rotate_absolute", "coordinate_object", "calc_rand", "when_object_click", "locate_x", "locate_xy", "coordinate_mouse", "locate", "move_direction", "bounce_wall", "direction_relative", "direction_absolute", "rotate_relative", "stop_repeat"],
   "brick-bounce": ["rotate_absolute", "coordinate_object", "calc_rand", "when_object_click", "locate_x", "locate_xy", "coordinate_mouse", "locate", "stop_repeat"],
-  "robot-go": ["hamsterlite_hand_found"],
-  "robot-signal": ["hamsterlite_hand_found"],
-  "robot-sensor": ["boolean_not", "hamsterlite_move_forward_for_secs", "hamsterlite_move_backward_for_secs", "hamsterlite_turn_for_secs", "hamsterlite_clear_buzzer"],
+  "robot-go": ["hamsterlite_hand_found", BUZZER_OFF],
+  "robot-signal": ["hamsterlite_hand_found", BUZZER_OFF],
+  "robot-sensor": ["boolean_not", "hamsterlite_move_forward_for_secs", "hamsterlite_move_backward_for_secs", "hamsterlite_turn_for_secs", BUZZER_OFF],
+  "board-path": [BUZZER_OFF],
+  "board-avoid": [BUZZER_OFF],
+  "board-music": [BUZZER_OFF],
   "robot-free": EXPLORE_UNLISTED,
   "board-free": EXPLORE_UNLISTED,
   "line-measure": ["dialog_time"],
-  "line-treasure": ["repeat_inf", "repeat_while_true", "_if", "if_else", "stop_repeat", "boolean_basic_operator", "boolean_and_or", "boolean_not", "hamsterlite_set_following_speed_to", "hamsterlite_value", "hamsterlite_clear_led", "hamsterlite_clear_buzzer", "hamsterlite_play_note"],
-  "line-diy": ["repeat_while_true", "_if", "if_else", "boolean_basic_operator", "boolean_and_or", "hamsterlite_set_following_speed_to", "hamsterlite_value", "hamsterlite_clear_buzzer", "hamsterlite_play_note", "hamsterlite_set_both_wheels_to", "hamsterlite_set_wheel_to"],
+  "line-treasure": ["repeat_inf", "repeat_while_true", "_if", "if_else", "stop_repeat", "boolean_basic_operator", "boolean_and_or", "boolean_not", "hamsterlite_set_following_speed_to", "hamsterlite_value", "hamsterlite_clear_led", BUZZER_OFF, "hamsterlite_play_note"],
+  "line-diy": ["repeat_while_true", "_if", "if_else", "boolean_basic_operator", "boolean_and_or", "hamsterlite_set_following_speed_to", "hamsterlite_value", BUZZER_OFF, "hamsterlite_play_note", "hamsterlite_set_both_wheels_to", "hamsterlite_set_wheel_to"],
   "line-free": EXPLORE_UNLISTED,
   "pet-measure": ["dialog_time"],
   "pet-follow": [...SAY, "_if", "boolean_and_or", "boolean_not", "calc_basic", "hamsterlite_hand_found", "hamsterlite_move_forward_for_secs", "hamsterlite_move_backward_for_secs", "hamsterlite_turn_for_secs", "hamsterlite_set_wheel_to", "hamsterlite_stop"],
-  "pet-character": [...SAY, "_if", "boolean_not", "calc_basic", "hamsterlite_move_backward_for_secs", "hamsterlite_set_wheel_to", "hamsterlite_play_note", "hamsterlite_rest_for"],
+  "pet-character": [...SAY, "_if", "boolean_not", "calc_basic", "hamsterlite_move_backward_for_secs", "hamsterlite_set_wheel_to", "hamsterlite_play_note", "hamsterlite_rest_for", BUZZER_OFF],
   "pet-free": EXPLORE_UNLISTED.filter((type) => !["boolean_basic_operator", "boolean_and_or"].includes(type)),
 };
 const LISTED_HARMLESS: Readonly<Record<string, readonly string[]>> = { brick: ["hide"], "brick-bounce": ["hide"], "robot-free": ["wait_second"], "board-free": ["wait_second"], "line-free": ["wait_second"], "pet-free": ["wait_second"] };

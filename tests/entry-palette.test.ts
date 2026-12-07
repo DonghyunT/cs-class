@@ -865,8 +865,15 @@ test("채점 표: 같은 뜻으로 만든 작품은 통과하고, 결과가 틀�
     expect(MISSION_BLOCKS[id].has(type), id).toBe(true);
     expect(missionBlockTypes(id), id).not.toContain(type);
   }
-  expect(MISSION_BLOCKS["robot-sensor"].has("hamsterlite_clear_buzzer")).toBe(true);
-  expect(missionBlockTypes("robot-sensor")).not.toContain("hamsterlite_clear_buzzer");
+  // ‘버저 끄기’ goes with ‘삐 소리내기’: a graded mission that accepts the beep accepts it too, without listing it.
+  const beeping = Object.keys(MISSION_BLOCKS).filter((id) => MISSION_BLOCKS[id].has("hamsterlite_beep") && !missionById(id)?.explore);
+  expect(beeping).toEqual(["robot-go", "robot-signal", "robot-sensor", "board-path", "board-avoid", "board-music", "line-treasure", "line-diy", "pet-character"]);
+  for (const id of beeping) {
+    expect(MISSION_BLOCKS[id].has("hamsterlite_clear_buzzer"), id).toBe(true);
+    expect(missionBlockTypes(id), id).not.toContain("hamsterlite_clear_buzzer");
+  }
+  // The explore missions list every robot block, ‘버저 끄기’ included.
+  expect(missionBlockTypes("robot-free")).toContain("hamsterlite_clear_buzzer");
   expect(missionBlockTypes("square")).toEqual(expect.arrayContaining(["move_direction", "direction_relative", "repeat_basic", "start_drawing"]));
 });
 
