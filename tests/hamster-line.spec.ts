@@ -130,7 +130,7 @@ test("눈금 재기·보물찾기·라인트레이서 미션이 검증·제출�
   await page.getByRole("button", { name: "조건 검증", exact: true }).click();
   await expect(page.locator("#practice-feedback")).toContainText("보물을 치울 때까지 기다리지 않으면");
 
-  await setMission(page, "line-diy", project("line-diy", [[start, node("hamsterlite_set_following_speed_to", "5", null), loop("3", [follow, node("wait_until_true", hand, null), stop, led, beep, node("wait_until_true", notHand, null), clearLed])]]));
+  await setMission(page, "line-diy", project("line-diy", [[start, loop("3", [follow, node("wait_until_true", hand, null), stop, led, beep, node("wait_until_true", notHand, null), clearLed, node("hamsterlite_clear_buzzer", null)])]]));
   await page.getByText("블록 연결 힌트 보기", { exact: true }).click();
   const startChip = page.locator('[data-category="start"]').first();
   const arduinoChip = page.locator('[data-category="arduino"]').first();
