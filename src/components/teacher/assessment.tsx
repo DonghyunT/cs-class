@@ -68,14 +68,14 @@ function Assessment({ classId }: { classId?: string }) {
 
   const report = data?.report ?? null;
   const activePart = part ?? assessmentPart(data?.classroom.currentLessonId ?? "");
-  const partLabel = ASSESSMENT_PARTS.find((item) => item.id === activePart)!.label;
+  const { label: partLabel, max: partMax } = ASSESSMENT_PARTS.find((item) => item.id === activePart)!;
   const partChoices = data?.lessons.filter((lesson) => assessmentPart(lesson.id) === activePart) ?? [];
   // One read covers both assessments; the part only decides which of the loaded lessons are added up.
   const partIds = report?.lessonIds.filter((id) => assessmentPart(id) === activePart) ?? [];
   const reportLessons = partIds.map((id) => data!.lessons.find((lesson) => lesson.id === id)!);
   const stale = !!report && !!chosen && (chosen.length !== report.lessonIds.length || chosen.some((id) => !report.lessonIds.includes(id)));
   const excused = report?.excused.items.filter((item) => partIds.includes(item.lessonId)) ?? [];
-  const scored = report?.rows.map((row, index) => ({ row, index, result: assessmentResult(row, partIds, excused) })) ?? [];
+  const scored = report?.rows.map((row, index) => ({ row, index, result: assessmentResult(row, partIds, excused, activePart) })) ?? [];
   // A student whose every chosen lesson is excused has no percent; the teacher still needs to see them.
   const shown = unfinishedOnly ? scored.filter(({ result }) => result.percent === null || result.percent < 100) : scored;
   const excusedStudents = new Set(excused.map((item) => item.uid)).size;
@@ -101,7 +101,7 @@ function Assessment({ classId }: { classId?: string }) {
 
   function download() {
     if (!data || !report) return;
-    const url = URL.createObjectURL(new Blob([new Uint8Array([0xef, 0xbb, 0xbf]), assessmentCsv(data.classroom.name, reportLessons, report.rows, excused)], { type: "text/csv;charset=utf-8" }));
+    const url = URL.createObjectURL(new Blob([new Uint8Array([0xef, 0xbb, 0xbf]), assessmentCsv(data.classroom.name, reportLessons, report.rows, excused, activePart)], { type: "text/csv;charset=utf-8" }));
     const stamp = new Intl.DateTimeFormat("sv-SE", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Seoul" }).format(report.checkedAt).replace(/\D/g, "");
     const link = document.createElement("a");
     link.href = url; link.download = `수행평가-진행률-${partLabel.replace(" ", "")}-${data.classroom.name}-${stamp}.csv`;
@@ -112,7 +112,7 @@ function Assessment({ classId }: { classId?: string }) {
 
   return <div className={teacher.page}>
     <div className={teacher.heading}>
-      <div><p className={teacher.kicker}>선생님 공간</p><h1>수행평가 진행률</h1><p>개념·퀴즈·실습을 1/3씩 반영한 전체 진행률로 점수를 계산해요. 100%면 30점, 5%가 모자랄 때마다 2점씩 내려가 최저 6점이에요. 인정결석으로 뺀 수업은 그 학생의 계산에서 빠져요.</p></div>
+      <div><p className={teacher.kicker}>선생님 공간</p><h1>수행평가 진행률</h1><p>개념·퀴즈·실습을 1/3씩 반영한 전체 진행률로 점수를 계산해요. {ASSESSMENT_PARTS.map((item) => `${item.label}은 ${item.max}점 만점에 ${item.step}%가 모자랄 때마다`).join(", ")} 2점씩 내려가요(최저 {ASSESSMENT_PARTS.map((item) => `${item.floor}점`).join("·")}). 인정결석으로 뺀 수업은 그 학생의 계산에서 빠져요.</p></div>
     </div>
     <TeacherToolbar classId={selectedClassId ?? data?.classroom.id} classrooms={data?.classrooms ?? []} onClassChange={selectClass} onRefresh={() => reload(report?.lessonIds)} refreshing={fetching} updatedAt={report?.checkedAt ?? null} />
     {error && <div className={teacher.error} role="alert"><p>{error}</p><Button variant="outline" disabled={fetching} onClick={() => reload(report?.lessonIds)}>다시 불러오기</Button></div>}
@@ -134,7 +134,7 @@ function Assessment({ classId }: { classId?: string }) {
       {reportLessons.length > 0 && <>
       <div className={`${teacher.summary} ${styles.summary}`}>
         <div><Users size={19} aria-hidden="true" /><span>등록 학생</span><strong>{scored.length}<small>명</small></strong></div>
-        <div><CheckCircle2 size={19} aria-hidden="true" /><span>100% (30점)</span><strong>{scored.filter(({ result }) => result.percent === 100).length}<small>명</small></strong></div>
+        <div><CheckCircle2 size={19} aria-hidden="true" /><span>100% ({partMax}점)</span><strong>{scored.filter(({ result }) => result.percent === 100).length}<small>명</small></strong></div>
         <div><Gauge size={19} aria-hidden="true" /><span>100% 미만</span><strong>{scored.filter(({ result }) => result.percent !== null && result.percent < 100).length}<small>명</small></strong></div>
         <div><CalendarX2 size={19} aria-hidden="true" /><span>인정결석 제외</span><strong>{excusedStudents}<small>명{excused.length > 0 && ` · ${excused.length}개 수업`}</small></strong></div>
       </div>
@@ -159,7 +159,7 @@ function Assessment({ classId }: { classId?: string }) {
               if (!current && !missing.length) return [];
               const text = current ? <><span className={styles.excusedBadge}>인정</span>{" "}{lesson.title}{showNames && current.reason && ` · ${EXCUSED_REASON_LABELS[current.reason]}`}</> : `${lesson.title} · ${lessonProgressText(value)}`;
               return [<li key={lesson.id}><ExcusedEditor uid={row.uid} studentLabel={studentLabel} lesson={lesson} progress={value} current={current}
-                preview={(out) => assessmentResult(row, partIds, [...excused.filter((item) => !(item.uid === row.uid && item.lessonId === lesson.id)), ...(out ? [{ uid: row.uid, lessonId: lesson.id, reason: null, memo: "", excusedAt: 0, byRole: "teacher" as const }] : [])])}
+                preview={(out) => assessmentResult(row, partIds, [...excused.filter((item) => !(item.uid === row.uid && item.lessonId === lesson.id)), ...(out ? [{ uid: row.uid, lessonId: lesson.id, reason: null, memo: "", excusedAt: 0, byRole: "teacher" as const }] : [])], activePart)}
                 onSave={saveExcused}>{text}</ExcusedEditor></li>];
             });
             return <tr key={row.uid}>
