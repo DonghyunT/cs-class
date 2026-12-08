@@ -78,13 +78,13 @@ test("수행평가: 고른 수업만 읽어 1/3 진행률·점수를 보이고 �
   await expect(table).not.toContainText("20601");
   await expect(table).not.toContainText("다해냄");
   const row = (name: string) => table.getByRole("row", { name: new RegExp(`^${name} `) });
-  await expect(row("학생 1").getByRole("cell")).toHaveText(["100%", "30점", /^\d+\/\d+$/, /^\d+\/\d+$/, /^\d+\/\d+$/, "없음"]);
+  await expect(row("학생 1").getByRole("cell")).toHaveText(["100%", "40점", /^\d+\/\d+$/, /^\d+\/\d+$/, /^\d+\/\d+$/, "없음"]);
   // Concepts and quizzes done without practice are two of three thirds.
   await expect(row("학생 2").getByRole("cell").nth(0)).toHaveText("66%");
-  await expect(row("학생 2").getByRole("cell").nth(1)).toHaveText("16점");
+  await expect(row("학생 2").getByRole("cell").nth(1)).toHaveText("22점");
   await expect(row("학생 2").getByRole("listitem")).toHaveText([`${first.title} · 실습 0/${requiredMissionsFor(first.id).length}`, `${second.title} · 실습 0/${requiredMissionsFor(second.id).length}`]);
   await expect(row("학생 3").getByRole("cell").nth(0)).toHaveText("0%");
-  await expect(row("학생 3").getByRole("cell").nth(1)).toHaveText("6점");
+  await expect(row("학생 3").getByRole("cell").nth(1)).toHaveText("8점");
   // An untouched lesson is one chip, not one per stage.
   await expect(row("학생 3").getByRole("listitem")).toHaveText([`${first.title} · 시작 전`, `${second.title} · 시작 전`]);
 
@@ -109,9 +109,9 @@ test("수행평가: 고른 수업만 읽어 1/3 진행률·점수를 보이고 �
   expect([...bytes.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
   const lines = bytes.subarray(3).toString("utf8").split("\r\n");
   expect(lines).toHaveLength(4);
-  expect(lines[1]).toMatch(/^"2학년 6반","20601","다해냄","100","30",/);
-  expect(lines[2]).toMatch(/^"2학년 6반","20602","'=SUM\(1\)","66","16",/);
-  expect(lines[3]).toMatch(/^"2학년 6반","20603","","0","6",/);
+  expect(lines[1]).toMatch(/^"2학년 6반","20601","다해냄","100","40",/);
+  expect(lines[2]).toMatch(/^"2학년 6반","20602","'=SUM\(1\)","66","22",/);
+  expect(lines[3]).toMatch(/^"2학년 6반","20603","","0","8",/);
 
   // Changing the chosen lessons waits for an explicit reload.
   await page.getByRole("checkbox", { name: `${second.title} 열림` }).uncheck();
@@ -135,6 +135,9 @@ test("수행평가 구분: 한 번 읽은 기록으로 프로그래밍과 피지
   await page.getByRole("button", { name: "진행률 불러오기", exact: true }).click();
   const row = page.getByRole("table", { name: "2학년 6반 수행평가 진행률" }).getByRole("row", { name: /^학생 1 / });
   await expect(row.getByRole("cell").nth(0)).toHaveText("100%");
+  // Each assessment has its own scale: 40 points for programming, 30 for physical computing.
+  await expect(row.getByRole("cell").nth(1)).toHaveText("40점");
+  await expect(page.getByText("100% (40점)", { exact: true })).toBeVisible();
 
   let reads = 0;
   page.on("request", (request) => { if (request.url().includes("/api/classroom/assessment")) reads += 1; });
@@ -143,6 +146,8 @@ test("수행평가 구분: 한 번 읽은 기록으로 프로그래밍과 피지
   await expect(page.getByRole("checkbox", { name: `${first.title} 열림` })).toHaveCount(0);
   await expect(page.getByText(`${robot.title} 기준이에요.`, { exact: true })).toBeVisible();
   await expect(row.getByRole("cell").nth(0)).toHaveText("0%");
+  await expect(row.getByRole("cell").nth(1)).toHaveText("6점");
+  await expect(page.getByText("100% (30점)", { exact: true })).toBeVisible();
   await expect(row.getByRole("listitem")).toHaveText([`${robot.title} · 시작 전`]);
   const downloading = page.waitForEvent("download");
   await page.getByRole("button", { name: "CSV 내려받기" }).click();
@@ -192,12 +197,12 @@ test("수행평가 인정결석: 칩에서 빼면 그 학생만 다시 계산하
   await editor.getByText("인정결석으로 빼기", { exact: true }).click();
   await editor.getByRole("button", { name: "질병", exact: true }).click();
   await editor.getByRole("textbox", { name: "메모 (선택)" }).fill("진단서 받음");
-  await expect(editor.locator("p").filter({ hasText: "저장하면" })).toHaveText("저장하면47% · 8점 → 100% · 30점");
+  await expect(editor.locator("p").filter({ hasText: "저장하면" })).toHaveText("저장하면47% · 12점 → 100% · 40점");
   await editor.getByRole("button", { name: "저장" }).click();
   await expect(editor).toBeHidden();
   await expect(page.getByText(`학생 3 · ${first.title} 수업을 인정결석으로 뺐어요.`)).toBeVisible();
   await expect(row("학생 3").getByRole("cell").nth(0)).toHaveText("100%2개 중 1개 반영");
-  await expect(row("학생 3").getByRole("cell").nth(1)).toHaveText("30점");
+  await expect(row("학생 3").getByRole("cell").nth(1)).toHaveText("40점");
   // The reason stays off the projector until names are shown.
   const excusedChip = row("학생 3").getByRole("button", { name: `인정 ${first.title}`, exact: true });
   await expect(excusedChip).toBeFocused();
@@ -235,9 +240,9 @@ test("수행평가 인정결석: 칩에서 빼면 그 학생만 다시 계산하
   await page.getByRole("button", { name: "CSV 내려받기" }).click();
   const lines = (await readFile((await (await downloading).path())!)).subarray(3).toString("utf8").split("\r\n");
   expect(lines[0]).toContain('"반영 수업 수(전체 2)","인정결석 제외 수업","개념 완료","개념 전체"');
-  expect(lines[2]).toMatch(new RegExp(`^"2학년 6반","20602","'=SUM\\(1\\)","66","16","1","${first.title}\\(체험학습\\)",`));
+  expect(lines[2]).toMatch(new RegExp(`^"2학년 6반","20602","'=SUM\\(1\\)","66","22","1","${first.title}\\(체험학습\\)",`));
   expect(lines[2]).toContain('"인정","인정","인정"');
-  expect(lines[3]).toMatch(/^"2학년 6반","20603","","47","8","2","",/);
+  expect(lines[3]).toMatch(/^"2학년 6반","20603","","47","12","2","",/);
   expect(errors).toEqual([]);
 });
 
