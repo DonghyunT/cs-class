@@ -1,5 +1,11 @@
 .lessons { margin-top: 28px; }
 .lessonChoices { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 18px; padding: 0; border: none; }
+/* The assessment switch: one row of two pills above the lesson choices. */
+.parts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.parts button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px; border: 1px solid #dce3ed; border-radius: 999px; background: white; color: #3b4757; font-size: 14px; cursor: pointer; }
+.parts button small { color: #526173; font-size: 12px; font-weight: 450; }
+.parts button[aria-pressed="true"] { border-color: #376fc8; background: #eaf1fc; color: #1f4f9c; font-weight: 650; }
+.parts button:focus-visible { outline: 3px solid #376fc8; outline-offset: 2px; }
 .lessonChoices small { color: #526173; font-size: 12px; }
 .loadRow { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 14px; color: #526173; }
 /* The stage columns would squeeze a phone-width page; the table scrolls inside its frame instead. */
@@ -9,3 +15,90 @@
 .number { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .remaining { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .remaining li { padding: 3px 8px; border-radius: 8px; background: #f0f3f7; color: #526173; font-size: 12px; white-space: nowrap; }
+/* Excused lessons: a soft hatched lavender, so they read apart from both unfinished chips and zero scores. */
+.summary { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.summary > div:nth-child(4) svg { color: #6e5f93; background: #f1edf9; }
+.counted { display: block; margin-top: 2px; color: #6e5f93; font-size: 12px; font-weight: 500; }
+.legend { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 9px 14px; border: 1px solid #ece7f6; border-radius: 12px; background: #faf8fd; color: #5a5072; font-size: 13px; line-height: 1.6; }
+.legend strong { font-weight: 650; }
+.legendSwatch, .excusedChip { background: repeating-linear-gradient(135deg, #f4f0fb 0 6px, #fbfafe 6px 12px); }
+.legendSwatch { flex: none; width: 24px; height: 16px; border: 1px dashed #d4cbe9; border-radius: 5px; }
+.remaining li { padding: 0; background: none; }
+/* Compact like the read-only chips they replace; teacher.module.css gives page buttons 44px, so these selectors carry the frame class. */
+.tableScroll .lessonChip, .tableScroll .excusedChip { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 4px 9px; border: 1px solid transparent; border-radius: 8px; background-color: #f0f3f7; color: #526173; font: inherit; font-size: 12px; line-height: 1.4; white-space: nowrap; cursor: pointer; }
+.lessonChip:hover { border-color: #c9d5e6; background: #e9eef5; }
+.tableScroll .excusedChip { padding-left: 5px; border: 1px dashed #d4cbe9; background-color: transparent; color: #5a4d80; }
+.excusedChip:hover { border-color: #b9abdc; }
+.lessonChip:focus-visible, .excusedChip:focus-visible { outline: 3px solid #376fc8; outline-offset: 2px; }
+.lessonChip[data-popup-open], .excusedChip[data-popup-open] { border-color: #83a9f5; box-shadow: 0 0 0 2px #dbe7fd; }
+.excusedBadge { padding: 1px 6px; border-radius: 6px; background: #ebe5f7; color: #5a4d80; font-size: 11px; font-weight: 700; }
+/* Chip editor: a small popover beside the chip, not a full dialog, so the row stays in view. */
+.editorPositioner { z-index: 50; }
+.editor { width: min(360px, calc(100vw - 24px)); max-height: var(--available-height); overflow-y: auto; padding: 18px; border: 1px solid #e3e8ef; border-radius: 18px; background: white; box-shadow: 0 18px 40px rgb(30 45 70 / 14%); color: #202b3a; outline: none; }
+.editorTitle { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.45; }
+.editorNote { margin: 4px 0 14px; color: #526173; font-size: 13px; line-height: 1.6; }
+.segment { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0 0 14px; padding: 4px; border: 0; border-radius: 12px; background: #f0f3f7; }
+.segment label { display: flex; align-items: center; justify-content: center; min-height: 40px; padding: 6px; border-radius: 9px; color: #526173; font-size: 14px; font-weight: 600; text-align: center; cursor: pointer; }
+.segment input { position: absolute; opacity: 0; pointer-events: none; }
+.segment label:has(input:checked) { background: white; color: #202b3a; box-shadow: 0 1px 3px rgb(0 0 0 / 8%); }
+.segment label:has(input:checked:nth-of-type(1)) { color: #2f5fae; }
+.segment label:last-child:has(input:checked) { color: #5a4d80; }
+.segment label:has(input:focus-visible) { outline: 3px solid #376fc8; outline-offset: 1px; }
+.fieldLabel { margin: 0 0 6px; padding: 0; color: #3b4757; font-size: 13px; font-weight: 650; }
+.fieldLabel small, .memo small { color: #667182; font-weight: 450; }
+.reasons { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.editor .reasons button, .bulkDialog .reasons button { min-height: 36px; padding: 5px 12px; border: 1px solid #e3e8ef; border-radius: 999px; background: white; color: #3b4757; font-size: 13px; cursor: pointer; }
+.reasons button[aria-pressed="true"] { border-color: #cfc4e8; background: #f4f0fb; color: #5a4d80; font-weight: 650; }
+.reasons button:focus-visible { outline: 3px solid #376fc8; outline-offset: 2px; }
+.memo { display: grid; gap: 6px; margin-bottom: 14px; color: #3b4757; font-size: 13px; font-weight: 650; }
+.memo input { min-height: 40px; padding: 8px 11px; border: 1px solid #dce3ed; border-radius: 10px; font: inherit; font-size: 14px; font-weight: 450; color: #202b3a; }
+.memo input::placeholder { color: #8a95a5; }
+.memo input:focus-visible { outline: 3px solid #376fc8; outline-offset: 2px; }
+.preview { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; margin: 0 0 14px; padding: 10px 12px; border-radius: 12px; background: #f6f8fb; color: #3b4757; font-size: 13px; font-variant-numeric: tabular-nums; }
+.preview s { color: #8a95a5; }
+.editorActions { display: flex; justify-content: flex-end; gap: 8px; }
+.editor [role="alert"] { margin: 0 0 12px; }
+/* Toolbar dialog for one lesson and many students. */
+.bulkDialog[data-slot] { width: min(620px, calc(100vw - 32px)) !important; max-width: min(620px, calc(100vw - 32px)) !important; }
+.studentPick { min-width: 0; margin: 0; padding: 0; border: 0; }
+.studentList { max-height: min(40vh, 360px); overflow-y: auto; border: 1px solid #e3e8ef; border-radius: 14px; }
+.studentList label { display: grid; grid-template-columns: 20px minmax(72px, auto) 1fr auto; align-items: center; gap: 4px 12px; min-height: 48px; padding: 6px 14px; font-size: 14px; cursor: pointer; }
+.studentList label + label { border-top: 1px solid #eef1f5; }
+.studentList label:has(input:checked) { background: #faf8fd; }
+.studentList label[data-done] { color: #8a95a5; cursor: default; }
+.studentList input { width: 18px; height: 18px; accent-color: #376fc8; }
+.studentList label:has(input:focus-visible) { outline: 3px solid #376fc8; outline-offset: -3px; border-radius: 10px; }
+.studentList strong { font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.studentList span { color: #526173; font-size: 13px; }
+.studentList label[data-done] span, .studentList label[data-done] strong { color: #8a95a5; }
+.studentList small { color: #8a95a5; font-size: 12px; white-space: nowrap; }
+.studentList .savedTag { padding: 2px 7px; border-radius: 6px; background: #ebe5f7; color: #5a4d80; font-weight: 600; }
+.bulkReason { display: grid; }
+.log { border-top: 1px solid #eef1f5; padding-top: 12px; }
+.log summary { display: flex; align-items: center; min-height: 40px; color: #3b4757; font-size: 14px; font-weight: 650; cursor: pointer; }
+.log summary:focus-visible { outline: 3px solid #376fc8; outline-offset: 2px; border-radius: 6px; }
+.log ul { display: grid; max-height: 220px; overflow-y: auto; margin: 4px 0 0; padding: 0; list-style: none; }
+.log li { display: grid; grid-template-columns: 128px minmax(64px, auto) 1fr auto; gap: 2px 10px; padding: 7px 0; color: #526173; font-size: 13px; line-height: 1.5; }
+.log li + li { border-top: 1px dashed #eef1f5; }
+.log li strong { color: #202b3a; font-weight: 600; font-variant-numeric: tabular-nums; }
+.log li small { display: block; color: #667182; font-size: 12px; }
+.bulkDialog .bulkFooter { position: sticky; bottom: -24px; z-index: 1; background: #f8fafc; }
+@media (min-width: 640px) { .bulkDialog .bulkFooter { align-items: center; } }
+.listEmpty { margin: 0; padding: 14px; color: #526173; font-size: 14px; }
+.bulkDialog .doneToggle { min-height: 36px; margin-top: 6px; padding: 6px 4px; border: 0; background: none; color: #2f5fae; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.doneToggle:focus-visible { outline: 3px solid #376fc8; outline-offset: 2px; border-radius: 6px; }
+.bulkFooter > span { margin-right: auto; color: #526173; font-size: 14px; }
+@media (max-width: 900px) {
+  .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 18px; }
+  .summary > div:nth-child(3) { border-left: none; }
+}
+@media (max-width: 600px) {
+  .legend { align-items: flex-start; }
+  .studentList label { grid-template-columns: 20px 1fr auto; }
+  .studentList label > span { grid-column: 2 / -1; grid-row: 2; }
+  .log li { grid-template-columns: 1fr auto; }
+  .log li > span:first-child { grid-column: 1 / -1; color: #667182; font-size: 12px; }
+  .bulkFooter > span { width: 100%; margin-right: 0; }
+  .bulkDialog .bulkFooter { bottom: -20px; }
+  .bulkFooter > span { order: 1; }
+}
