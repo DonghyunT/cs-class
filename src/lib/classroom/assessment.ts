@@ -22,6 +22,11 @@ export function rowPercent(row: AssessmentRow, lessonIds: readonly string[]): nu
   return overallPercent(ASSESSMENT_STAGES.map(({ stage }) => totals[stage]));
 }
 
+// Two separate assessments: Hamster-S lessons are graded as physical computing, every other regular lesson as programming.
+export const ASSESSMENT_PARTS = [{ id: "programming", label: "프로그래밍" }, { id: "physical", label: "피지컬 컴퓨팅" }] as const;
+export type AssessmentPart = (typeof ASSESSMENT_PARTS)[number]["id"];
+export const assessmentPart = (lessonId: string): AssessmentPart => lessonId.startsWith("hamster-") ? "physical" : "programming";
+
 export const EXCUSED_REASONS = ["illness", "official", "field-trip", "other"] as const satisfies readonly ExcusedReason[];
 export const EXCUSED_REASON_LABELS: Record<ExcusedReason, string> = { illness: "질병", official: "공결", "field-trip": "체험학습", other: "기타" };
 export const EXCUSED_MEMO_LIMIT = 100;

@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { assessmentCsv, assessmentResult, assessmentScore, rowPercent } from "../src/lib/classroom/assessment";
+import { assessmentCsv, assessmentPart, assessmentResult, assessmentScore, rowPercent } from "../src/lib/classroom/assessment";
+import { RELEASED_LESSONS } from "../src/lib/classroom/catalog";
 import { overallPercent } from "../src/lib/classroom/progress";
 import type { AssessmentRow, ExcusedLesson } from "../src/lib/classroom/types";
 
@@ -28,6 +29,12 @@ test("개념·퀴즈·실습은 항목 수와 상관없이 1/3씩, 모두 끝내
 test("점수는 100%만 30점, 5%마다 2점씩 내려가 최저 6점", () => {
   const table: [number, number][] = [[100, 30], [99, 28], [95, 28], [94, 26], [90, 26], [80, 22], [50, 10], [45, 8], [44, 6], [0, 6]];
   for (const [percent, score] of table) expect(assessmentScore(percent), `${percent}%`).toBe(score);
+});
+
+test("햄스터S 수업만 피지컬 컴퓨팅 수행평가에 들어가고 나머지 정규 수업은 프로그래밍", () => {
+  const regular = RELEASED_LESSONS.filter((lesson) => lesson.mode !== "review").map((lesson) => lesson.id);
+  expect(regular.filter((id) => assessmentPart(id) === "physical")).toEqual(["hamster-robot", "hamster-board", "hamster-line", "hamster-pet"]);
+  expect(regular.filter((id) => assessmentPart(id) === "programming")).toHaveLength(regular.length - 4);
 });
 
 test("선택한 수업만 합쳐 진행률을 계산", () => {

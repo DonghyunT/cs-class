@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import type { DocumentSnapshot } from "firebase-admin/firestore";
+import { assessmentPart } from "../src/lib/classroom/assessment";
 import { RELEASED_LESSONS } from "../src/lib/classroom/catalog";
 import { requiredMissionsFor } from "../src/lib/classroom/programming-entry";
 import { emptyWork } from "../src/lib/classroom/progress";
@@ -102,7 +103,7 @@ test("수행평가: 고른 수업만 읽어 1/3 진행률·점수를 보이고 �
   const downloading = page.waitForEvent("download");
   await page.getByRole("button", { name: "CSV 내려받기" }).click();
   const download = await downloading;
-  expect(download.suggestedFilename()).toMatch(/^수행평가-진행률-2학년 6반-\d{12}\.csv$/);
+  expect(download.suggestedFilename()).toMatch(/^수행평가-진행률-프로그래밍-2학년 6반-\d{12}\.csv$/);
   const bytes = await readFile((await download.path())!);
   // Excel needs the UTF-8 BOM to read Korean.
   expect([...bytes.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
@@ -119,6 +120,41 @@ test("수행평가: 고른 수업만 읽어 1/3 진행률·점수를 보이고 �
   await expect(page.getByText(`${first.title} 기준이에요.`, { exact: true })).toBeVisible();
   await expect(row("20602").getByRole("listitem")).toHaveText([`${first.title} · 실습 0/${requiredMissionsFor(first.id).length}`]);
   expect(errors).toEqual([]);
+});
+
+test("수행평가 구분: 한 번 읽은 기록으로 프로그래밍과 피지컬 컴퓨팅을 따로 계산", async ({ page }) => {
+  const robot = regular.find((lesson) => assessmentPart(lesson.id) === "physical")!;
+  await classRef.update({ openedLessonIds: [first.id, robot.id] });
+  await readyTeacher(page.request);
+  await page.goto("/teacher/assessment?classId=2-6");
+  const parts = page.getByRole("group", { name: "수행평가 구분" });
+  // Starts on the assessment of the class's current lesson and lists only its lessons.
+  await expect(parts.getByRole("button", { name: /^프로그래밍\s*1개 선택$/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("checkbox", { name: `${first.title} 열림` })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: `${robot.title} 열림` })).toHaveCount(0);
+  await page.getByRole("button", { name: "진행률 불러오기", exact: true }).click();
+  const row = page.getByRole("table", { name: "2학년 6반 수행평가 진행률" }).getByRole("row", { name: /^학생 1 / });
+  await expect(row.getByRole("cell").nth(0)).toHaveText("100%");
+
+  let reads = 0;
+  page.on("request", (request) => { if (request.url().includes("/api/classroom/assessment")) reads += 1; });
+  await parts.getByRole("button", { name: /^피지컬 컴퓨팅\s*1개 선택$/ }).click();
+  await expect(page.getByRole("checkbox", { name: `${robot.title} 열림` })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: `${first.title} 열림` })).toHaveCount(0);
+  await expect(page.getByText(`${robot.title} 기준이에요.`, { exact: true })).toBeVisible();
+  await expect(row.getByRole("cell").nth(0)).toHaveText("0%");
+  await expect(row.getByRole("listitem")).toHaveText([`${robot.title} · 시작 전`]);
+  const downloading = page.waitForEvent("download");
+  await page.getByRole("button", { name: "CSV 내려받기" }).click();
+  expect((await downloading).suggestedFilename()).toMatch(/^수행평가-진행률-피지컬컴퓨팅-2학년 6반-\d{12}\.csv$/);
+  // Switching the assessment reads nothing again.
+  expect(reads).toBe(0);
+
+  // An assessment with no loaded lesson shows a note instead of an empty table.
+  await page.getByRole("checkbox", { name: `${robot.title} 열림` }).uncheck();
+  await page.getByRole("button", { name: "진행률 다시 불러오기", exact: true }).click();
+  await expect(page.getByText("피지컬 컴퓨팅 수행평가로 불러온 수업이 없어요.", { exact: false })).toBeVisible();
+  await expect(page.getByRole("table")).toHaveCount(0);
 });
 
 test("수행평가 API: 학생·담당 밖 반·복습 수업은 거절", async ({ page }) => {

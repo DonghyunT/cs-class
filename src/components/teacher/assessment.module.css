@@ -1,5 +1,11 @@
 .lessons { margin-top: 28px; }
 .lessonChoices { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 18px; padding: 0; border: none; }
+/* The assessment switch: one row of two pills above the lesson choices. */
+.parts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.parts button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px; border: 1px solid #dce3ed; border-radius: 999px; background: white; color: #3b4757; font-size: 14px; cursor: pointer; }
+.parts button small { color: #526173; font-size: 12px; font-weight: 450; }
+.parts button[aria-pressed="true"] { border-color: #376fc8; background: #eaf1fc; color: #1f4f9c; font-weight: 650; }
+.parts button:focus-visible { outline: 3px solid #376fc8; outline-offset: 2px; }
 .lessonChoices small { color: #526173; font-size: 12px; }
 .loadRow { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 14px; color: #526173; }
 /* The stage columns would squeeze a phone-width page; the table scrolls inside its frame instead. */

@@ -7,7 +7,7 @@ import { AppShell } from "@/components/app-shell";
 import { useSession, useTeacherClass } from "@/components/session-provider";
 import { Button } from "@/components/ui/button";
 import { SuccessToasts } from "@/components/ui/toast";
-import { ASSESSMENT_STAGES, EXCUSED_REASON_LABELS, assessmentCsv, assessmentResult } from "@/lib/classroom/assessment";
+import { ASSESSMENT_PARTS, ASSESSMENT_STAGES, EXCUSED_REASON_LABELS, type AssessmentPart, assessmentCsv, assessmentPart, assessmentResult } from "@/lib/classroom/assessment";
 import { classroomApi } from "@/lib/classroom/client";
 import type { ExcusedAbsences, ExcusedChange, ExcusedReason, TeacherAssessment } from "@/lib/classroom/types";
 import { ExcusedBulkDialog, ExcusedEditor, lessonProgressText } from "./assessment-excused";
@@ -27,6 +27,8 @@ function Assessment({ classId }: { classId?: string }) {
   const [data, setData] = useState<TeacherAssessment | null>(null);
   // Starts as the class's open lessons, the ones its students' dashboards add up.
   const [chosen, setChosen] = useState<string[] | null>(null);
+  // Which assessment the lesson choices, table and CSV show; starts on the one the class's current lesson belongs to.
+  const [part, setPart] = useState<AssessmentPart | null>(null);
   const [fetching, setFetching] = useState(true);
   const [error, setError] = useState("");
   // Names start hidden so the table can be opened in front of a class.
@@ -65,10 +67,15 @@ function Assessment({ classId }: { classId?: string }) {
   }
 
   const report = data?.report ?? null;
-  const reportLessons = report ? report.lessonIds.map((id) => data!.lessons.find((lesson) => lesson.id === id)!) : [];
+  const activePart = part ?? assessmentPart(data?.classroom.currentLessonId ?? "");
+  const partLabel = ASSESSMENT_PARTS.find((item) => item.id === activePart)!.label;
+  const partChoices = data?.lessons.filter((lesson) => assessmentPart(lesson.id) === activePart) ?? [];
+  // One read covers both assessments; the part only decides which of the loaded lessons are added up.
+  const partIds = report?.lessonIds.filter((id) => assessmentPart(id) === activePart) ?? [];
+  const reportLessons = partIds.map((id) => data!.lessons.find((lesson) => lesson.id === id)!);
   const stale = !!report && !!chosen && (chosen.length !== report.lessonIds.length || chosen.some((id) => !report.lessonIds.includes(id)));
-  const excused = report?.excused.items.filter((item) => report.lessonIds.includes(item.lessonId)) ?? [];
-  const scored = report?.rows.map((row, index) => ({ row, index, result: assessmentResult(row, report.lessonIds, excused) })) ?? [];
+  const excused = report?.excused.items.filter((item) => partIds.includes(item.lessonId)) ?? [];
+  const scored = report?.rows.map((row, index) => ({ row, index, result: assessmentResult(row, partIds, excused) })) ?? [];
   // A student whose every chosen lesson is excused has no percent; the teacher still needs to see them.
   const shown = unfinishedOnly ? scored.filter(({ result }) => result.percent === null || result.percent < 100) : scored;
   const excusedStudents = new Set(excused.map((item) => item.uid)).size;
@@ -97,7 +104,7 @@ function Assessment({ classId }: { classId?: string }) {
     const url = URL.createObjectURL(new Blob([new Uint8Array([0xef, 0xbb, 0xbf]), assessmentCsv(data.classroom.name, reportLessons, report.rows, excused)], { type: "text/csv;charset=utf-8" }));
     const stamp = new Intl.DateTimeFormat("sv-SE", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Seoul" }).format(report.checkedAt).replace(/\D/g, "");
     const link = document.createElement("a");
-    link.href = url; link.download = `수행평가-진행률-${data.classroom.name}-${stamp}.csv`;
+    link.href = url; link.download = `수행평가-진행률-${partLabel.replace(" ", "")}-${data.classroom.name}-${stamp}.csv`;
     // Attached for the click: some browsers (older Firefox) ignore clicks on a detached link.
     document.body.append(link);
     try { link.click(); } finally { link.remove(); URL.revokeObjectURL(url); }
@@ -112,24 +119,26 @@ function Assessment({ classId }: { classId?: string }) {
     {!data && !error && <div className={teacher.loading} role="status"><span className={teacher.loadingBar} /><p>반 정보를 불러오고 있어요.</p></div>}
     {data && chosen && <section className={styles.lessons} aria-labelledby="assessment-lessons-title">
       <div className={teacher.sectionHeading}><div><h2 id="assessment-lessons-title">평가할 수업</h2><p>처음에는 지금 열린 정규 수업을 골라 두었어요. 복습 수업은 성적에 넣지 않아요.</p></div></div>
-      {data.lessons.length ? <fieldset className={styles.lessonChoices}><legend className="sr-only">평가할 수업</legend>{data.lessons.map((lesson) => <label key={lesson.id} className={teacher.pendingFilter}>
+      <div className={styles.parts} role="group" aria-label="수행평가 구분">{ASSESSMENT_PARTS.map((item) => <button key={item.id} type="button" aria-pressed={item.id === activePart} onClick={() => setPart(item.id)}>{item.label}<small>{chosen.filter((id) => assessmentPart(id) === item.id).length}개 선택</small></button>)}</div>
+      {partChoices.length ? <fieldset className={styles.lessonChoices}><legend className="sr-only">{partLabel} 수행평가에 넣을 수업</legend>{partChoices.map((lesson) => <label key={lesson.id} className={teacher.pendingFilter}>
         <input type="checkbox" checked={chosen.includes(lesson.id)} onChange={(event) => setChosen(event.target.checked ? [...chosen, lesson.id] : chosen.filter((id) => id !== lesson.id))} />
         <span>{lesson.title}</span><small>{lesson.opened ? "열림" : "닫힘"}</small>
-      </label>)}</fieldset> : <p className={teacher.inlineNote}>평가할 정규 수업이 아직 없어요.</p>}
+      </label>)}</fieldset> : <p className={teacher.inlineNote}>{partLabel} 수행평가에 넣을 정규 수업이 아직 없어요.</p>}
       <div className={styles.loadRow}>
         <Button disabled={fetching || !chosen.length} onClick={() => reload(data.lessons.filter((lesson) => chosen.includes(lesson.id)).map((lesson) => lesson.id))}><Gauge size={16} aria-hidden="true" />{report ? "진행률 다시 불러오기" : "진행률 불러오기"}</Button>
-        <span>{stale ? "고른 수업이 바뀌었어요. 다시 불러와야 표에 반영돼요." : "버튼을 누를 때만 학생 기록을 읽어요."}</span>
+        <span>{stale ? "고른 수업이 바뀌었어요. 다시 불러와야 표에 반영돼요." : "버튼을 누를 때만 두 평가에서 고른 수업의 학생 기록을 읽어요."}</span>
       </div>
     </section>}
     {data && report && <section className={teacher.students} aria-labelledby="assessment-table-title">
-      <div className={teacher.sectionHeading}><div><h2 id="assessment-table-title">학생별 진행률과 점수</h2><p>{reportLessons.map((lesson) => lesson.title).join(" · ")} 기준이에요.</p></div></div>
+      <div className={teacher.sectionHeading}><div><h2 id="assessment-table-title">학생별 진행률과 점수</h2><p>{reportLessons.length ? `${reportLessons.map((lesson) => lesson.title).join(" · ")} 기준이에요.` : `${partLabel} 수행평가로 불러온 수업이 없어요. 위에서 수업을 고르고 진행률을 다시 불러와 주세요.`}</p></div></div>
+      {reportLessons.length > 0 && <>
       <div className={`${teacher.summary} ${styles.summary}`}>
         <div><Users size={19} aria-hidden="true" /><span>등록 학생</span><strong>{scored.length}<small>명</small></strong></div>
         <div><CheckCircle2 size={19} aria-hidden="true" /><span>100% (30점)</span><strong>{scored.filter(({ result }) => result.percent === 100).length}<small>명</small></strong></div>
         <div><Gauge size={19} aria-hidden="true" /><span>100% 미만</span><strong>{scored.filter(({ result }) => result.percent !== null && result.percent < 100).length}<small>명</small></strong></div>
         <div><CalendarX2 size={19} aria-hidden="true" /><span>인정결석 제외</span><strong>{excusedStudents}<small>명{excused.length > 0 && ` · ${excused.length}개 수업`}</small></strong></div>
       </div>
-      <div className={teacher.listToolbar}><span>{data.classroom.name}</span><div className={teacher.filters}>
+      <div className={teacher.listToolbar}><span>{data.classroom.name} · {partLabel}</span><div className={teacher.filters}>
         <label className={teacher.pendingFilter}><input type="checkbox" checked={showNames} onChange={(event) => setShowNames(event.target.checked)} />학번·닉네임 보기</label>
         <label className={teacher.pendingFilter}><input type="checkbox" checked={unfinishedOnly} onChange={(event) => setUnfinishedOnly(event.target.checked)} />100% 미만만</label>
         <Button ref={bulkButton} variant="outline" disabled={!scored.length} onClick={() => setBulkOpen(true)}><CalendarCheck size={15} aria-hidden="true" />인정결석 처리</Button>
@@ -150,7 +159,7 @@ function Assessment({ classId }: { classId?: string }) {
               if (!current && !missing.length) return [];
               const text = current ? <><span className={styles.excusedBadge}>인정</span>{" "}{lesson.title}{showNames && current.reason && ` · ${EXCUSED_REASON_LABELS[current.reason]}`}</> : `${lesson.title} · ${lessonProgressText(value)}`;
               return [<li key={lesson.id}><ExcusedEditor uid={row.uid} studentLabel={studentLabel} lesson={lesson} progress={value} current={current}
-                preview={(out) => assessmentResult(row, report.lessonIds, [...excused.filter((item) => !(item.uid === row.uid && item.lessonId === lesson.id)), ...(out ? [{ uid: row.uid, lessonId: lesson.id, reason: null, memo: "", excusedAt: 0, byRole: "teacher" as const }] : [])])}
+                preview={(out) => assessmentResult(row, partIds, [...excused.filter((item) => !(item.uid === row.uid && item.lessonId === lesson.id)), ...(out ? [{ uid: row.uid, lessonId: lesson.id, reason: null, memo: "", excusedAt: 0, byRole: "teacher" as const }] : [])])}
                 onSave={saveExcused}>{text}</ExcusedEditor></li>];
             });
             return <tr key={row.uid}>
@@ -163,8 +172,9 @@ function Assessment({ classId }: { classId?: string }) {
           })}</tbody>
         </table>
       </div>}
+      </>}
     </section>}
-    {bulkOpen && data && report && <ExcusedBulkDialog lessons={reportLessons} rows={report.rows} labelFor={labelFor} excused={excused} log={report.excused.log}
+    {bulkOpen && data && report && reportLessons.length > 0 && <ExcusedBulkDialog lessons={reportLessons} rows={report.rows} labelFor={labelFor} excused={excused} log={report.excused.log}
       initialLessonId={reportLessons.some((lesson) => lesson.id === data.classroom.currentLessonId) ? data.classroom.currentLessonId! : reportLessons[0].id}
       returnFocus={bulkButton} onSave={saveExcused} onClose={() => setBulkOpen(false)} />}
     <SuccessToasts manager={toastManager} />
