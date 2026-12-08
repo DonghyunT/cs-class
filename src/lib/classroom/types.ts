@@ -152,13 +152,20 @@ export interface TeacherDashboard {
 export interface OffListAccount { uid: string; studentId: string; nickname?: string; kind: "trial" | "removed" }
 export interface AssessmentLesson { id: string; title: string; opened: boolean }
 export interface AssessmentRow { uid: string; studentId: string; nickname?: string; progress: Record<string, Pick<Progress, Stage>> }
+export type ExcusedReason = "illness" | "official" | "field-trip" | "other";
+// A lesson the teacher took out of one student's assessment, such as one missed through an excused absence.
+export interface ExcusedLesson { uid: string; lessonId: string; reason: ExcusedReason | null; memo: string; excusedAt: number; byRole: Role }
+export interface ExcusedLogEntry { id: string; at: number; uid: string; studentId: string; lessonId: string; action: "excuse" | "restore"; reason: ExcusedReason | null; memo: string; byRole: Role }
+// csExcusedAbsences/{classId}: the class's excused lessons and the newest changes first.
+export interface ExcusedAbsences { revision: number; items: ExcusedLesson[]; log: ExcusedLogEntry[] }
+export interface ExcusedChange { uid: string; lessonId: string; excused: boolean }
 export interface TeacherAssessment {
   classrooms: ClassSettings[];
   classroom: ClassSettings;
   // Regular lessons only; review lessons are left out of grades.
   lessons: AssessmentLesson[];
   // Read only when the teacher asks for chosen lessons, so opening the page reads no student work.
-  report: { lessonIds: string[]; rows: AssessmentRow[]; checkedAt: number } | null;
+  report: { lessonIds: string[]; rows: AssessmentRow[]; checkedAt: number; excused: ExcusedAbsences } | null;
 }
 export type WorkAction =
   | { type: "check-concept"; conceptId: string }

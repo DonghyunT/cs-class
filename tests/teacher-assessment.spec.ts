@@ -47,6 +47,8 @@ test.beforeEach(async ({ request }) => {
 
 test.afterEach(async () => {
   if (originalClass.exists) await classRef.set(originalClass.data()!); else await classRef.delete();
+  await db.collection("csExcusedAbsences").doc("2-6").delete();
+  await db.collection("csAccounts").doc("assessment-elsewhere").delete();
   for (const student of [...students, ...unlisted]) await db.collection("csAccounts").doc(student.uid).delete();
   for (const id of workIds) await db.collection("csWork").doc(id).delete();
 });
@@ -130,4 +132,100 @@ test("수행평가 API: 학생·담당 밖 반·복습 수업은 거절", async 
   expect((await allowed.json()).report.rows.map((row: { studentId: string }) => row.studentId)).toEqual(["20601", "20602", "20603"]);
   await readyStudent(page.request);
   expect((await page.request.get(`/api/classroom/assessment?lessons=${first.id}`, { headers })).status()).toBe(403);
+});
+
+test("수행평가 인정결석: 칩에서 빼면 그 학생만 다시 계산하고, 수업별로 한꺼번에 바꾸며 CSV·기록에 남김", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
+  // c skipped the first lesson and finished the second: (5/10 + 5/10 + 3/7) / 3 = 47% until the first is excused.
+  await db.collection("csWork").doc(`assessment-c__${second.id}`).set({ ...work(second, { practice: true }), uid: "assessment-c", classId: "2-6" });
+  await readyTeacher(page.request);
+  await page.goto("/teacher/assessment?classId=2-6");
+  await page.getByRole("button", { name: "진행률 불러오기", exact: true }).click();
+  const table = page.getByRole("table", { name: "2학년 6반 수행평가 진행률" });
+  const row = (name: string) => table.getByRole("row", { name: new RegExp(`^${name} `) });
+  await expect(row("학생 3").getByRole("cell").nth(0)).toHaveText("47%");
+  await expect(page.getByText("인정결석 제외0명", { exact: true })).toBeVisible();
+
+  const chip = row("학생 3").getByRole("button", { name: `${first.title} · 시작 전` });
+  await chip.click();
+  const editor = page.getByRole("dialog", { name: `학생 3 · ${first.title}`, exact: true });
+  await expect(editor).toContainText("시작 전 · 이 수업을 진행률에 넣을지 정해요.");
+  await expect(editor.getByRole("button", { name: "저장" })).toBeDisabled();
+  await editor.getByText("인정결석으로 빼기", { exact: true }).click();
+  await editor.getByRole("button", { name: "질병", exact: true }).click();
+  await editor.getByRole("textbox", { name: "메모 (선택)" }).fill("진단서 받음");
+  await expect(editor.locator("p").filter({ hasText: "저장하면" })).toHaveText("저장하면47% · 8점 → 100% · 30점");
+  await editor.getByRole("button", { name: "저장" }).click();
+  await expect(editor).toBeHidden();
+  await expect(page.getByText(`학생 3 · ${first.title} 수업을 인정결석으로 뺐어요.`)).toBeVisible();
+  await expect(row("학생 3").getByRole("cell").nth(0)).toHaveText("100%2개 중 1개 반영");
+  await expect(row("학생 3").getByRole("cell").nth(1)).toHaveText("30점");
+  // The reason stays off the projector until names are shown.
+  const excusedChip = row("학생 3").getByRole("button", { name: `인정 ${first.title}`, exact: true });
+  await expect(excusedChip).toBeFocused();
+  await expect(page.getByText("인정결석 제외1명 · 1개 수업", { exact: true })).toBeVisible();
+  await page.getByRole("checkbox", { name: "학번·닉네임 보기" }).check();
+  await expect(row("20603").getByRole("button", { name: `인정 ${first.title} · 질병`, exact: true })).toBeVisible();
+  let stored = (await db.collection("csExcusedAbsences").doc("2-6").get()).data()!;
+  expect(stored).toMatchObject({ revision: 1, items: [{ uid: "assessment-c", lessonId: first.id, reason: "illness", memo: "진단서 받음", byRole: "teacher" }], log: [{ uid: "assessment-c", studentId: "20603", lessonId: first.id, action: "excuse", reason: "illness", memo: "진단서 받음" }] });
+
+  // The dialog opens on the class's current lesson; finished students stay folded away.
+  await page.getByRole("button", { name: "인정결석 처리" }).click();
+  const dialog = page.getByRole("dialog", { name: "인정결석 처리" });
+  await expect(dialog.getByRole("combobox", { name: "인정결석으로 뺄 수업" })).toHaveText(first.title);
+  await expect(dialog.getByRole("checkbox")).toHaveCount(2);
+  await expect(dialog.getByRole("checkbox", { name: /20603/ })).toBeChecked();
+  await dialog.getByRole("button", { name: "끝낸 학생 1명도 보기" }).click();
+  await expect(dialog.getByRole("checkbox", { name: /20601/ })).toBeDisabled();
+  await dialog.getByRole("checkbox", { name: /20603/ }).uncheck();
+  await dialog.getByRole("checkbox", { name: /20602/ }).check();
+  await dialog.getByRole("button", { name: "체험학습" }).click();
+  await expect(dialog.getByRole("status")).toHaveText("새로 뺄 학생 1명 · 되돌릴 학생 1명");
+  await dialog.getByText("처리 기록 1건").click();
+  await expect(dialog.getByRole("listitem")).toHaveCount(1);
+  await dialog.getByRole("button", { name: "저장" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole("button", { name: "인정결석 처리" })).toBeFocused();
+  await expect(row("20603").getByRole("cell").nth(0)).toHaveText("47%");
+  await expect(row("20602").getByRole("cell").nth(0)).toHaveText("66%2개 중 1개 반영");
+  stored = (await db.collection("csExcusedAbsences").doc("2-6").get()).data()!;
+  expect(stored.revision).toBe(2);
+  expect(stored.items).toEqual([expect.objectContaining({ uid: "assessment-b", lessonId: first.id, reason: "field-trip", memo: "" })]);
+  expect(stored.log.map((entry: { studentId: string; action: string }) => `${entry.studentId} ${entry.action}`)).toEqual(["20602 excuse", "20603 restore", "20603 excuse"]);
+
+  const downloading = page.waitForEvent("download");
+  await page.getByRole("button", { name: "CSV 내려받기" }).click();
+  const lines = (await readFile((await (await downloading).path())!)).subarray(3).toString("utf8").split("\r\n");
+  expect(lines[0]).toContain('"반영 수업 수(전체 2)","인정결석 제외 수업","개념 완료","개념 전체"');
+  expect(lines[2]).toMatch(new RegExp(`^"2학년 6반","20602","'=SUM\\(1\\)","66","16","1","${first.title}\\(체험학습\\)",`));
+  expect(lines[2]).toContain('"인정","인정","인정"');
+  expect(lines[3]).toMatch(/^"2학년 6반","20603","","47","8","2","",/);
+  expect(errors).toEqual([]);
+});
+
+test("수행평가 인정결석 API: 담당 반 학생·정규 수업만, 오래된 revision은 거절하고 같은 요청 재시도는 그대로", async ({ page }) => {
+  await readyTeacher(page.request);
+  const save = (body: unknown, classId = "2-6") => page.request.post(`/api/classroom/assessment/${classId}/excused`, { headers, data: body });
+  const change = { uid: "assessment-c", lessonId: first.id, excused: true };
+  const review = RELEASED_LESSONS.find((lesson) => lesson.mode === "review")!;
+  await db.collection("csAccounts").doc("assessment-elsewhere").set({ uid: "assessment-elsewhere", role: "student", studentId: "20701", classId: "2-7", classIds: [], mustChangePassword: false, disabled: false, authVersion: 0, authBusy: null, session: null });
+  expect((await save({ revision: 0, changes: [{ ...change, lessonId: review.id }], reason: null, memo: "" })).status()).toBe(400);
+  expect((await save({ revision: 0, changes: [change, change], reason: null, memo: "" })).status()).toBe(400);
+  expect((await save({ revision: 0, changes: [change], reason: "unknown", memo: "" })).status()).toBe(400);
+  expect((await save({ revision: 0, changes: [{ ...change, uid: "assessment-elsewhere" }], reason: null, memo: "" })).status()).toBe(403);
+  expect((await save({ revision: 0, changes: [change], reason: null, memo: "" }, "3-1")).status()).toBe(403);
+  const first_ = await save({ revision: 0, changes: [change], reason: "official", memo: "" });
+  expect(first_.status()).toBe(200);
+  expect((await first_.json()).revision).toBe(1);
+  // A lost acknowledgement retried with the old revision saves nothing new.
+  const retried = await save({ revision: 0, changes: [change], reason: "official", memo: "" });
+  expect(retried.status()).toBe(200);
+  expect((await retried.json()).revision).toBe(1);
+  expect((await save({ revision: 0, changes: [{ ...change, excused: false }], reason: null, memo: "" })).status()).toBe(409);
+  const report = await (await page.request.get(`/api/classroom/assessment?classId=2-6&lessons=${first.id}`, { headers })).json();
+  expect(report.report.excused).toMatchObject({ revision: 1, items: [{ uid: "assessment-c", lessonId: first.id, reason: "official" }] });
+  await readyStudent(page.request);
+  expect((await save({ revision: 1, changes: [{ ...change, excused: false }], reason: null, memo: "" })).status()).toBe(403);
 });

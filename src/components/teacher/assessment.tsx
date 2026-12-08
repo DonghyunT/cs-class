@@ -1,13 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CheckCircle2, Download, Gauge, Users } from "lucide-react";
+import { CalendarCheck, CalendarX2, CheckCircle2, Download, Gauge, Users } from "lucide-react";
+import { Toast } from "@base-ui/react/toast";
 import { AppShell } from "@/components/app-shell";
 import { useSession, useTeacherClass } from "@/components/session-provider";
 import { Button } from "@/components/ui/button";
-import { ASSESSMENT_STAGES, assessmentCsv, assessmentScore, rowPercent, stageTotals } from "@/lib/classroom/assessment";
+import { SuccessToasts } from "@/components/ui/toast";
+import { ASSESSMENT_STAGES, EXCUSED_REASON_LABELS, assessmentCsv, assessmentResult } from "@/lib/classroom/assessment";
 import { classroomApi } from "@/lib/classroom/client";
-import type { TeacherAssessment } from "@/lib/classroom/types";
+import type { ExcusedAbsences, ExcusedChange, ExcusedReason, TeacherAssessment } from "@/lib/classroom/types";
+import { ExcusedBulkDialog, ExcusedEditor, lessonProgressText } from "./assessment-excused";
 import { problemMessage } from "./presentation";
 import { TeacherToolbar } from "./teacher-toolbar";
 import teacher from "./teacher.module.css";
@@ -19,6 +22,7 @@ export function TeacherAssessmentView({ classId }: { classId?: string }) {
 }
 
 function Assessment({ classId }: { classId?: string }) {
+  const { session } = useSession();
   const { classId: selectedClassId, setClassId } = useTeacherClass(classId);
   const [data, setData] = useState<TeacherAssessment | null>(null);
   // Starts as the class's open lessons, the ones its students' dashboards add up.
@@ -28,6 +32,9 @@ function Assessment({ classId }: { classId?: string }) {
   // Names start hidden so the table can be opened in front of a class.
   const [showNames, setShowNames] = useState(false);
   const [unfinishedOnly, setUnfinishedOnly] = useState(false);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [toastManager] = useState(() => Toast.createToastManager());
+  const bulkButton = useRef<HTMLButtonElement>(null);
   const request = useRef(0);
 
   // Callers mark the request as fetching; the effect below starts from the initial fetching state.
@@ -58,12 +65,34 @@ function Assessment({ classId }: { classId?: string }) {
   const report = data?.report ?? null;
   const reportLessons = report ? report.lessonIds.map((id) => data!.lessons.find((lesson) => lesson.id === id)!) : [];
   const stale = !!report && !!chosen && (chosen.length !== report.lessonIds.length || chosen.some((id) => !report.lessonIds.includes(id)));
-  const scored = report?.rows.map((row, index) => ({ row, index, percent: rowPercent(row, report.lessonIds) })) ?? [];
-  const shown = unfinishedOnly ? scored.filter((item) => item.percent < 100) : scored;
+  const excused = report?.excused.items.filter((item) => report.lessonIds.includes(item.lessonId)) ?? [];
+  const scored = report?.rows.map((row, index) => ({ row, index, result: assessmentResult(row, report.lessonIds, excused) })) ?? [];
+  // A student whose every chosen lesson is excused has no percent; the teacher still needs to see them.
+  const shown = unfinishedOnly ? scored.filter(({ result }) => result.percent === null || result.percent < 100) : scored;
+  const excusedStudents = new Set(excused.map((item) => item.uid)).size;
+  const labelFor = (uid: string, studentId: string) => {
+    const index = report?.rows.findIndex((row) => row.uid === uid) ?? -1;
+    if (showNames) return [studentId, report?.rows[index]?.nickname].filter(Boolean).join(" ");
+    return index < 0 ? "명단 밖 학생" : `학생 ${index + 1}`;
+  };
+
+  // Saves to csExcusedAbsences and recalculates in place: the progress already on screen does not change.
+  async function saveExcused(changes: ExcusedChange[], reason: ExcusedReason | null, memo: string): Promise<string | null> {
+    if (!data || !report) return "진행률을 먼저 불러와 주세요.";
+    try {
+      const saved: ExcusedAbsences = await classroomApi.saveExcused(data.classroom.id, report.excused.revision, changes, reason, memo, session?.uid);
+      setData((previous) => previous?.report ? { ...previous, report: { ...previous.report, excused: saved } } : previous);
+      const lessonTitle = (id: string) => reportLessons.find((lesson) => lesson.id === id)?.title ?? "";
+      const one = changes.length === 1 ? changes[0] : null;
+      const title = one ? `${labelFor(one.uid, report.rows.find((row) => row.uid === one.uid)?.studentId ?? "")} · ${lessonTitle(one.lessonId)} 수업을 ${one.excused ? "인정결석으로 뺐어요" : "다시 진행률에 넣었어요"}.` : `${lessonTitle(changes[0].lessonId)} 수업의 인정결석 처리를 저장했어요.`;
+      toastManager.close(); toastManager.add({ id: "excused", title, priority: "low" });
+      return null;
+    } catch (problem) { return problemMessage(problem); }
+  }
 
   function download() {
     if (!data || !report) return;
-    const url = URL.createObjectURL(new Blob([new Uint8Array([0xef, 0xbb, 0xbf]), assessmentCsv(data.classroom.name, reportLessons, report.rows)], { type: "text/csv;charset=utf-8" }));
+    const url = URL.createObjectURL(new Blob([new Uint8Array([0xef, 0xbb, 0xbf]), assessmentCsv(data.classroom.name, reportLessons, report.rows, excused)], { type: "text/csv;charset=utf-8" }));
     const stamp = new Intl.DateTimeFormat("sv-SE", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Seoul" }).format(report.checkedAt).replace(/\D/g, "");
     const link = document.createElement("a");
     link.href = url; link.download = `수행평가-진행률-${data.classroom.name}-${stamp}.csv`;
@@ -74,7 +103,7 @@ function Assessment({ classId }: { classId?: string }) {
 
   return <div className={teacher.page}>
     <div className={teacher.heading}>
-      <div><p className={teacher.kicker}>선생님 공간</p><h1>수행평가 진행률</h1><p>개념·퀴즈·실습을 1/3씩 반영한 전체 진행률로 점수를 계산해요. 100%면 30점, 5%가 모자랄 때마다 2점씩 내려가 최저 6점이에요.</p></div>
+      <div><p className={teacher.kicker}>선생님 공간</p><h1>수행평가 진행률</h1><p>개념·퀴즈·실습을 1/3씩 반영한 전체 진행률로 점수를 계산해요. 100%면 30점, 5%가 모자랄 때마다 2점씩 내려가 최저 6점이에요. 인정결석으로 뺀 수업은 그 학생의 계산에서 빠져요.</p></div>
     </div>
     <TeacherToolbar classId={selectedClassId ?? data?.classroom.id} classrooms={data?.classrooms ?? []} onClassChange={selectClass} onRefresh={() => reload(report?.lessonIds)} refreshing={fetching} updatedAt={report?.checkedAt ?? null} />
     {error && <div className={teacher.error} role="alert"><p>{error}</p><Button variant="outline" disabled={fetching} onClick={() => reload(report?.lessonIds)}>다시 불러오기</Button></div>}
@@ -92,39 +121,50 @@ function Assessment({ classId }: { classId?: string }) {
     </section>}
     {data && report && <section className={teacher.students} aria-labelledby="assessment-table-title">
       <div className={teacher.sectionHeading}><div><h2 id="assessment-table-title">학생별 진행률과 점수</h2><p>{reportLessons.map((lesson) => lesson.title).join(" · ")} 기준이에요.</p></div></div>
-      <div className={teacher.summary}>
+      <div className={`${teacher.summary} ${styles.summary}`}>
         <div><Users size={19} aria-hidden="true" /><span>등록 학생</span><strong>{scored.length}<small>명</small></strong></div>
-        <div><CheckCircle2 size={19} aria-hidden="true" /><span>100% (30점)</span><strong>{scored.filter((item) => item.percent === 100).length}<small>명</small></strong></div>
-        <div><Gauge size={19} aria-hidden="true" /><span>100% 미만</span><strong>{scored.filter((item) => item.percent < 100).length}<small>명</small></strong></div>
+        <div><CheckCircle2 size={19} aria-hidden="true" /><span>100% (30점)</span><strong>{scored.filter(({ result }) => result.percent === 100).length}<small>명</small></strong></div>
+        <div><Gauge size={19} aria-hidden="true" /><span>100% 미만</span><strong>{scored.filter(({ result }) => result.percent !== null && result.percent < 100).length}<small>명</small></strong></div>
+        <div><CalendarX2 size={19} aria-hidden="true" /><span>인정결석 제외</span><strong>{excusedStudents}<small>명{excused.length > 0 && ` · ${excused.length}개 수업`}</small></strong></div>
       </div>
       <div className={teacher.listToolbar}><span>{data.classroom.name}</span><div className={teacher.filters}>
         <label className={teacher.pendingFilter}><input type="checkbox" checked={showNames} onChange={(event) => setShowNames(event.target.checked)} />학번·닉네임 보기</label>
         <label className={teacher.pendingFilter}><input type="checkbox" checked={unfinishedOnly} onChange={(event) => setUnfinishedOnly(event.target.checked)} />100% 미만만</label>
+        <Button ref={bulkButton} variant="outline" disabled={!scored.length} onClick={() => setBulkOpen(true)}><CalendarCheck size={15} aria-hidden="true" />인정결석 처리</Button>
         <Button variant="outline" disabled={!scored.length} onClick={download}><Download size={15} aria-hidden="true" />CSV 내려받기</Button>
       </div></div>
       <p className={teacher.resultCount} role="status">{shown.length}명 표시 · 전체 {scored.length}명</p>
+      {scored.length > 0 && <p className={styles.legend}><span className={styles.legendSwatch} aria-hidden="true" /><span><strong>인정</strong> 표시 수업은 그 학생의 진행률 계산에서 빠져요. 남은 활동을 누르면 인정결석으로 빼거나 되돌릴 수 있어요.</span></p>}
       {!scored.length ? <div className={teacher.empty}><Users size={28} aria-hidden="true" /><h3>등록된 학생이 없어요.</h3></div> : !shown.length ? <div className={teacher.empty}><CheckCircle2 size={28} aria-hidden="true" /><h3>모든 학생이 100%예요.</h3></div> : <div className={styles.tableScroll}>
         <table className={teacher.table}><caption className="sr-only">{data.classroom.name} 수행평가 진행률</caption>
           <thead><tr><th scope="col">학생</th><th scope="col">전체 진행률</th><th scope="col">점수</th>{ASSESSMENT_STAGES.map(({ label }) => <th key={label} scope="col">{label}</th>)}<th scope="col">남은 활동</th></tr></thead>
-          <tbody>{shown.map(({ row, index, percent }) => {
-            const totals = stageTotals(row, report.lessonIds);
-            // One chip per unfinished lesson, so the list grows with lessons rather than stages.
-            const remaining = reportLessons.flatMap((lesson) => {
+          <tbody>{shown.map(({ row, index, result }) => {
+            const studentLabel = showNames ? row.studentId : `학생 ${index + 1}`;
+            // One chip per unfinished or excused lesson, so the list grows with lessons rather than stages.
+            const chips = reportLessons.flatMap((lesson) => {
               const value = row.progress[lesson.id];
+              const current = result.excused.find((item) => item.lessonId === lesson.id) ?? null;
               const missing = ASSESSMENT_STAGES.filter(({ stage }) => value[stage].completed < value[stage].total);
-              if (!missing.length) return [];
-              return [ASSESSMENT_STAGES.every(({ stage }) => !value[stage].completed) ? `${lesson.title} · 시작 전` : `${lesson.title} · ${missing.map(({ stage, label }) => `${label} ${value[stage].completed}/${value[stage].total}`).join(" · ")}`];
+              if (!current && !missing.length) return [];
+              const text = current ? <><span className={styles.excusedBadge}>인정</span>{" "}{lesson.title}{showNames && current.reason && ` · ${EXCUSED_REASON_LABELS[current.reason]}`}</> : `${lesson.title} · ${lessonProgressText(value)}`;
+              return [<li key={lesson.id}><ExcusedEditor uid={row.uid} studentLabel={studentLabel} lesson={lesson} progress={value} current={current}
+                preview={(out) => assessmentResult(row, report.lessonIds, [...excused.filter((item) => !(item.uid === row.uid && item.lessonId === lesson.id)), ...(out ? [{ uid: row.uid, lessonId: lesson.id, reason: null, memo: "", excusedAt: 0, byRole: "teacher" as const }] : [])])}
+                onSave={saveExcused}>{text}</ExcusedEditor></li>];
             });
             return <tr key={row.uid}>
               <th scope="row">{showNames ? <>{row.studentId}{row.nickname && <small className={styles.nickname}>{row.nickname}</small>}</> : `학생 ${index + 1}`}</th>
-              <td className={styles.number}>{percent}%</td>
-              <td className={styles.number}><strong>{assessmentScore(percent)}점</strong></td>
-              {ASSESSMENT_STAGES.map(({ stage }) => <td key={stage} className={styles.number}>{totals[stage].completed}/{totals[stage].total}</td>)}
-              <td>{remaining.length ? <ul className={styles.remaining}>{remaining.map((item) => <li key={item}>{item}</li>)}</ul> : <span className={teacher.noRecord}>없음</span>}</td>
+              <td className={styles.number}>{result.percent === null ? "—" : `${result.percent}%`}{result.excused.length > 0 && <small className={styles.counted}>{result.counted.length ? `${reportLessons.length}개 중 ${result.counted.length}개 반영` : "반영할 수업 없음"}</small>}</td>
+              <td className={styles.number}><strong>{result.score === null ? "—" : `${result.score}점`}</strong></td>
+              {ASSESSMENT_STAGES.map(({ stage }) => <td key={stage} className={styles.number}>{result.totals[stage].completed}/{result.totals[stage].total}</td>)}
+              <td>{chips.length ? <ul className={styles.remaining}>{chips}</ul> : <span className={teacher.noRecord}>없음</span>}</td>
             </tr>;
           })}</tbody>
         </table>
       </div>}
     </section>}
+    {bulkOpen && data && report && <ExcusedBulkDialog lessons={reportLessons} rows={report.rows} labelFor={labelFor} excused={excused} log={report.excused.log}
+      initialLessonId={reportLessons.some((lesson) => lesson.id === data.classroom.currentLessonId) ? data.classroom.currentLessonId! : reportLessons[0].id}
+      returnFocus={bulkButton} onSave={saveExcused} onClose={() => setBulkOpen(false)} />}
+    <SuccessToasts manager={toastManager} />
   </div>;
 }

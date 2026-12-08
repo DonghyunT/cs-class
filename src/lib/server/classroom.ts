@@ -4,7 +4,8 @@ import { FieldPath, type Transaction } from "firebase-admin/firestore";
 import { RELEASED_LESSONS, findLesson } from "../classroom/catalog";
 import { dropStaleAnswers, emptyWork, practiceMatches, progressFor, submissionTimes } from "../classroom/progress";
 import { isLessonMission, missionsFor, programmingProjectMatches, requiredMissionsFor } from "../classroom/programming-entry";
-import type { ClassSettings, StudentDashboard, TeacherAssessment, TeacherDashboard, Work, WorkSummary } from "../classroom/types";
+import type { ClassSettings, ExcusedAbsences, ExcusedLesson, ExcusedLogEntry, StudentDashboard, TeacherAssessment, TeacherDashboard, Work, WorkSummary } from "../classroom/types";
+import { EXCUSED_LOG_LIMIT, EXCUSED_MEMO_LIMIT, EXCUSED_REASONS } from "../classroom/assessment";
 import { isTrialStudentId } from "../classroom/roster";
 import { randomUUID } from "node:crypto";
 import { basicReviewCheck } from "../classroom/review/project";
@@ -151,6 +152,7 @@ export async function teacherAssessment(classId?: string, lessonsParam?: string)
   for (const lesson of chosen) if (lesson.practice.type === "programming") for (const mission of requiredMissionsFor(lesson.id)) paths.set(`missions/${mission.id}`, new FieldPath("missions", mission.id, "submission", "id"));
   const refs = roster.flatMap((student) => chosen.map((lesson) => workRef(student.uid, lesson.id)));
   const snapshots = refs.length ? await db.getAll(...refs, { fieldMask: [...paths.values()] }) : [];
+  const excused = await db.collection("csExcusedAbsences").doc(classroom.id).get();
   const rows = roster.map((student, index) => ({
     uid: student.uid, studentId: student.studentId, ...(student.nickname ? { nickname: student.nickname } : {}),
     progress: Object.fromEntries(chosen.map((lesson, offset) => {
@@ -159,7 +161,49 @@ export async function teacherAssessment(classId?: string, lessonsParam?: string)
       return [lesson.id, { concept, quiz, practice }];
     })),
   }));
-  return { classrooms, classroom, lessons, report: { lessonIds, rows, checkedAt: Date.now() } };
+  return { classrooms, classroom, lessons, report: { lessonIds, rows, checkedAt: Date.now(), excused: (excused.data() as ExcusedAbsences | undefined) ?? EMPTY_EXCUSED } };
+}
+const EMPTY_EXCUSED: ExcusedAbsences = { revision: 0, items: [], log: [] };
+const excusedSchema = z.object({
+  revision: revisionSchema,
+  changes: z.array(z.object({ uid: z.string().regex(/^[a-zA-Z0-9_-]{1,128}$/), lessonId: z.string().max(80), excused: z.boolean() }).strict()).min(1).max(60),
+  reason: z.enum(EXCUSED_REASONS).nullable(),
+  memo: z.string().trim().max(EXCUSED_MEMO_LIMIT),
+}).strict();
+// One document per class, like csSchedules: the teacher takes a lesson out of one student's assessment or puts it back.
+export async function saveExcusedAbsences(classId: string, payload: unknown): Promise<ExcusedAbsences> {
+  const input = excusedSchema.parse(payload);
+  const regular = RELEASED_LESSONS.filter((lesson) => lesson.mode !== "review");
+  requireCondition(input.changes.every((change) => regular.some((lesson) => lesson.id === change.lessonId)), 400, "INVALID_LESSON", "평가할 정규 수업만 뺄 수 있어요.");
+  requireCondition(new Set(input.changes.map((change) => `${change.uid}__${change.lessonId}`)).size === input.changes.length, 400, "INVALID", "같은 학생·수업을 두 번 바꿀 수 없어요.");
+  return authorized(await identity(), async (tx, account) => {
+    requireCondition(account.role !== "student" && account.classIds.includes(classId), 403, "FORBIDDEN", "담당 반만 바꿀 수 있어요.");
+    const ref = admin().db.collection("csExcusedAbsences").doc(classId);
+    const uids = [...new Set(input.changes.map((change) => change.uid))];
+    const [snapshot, ...students] = await tx.getAll(ref, ...uids.map((uid) => admin().db.collection("csAccounts").doc(uid)));
+    const accounts = new Map(students.map((student) => [student.id, student.data() as Account | undefined]));
+    requireCondition(uids.every((uid) => { const student = accounts.get(uid); return student?.role === "student" && student.classId === classId && !!student.studentId; }), 403, "FORBIDDEN", "담당 반 학생만 바꿀 수 있어요.");
+    const previous = (snapshot.data() as ExcusedAbsences | undefined) ?? EMPTY_EXCUSED;
+    const find = (uid: string, lessonId: string) => previous.items.find((item) => item.uid === uid && item.lessonId === lessonId);
+    const pending = input.changes.filter((change) => {
+      const current = find(change.uid, change.lessonId);
+      return change.excused ? !current || current.reason !== input.reason || current.memo !== input.memo : !!current;
+    });
+    // A lost acknowledgement can be retried: changes that already hold save nothing and keep the revision.
+    if (!pending.length) return previous;
+    requireCondition(previous.revision === input.revision, 409, "REVISION_CONFLICT", "다른 화면에서 인정결석 기록이 바뀌었어요. 진행률을 다시 불러온 뒤 처리해 주세요.");
+    const now = Date.now();
+    const key = (uid: string, lessonId: string) => `${uid}__${lessonId}`;
+    const items = new Map(previous.items.map((item) => [key(item.uid, item.lessonId), item]));
+    const entries: ExcusedLogEntry[] = pending.map((change) => {
+      if (change.excused) items.set(key(change.uid, change.lessonId), { uid: change.uid, lessonId: change.lessonId, reason: input.reason, memo: input.memo, excusedAt: now, byRole: account.role } satisfies ExcusedLesson);
+      else items.delete(key(change.uid, change.lessonId));
+      return { id: randomUUID(), at: now, uid: change.uid, studentId: accounts.get(change.uid)!.studentId!, lessonId: change.lessonId, action: change.excused ? "excuse" : "restore", reason: change.excused ? input.reason : null, memo: change.excused ? input.memo : "", byRole: account.role };
+    });
+    const saved: ExcusedAbsences = { revision: previous.revision + 1, items: [...items.values()], log: [...entries, ...previous.log].slice(0, EXCUSED_LOG_LIMIT) };
+    tx.set(ref, saved);
+    return saved;
+  });
 }
 function workSummary(work: Work): WorkSummary {
   const edited = work.draft.programming ? Object.entries(work.missions ?? {}).some(([id, record]) => isLessonMission(work.lessonId, id) && record.submission && !programmingProjectMatches(work.draft.programming?.projects[id], record.submission.entryProject)) : work.draft.reviewProject?.type === "flowchart" ? Object.entries(work.missions ?? {}).some(([id, record]) => record.submission && !sameReviewProject(work.draft.reviewProject, record.submission.reviewProject, id)) : !!work.submission && !practiceMatches(work.draft, work.submission);

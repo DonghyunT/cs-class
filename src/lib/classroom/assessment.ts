@@ -1,5 +1,5 @@
 import { overallPercent } from "./progress";
-import type { AssessmentLesson, AssessmentRow, Stage } from "./types";
+import type { AssessmentLesson, AssessmentRow, ExcusedLesson, ExcusedReason, Stage } from "./types";
 
 export const ASSESSMENT_STAGES: readonly { stage: Stage; label: string }[] = [{ stage: "concept", label: "개념" }, { stage: "quiz", label: "퀴즈" }, { stage: "practice", label: "실습" }];
 
@@ -22,6 +22,28 @@ export function rowPercent(row: AssessmentRow, lessonIds: readonly string[]): nu
   return overallPercent(ASSESSMENT_STAGES.map(({ stage }) => totals[stage]));
 }
 
+export const EXCUSED_REASONS = ["illness", "official", "field-trip", "other"] as const satisfies readonly ExcusedReason[];
+export const EXCUSED_REASON_LABELS: Record<ExcusedReason, string> = { illness: "질병", official: "공결", "field-trip": "체험학습", other: "기타" };
+export const EXCUSED_MEMO_LIMIT = 100;
+export const EXCUSED_LOG_LIMIT = 200;
+
+export interface AssessmentResult {
+  // Lessons that count for this student, in report order; excused lessons are left out of both sides of the ratio.
+  counted: string[];
+  excused: ExcusedLesson[];
+  // Null when every chosen lesson is excused: there is nothing to grade, so the teacher decides the score.
+  percent: number | null;
+  score: number | null;
+  totals: Record<Stage, { completed: number; total: number }>;
+}
+export function assessmentResult(row: AssessmentRow, lessonIds: readonly string[], excused: readonly ExcusedLesson[]): AssessmentResult {
+  const own = lessonIds.flatMap((id) => excused.filter((item) => item.uid === row.uid && item.lessonId === id));
+  const counted = lessonIds.filter((id) => !own.some((item) => item.lessonId === id));
+  const totals = stageTotals(row, counted);
+  const percent = counted.length ? overallPercent(ASSESSMENT_STAGES.map(({ stage }) => totals[stage])) : null;
+  return { counted, excused: own, percent, score: percent === null ? null : assessmentScore(percent), totals };
+}
+
 // Excel runs a cell that starts with = + - @ (or tab/CR) as a formula; a leading quote keeps nicknames as text.
 function cell(value: string | number): string {
   const text = String(value);
@@ -29,19 +51,20 @@ function cell(value: string | number): string {
   return `"${safe.replaceAll('"', '""')}"`;
 }
 
-// Counts sit in their own numeric cells, totals in the headers: "3/5" would open in Excel as a date.
-export function assessmentCsv(className: string, lessons: readonly AssessmentLesson[], rows: readonly AssessmentRow[]): string {
+// Counts sit in their own numeric cells; a lesson's item count sits in its header, because "3/5" would open in Excel as a date.
+// Each student's stage totals can differ once a lesson is excused, so those totals get their own columns.
+export function assessmentCsv(className: string, lessons: readonly AssessmentLesson[], rows: readonly AssessmentRow[], excused: readonly ExcusedLesson[] = []): string {
   const ids = lessons.map((lesson) => lesson.id);
   const first = rows[0];
-  const totals = first ? stageTotals(first, ids) : null;
-  const header = ["반", "학번", "닉네임", "전체 진행률(%)", "점수",
-    ...ASSESSMENT_STAGES.map(({ stage, label }) => `${label} 완료(전체 ${totals?.[stage].total ?? 0})`),
+  const header = ["반", "학번", "닉네임", "전체 진행률(%)", "점수", `반영 수업 수(전체 ${lessons.length})`, "인정결석 제외 수업",
+    ...ASSESSMENT_STAGES.flatMap(({ label }) => [`${label} 완료`, `${label} 전체`]),
     ...lessons.flatMap((lesson) => ASSESSMENT_STAGES.map(({ stage, label }) => `${lesson.title} ${label}(전체 ${first?.progress[lesson.id]?.[stage].total ?? 0})`))];
   const lines = rows.map((row) => {
-    const percent = rowPercent(row, ids), sums = stageTotals(row, ids);
-    return [className, row.studentId, row.nickname ?? "", percent, assessmentScore(percent),
-      ...ASSESSMENT_STAGES.map(({ stage }) => sums[stage].completed),
-      ...lessons.flatMap((lesson) => ASSESSMENT_STAGES.map(({ stage }) => row.progress[lesson.id]?.[stage].completed ?? 0))];
+    const result = assessmentResult(row, ids, excused);
+    const left = result.excused.map((item) => `${lessons.find((lesson) => lesson.id === item.lessonId)!.title}${item.reason ? `(${EXCUSED_REASON_LABELS[item.reason]})` : ""}`).join(" · ");
+    return [className, row.studentId, row.nickname ?? "", result.percent ?? "", result.score ?? "", result.counted.length, left,
+      ...ASSESSMENT_STAGES.flatMap(({ stage }) => [result.totals[stage].completed, result.totals[stage].total]),
+      ...lessons.flatMap((lesson) => ASSESSMENT_STAGES.map(({ stage }) => result.counted.includes(lesson.id) ? row.progress[lesson.id]?.[stage].completed ?? 0 : "인정"))];
   });
   return [header, ...lines].map((line) => line.map(cell).join(",")).join("\r\n");
 }

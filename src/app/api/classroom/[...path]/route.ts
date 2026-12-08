@@ -1,5 +1,5 @@
 import { body, failure, failureResponse, json } from "@/lib/server/http";
-import { decideReview, getWork, mutateWork, studentClassroom, studentDashboard, teacherAssessment, teacherDashboard, teacherWork, updateClass } from "@/lib/server/classroom";
+import { decideReview, getWork, mutateWork, saveExcusedAbsences, studentClassroom, studentDashboard, teacherAssessment, teacherDashboard, teacherWork, updateClass } from "@/lib/server/classroom";
 import { classroomAi } from "@/lib/server/review-ai";
 import { resetStudentPassword, setStudentListed, updateFirstEntry } from "@/lib/server/auth";
 import { readTodos, saveTodos, readSchedule, saveSchedule, refreshScheduleTimetable } from "@/lib/server/planner";
@@ -52,6 +52,7 @@ export async function POST(request: Request, context: Context) {
     if (path.length === 1 && path[0] === "todos") { operation = "classroom.todos.save"; return json(await saveTodos(input)); }
     if (path.length === 2 && path[0] === "schedule" && /^2-(?:[1-9]|1[01])$/.test(path[1])) { operation = "classroom.schedule.save"; return json(await saveSchedule(path[1], input)); }
     if (path.length === 2 && path[0] === "timetable" && /^2-(?:[1-9]|1[01])$/.test(path[1])) { operation = "classroom.timetable.refresh"; return json(await refreshScheduleTimetable(path[1], input)); }
+    if (path.length === 3 && path[0] === "assessment" && path[2] === "excused" && /^[a-zA-Z0-9_-]{1,128}$/.test(path[1])) { operation = "classroom.teacher.excused.save"; return json(await saveExcusedAbsences(path[1], input)); }
     if (path.length === 2 && path[0] === "classes") { operation = "classroom.classes.update"; return json(await updateClass(path[1], input)); }
     if (path.length === 2 && path[0] === "first-entry" && /^2-(?:[1-9]|1[01])$/.test(path[1])) { operation = "classroom.first-entry.update"; return json(await updateFirstEntry(path[1], input)); }
     if (path.length === 3 && path[0] === "students" && path[2] === "reset" && /^[a-zA-Z0-9_-]{1,128}$/.test(path[1])) { operation = "classroom.student.password.reset"; return json(await resetStudentPassword(path[1], input)); }
