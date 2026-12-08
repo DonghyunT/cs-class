@@ -229,3 +229,25 @@ test("수행평가 인정결석 API: 담당 반 학생·정규 수업만, 오래
   await readyStudent(page.request);
   expect((await save({ revision: 1, changes: [{ ...change, excused: false }], reason: null, memo: "" })).status()).toBe(403);
 });
+
+test("수행평가 인정결석: 다시 불러오는 중에 저장해도 늦게 온 응답이 저장한 기록을 덮지 않음", async ({ page }) => {
+  await readyTeacher(page.request);
+  await page.goto("/teacher/assessment?classId=2-6");
+  await page.getByRole("button", { name: "진행률 불러오기", exact: true }).click();
+  const row = page.getByRole("table", { name: "2학년 6반 수행평가 진행률" }).getByRole("row", { name: /^학생 3 / });
+  await expect(row.getByRole("cell").nth(0)).toHaveText("0%");
+  // The reload reads the excusals before the save lands, then answers after it.
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/api/classroom/assessment?*", async (route) => { const response = await route.fetch(); await held; await route.fulfill({ response }); });
+  await page.getByRole("button", { name: "진행률 다시 불러오기", exact: true }).click();
+  await row.getByRole("button", { name: `${first.title} · 시작 전` }).click();
+  const editor = page.getByRole("dialog", { name: `학생 3 · ${first.title}`, exact: true });
+  await editor.getByText("인정결석으로 빼기", { exact: true }).click();
+  await editor.getByRole("button", { name: "저장" }).click();
+  await expect(editor).toBeHidden();
+  release();
+  await expect(page.getByRole("button", { name: "진행률 다시 불러오기", exact: true })).toBeEnabled();
+  await expect(row.getByRole("button", { name: `인정 ${first.title}`, exact: true })).toBeVisible();
+  await expect(row.getByRole("cell").nth(0)).toHaveText("0%2개 중 1개 반영");
+});

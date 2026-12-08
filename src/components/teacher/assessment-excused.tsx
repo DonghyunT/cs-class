@@ -14,6 +14,7 @@ export type ExcusedSave = (changes: ExcusedChange[], reason: ExcusedReason | nul
 
 const byLabel = (role: Role) => role === "instructor" ? "강사" : "선생님";
 export const excusedTime = (time: number) => new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Seoul" }).format(time);
+const excusedDate = (time: number) => new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric", timeZone: "Asia/Seoul" }).format(time);
 function lessonDone(value: AssessmentRow["progress"][string]) { return ASSESSMENT_STAGES.every(({ stage }) => value[stage].completed >= value[stage].total); }
 const resultText = (result: AssessmentResult) => result.percent === null ? "반영할 수업 없음" : `${result.percent}% · ${result.score}점`;
 
@@ -117,7 +118,8 @@ export function ExcusedBulkDialog({ lessons, rows, labelFor, excused, log, initi
   const lesson = lessons.find((item) => item.id === lessonId)!;
   const title = (id: string) => lessons.find((item) => item.id === id)?.title ?? "지금 고르지 않은 수업";
   function pick(next: string) {
-    setLessonId(next); setError(""); setShowDone(false);
+    // A reason typed for one lesson must not ride along to another.
+    setLessonId(next); setError(""); setShowDone(false); setReason(null); setMemo("");
     setDraft(new Set(excused.filter((item) => item.lessonId === next).map((item) => item.uid)));
   }
   async function save() {
@@ -142,7 +144,7 @@ export function ExcusedBulkDialog({ lessons, rows, labelFor, excused, log, initi
               <input type="checkbox" checked={draft.has(row.uid)} disabled={done} onChange={(event) => setDraft((previous) => { const next = new Set(previous); if (event.target.checked) next.add(row.uid); else next.delete(row.uid); return next; })} />
               <strong>{labelFor(row.uid, row.studentId)}</strong>
               <span>{lessonProgressText(value, true)}</span>
-              {done ? <small>끝낸 수업</small> : item ? <small className={styles.savedTag}>인정 · {excusedTime(item.excusedAt).replace(/ (오전|오후).*/, "")}</small> : <small />}
+              {done ? <small>끝낸 수업</small> : item ? <small className={styles.savedTag}>인정 · {excusedDate(item.excusedAt)}</small> : <small />}
             </label>;
           })}
         </div>

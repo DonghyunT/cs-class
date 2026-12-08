@@ -42,7 +42,9 @@ function Assessment({ classId }: { classId?: string }) {
     const version = ++request.current;
     return classroomApi.assessment(selectedClassId, lessonIds).then((result) => {
       if (version !== request.current) return;
-      setData(result); setError("");
+      // A save that finished while this read was on its way is newer than the excusals the read carries.
+      setData((previous) => previous?.report && result.report && previous.classroom.id === result.classroom.id && previous.report.excused.revision > result.report.excused.revision ? { ...result, report: { ...result.report, excused: previous.report.excused } } : result);
+      setError("");
       setChosen((previous) => previous ?? result.lessons.filter((lesson) => lesson.opened).map((lesson) => lesson.id));
     }, (problem: unknown) => {
       if (version === request.current) setError(problemMessage(problem));
