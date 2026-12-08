@@ -2,7 +2,7 @@
 .lessonChoices { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 18px; padding: 0; border: none; }
 /* The assessment switch: one row of two pills above the lesson choices. */
 .parts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-.parts button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px; border: 1px solid #dce3ed; border-radius: 999px; background: white; color: #3b4757; font-size: 14px; cursor: pointer; }
+.lessons .parts button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px; border: 1px solid #dce3ed; border-radius: 999px; background: white; color: #3b4757; font-size: 14px; cursor: pointer; }
 .parts button small { color: #526173; font-size: 12px; font-weight: 450; }
 .parts button[aria-pressed="true"] { border-color: #376fc8; background: #eaf1fc; color: #1f4f9c; font-weight: 650; }
 .parts button:focus-visible { outline: 3px solid #376fc8; outline-offset: 2px; }
@@ -14,9 +14,12 @@
 .nickname { display: block; color: #526173; font-size: 12px; font-weight: 450; }
 .number { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .remaining { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+/* "없음" takes a chip's height, so rows with and without remaining work are equally tall. */
+.tableScroll td:last-child > span { display: flex; align-items: center; min-height: 30px; }
 .remaining li { padding: 3px 8px; border-radius: 8px; background: #f0f3f7; color: #526173; font-size: 12px; white-space: nowrap; }
 /* Excused lessons: a soft hatched lavender, so they read apart from both unfinished chips and zero scores. */
-.summary { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* teacher.module.css has rules of the same weight (.summary, .page button) and loads after this file in the production build, so the overrides here carry one more selector. */
+div.summary { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .summary > div:nth-child(4) svg { color: #6e5f93; background: #f1edf9; }
 .counted { display: block; margin-top: 2px; color: #6e5f93; font-size: 12px; font-weight: 500; }
 .legend { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 9px 14px; border: 1px solid #ece7f6; border-radius: 12px; background: #faf8fd; color: #5a5072; font-size: 13px; line-height: 1.6; }
@@ -89,7 +92,7 @@
 .doneToggle:focus-visible { outline: 3px solid #376fc8; outline-offset: 2px; border-radius: 6px; }
 .bulkFooter > span { margin-right: auto; color: #526173; font-size: 14px; }
 @media (max-width: 900px) {
-  .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 18px; }
+  div.summary { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 18px; }
   .summary > div:nth-child(3) { border-left: none; }
 }
 @media (max-width: 600px) {
