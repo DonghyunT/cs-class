@@ -30,7 +30,19 @@ export async function studentClass(tx: Transaction, account: Account) {
   requireCondition(account.role === "student" && account.classId, 403, "FORBIDDEN", "학생 계정으로 입장해 주세요.");
   const classroom = (await tx.get(admin().db.collection("csClasses").doc(account.classId))).data() as ClassSettings | undefined;
   requireCondition(classroom, 404, "CLASS_NOT_FOUND", "아직 반이 준비되지 않았어요. 선생님께 알려 주세요.");
+  openLessons.set(account.classId, { ids: classroom.openedLessonIds, at: Date.now() });
   return classroom;
+}
+// Every save and work read checks that the lesson is open, which cost a class read each time. This server's last read
+// of the class may allow one for 30 seconds; a refusal always reads again, so only a lesson closed on another server
+// stays open here that long.
+const OPEN_LESSONS_MS = 30_000;
+const openLessons = new Map<string, { ids: string[]; at: number }>();
+async function requireOpenLesson(tx: Transaction, account: Account, lessonId: string) {
+  requireCondition(account.role === "student" && account.classId, 403, "FORBIDDEN", "학생 계정으로 입장해 주세요.");
+  const known = openLessons.get(account.classId);
+  if (known && Date.now() - known.at < OPEN_LESSONS_MS && known.ids.includes(lessonId)) return;
+  requireCondition((await studentClass(tx, account)).openedLessonIds.includes(lessonId), 403, "LESSON_CLOSED", "우리 반에 아직 열리지 않은 수업이에요.");
 }
 export async function studentDashboard(): Promise<StudentDashboard> {
   return authorizedRead(await identity(), async (tx, account) => {
@@ -51,8 +63,7 @@ export async function studentClassroom(): Promise<Pick<StudentDashboard, "classr
 export async function getWork(lessonId: string) {
   requireCondition(findLesson(lessonId), 404, "NOT_FOUND", "수업을 찾을 수 없어요.");
   return authorizedRead(await identity(), async (tx, account) => {
-    const classroom = await studentClass(tx, account);
-    requireCondition(classroom.openedLessonIds.includes(lessonId), 403, "LESSON_CLOSED", "우리 반에 아직 열리지 않은 수업이에요.");
+    await requireOpenLesson(tx, account, lessonId);
     return toWork((await tx.get(workRef(account.uid, lessonId))).data() as StoredWork | undefined, lessonId);
   });
 }
@@ -65,8 +76,7 @@ export async function mutateWork(lessonId: string, payload: unknown, actionReque
   const missionId = act && "missionId" in act.action ? act.action.missionId : undefined;
   if (lesson.practice.type === "programming" && missionId) requireCondition(isLessonMission(lesson.id, missionId), 400, "MISSION_REQUIRED", "확인할 미션을 선택해 주세요.");
   return authorized(await identity(), async (tx, account) => {
-    const classroom = await studentClass(tx, account);
-    requireCondition(classroom.openedLessonIds.includes(lessonId), 403, "LESSON_CLOSED", "우리 반에 아직 열리지 않은 수업이에요.");
+    await requireOpenLesson(tx, account, lessonId);
     const ref = workRef(account.uid, lessonId);
     const previous = toWork((await tx.get(ref)).data() as StoredWork | undefined, lessonId);
     const project = save?.draft.reviewProject ?? previous.draft.reviewProject;
@@ -242,7 +252,7 @@ export async function decideReview(uid: string, lessonId: string, payload: unkno
 export async function updateClass(classId: string, payload: unknown) {
   const change = z.object({ revision: revisionSchema, currentLessonId: z.string().max(80).nullable(), openedLessonIds: z.array(z.string().max(80)).max(60) }).strict().parse(payload);
   requireCondition(new Set(change.openedLessonIds).size === change.openedLessonIds.length && change.openedLessonIds.every((id) => findLesson(id)) && (!change.currentLessonId || change.openedLessonIds.includes(change.currentLessonId)), 400, "INVALID_LESSON", "열린 수업 중에서 이번 수업을 선택해 주세요.");
-  return authorized(await identity(), async (tx, account) => {
+  const saved = await authorized(await identity(), async (tx, account) => {
     requireCondition(account.role !== "student" && account.classIds.includes(classId), 403, "FORBIDDEN", "담당 반만 변경할 수 있어요.");
     const ref = admin().db.collection("csClasses").doc(classId); const previous = (await tx.get(ref)).data() as ClassSettings | undefined;
     requireCondition(previous, 404, "CLASS_NOT_FOUND", "반을 찾을 수 없어요.");
@@ -251,4 +261,6 @@ export async function updateClass(classId: string, payload: unknown) {
     const next = { ...previous, ...change, revision: previous.revision + 1 };
     tx.set(ref, next); return next;
   });
+  openLessons.delete(classId);
+  return saved;
 }
