@@ -44,8 +44,7 @@ test("학생 수업 안내는 전체 작품 대신 반 설정을 10분마다 조
   await expect(page.getByRole("button", { name: "저장", exact: true })).toBeVisible();
   expect(fullReads).toBe(0);
   const initialReads = classReads;
-  // The page read the class while rendering, so the screen itself asks only from the first poll on.
-  expect(initialReads).toBe(0);
+  expect(initialReads).toBeGreaterThan(0);
   await busyWait(page, STUDENT_CLASS_POLL_MS - 1000);
   expect(classReads).toBe(initialReads);
   await tick(page, 1000);

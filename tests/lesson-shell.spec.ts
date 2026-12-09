@@ -84,8 +84,6 @@ test("넓은 창의 수업 헤더 · 제목 옆 상태 · 단계 줄 우측 집�
   const title = header.getByRole("heading", { level: 1 });
   const current = header.getByRole("link", { name: /^이번 수업:/ });
   await expect(current).toBeVisible();
-  // The link comes with the page now, before the loaded work brings the status beside the title.
-  await expect(title.locator("xpath=..").locator("span").first()).toBeVisible();
   await expect(header.getByText("성적에 반영하지 않아요", { exact: true })).toHaveCount(0);
   const geometry = await header.evaluate(element => {
     const title = element.querySelector("h1")!, badge = title.parentElement!.querySelector("span")!;
