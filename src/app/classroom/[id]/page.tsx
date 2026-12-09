@@ -19,13 +19,15 @@ export default async function Page({
   if (!lesson) notFound();
   if (!isConfigured()) return <Classroom lesson={null} />;
   // Only the sign-in and the class's opened lessons gate the page; the screen loads the work itself.
-  let opened: boolean;
-  try { opened = (await studentClassroom()).classroom.openedLessonIds.includes(id); }
+  let opened: Awaited<ReturnType<typeof studentClassroom>>;
+  try { opened = await studentClassroom(); }
   catch (error) {
     if (error instanceof ServiceError && error.status === 401) redirect("/login/student");
     if (error instanceof ServiceError && error.status === 403) redirect("/student");
     throw error;
   }
-  if (!opened) redirect("/student");
-  return <Classroom lesson={lesson} returnOrigin={returnOrigin} />;
+  if (!opened.classroom.openedLessonIds.includes(id)) redirect("/student");
+  // This read also tells the screen which other lesson is the current one, so it does not ask again on opening.
+  const otherCurrent = opened.lessons.find((item) => item.id === opened.classroom.currentLessonId && item.id !== id);
+  return <Classroom lesson={lesson} returnOrigin={returnOrigin} otherCurrent={otherCurrent} />;
 }
