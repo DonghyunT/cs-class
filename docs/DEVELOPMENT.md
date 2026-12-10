@@ -10,7 +10,7 @@
 
 ### 1.1 시스템 요구사항
 - **Node.js:** `v24.x` (LTS) 중 24.12 이상(`firebase` 13의 `@firebase/app`·`@firebase/auth`가 `>=24.12.0` 요구)
-- **npm:** `12.2.3`(`npm install -g npm@12.2.3`). Node 24에 딸려 오는 npm 11은 `allowScripts`에 없는 설치 스크립트를 경고만 하고 실행하므로 PC와 CI([CI 구성](#검증))를 같은 버전으로 맞춥니다. 버전을 올릴 때는 두 workflow의 `npm install -g npm@` 줄과 이 줄을 함께 고칩니다. 잠금 파일을 다시 계산하는 명령(`npm install --package-lock-only`·`npm audit fix`)이 `EALLOWREMOTE`로 멈추면 `--allow-remote=all`을 붙입니다(`@tailwindcss/oxide-wasm32-wasi` 꾸러미를 받아 안에 묶인 의존성을 읽어야 해서 납니다).
+- **npm:** `12.2.3`(`npm install -g npm@12.2.3`). Node 24에 딸려 오는 npm 11은 `allowScripts`에 없는 설치 스크립트를 경고만 하고 실행하므로 PC와 CI([CI 구성](#검증)), Vercel 빌드(`vercel.json`의 `installCommand`)를 같은 버전으로 맞춥니다. 버전을 올릴 때는 두 workflow의 `npm install -g npm@` 줄, `vercel.json`, 이 줄을 함께 고칩니다(앞의 둘이 어긋나면 `tests/ci-policy.test.mjs`가 실패). Vercel은 기본 설치와 같은 `install`을 써서 빌드 캐시의 `node_modules`를 그대로 씁니다. 잠금 파일을 다시 계산하는 명령(`npm install --package-lock-only`·`npm audit fix`)이 `EALLOWREMOTE`로 멈추면 `--allow-remote=all`을 붙입니다(`@tailwindcss/oxide-wasm32-wasi` 꾸러미를 받아 안에 묶인 의존성을 읽어야 해서 납니다).
 - **Java:** `JDK 21+` (Firebase Auth/Firestore 에뮬레이터 구동용, `java -version` 확인). Windows는 PC마다 `winget install EclipseAdoptium.Temurin.21.JDK`로 설치한 뒤 터미널과 에이전트 앱을 다시 엽니다.
 - **Chromium(E2E):** `npx playwright install --only-shell chromium`
 - **Git & PowerShell / Bash**

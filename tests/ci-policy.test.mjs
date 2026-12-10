@@ -377,6 +377,10 @@ test("the cache workflow saves on main the same caches verify.yml's jobs restore
     assert.equal(npmStep(job)?.[0], npmStep(checks)[0]);
     assert.ok(npmStep(job).index < job.indexOf("- run: npm ci\n"));
   }
+  // Vercel installs with the same npm: without installCommand it uses Node's own, which runs unapproved scripts.
+  const vercel = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8"));
+  const pinned = vercel.installCommand?.match(/^npx -y (npm@\d+\.\d+\.\d+) install$/)?.[1];
+  assert.equal(`      - run: npm install -g ${pinned}\n`, npmStep(checks)[0]);
 });
 
 test("the fingerprint changes with every non-document file and with nothing else", () => {
