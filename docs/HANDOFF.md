@@ -31,7 +31,7 @@
 - **검사 불안정:** `main` CI `programming-classroom`·`conditionals` 10초 대기, 로컬 `programming-classroom`·`flowchart-auto-completion`·`review-flowchart` 빈 기호·`guest-login`·`student-ui` 첫 화면·`manual-save-entry` 재실행 통과 이력(원인 미확정, 반복 시 [대기 기준](DEVELOPMENT.md#34-디버깅-및-flaky-방지-원칙) 점검). #145가 거짓 미저장 한 원인을 고쳤으나 `manual-save-entry` 동일 원인 여부는 미확인.
 - **시간표(#147):** 컴시간 형식 변경 대응 뒤 운영 예약 실행 미확인.
 - **로그인 제한(#117):** 한도 내 쓰기 비용·공용 IP 잠김 잔존(방화벽 미적용). `csRateLimits`·`csGoogleExchanges` 보관 기간·정리 작업 없음.
-- **의존성:** 12/10 `npm audit` 14건(critical 0). high 1건은 개발용 `firebase-tools`의 `tar`, 운영 2건은 `firebase-admin`이 끌어오는 `uuid`(moderate)이고 최신판에도 남아 있습니다. npm 11.21.3으로 잠금 파일을 다시 계산하면 `@tailwindcss/oxide-wasm32-wasi`에 묶인 의존성 66줄이 더해집니다(`npm ci`는 지금 잠금 파일을 그대로 받음).
+- **의존성:** 12/10 `npm audit` 14건(critical 0). high 1건은 개발용 `firebase-tools`의 `tar`, 운영 2건은 `firebase-admin`이 끌어오는 `uuid`(moderate)이고 최신판에도 남아 있습니다. npm 11.21.3으로 잠금 파일을 다시 계산하면 `@tailwindcss/oxide-wasm32-wasi`에 묶인 의존성 66줄이 추가만 됩니다(버전 변화 없음). Vercel은 Node 24의 npm으로 기본 설치(`npm install`)를 합니다.
 - **Firestore 무료 한도:** 10/21 두 반(엔트리) 읽기 약 3만·쓰기 약 1.4만(저장·채점만 반당 쓰기 약 1천)이라 일일 무료 읽기 5만 내 미보장. 12/9 코드로 센 읽기: 저장·채점 2(#158 전 3), 학생 홈·수업 목록·배지 각 2+열린 수업 수, 접속 유지 3분마다 1, 교사 현황 약 73. 결제 계정이 연결돼 있어 넘어도 수업은 멈추지 않고 넘은 만큼 과금되며([운영 환경 현황](FIREBASE_SETUP.md#운영-환경-현황)), 목표는 무료 한도 안 운영입니다(12/10 사용자). 운영 실측·예산 알림 설정은 미확인.
 - **Vercel 무료 한도:** 30일 CDN·함수 각 1M, Active CPU 4h(11/2 94% 도달로 조회 간격 연장, #101). 11/30 연결 도구로 합계 미조회→대시보드 Usage 확인, 부족 시 Pro(10M 월 $20, [정액 CDN](https://vercel.com/docs/pricing/flat-rate-cdn)) 검토. `/_next/static` 분리 금지(버전 어긋나면 전체 중단). [Hobby 안내](https://vercel.com/docs/plans/hobby)는 한도 초과 시 30일 뒤 복구만 적고 정지 여부 미기재.
 - **수행평가 조회:** `진행률 불러오기` 1회 학생×수업 수 읽기(30명×30수업≈900건, 미실측). 작품 복제 미탐지, 학업성적관리규정·Firefox CSV 미확인.
