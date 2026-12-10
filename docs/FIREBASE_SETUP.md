@@ -239,7 +239,7 @@ Auth 비밀번호 변경 뒤 DB 확정이 실패하면 이전 접속을 살리�
 | Firestore 규칙 | 전체 거부(서버 전용). 운영 적용본은 저장소 `firestore.rules`와 주석만 다름(주석은 9/28 `ba0dbc7` 판본) | 2026-11-05 사용자 승인으로 기본 DB 규칙을 읽어 대조 |
 | 배포 보존 기간 | Build and Deployment의 Deployment Retention Policy 네 항목 모두 1주. Hobby 롤백은 직전 Production까지만 되므로 늘리지 않음 | 2026-10-18 대시보드 확인(Deployment Storage 4.97/10 GB) |
 | 시간표 Cron | Production 일일 예약 Enabled | 2026-10-13(문서 기록) |
-| 결제·AI TTL | 결제 계정 연결, `csAiCache`·`csAiRequests`의 `expiresAt` TTL 인덱스 적용 | 2026-10-13(문서 기록) |
+| 결제·AI TTL | 결제 계정 연결(Blaze 요금제). 수업 중 무료 한도 초과로 멈추지 않게 하려는 것이며, 과금 없이 무료 한도 안에서 운영하는 것이 목표. 예산 알림 설정 여부 미확인. `csAiCache`·`csAiRequests`의 `expiresAt` TTL 인덱스 적용 | 결제 연결·목적은 2026-12-10 사용자 확인, TTL은 2026-10-13(문서 기록) |
 | 질문 인덱스 | `csQuestions`(`classId ASC / createdAt DESC`) READY | 2026-10-10([보관 인계 원문](archive/cs-class/2026-10-10-before-consulting-release/HANDOFF.md)) |
 | 손들기 인덱스 | `csHelpRequests` 복합 인덱스의 운영 배포 여부 미확인. 손들기 중지 중이라 앱 배포의 선행 조건은 아님 | 2026-10-15 |
 | 인증 제공자 | 이메일/비밀번호·Google 활성. 네이티브 비밀번호 정책(Require·최소 8자·영문/숫자)의 강제 여부와 Identity Toolkit 남용 방어·할당량이 동시 입장 규모에 맞는지는 미확인 | 2026-10-13(문서 기록). 할당량은 확인 기록 없음 |
