@@ -59,7 +59,7 @@ Google 로그인을 확인할 때는 승인된 `localhost`를 사용해 [교사 
 
 질문 인덱스(`csQuestions`)와 Firestore 규칙의 운영 적용은 [Firestore 규칙·인덱스·TTL 배포](#firestore-규칙인덱스ttl-배포)를 따릅니다.
 
-연결 프로젝트는 `cs-class`(`prj_RUUtcTMukVY9kjudgDr6VA89KKxP`)입니다. Root Directory는 비워 둔 저장소 루트, Framework Preset은 Next.js, Node.js는 24.x(`package.json`의 `engines.node`가 같은 값으로 고정)이며 빌드·설치·출력은 프레임워크 기본값을 사용합니다. Git 자동 배포는 `main`(Production)만 하며(`vercel.json`), Preview는 아래 [수동 Preview](#수동-preview)로만 만듭니다. 조회 응답에 루트 설정이 없으면 Build and Deployment 화면에서 확인합니다. 한 도구나 API의 403을 전체 연결 불가로 일반화하지 않습니다.
+연결 프로젝트는 `cs-class`(`prj_RUUtcTMukVY9kjudgDr6VA89KKxP`)입니다. Root Directory는 비워 둔 저장소 루트, Framework Preset은 Next.js, Node.js는 24.x(`package.json`의 `engines.node`가 같은 값으로 고정)이며 빌드·출력은 프레임워크 기본값을 사용합니다. 설치만 `vercel.json`의 `installCommand`로 npm 버전을 고정합니다([DEVELOPMENT §1.1](DEVELOPMENT.md#다른-pc에서-시작)). Git 자동 배포는 `main`(Production)만 하며(`vercel.json`), Preview는 아래 [수동 Preview](#수동-preview)로만 만듭니다. 조회 응답에 루트 설정이 없으면 Build and Deployment 화면에서 확인합니다. 한 도구나 API의 403을 전체 연결 불가로 일반화하지 않습니다.
 
 Node 서버 함수는 `vercel.json`의 `regions: ["icn1"]`로 서울에 배치합니다. 기본 Firestore도 서울이므로 반 조회·인증·저장마다 미국 서버를 왕복하지 않도록 한 설정입니다. [Vercel 공식 지역 설정](https://vercel.com/docs/functions/configuring-functions/region)에 따라 새 배포부터 적용되며 정적 파일의 CDN 배치와 구분합니다. 공개 후 배포의 `regions`·SHA·별칭과 인증 API를 확인합니다. 복구가 필요하면 이 설정만 이전 값으로 되돌려 재배포하며 데이터베이스·반 설정·학생 기록은 이동하거나 초기화하지 않습니다.
 
