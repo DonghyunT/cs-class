@@ -52,6 +52,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
+      # The npm the PCs use (docs/DEVELOPMENT.md §1.1). Node 24 ships npm 11, which does not block install scripts.
+      - run: npm install -g npm@12.2.3
       - uses: actions/cache@v6
         with:
           path: ~/.npm
@@ -82,6 +84,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
+      - run: npm install -g npm@12.2.3
       # Read-only: the checks job saves both caches.
       - uses: actions/cache/restore@v6
         with:

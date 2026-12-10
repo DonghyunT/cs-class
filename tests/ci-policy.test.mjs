@@ -370,6 +370,13 @@ test("the cache workflow saves on main the same caches verify.yml's jobs restore
   assert.doesNotMatch(warm, /^ {2}app:/m);
   const install = warm.indexOf("- run: npm ci\n"), build = warm.indexOf("- run: npm run build\n");
   assert.ok(install > warm.lastIndexOf("uses: actions/cache@") && build > install);
+  // Every job that installs uses one npm version, set before `npm ci`: a job left on Node's own npm would skip the
+  // allowScripts check, and a different version would install differently from the jobs beside it.
+  const npmStep = text => text.match(/^ {6}- run: npm install -g npm@\d+\.\d+\.\d+\n/m);
+  for (const job of [warm, checks, e2e]) {
+    assert.equal(npmStep(job)?.[0], npmStep(checks)[0]);
+    assert.ok(npmStep(job).index < job.indexOf("- run: npm ci\n"));
+  }
 });
 
 test("the fingerprint changes with every non-document file and with nothing else", () => {

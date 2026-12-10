@@ -21,6 +21,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
+      - run: npm install -g npm@12.2.3
       # The same two steps as verify.yml's checks job, or the caches stop matching (tests/ci-policy.test.mjs).
       - uses: actions/cache@v6
         with:

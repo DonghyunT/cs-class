@@ -10,6 +10,7 @@
 
 ### 1.1 시스템 요구사항
 - **Node.js:** `v24.x` (LTS) 중 24.12 이상(`firebase` 13의 `@firebase/app`·`@firebase/auth`가 `>=24.12.0` 요구)
+- **npm:** `12.2.3`(`npm install -g npm@12.2.3`). Node 24에 딸려 오는 npm 11은 `allowScripts`에 없는 설치 스크립트를 경고만 하고 실행하므로 PC와 CI([CI 구성](#검증))를 같은 버전으로 맞춥니다. 버전을 올릴 때는 두 workflow의 `npm install -g npm@` 줄과 이 줄을 함께 고칩니다. `npm install --package-lock-only`가 `EALLOWREMOTE`로 멈추면 `--allow-remote=all`을 붙입니다.
 - **Java:** `JDK 21+` (Firebase Auth/Firestore 에뮬레이터 구동용, `java -version` 확인). Windows는 PC마다 `winget install EclipseAdoptium.Temurin.21.JDK`로 설치한 뒤 터미널과 에이전트 앱을 다시 엽니다.
 - **Chromium(E2E):** `npx playwright install --only-shell chromium`
 - **Git & PowerShell / Bash**
@@ -225,7 +226,7 @@ node --input-type=module -e "import { spawn } from 'node:child_process'; import 
 
 **CI 구성:** 자동 CI([`verify.yml`](../.github/workflows/verify.yml))는 네 작업으로 돕니다.
 - `plan`: 범위를 정하고 정책·문서 검사를 합니다.
-- `checks`(lint, typecheck, 단위 검사, 빌드)와 `e2e`(위 선별/스모크 검사): 비문서 변경일 때 함께 돕니다. `verified`이면 앞선 PR 실행 결과로 대신해 둘 다 건너뜁니다. `e2e`는 검사 파일을 3개 작업이 나누어 돌며, 작업마다 가상 머신과 에뮬레이터가 따로입니다(한 작업 안은 `playwright.config.ts`의 `workers: 1`).
+- `checks`(lint, typecheck, 단위 검사, 빌드)와 `e2e`(위 선별/스모크 검사): 비문서 변경일 때 함께 돕니다. 둘과 `cache.yml`은 `npm ci` 전에 [§1.1](#다른-pc에서-시작)의 npm 버전을 설치하며, 세 곳의 버전이 같은지 `tests/ci-policy.test.mjs`가 확인합니다. `verified`이면 앞선 PR 실행 결과로 대신해 둘 다 건너뜁니다. `e2e`는 검사 파일을 3개 작업이 나누어 돌며, 작업마다 가상 머신과 에뮬레이터가 따로입니다(한 작업 안은 `playwright.config.ts`의 `workers: 1`).
 - `app`: 앞의 작업이 모두 성공했을 때만 성공합니다(판정은 [`ci-policy.mjs`](../scripts/ci-policy.mjs)의 `gatePassed`).
 - 캐시: [`cache.yml`](../.github/workflows/cache.yml)이 `main` push마다(문서만 바뀐 push 제외) 설치·빌드 캐시를 저장해, PR의 첫 실행도 캐시를 읽게 합니다. PR이 저장한 캐시는 그 PR만 읽을 수 있고, `verify.yml`의 `main` 실행은 대부분 `verified`라 설치·빌드를 건너뛰기 때문입니다. 두 파일의 캐시 단계가 다르면 오류 없이 빗나가므로 `tests/ci-policy.test.mjs`가 같음을 확인합니다.
 
