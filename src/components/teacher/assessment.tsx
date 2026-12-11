@@ -7,8 +7,9 @@ import { AppShell } from "@/components/app-shell";
 import { useSession, useTeacherClass } from "@/components/session-provider";
 import { Button } from "@/components/ui/button";
 import { SuccessToasts } from "@/components/ui/toast";
-import { ASSESSMENT_PARTS, ASSESSMENT_STAGES, EXCUSED_REASON_LABELS, type AssessmentPart, assessmentCsv, assessmentPart, assessmentResult } from "@/lib/classroom/assessment";
+import { ASSESSMENT_PARTS, ASSESSMENT_STAGES, EXCUSED_REASON_LABELS, type AssessmentPart, assessmentPart, assessmentResult, assessmentSheet } from "@/lib/classroom/assessment";
 import { classroomApi } from "@/lib/classroom/client";
+import { xlsx } from "@/lib/classroom/xlsx";
 import type { ExcusedAbsences, ExcusedChange, ExcusedReason, TeacherAssessment } from "@/lib/classroom/types";
 import { ExcusedBulkDialog, ExcusedEditor, lessonProgressText } from "./assessment-excused";
 import { problemMessage } from "./presentation";
@@ -27,7 +28,7 @@ function Assessment({ classId }: { classId?: string }) {
   const [data, setData] = useState<TeacherAssessment | null>(null);
   // Starts as the class's open lessons, the ones its students' dashboards add up.
   const [chosen, setChosen] = useState<string[] | null>(null);
-  // Which assessment the lesson choices, table and CSV show; starts on the one the class's current lesson belongs to.
+  // Which assessment the lesson choices and table show; starts on the one the class's current lesson belongs to.
   const [part, setPart] = useState<AssessmentPart | null>(null);
   const [fetching, setFetching] = useState(true);
   const [error, setError] = useState("");
@@ -101,10 +102,15 @@ function Assessment({ classId }: { classId?: string }) {
 
   function download() {
     if (!data || !report) return;
-    const url = URL.createObjectURL(new Blob([new Uint8Array([0xef, 0xbb, 0xbf]), assessmentCsv(data.classroom.name, reportLessons, report.rows, excused, activePart)], { type: "text/csv;charset=utf-8" }));
-    const stamp = new Intl.DateTimeFormat("sv-SE", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Seoul" }).format(report.checkedAt).replace(/\D/g, "");
+    const checkedAt = new Intl.DateTimeFormat("sv-SE", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Seoul" }).format(report.checkedAt);
+    // One workbook holds both assessments, a sheet for each one that has loaded lessons.
+    const sheets = ASSESSMENT_PARTS.flatMap((item) => {
+      const lessons = report.lessonIds.filter((id) => assessmentPart(id) === item.id).map((id) => data.lessons.find((lesson) => lesson.id === id)!);
+      return lessons.length ? [assessmentSheet(data.classroom.name, checkedAt, lessons, report.rows, report.excused.items, item.id)] : [];
+    });
+    const url = URL.createObjectURL(new Blob([xlsx(sheets)], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
     const link = document.createElement("a");
-    link.href = url; link.download = `수행평가-진행률-${partLabel.replace(" ", "")}-${data.classroom.name}-${stamp}.csv`;
+    link.href = url; link.download = `수행평가-진행률-${data.classroom.name}-${checkedAt.replace(/\D/g, "")}.xlsx`;
     // Attached for the click: some browsers (older Firefox) ignore clicks on a detached link.
     document.body.append(link);
     try { link.click(); } finally { link.remove(); URL.revokeObjectURL(url); }
@@ -142,7 +148,7 @@ function Assessment({ classId }: { classId?: string }) {
         <label className={teacher.pendingFilter}><input type="checkbox" checked={showNames} onChange={(event) => setShowNames(event.target.checked)} />학번·닉네임 보기</label>
         <label className={teacher.pendingFilter}><input type="checkbox" checked={unfinishedOnly} onChange={(event) => setUnfinishedOnly(event.target.checked)} />100% 미만만</label>
         <Button ref={bulkButton} variant="outline" disabled={!scored.length} onClick={() => setBulkOpen(true)}><CalendarCheck size={15} aria-hidden="true" />인정결석 처리</Button>
-        <Button variant="outline" disabled={!scored.length} onClick={download}><Download size={15} aria-hidden="true" />CSV 내려받기</Button>
+        <Button variant="outline" disabled={!scored.length} onClick={download}><Download size={15} aria-hidden="true" />엑셀 내려받기</Button>
       </div></div>
       <p className={teacher.resultCount} role="status">{shown.length}명 표시 · 전체 {scored.length}명</p>
       {scored.length > 0 && <p className={styles.legend}><span className={styles.legendSwatch} aria-hidden="true" /><span><strong>인정</strong> 표시 수업은 그 학생의 진행률 계산에서 빠져요. 남은 활동을 누르면 인정결석으로 빼거나 되돌릴 수 있어요.</span></p>}

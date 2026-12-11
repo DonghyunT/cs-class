@@ -1,8 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { ASSESSMENT_PARTS, assessmentCsv, assessmentPart, assessmentResult, assessmentScore, rowPercent } from "../src/lib/classroom/assessment";
+import { crc32 } from "node:zlib";
+import { ASSESSMENT_PARTS, assessmentPart, assessmentResult, assessmentScore, assessmentSheet, rowPercent } from "../src/lib/classroom/assessment";
 import { RELEASED_LESSONS } from "../src/lib/classroom/catalog";
 import { overallPercent } from "../src/lib/classroom/progress";
 import type { AssessmentRow, ExcusedLesson } from "../src/lib/classroom/types";
+import { type XlsxSheet, xlsx } from "../src/lib/classroom/xlsx";
 
 const stage = (completed: number, total: number) => ({ completed, total, percent: 0 });
 const row = (nickname: string | undefined, a: [number, number, number], b: [number, number, number]): AssessmentRow => ({
@@ -80,25 +82,81 @@ test("인정결석으로 뺀 수업은 그 학생의 분자·분모에서 함께
   expect(assessmentResult(value, ["a", "b"], [excuse("a"), excuse("b")], "programming")).toMatchObject({ counted: [], percent: null, score: null });
 });
 
-test("CSV는 개수를 숫자 칸에 두고, 수식으로 실행될 닉네임을 글자로 막음", () => {
+const values = (sheet: XlsxSheet) => sheet.rows.map((cells) => cells.map((cell) => cell.value));
+const styles = (cells: XlsxSheet["rows"][number]) => cells.map((cell) => cell.style);
+
+test("엑셀 시트: 제목 줄과 두 줄 머리글 아래 학생 줄을 두고, 개수는 '완료/전체'로 적어 덜 끝낸 칸을 표시", () => {
   const lessons = [{ id: "a", title: "변수", opened: true }, { id: "b", title: "조건 \"심화\"", opened: false }];
-  const csv = assessmentCsv("2학년 10반", lessons, [row("=HYPERLINK(1)", [5, 5, 4], [5, 5, 0]), row(undefined, [0, 0, 0], [0, 0, 0])], [], "programming");
-  const [header, first, second] = csv.split("\r\n");
-  expect(header).toBe([
-    "반", "학번", "닉네임", "전체 진행률(%)", "점수", "반영 수업 수(전체 2)", "인정결석 제외 수업", "개념 완료", "개념 전체", "퀴즈 완료", "퀴즈 전체", "실습 완료", "실습 전체",
-    "변수 개념(전체 5)", "변수 퀴즈(전체 5)", "변수 실습(전체 4)", "조건 \"\"심화\"\" 개념(전체 5)", "조건 \"\"심화\"\" 퀴즈(전체 5)", "조건 \"\"심화\"\" 실습(전체 3)",
-  ].map((value) => `"${value}"`).join(","));
-  expect(first).toBe(["2학년 10반", "21001", "'=HYPERLINK(1)", "85", "32", "2", "", "10", "10", "10", "10", "4", "7", "5", "5", "4", "5", "5", "0"].map((value) => `"${value}"`).join(","));
-  expect(second).toBe(["2학년 10반", "21001", "", "0", "8", "2", "", "0", "10", "0", "10", "0", "7", "0", "0", "0", "0", "0", "0"].map((value) => `"${value}"`).join(","));
-  expect(csv).not.toMatch(/"\d+\/\d+"/);
+  const sheet = assessmentSheet("2학년 10반", "2026-12-11 10:30", lessons, [row("=HYPERLINK(1)", [5, 5, 4], [5, 5, 0]), row(undefined, [0, 0, 0], [0, 0, 0])], [], "programming");
+  expect(sheet.name).toBe("프로그래밍");
+  const [title, head, stages, first, second] = values(sheet);
+  expect(title).toEqual(["2학년 10반 · 프로그래밍 수행평가(40점 만점) · 2026-12-11 10:30 기준"]);
+  expect(head).toEqual(["반", "학번", "닉네임", "전체 진행률(%)", "점수", "반영 수업 수(전체 2)", "인정결석 제외 수업", "단계별 합계", "", "", "변수", "", "", "조건 \"심화\"", "", ""]);
+  expect(stages).toEqual(["", "", "", "", "", "", "", "개념", "퀴즈", "실습", "개념", "퀴즈", "실습", "개념", "퀴즈", "실습"]);
+  // Progress and score stay numbers; the nickname is kept as typed because the writer stores text, never a formula.
+  expect(first).toEqual(["2학년 10반", 21001, "=HYPERLINK(1)", 85, 32, 2, "", "10/10", "10/10", "4/7", "5/5", "5/5", "4/4", "5/5", "5/5", "0/3"]);
+  expect(second).toEqual(["2학년 10반", 21001, "", 0, 8, 2, "", "0/10", "0/10", "0/7", "0/5", "0/5", "0/4", "0/5", "0/5", "0/3"]);
+  expect(styles(sheet.rows[3])).toEqual(["center", "center", "text", "center", "strong", "center", "text", "center", "center", "todo", "center", "center", "center", "center", "center", "todo"]);
+  // Fixed columns span both header rows; a lesson's title spans its three stages.
+  expect(sheet.merges).toEqual([...[0, 1, 2, 3, 4, 5, 6].map((column) => [1, column, 2, column]), [1, 7, 1, 9], [1, 10, 1, 12], [1, 13, 1, 15]]);
+  expect(sheet.frozen).toEqual({ rows: 3, columns: 5 });
+  for (const cells of sheet.rows.slice(1)) expect(cells).toHaveLength(sheet.widths.length);
 });
 
-test("CSV: 인정결석 수업은 사유와 함께 적고, 그 수업 칸은 '인정', 진행률·점수는 남은 수업으로 계산", () => {
+test("엑셀 시트: 인정결석 수업은 사유와 함께 적고 그 수업 칸은 '인정', 진행률·점수는 남은 수업으로 계산", () => {
   const lessons = [{ id: "a", title: "변수", opened: true }, { id: "b", title: "조건", opened: true }];
   const students = [row("가", [5, 5, 4], [0, 0, 0]), { ...row("나", [0, 0, 0], [0, 0, 0]), uid: "v", studentId: "21002" }];
-  const csv = assessmentCsv("2학년 10반", lessons, students, [excuse("b", "field-trip"), excuse("a", null, "v"), excuse("b", "illness", "v")], "physical");
-  const [, first, second] = csv.split("\r\n");
-  expect(first).toBe(["2학년 10반", "21001", "가", "100", "30", "1", "조건(체험학습)", "5", "5", "5", "5", "4", "4", "5", "5", "4", "인정", "인정", "인정"].map((value) => `"${value}"`).join(","));
+  const sheet = assessmentSheet("2학년 10반", "2026-12-11 10:30", lessons, students, [excuse("b", "field-trip"), excuse("a", null, "v"), excuse("b", "illness", "v")], "physical");
+  expect(sheet.name).toBe("피지컬 컴퓨팅");
+  const [title, , , first, second] = values(sheet);
+  expect(title).toEqual(["2학년 10반 · 피지컬 컴퓨팅 수행평가(30점 만점) · 2026-12-11 10:30 기준"]);
+  expect(first).toEqual(["2학년 10반", 21001, "가", 100, 30, 1, "조건(체험학습)", "5/5", "5/5", "4/4", "5/5", "5/5", "4/4", "인정", "인정", "인정"]);
+  expect(styles(sheet.rows[3]).slice(-3)).toEqual(["excused", "excused", "excused"]);
   // Every lesson excused: percent and score stay blank for the teacher to decide.
-  expect(second).toBe(["2학년 10반", "21002", "나", "", "", "0", "변수 · 조건(질병)", "0", "0", "0", "0", "0", "0", "인정", "인정", "인정", "인정", "인정", "인정"].map((value) => `"${value}"`).join(","));
+  expect(second).toEqual(["2학년 10반", 21002, "나", null, null, 0, "변수 · 조건(질병)", "-", "-", "-", "인정", "인정", "인정", "인정", "인정", "인정"]);
+});
+
+// Reads a stored ZIP back through its central directory, checking each file's checksum the way Excel does.
+function unzip(bytes: Uint8Array): Map<string, string> {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), end = bytes.length - 22, files = new Map<string, string>();
+  expect(view.getUint32(end, true)).toBe(0x06054b50);
+  let at = view.getUint32(end + 16, true);
+  expect(at + view.getUint32(end + 12, true)).toBe(end);
+  for (let index = 0; index < view.getUint16(end + 10, true); index += 1) {
+    expect(view.getUint32(at, true)).toBe(0x02014b50);
+    const size = view.getUint32(at + 24, true), nameLength = view.getUint16(at + 28, true), local = view.getUint32(at + 42, true);
+    const name = Buffer.from(bytes.subarray(at + 46, at + 46 + nameLength)).toString("utf8");
+    expect(view.getUint32(local, true)).toBe(0x04034b50);
+    expect([view.getUint16(local + 8, true), view.getUint32(local + 18, true), view.getUint16(local + 26, true)]).toEqual([0, size, nameLength]);
+    const data = bytes.subarray(local + 30 + nameLength, local + 30 + nameLength + size);
+    expect(crc32(data), name).toBe(view.getUint32(at + 16, true));
+    expect(view.getUint32(local + 14, true), name).toBe(crc32(data));
+    files.set(name, Buffer.from(data).toString("utf8"));
+    at += 46 + nameLength;
+  }
+  expect(at).toBe(end);
+  return files;
+}
+
+test("xlsx: 체크섬이 맞는 ZIP에 시트를 나눠 담고, 글자는 수식이 되지 않는 글자 칸으로·숫자는 숫자 칸으로 적음", () => {
+  const sheet = (name: string): XlsxSheet => ({
+    name, widths: [10, 12], heights: { 0: 20 }, merges: [[0, 0, 0, 1]], frozen: { rows: 1, columns: 2 },
+    rows: [[{ value: "=1+1 <&>\u0001\"", style: "text" }, { value: 3, style: "center" }, { value: "3/5", style: "todo" }, { value: null, style: "head" }, ...Array.from({ length: 24 }, () => ({ value: "", style: "plain" as const }))]],
+  });
+  const files = unzip(xlsx([sheet("프로그래밍"), sheet("a/b[c]")]));
+  expect([...files.keys()]).toEqual(["[Content_Types].xml", "_rels/.rels", "xl/workbook.xml", "xl/_rels/workbook.xml.rels", "xl/styles.xml", "xl/worksheets/sheet1.xml", "xl/worksheets/sheet2.xml"]);
+  // Characters Excel forbids in a sheet name become spaces.
+  expect(files.get("xl/workbook.xml")).toContain('<sheets><sheet name="프로그래밍" sheetId="1" r:id="rId1"/><sheet name="a b c " sheetId="2" r:id="rId2"/></sheets>');
+  expect(files.get("xl/_rels/workbook.xml.rels")).toContain('<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>');
+  expect(files.get("[Content_Types].xml")).toContain('PartName="/xl/worksheets/sheet2.xml"');
+  const xml = files.get("xl/worksheets/sheet1.xml")!;
+  // Markup is escaped and the control character XML forbids is dropped.
+  expect(xml).toContain('<row r="1" ht="20" customHeight="1"><c r="A1" s="3" t="inlineStr"><is><t xml:space="preserve">=1+1 &lt;&amp;&gt;&quot;</t></is></c><c r="B1" s="4"><v>3</v></c><c r="C1" s="7" t="inlineStr"><is><t xml:space="preserve">3/5</t></is></c><c r="D1" s="2"/>');
+  expect(xml).toContain('<c r="Z1" s="0"/><c r="AA1" s="0"/><c r="AB1" s="0"/></row>');
+  expect(xml).not.toContain("<f>");
+  expect(xml).toContain('<pane xSplit="2" ySplit="1" topLeftCell="C2" activePane="bottomRight" state="frozen"/>');
+  expect(xml).toContain('<mergeCells count="1"><mergeCell ref="A1:B1"/></mergeCells>');
+  expect(xml).toContain('<col min="2" max="2" width="12" customWidth="1"/>');
+  // Each of the eight styles the sheets use has its format.
+  expect(files.get("xl/styles.xml")!.match(/<xf [^>]*xfId="0"/g)).toHaveLength(8);
 });

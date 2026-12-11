@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { type Download, expect, test } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import type { DocumentSnapshot } from "firebase-admin/firestore";
 import { assessmentPart } from "../src/lib/classroom/assessment";
@@ -7,6 +7,18 @@ import { requiredMissionsFor } from "../src/lib/classroom/programming-entry";
 import { emptyWork } from "../src/lib/classroom/progress";
 import type { Lesson, Work } from "../src/lib/classroom/types";
 import { db, headers, localOnly, readyStudent, readyTeacher } from "./emulator";
+
+// The workbook's parts are stored uncompressed, so sheet names and cell values can be read straight from the bytes.
+async function workbook(download: Download): Promise<{ names: string[]; sheets: string[][][] }> {
+  const text = (await readFile((await download.path())!)).toString("utf8");
+  expect(text.startsWith("PK")).toBe(true);
+  const plain = (value = "") => value.replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&quot;", '"').replaceAll("&amp;", "&");
+  return {
+    names: [...text.matchAll(/<sheet name="([^"]*)"/g)].map((match) => plain(match[1])),
+    sheets: [...text.matchAll(/<sheetData>(.*?)<\/sheetData>/g)].map((sheet) => [...sheet[1].matchAll(/<row [^>]*>(.*?)<\/row>/g)]
+      .map((row) => [...row[1].matchAll(/<c [^>]*?(?:\/>|>(?:<v>(.*?)<\/v>|<is><t[^>]*>(.*?)<\/t><\/is>)<\/c>)/g)].map((cell) => plain(cell[1] ?? cell[2])))),
+  };
+}
 
 // Class 2-6 has no seeded students and no other spec uses it.
 const classRef = db.collection("csClasses").doc("2-6");
@@ -54,7 +66,7 @@ test.afterEach(async () => {
   for (const id of workIds) await db.collection("csWork").doc(id).delete();
 });
 
-test("수행평가: 고른 수업만 읽어 1/3 진행률·점수를 보이고 이름을 가린 채 CSV로 내려받음", async ({ page }, testInfo) => {
+test("수행평가: 고른 수업만 읽어 1/3 진행률·점수를 보이고 이름을 가린 채 엑셀 파일로 내려받음", async ({ page }, testInfo) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
@@ -101,17 +113,19 @@ test("수행평가: 고른 수업만 읽어 1/3 진행률·점수를 보이고 �
   }
 
   const downloading = page.waitForEvent("download");
-  await page.getByRole("button", { name: "CSV 내려받기" }).click();
+  await page.getByRole("button", { name: "엑셀 내려받기" }).click();
   const download = await downloading;
-  expect(download.suggestedFilename()).toMatch(/^수행평가-진행률-프로그래밍-2학년 6반-\d{12}\.csv$/);
-  const bytes = await readFile((await download.path())!);
-  // Excel needs the UTF-8 BOM to read Korean.
-  expect([...bytes.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
-  const lines = bytes.subarray(3).toString("utf8").split("\r\n");
-  expect(lines).toHaveLength(4);
-  expect(lines[1]).toMatch(/^"2학년 6반","20601","다해냄","100","40",/);
-  expect(lines[2]).toMatch(/^"2학년 6반","20602","'=SUM\(1\)","66","22",/);
-  expect(lines[3]).toMatch(/^"2학년 6반","20603","","0","8",/);
+  expect(download.suggestedFilename()).toMatch(/^수행평가-진행률-2학년 6반-\d{12}\.xlsx$/);
+  const book = await workbook(download);
+  // Only the assessment with loaded lessons gets a sheet.
+  expect(book.names).toEqual(["프로그래밍"]);
+  const lines = book.sheets[0];
+  expect(lines).toHaveLength(6);
+  expect(lines[0][0]).toMatch(/^2학년 6반 · 프로그래밍 수행평가\(40점 만점\) · \d{4}-\d\d-\d\d \d\d:\d\d 기준$/);
+  expect(lines[3].slice(0, 5)).toEqual(["2학년 6반", "20601", "다해냄", "100", "40"]);
+  // A nickname that looks like a formula is stored as text.
+  expect(lines[4].slice(0, 5)).toEqual(["2학년 6반", "20602", "=SUM(1)", "66", "22"]);
+  expect(lines[5].slice(0, 5)).toEqual(["2학년 6반", "20603", "", "0", "8"]);
 
   // Changing the chosen lessons waits for an explicit reload.
   await page.getByRole("checkbox", { name: `${second.title} 열림` }).uncheck();
@@ -150,8 +164,13 @@ test("수행평가 구분: 한 번 읽은 기록으로 프로그래밍과 피지
   await expect(page.getByText("100% (30점)", { exact: true })).toBeVisible();
   await expect(row.getByRole("listitem")).toHaveText([`${robot.title} · 시작 전`]);
   const downloading = page.waitForEvent("download");
-  await page.getByRole("button", { name: "CSV 내려받기" }).click();
-  expect((await downloading).suggestedFilename()).toMatch(/^수행평가-진행률-피지컬컴퓨팅-2학년 6반-\d{12}\.csv$/);
+  await page.getByRole("button", { name: "엑셀 내려받기" }).click();
+  // One file carries both assessments as sheets, whichever one is on screen.
+  const book = await workbook(await downloading);
+  expect(book.names).toEqual(["프로그래밍", "피지컬 컴퓨팅"]);
+  expect(book.sheets[0][3].slice(3, 5)).toEqual(["100", "40"]);
+  expect(book.sheets[1][3].slice(3, 5)).toEqual(["0", "6"]);
+  expect(book.sheets[1][1]).toContain(robot.title);
   // Switching the assessment reads nothing again.
   expect(reads).toBe(0);
 
@@ -175,7 +194,7 @@ test("수행평가 API: 학생·담당 밖 반·복습 수업은 거절", async 
   expect((await page.request.get(`/api/classroom/assessment?lessons=${first.id}`, { headers })).status()).toBe(403);
 });
 
-test("수행평가 인정결석: 칩에서 빼면 그 학생만 다시 계산하고, 수업별로 한꺼번에 바꾸며 CSV·기록에 남김", async ({ page }) => {
+test("수행평가 인정결석: 칩에서 빼면 그 학생만 다시 계산하고, 수업별로 한꺼번에 바꾸며 엑셀 파일·기록에 남김", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
@@ -237,12 +256,12 @@ test("수행평가 인정결석: 칩에서 빼면 그 학생만 다시 계산하
   expect(stored.log.map((entry: { studentId: string; action: string }) => `${entry.studentId} ${entry.action}`)).toEqual(["20602 excuse", "20603 restore", "20603 excuse"]);
 
   const downloading = page.waitForEvent("download");
-  await page.getByRole("button", { name: "CSV 내려받기" }).click();
-  const lines = (await readFile((await (await downloading).path())!)).subarray(3).toString("utf8").split("\r\n");
-  expect(lines[0]).toContain('"반영 수업 수(전체 2)","인정결석 제외 수업","개념 완료","개념 전체"');
-  expect(lines[2]).toMatch(new RegExp(`^"2학년 6반","20602","'=SUM\\(1\\)","66","22","1","${first.title}\\(체험학습\\)",`));
-  expect(lines[2]).toContain('"인정","인정","인정"');
-  expect(lines[3]).toMatch(/^"2학년 6반","20603","","47","12","2","",/);
+  await page.getByRole("button", { name: "엑셀 내려받기" }).click();
+  const [lines] = (await workbook(await downloading)).sheets;
+  expect(lines[1].slice(5, 8)).toEqual(["반영 수업 수(전체 2)", "인정결석 제외 수업", "단계별 합계"]);
+  expect(lines[4].slice(0, 7)).toEqual(["2학년 6반", "20602", "=SUM(1)", "66", "22", "1", `${first.title}(체험학습)`]);
+  expect(lines[4].filter((value) => value === "인정")).toHaveLength(3);
+  expect(lines[5].slice(0, 7)).toEqual(["2학년 6반", "20603", "", "47", "12", "2", ""]);
   expect(errors).toEqual([]);
 });
 

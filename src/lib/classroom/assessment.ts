@@ -1,5 +1,6 @@
 import { overallPercent } from "./progress";
 import type { AssessmentLesson, AssessmentRow, ExcusedLesson, ExcusedReason, Stage } from "./types";
+import type { XlsxCell, XlsxSheet } from "./xlsx";
 
 export const ASSESSMENT_STAGES: readonly { stage: Stage; label: string }[] = [{ stage: "concept", label: "개념" }, { stage: "quiz", label: "퀴즈" }, { stage: "practice", label: "실습" }];
 
@@ -51,27 +52,35 @@ export function assessmentResult(row: AssessmentRow, lessonIds: readonly string[
   return { counted, excused: own, percent, score: percent === null ? null : assessmentScore(percent, part), totals };
 }
 
-// Excel runs a cell that starts with = + - @ (or tab/CR) as a formula; a leading quote keeps nicknames as text.
-function cell(value: string | number): string {
-  const text = String(value);
-  const safe = typeof value === "string" && /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
-  return `"${safe.replaceAll('"', '""')}"`;
-}
-
-// Counts sit in their own numeric cells; a lesson's item count sits in its header, because "3/5" would open in Excel as a date.
-// Each student's stage totals can differ once a lesson is excused, so those totals get their own columns.
-export function assessmentCsv(className: string, lessons: readonly AssessmentLesson[], rows: readonly AssessmentRow[], excused: readonly ExcusedLesson[], part: AssessmentPart): string {
+// One sheet per assessment: a title line, a two-row header (each lesson's title spans its three stages) and one row per student.
+// Counts read "3/5" as on the screen; unfinished ones and excused lessons are colored so missing work stands out.
+export function assessmentSheet(className: string, checkedAt: string, lessons: readonly AssessmentLesson[], rows: readonly AssessmentRow[], excused: readonly ExcusedLesson[], part: AssessmentPart): XlsxSheet {
+  const { label, max } = ASSESSMENT_PARTS.find((item) => item.id === part)!;
   const ids = lessons.map((lesson) => lesson.id);
-  const first = rows[0];
-  const header = ["반", "학번", "닉네임", "전체 진행률(%)", "점수", `반영 수업 수(전체 ${lessons.length})`, "인정결석 제외 수업",
-    ...ASSESSMENT_STAGES.flatMap(({ label }) => [`${label} 완료`, `${label} 전체`]),
-    ...lessons.flatMap((lesson) => ASSESSMENT_STAGES.map(({ stage, label }) => `${lesson.title} ${label}(전체 ${first?.progress[lesson.id]?.[stage].total ?? 0})`))];
-  const lines = rows.map((row) => {
+  const fixed = ["반", "학번", "닉네임", "전체 진행률(%)", "점수", `반영 수업 수(전체 ${lessons.length})`, "인정결석 제외 수업"];
+  const groups = ["단계별 합계", ...lessons.map((lesson) => lesson.title)];
+  const cell = (value: XlsxCell["value"], style: XlsxCell["style"]): XlsxCell => ({ value, style });
+  const count = (value?: { completed: number; total: number }) => !value?.total ? cell("-", "center") : cell(`${value.completed}/${value.total}`, value.completed < value.total ? "todo" : "center");
+  const students = rows.map((row) => {
     const result = assessmentResult(row, ids, excused, part);
     const left = result.excused.map((item) => `${lessons.find((lesson) => lesson.id === item.lessonId)!.title}${item.reason ? `(${EXCUSED_REASON_LABELS[item.reason]})` : ""}`).join(" · ");
-    return [className, row.studentId, row.nickname ?? "", result.percent ?? "", result.score ?? "", result.counted.length, left,
-      ...ASSESSMENT_STAGES.flatMap(({ stage }) => [result.totals[stage].completed, result.totals[stage].total]),
-      ...lessons.flatMap((lesson) => ASSESSMENT_STAGES.map(({ stage }) => result.counted.includes(lesson.id) ? row.progress[lesson.id]?.[stage].completed ?? 0 : "인정"))];
+    // A student number made of digits goes in as a number, or Excel flags every one as "number stored as text".
+    return [cell(className, "center"), cell(/^[1-9]\d{0,14}$/.test(row.studentId) ? Number(row.studentId) : row.studentId, "center"), cell(row.nickname ?? "", "text"), cell(result.percent, "center"), cell(result.score, "strong"), cell(result.counted.length, "center"), cell(left, "text"),
+      ...ASSESSMENT_STAGES.map(({ stage }) => count(result.totals[stage])),
+      ...lessons.flatMap((lesson) => ASSESSMENT_STAGES.map(({ stage }) => result.counted.includes(lesson.id) ? count(row.progress[lesson.id]?.[stage]) : cell("인정", "excused")))];
   });
-  return [header, ...lines].map((line) => line.map(cell).join(",")).join("\r\n");
+  return {
+    name: label,
+    rows: [
+      [cell(`${className} · ${label} 수행평가(${max}점 만점) · ${checkedAt} 기준`, "title")],
+      [...fixed, ...groups.flatMap((title) => [title, "", ""])].map((text) => cell(text, "head")),
+      [...fixed.map(() => ""), ...groups.flatMap(() => ASSESSMENT_STAGES.map(({ label: stage }) => stage))].map((text) => cell(text, "head")),
+      ...students,
+    ],
+    widths: [10, 9, 14, 11, 7, 10, 26, ...groups.flatMap(() => [8, 8, 8])],
+    heights: { 0: 26, 1: 36 },
+    merges: [...fixed.map((_, column): [number, number, number, number] => [1, column, 2, column]), ...groups.map((_, group): [number, number, number, number] => [1, fixed.length + group * 3, 1, fixed.length + group * 3 + 2])],
+    // The header and the columns up to the score stay in view while scrolling through lessons.
+    frozen: { rows: 3, columns: 5 },
+  };
 }
