@@ -59,7 +59,8 @@ function sheetXml(sheet: XlsxSheet, first: boolean): string {
     + `<cols>${sheet.widths.map((width, column) => `<col min="${column + 1}" max="${column + 1}" width="${width}" customWidth="1"/>`).join("")}</cols>`
     + `<sheetData>${rows}</sheetData>`
     + (sheet.merges.length ? `<mergeCells count="${sheet.merges.length}">${sheet.merges.map(([row, column, lastRow, lastColumn]) => `<mergeCell ref="${ref(row, column)}:${ref(lastRow, lastColumn)}"/>`).join("")}</mergeCells>` : "")
-    + '<pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>';
+    // Excel's own default margins: it writes them whenever it writes pageSetup, and other spreadsheet programs may expect the pair.
+    + '<pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>';
 }
 
 const CRC_TABLE = Array.from({ length: 256 }, (_, index) => {

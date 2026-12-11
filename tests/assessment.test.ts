@@ -157,6 +157,8 @@ test("xlsx: 체크섬이 맞는 ZIP에 시트를 나눠 담고, 글자는 수식
   expect(xml).toContain('<pane xSplit="2" ySplit="1" topLeftCell="C2" activePane="bottomRight" state="frozen"/>');
   expect(xml).toContain('<mergeCells count="1"><mergeCell ref="A1:B1"/></mergeCells>');
   expect(xml).toContain('<col min="2" max="2" width="12" customWidth="1"/>');
+  // Print settings come as the pair Excel itself writes, after the merged cells.
+  expect(xml).toContain('</mergeCells><pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>');
   // Each of the eight styles the sheets use has its format.
   expect(files.get("xl/styles.xml")!.match(/<xf [^>]*xfId="0"/g)).toHaveLength(8);
 });
