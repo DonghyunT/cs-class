@@ -1,6 +1,6 @@
 # Design System: CS Class
 
-갱신: 2026-12-11(Asia/Seoul). 공개 홈과 로그인·대시보드의 시각 디자인 기준, 수업 화면과 선택 복습의 UI 레이아웃 명세입니다. 제품 정책은 [PRD](PRD.md), 실행 및 검증 절차는 [DEVELOPMENT](DEVELOPMENT.md), 상태는 [HANDOFF](HANDOFF.md)를 따릅니다.
+갱신: 2026-12-14(Asia/Seoul). 공개 홈과 로그인·대시보드의 시각 디자인 기준, 수업 화면과 선택 복습의 UI 레이아웃 명세입니다. 제품 정책은 [PRD](PRD.md), 실행 및 검증 절차는 [DEVELOPMENT](DEVELOPMENT.md), 상태는 [HANDOFF](HANDOFF.md)를 따릅니다.
 
 <!-- 날짜·옛 제목이 붙은 <a id>는 보관 원문의 옛 링크가 이어지도록 남겨 둡니다. -->
 
@@ -103,7 +103,7 @@
   - 보조 버튼: 투명 또는 옅은 무채색 표면. 주 버튼의 시각적 위계를 방해하지 않습니다.
   - 터치 타깃: 모바일과 데스크톱 모두 인터랙티브 요소는 최소 44×44px를 권장합니다.
 - **입력창 (Input / Select):**
-  - 상단 라벨, 하단 오류 메시지. 키보드 포커스는 외곽선으로 보이며 지우지 않습니다. 공통 기본은 [globals.css](../src/app/globals.css)의 외곽선(`button`·`a`·`input`·`select`에 `3px solid #83A9F5`, 4px 띄움)이고, 앱 틀·수업 틀·교사 화면과 공용 Select 트리거 등 대부분의 모듈 CSS는 `3px solid #376FC8`을 씁니다. 외곽선 색은 화면(표면)마다 다를 수 있지만(예: 축제 게임의 어두운 바탕은 `#9CC0FF`), 바로 옆 바탕과 3:1 이상 대비를 지킵니다([§6](#6-접근성-및-ui-가이드라인-accessibility--best-practices)). 단 공통 기본 `#83A9F5`는 흰 바탕에서 약 2.3:1이라 이 기준에 못 미치며, 고칠 일은 [HANDOFF](HANDOFF.md#다음에-이어갈-작업)에 있습니다. 두께는 3px이며 진도 링의 단계 버튼만 2px입니다.
+  - 상단 라벨, 하단 오류 메시지. 키보드 포커스는 외곽선으로 보이며 지우지 않습니다. 공통 기본은 [globals.css](../src/app/globals.css)의 외곽선(`button`·`a`·`input`·`select`에 `3px solid #83A9F5`, 4px 띄움)이고, 앱 틀·수업 틀·교사 화면과 공용 Select 트리거 등 대부분의 모듈 CSS는 `3px solid #376FC8`을 씁니다. 외곽선 색은 화면(표면)마다 다를 수 있지만(예: 축제 게임의 어두운 바탕은 `#9CC0FF`), 바로 옆 바탕과 3:1 이상 대비를 지킵니다([§6](#6-접근성-및-ui-가이드라인-accessibility--best-practices)). 단 공통 기본 `#83A9F5`는 흰 바탕에서 약 2.3:1이라 이 기준에 못 미치지만, 진한 색은 보기 불편하다는 사용자 판단으로 그대로 둡니다(12/6 보류, 12/14 할 일에서 뺌). 두께는 3px이며 진도 링의 단계 버튼만 2px입니다.
   - 새 선택 상자는 공용 [`ui/select`](../src/components/ui/select.tsx)를 씁니다. 목록은 16px 둥근 모서리의 공통 팝오버, 항목별 10px 라운드·파란 하이라이트·체크 표시입니다.
   - 남은 네이티브 `<select>`는 지원 브라우저(Chromium 계열 customizable select)에서 `appearance: base-select`로 같은 모양이 되고, 미지원 브라우저는 시스템 목록을 씁니다.
 - **대화상자:** 공통 닫기 버튼은 36×36px 정사각형(`icon-lg`)입니다.
