@@ -12,7 +12,10 @@ test("shared progress, save and login files add the specs that pin them to autom
     ["src/lib/classroom/achievements.ts", ["student-progress"]],
     ["src/components/student/use-work.ts", ["manual-save", "work-action-recovery", "manual-save-entry"]],
     ["src/lib/classroom/client.ts", ["manual-save", "work-action-recovery", "manual-save-entry"]],
-    ["src/lib/server/auth.ts", ["auth-security", "guest-login"]],
+    ["src/lib/server/auth.ts", ["auth-security", "guest-login", "school-year"]],
+    ["src/lib/classroom/school-year.mjs", ["school-year"]],
+    ["src/lib/server/school-years.ts", ["school-year"]],
+    ["scripts/student-roster.mjs", ["school-year"]],
   ];
   for (const [file, specs] of groups) {
     assert.deepEqual(new Set(smokeRelatedTests([file])), new Set(specs.map(spec => `tests/${spec}.spec.ts`)), file);

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Settings2 } from "lucide-react";
-import { useSession } from "@/components/session-provider";
+import { useSession, useYearLock } from "@/components/session-provider";
 import { useNavigationGuard } from "@/components/navigation-provider";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -30,6 +30,7 @@ export function ManageLessons({ classroom, lessons, onSaved, onLock, onRefresh, 
   const [conflict, setConflict] = useState(false);
   const [refreshed, setRefreshed] = useState(false);
   const [reloading, setReloading] = useState(false);
+  const lock = useYearLock();
   const newlyOpened = lessons.filter(lesson => draft.openedLessonIds.includes(lesson.id) && !baseline.openedLessonIds.includes(lesson.id));
   const closing = lessons.filter(lesson => baseline.openedLessonIds.includes(lesson.id) && !draft.openedLessonIds.includes(lesson.id));
   const currentLesson = lessons.find(lesson => lesson.id === draft.currentLessonId);
@@ -78,7 +79,7 @@ export function ManageLessons({ classroom, lessons, onSaved, onLock, onRefresh, 
     if (next) { const snapshot = { ...classroom, openedLessonIds: [...classroom.openedLessonIds] }; setDraft(snapshot); setBaseline(snapshot); setError(""); setConflict(false); setRefreshed(false); }
     if (next) setOpen(true); else close();
   }}>
-    <DialogTrigger render={<Button ref={trigger} />}><Settings2 size={16} aria-hidden="true" />수업 관리</DialogTrigger>
+    <DialogTrigger render={<Button ref={trigger} disabled={lock.locked} aria-describedby={lock.describedBy} />}><Settings2 size={16} aria-hidden="true" />수업 관리</DialogTrigger>
     <DialogContent className={styles.dialog} showCloseButton={!saving && !reloading} finalFocus={trigger}>
       <DialogHeader><DialogTitle>{classroom.name} 수업 관리</DialogTitle><DialogDescription>학생에게 열어 줄 수업과 이번 수업을 정해 주세요. 수업을 닫아도 학생 작업은 지워지지 않아요.</DialogDescription></DialogHeader>
       <fieldset className={styles.lessonOptions} disabled={saving || reloading}><legend>열린 수업</legend>

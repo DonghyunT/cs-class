@@ -4,6 +4,8 @@ if (process.env.FIREBASE_PROJECT_ID !== "cs-class-f74c4" || process.env.FIREBASE
 const apply = process.argv.includes("--apply");
 const credential = applicationDefault();
 const db = getFirestore(initializeApp({ projectId: "cs-class-f74c4", credential }));
+// The first setup of the project: the 2026 school year's classes under their old IDs. A later year's classes are
+// made in the teacher's settings screen (csSettings/school), not here.
 const refs = Array.from({ length: 11 }, (_, i) => db.collection("csClasses").doc(`2-${i + 1}`));
 const snapshots = await db.getAll(...refs);
 console.log(JSON.stringify({ project: "cs-class-f74c4", mode: apply ? "apply" : "plan", newEmptyClasses: snapshots.filter((s) => !s.exists).map((s) => s.id), existingClassesPreserved: snapshots.filter((s) => s.exists).length, enableEmailPassword: true, studentAccountsCreated: 0 }));

@@ -5,6 +5,7 @@ import { applicationDefault, cert, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { createTemporaryPassword } from "../src/lib/server/temporary-password.mjs";
+import { classIdFor, defaultSchoolSettings, fitsSchoolYear, LEGACY_YEAR, parseClassId, parseSchoolSettings, parseStudentId, SCHOOL_YEAR_LIMITS, schoolYear, studentEmail, studentIdFor, studentUid, studentYear } from "../src/lib/classroom/school-year.mjs";
 
 // Operator CLI. The default is a read-only plan; credentials never reach stdout.
 const flags = new Map();
@@ -16,27 +17,32 @@ for (let i = 2; i < process.argv.length; i++) {
   flags.set(flag, value);
 }
 const mode = flags.get("--mode") ?? "plan", year = Number(flags.get("--year"));
-if (!["validate", "plan", "register", "issue", "backup"].includes(mode) || !Number.isInteger(year) || year < 2026 || year > 2100 || !flags.get("--csv")) throw Error("Use --csv <file> --year <year> [--mode validate|plan|register|issue|backup].");
+if (!["validate", "plan", "register", "issue", "backup"].includes(mode) || !Number.isInteger(year) || year < SCHOOL_YEAR_LIMITS.year[0] || year > SCHOOL_YEAR_LIMITS.year[1] || !flags.get("--csv")) throw Error("Use --csv <file> --year <year> [--mode validate|plan|register|issue|backup].");
 if (flags.has("--apply") && !["register", "issue", "backup"].includes(mode)) throw Error("This mode does not apply changes.");
 if (flags.has("--resume") && mode !== "register") throw Error("Resume is only for an interrupted registration owned by this roster.");
 const text = (await readFile(flags.get("--csv"), "utf8")).replace(/^\uFEFF/, "");
 if (Buffer.byteLength(text) > 64000) throw Error("Roster too large.");
 const lines = text.trim().split(/\r?\n/);
 if (lines.shift()?.replaceAll('"', "") !== "학년,반,번호,학번") throw Error("CSV header must be 학년,반,번호,학번. Do not include names or passwords.");
+// Without the database only the shape of a row is known: the legacy year has its fixed classes, and any other year
+// the widest a year can be. The modes that read the database then hold each row to that year's own classes.
+const legacy = year === LEGACY_YEAR ? defaultSchoolSettings().years[LEGACY_YEAR] : null;
+const [maxClass, maxNumber] = [SCHOOL_YEAR_LIMITS.classCount[1], SCHOOL_YEAR_LIMITS.maxNumber[1]];
 const rows = lines.map((line, i) => {
   const fields = line.split(",").map((v) => /^"\d+"$/.test(v) ? v.slice(1, -1) : v);
   const [grade, classroom, number] = fields.slice(0, 3).map(Number), studentId = fields[3];
-  if (fields.length !== 4 || fields.some((v) => !/^\d+$/.test(v)) || grade !== 2 || classroom < 1 || classroom > 11 || number < 1 || number > 27 || studentId !== `2${String(classroom).padStart(2, "0")}${String(number).padStart(2, "0")}`) throw Error(`Invalid roster row ${i + 2}.`);
-  return { studentId, classId: `2-${classroom}`, uid: `student-${studentId}`, email: `s-${studentId}@cs-class.invalid` };
+  const fits = legacy ? fitsSchoolYear(legacy, { grade, classroom, number }) : classroom >= 1 && classroom <= maxClass && number >= 1 && number <= maxNumber;
+  if (fields.length !== 4 || fields.some((v) => !/^\d+$/.test(v)) || !fits || !parseStudentId(studentId) || studentId !== studentIdFor(grade, classroom, number)) throw Error(`Invalid roster row ${i + 2}.`);
+  return { grade, classroom, number, studentId, classId: classIdFor(year, grade, classroom), uid: studentUid(year, studentId), email: studentEmail(year, studentId) };
 });
-if (!rows.length || rows.length > 297 || new Set(rows.map((r) => r.uid)).size !== rows.length) throw Error("Empty, oversized or duplicate roster.");
+if (!rows.length || new Set(rows.map((r) => r.uid)).size !== rows.length) throw Error("Empty or duplicate roster.");
 const rosterHash = createHash("sha256").update(JSON.stringify(rows.map((r) => r.studentId).sort())).digest("hex");
 const marker = `CSClass:${year}:${rosterHash.slice(0, 24)}`;
 const selected = flags.get("--class");
-if (selected && !/^2-(?:[1-9]|10|11)$/.test(selected)) throw Error("Class must be 2-1 through 2-11.");
+if (selected && parseClassId(selected)?.year !== year) throw Error(`Class must be a class ID of ${year}, such as ${classIdFor(year, 2, 1)}.`);
 const target = rows.filter((r) => !selected || r.classId === selected);
 if (!target.length) throw Error("No rows for the selected class.");
-if (mode === "issue" && !selected) throw Error("Issue one class immediately before its lesson with --class 2-N.");
+if (mode === "issue" && !selected) throw Error(`Issue one class immediately before its lesson with --class <class ID>, such as ${classIdFor(year, 2, 1)}.`);
 const summary = { mode, year, total: rows.length, selectedCount: target.length, counts: Object.fromEntries([...new Set(rows.map((r) => r.classId))].map((id) => [id, rows.filter((r) => r.classId === id).length])), rosterHash };
 if (mode === "validate") { console.log(JSON.stringify(summary)); process.exit(0); }
 
@@ -50,7 +56,8 @@ if (!emulator && accountJson) { try { serviceAccount = JSON.parse(accountJson); 
 const app = initializeApp({ projectId, ...(emulator ? {} : { credential: serviceAccount ? cert(serviceAccount) : applicationDefault() }) });
 const db = getFirestore(app), auth = getAuth(app);
 const accounts = db.collection("csAccounts");
-const owned = (data) => data?.role === "student" && data?.roster?.year === year && data.roster.hash === rosterHash;
+// The account's own school year and the roster that registered it must both be this year's.
+const owned = (data) => data?.role === "student" && studentYear(data) === year && data?.roster?.year === year && data.roster.hash === rosterHash;
 const getUser = async (uid) => { try { return await auth.getUser(uid); } catch (e) { if (e.code === "auth/user-not-found") return null; throw e; } };
 let file;
 try {
@@ -58,6 +65,13 @@ try {
   // cross-year records are never adopted or overwritten, even if IDs match.
   const plans = [];
   let offList = 0;
+  // A year's classes are made in the teacher's settings screen; the roster never widens them.
+  const settings = parseSchoolSettings((await db.collection("csSettings").doc("school").get()).data());
+  const config = schoolYear(settings, year);
+  if (!config) throw Error("School year is not prepared; prepare it in the teacher settings first.");
+  // Only the operating year's students can sign in, so a temporary password of another year would expire unused.
+  if (mode === "issue" && settings.activeYear !== year) throw Error(`School year ${year} is not the operating school year (${settings.activeYear}); switch it in the teacher settings before issuing.`);
+  if (!rows.every((row) => fitsSchoolYear(config, row))) throw Error("Roster has a class or number outside this school year's settings.");
   for (const row of target) {
     const profile = (await accounts.doc(row.uid).get()).data(), provider = await getUser(row.uid);
     if (!(await db.collection("csClasses").doc(row.classId).get()).exists) throw Error("Class settings missing; prepare classes first.");
@@ -88,7 +102,7 @@ try {
       for (const { row, profile } of plans) {
         if (profile && !profile.authBusy) continue;
         const ref = accounts.doc(row.uid);
-        if (!profile) await ref.create({ uid: row.uid, role: "student", studentId: row.studentId, classId: row.classId, classIds: [], mustChangePassword: true, temporaryPassword: null, disabled: true, authVersion: 0, authBusy: marker, authBusyAt: Date.now(), session: null, roster: { year, hash: rosterHash } });
+        if (!profile) await ref.create({ uid: row.uid, role: "student", studentId: row.studentId, classId: row.classId, classIds: [], mustChangePassword: true, temporaryPassword: null, disabled: true, authVersion: 0, authBusy: marker, authBusyAt: Date.now(), session: null, year, roster: { year, hash: rosterHash } });
         let provider = await getUser(row.uid);
         if (!provider) {
           const collision = await auth.getUserByEmail(row.email).catch((e) => { if (e.code === "auth/user-not-found") return null; throw e; });

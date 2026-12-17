@@ -32,7 +32,7 @@ export async function POST(request: Request, context: { params: Promise<{ action
     if (!isConfigured()) return failureResponse({ code: "NOT_CONFIGURED", message: "아직 로그인 서비스를 연결하고 있어요. 선생님께 알려 주세요." }, 503, { operation });
     if (action === "login") {
       operation = "auth.login";
-      const parsed = z.object({ role: z.enum(["student", "instructor"]), studentId: z.string().regex(/^$|^2\d{4}$/), password: z.string().min(1).max(128) }).strict().parse(input);
+      const parsed = z.object({ role: z.enum(["student", "instructor"]), studentId: z.string().regex(/^$|^[1-3]\d{4}$/), password: z.string().min(1).max(128) }).strict().parse(input);
       return json({ session: await loginPassword(parsed.role, parsed.studentId, parsed.password) });
     }
     if (action === "google") { operation = "auth.google"; return json({ session: await loginGoogle(z.object({ idToken: z.string().min(20).max(15000) }).strict().parse(input).idToken) }); }

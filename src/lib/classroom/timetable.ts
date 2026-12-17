@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { TIMETABLE_SCHOOL, type TimetableEvent } from "./planner";
+import { classIdFor, defaultSchoolSettings, gradesOf, schoolYear, schoolYearOfDate, type SchoolSettings } from "./school-year.mjs";
 
 const date = z.string().regex(/^20\d{2}-\d{2}-\d{2}$/).refine((value) => {
   const parsed = new Date(`${value}T00:00:00Z`);
@@ -26,7 +27,10 @@ export interface TimetableFields { subjects: string; current: string; original: 
 const FIXTURE_FIELDS: TimetableFields = { subjects: "자료492", current: "자료147", original: "자료481" };
 
 // `decode` opens the values the live page hides one by one (readFieldCipher); without it every value is read as it is.
-export function parseTimetableWeek(input: unknown, fields: TimetableFields = FIXTURE_FIELDS, decode?: (value: string) => string) {
+// A week belongs to the school year its start date falls in (from 1 March) and gets that year's class IDs; until that
+// year is prepared, its lessons stay with the operating year's classes. The response's own 학년도 is not used: what it
+// holds in January and February has never been observed.
+export function parseTimetableWeek(input: unknown, fields: TimetableFields = FIXTURE_FIELDS, decode?: (value: string) => string, settings: SchoolSettings = defaultSchoolSettings()) {
   // Only school dates, subjects and periods leave this parser. Teacher fields are discarded.
   const raw = z.record(z.string(), z.unknown()).parse(input);
   const open = (item: unknown) => decode && typeof item === "string" ? decode(item) : item;
@@ -47,35 +51,42 @@ export function parseTimetableWeek(input: unknown, fields: TimetableFields = FIX
   const subjects = subjectsSchema.parse(raw[fields.subjects]).map(open);
   const currentGrid = gridSchema.parse(raw[fields.current]);
   const originalGrid = gridSchema.optional().parse(raw[fields.original]);
-  if (value.학급수[2] - value.가상학급수[2] !== 11) throw new Error("TIMETABLE_CLASS_COUNT");
   if (!subjects.includes("정보")) throw new Error("TIMETABLE_SUBJECT");
-  const grade = z.array(z.unknown()).length(value.학급수[2] + 1).parse(currentGrid[2]);
+  const dated = schoolYearOfDate(value.시작일), year = schoolYear(settings, dated) ? dated : settings.activeYear;
+  const config = schoolYear(settings, year)!;
   const items: TimetableEvent[] = [];
   const limit = new Date(value.열람제한일);
-  for (let classroom = 1; classroom <= 11; classroom++) {
-    const days = z.array(z.unknown()).min(6).max(8).parse(grade[classroom]);
-    for (let weekday = 1; weekday <= 5; weekday++) {
-      const periods = cells.parse(days[weekday]);
-      const day = new Date(`${value.시작일}T00:00:00Z`);
-      day.setUTCDate(day.getUTCDate() + weekday - 1);
-      if (!Number.isNaN(limit.valueOf()) && limit.getUTCFullYear() >= 2014 && day >= limit) continue;
-      const dayString = day.toISOString().slice(0, 10);
-      for (let period = 1; period < periods.length; period++) {
-        const raw = periods[period];
-        const packed = Number(String(raw).replace(/^>/, ""));
-        if (!Number.isSafeInteger(packed)) throw new Error("TIMETABLE_CELL");
-        const subject = subjects[Math.floor(packed / 1000) % value.분리];
-        if (packed % 1000 === 0 || subject !== "정보") continue;
-        const time = /^(\d+)\((([01]\d|2[0-3]):[0-5]\d)\)$/.exec(value.일과시간[period - 1] ?? "");
-        if (!time || Number(time[1]) !== period) throw new Error("TIMETABLE_PERIOD");
-        let changed = String(raw).startsWith(">");
-        if (value.변경알림 === 0) {
-          const originalGrade = z.array(z.unknown()).parse(originalGrid?.[2]);
-          const originalDays = z.array(z.unknown()).parse(originalGrade[classroom]);
-          const originalPeriods = cells.parse(originalDays[weekday]);
-          changed = packed !== Number(String(originalPeriods[period] ?? 0).replace(/^>/, ""));
+  for (const gradeNumber of gradesOf(config)) {
+    const classCount = config.grades[gradeNumber].classCount;
+    // The school's class count must be the one the year was set up with, or classes would get another class's lessons.
+    if (value.학급수[gradeNumber] - value.가상학급수[gradeNumber] !== classCount) throw new Error("TIMETABLE_CLASS_COUNT");
+    const grade = z.array(z.unknown()).length(value.학급수[gradeNumber] + 1).parse(currentGrid[gradeNumber]);
+    for (let classroom = 1; classroom <= classCount; classroom++) {
+      const classId = classIdFor(year, gradeNumber, classroom);
+      const days = z.array(z.unknown()).min(6).max(8).parse(grade[classroom]);
+      for (let weekday = 1; weekday <= 5; weekday++) {
+        const periods = cells.parse(days[weekday]);
+        const day = new Date(`${value.시작일}T00:00:00Z`);
+        day.setUTCDate(day.getUTCDate() + weekday - 1);
+        if (!Number.isNaN(limit.valueOf()) && limit.getUTCFullYear() >= 2014 && day >= limit) continue;
+        const dayString = day.toISOString().slice(0, 10);
+        for (let period = 1; period < periods.length; period++) {
+          const raw = periods[period];
+          const packed = Number(String(raw).replace(/^>/, ""));
+          if (!Number.isSafeInteger(packed)) throw new Error("TIMETABLE_CELL");
+          const subject = subjects[Math.floor(packed / 1000) % value.분리];
+          if (packed % 1000 === 0 || subject !== "정보") continue;
+          const time = /^(\d+)\((([01]\d|2[0-3]):[0-5]\d)\)$/.exec(value.일과시간[period - 1] ?? "");
+          if (!time || Number(time[1]) !== period) throw new Error("TIMETABLE_PERIOD");
+          let changed = String(raw).startsWith(">");
+          if (value.변경알림 === 0) {
+            const originalGrade = z.array(z.unknown()).parse(originalGrid?.[gradeNumber]);
+            const originalDays = z.array(z.unknown()).parse(originalGrade[classroom]);
+            const originalPeriods = cells.parse(originalDays[weekday]);
+            changed = packed !== Number(String(originalPeriods[period] ?? 0).replace(/^>/, ""));
+          }
+          items.push({ id: `comci-${TIMETABLE_SCHOOL.code}-${classId}-${dayString}-${period}`, classId, date: dayString, period, startsAt: time[2], changed });
         }
-        items.push({ id: `comci-${TIMETABLE_SCHOOL.code}-2-${classroom}-${dayString}-${period}`, classId: `2-${classroom}`, date: dayString, period, startsAt: time[2], changed });
       }
     }
   }

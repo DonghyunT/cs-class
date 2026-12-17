@@ -62,7 +62,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         if (!current.current) applySession(value.session, true);
         else { current.current = value.session; setSession(value.session); activity.current = Math.max(activity.current, Date.now() - value.session.idleMs); }
         checked.current = Date.now();
-      } else clear(value.reason === "SESSION_REPLACED" ? "다른 곳에서 로그인되었거나 계정이 초기화되어 로그아웃됐어요." : value.reason === "SESSION_EXPIRED" ? "오랫동안 사용하지 않아 로그아웃됐어요." : "");
+      } else clear(value.reason === "SESSION_REPLACED" ? "다른 곳에서 로그인되었거나 계정이 초기화되어 로그아웃됐어요." : value.reason === "SESSION_EXPIRED" ? "오랫동안 사용하지 않아 로그아웃됐어요." : value.reason === "SCHOOL_YEAR_CLOSED" ? "지금은 이 학년도의 수업이 열려 있지 않아요. 선생님께 알려 주세요." : "");
     } catch (problem) { if (started === generation.current) setError(problem instanceof Error ? problem.message : "접속을 확인하지 못했어요."); }
     finally { if (started === generation.current) setLoading(false); }
   }, [applySession, clear]);
@@ -117,6 +117,20 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     {children}
     {remaining !== null && session && <div className={styles.warning} role="alert"><div><strong>곧 자동 로그아웃돼요.</strong><p>{remaining}초 안에 계속 사용하기를 눌러 주세요.</p></div><button type="button" onClick={() => void extend()}>계속 사용하기</button></div>}
   </Context.Provider>;
+}
+// The school year a teacher looks at when it is not the operating one. A past year can be read but not changed;
+// a later one is being prepared: its classes can be set up, but its students cannot sign in yet.
+export function useOtherYear() {
+  const { session } = useSession();
+  return session && session.role !== "student" && session.schoolYear !== session.activeYear ? { year: session.schoolYear, past: session.schoolYear < session.activeYear } : null;
+}
+export const YEAR_NOTICE_ID = "school-year-notice";
+// For a control that changes a class's records (`locked`: off in a past year) or makes something a student signs in
+// with (`signInLocked`: off in any year but the operating one). The app shell's notice is the reason given.
+export function useYearLock() {
+  const other = useOtherYear();
+  const locked = other?.past === true, signInLocked = other !== null;
+  return { locked, describedBy: locked ? YEAR_NOTICE_ID : undefined, signInLocked, signInDescribedBy: signInLocked ? YEAR_NOTICE_ID : undefined };
 }
 export function useSession() { const value = useContext(Context); if (!value) throw new Error("SessionProvider is missing"); return value; }
 

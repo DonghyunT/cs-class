@@ -1,5 +1,5 @@
 "use client";
-import type { ClassSettings, ExcusedAbsences, ExcusedChange, ExcusedReason, Session, StudentDashboard, TeacherAssessment, TeacherDashboard, Work, WorkAction, WorkDraft } from "./types";
+import type { ClassSettings, ExcusedAbsences, ExcusedChange, ExcusedReason, SchoolYears, Session, StudentDashboard, TeacherAssessment, TeacherDashboard, Work, WorkAction, WorkDraft } from "./types";
 import type { AiReply, AiTask, FlowPlanning } from "./review/ai";
 
 export class ApiError extends Error {
@@ -45,6 +45,10 @@ export const classroomApi = {
   firstEntry: (classId: string, action: "open" | "extend" | "close", expectedUid?: string) => api<{ code: string | null; expiresAt: number | null }>(`classroom/first-entry/${encodeURIComponent(classId)}`, { action }, "POST", expectedUid),
   setListed: (uid: string, listed: boolean, expectedUid?: string) => api<{ listed: boolean }>(`classroom/students/${encodeURIComponent(uid)}/roster`, { listed }, "POST", expectedUid),
   resetPassword: (uid: string, expectedUid?: string, pendingOnly = false) => api<{ password: string; expiresAt: number }>(`classroom/students/${encodeURIComponent(uid)}/reset`, pendingOnly ? { pendingOnly: true } : {}, "POST", expectedUid),
+  schoolYears: (expectedUid?: string) => api<SchoolYears>("classroom/school-years", undefined, "GET", expectedUid),
+  saveSchoolYear: (revision: number, value: { year: number; grade: number; classCount: number; maxNumber: number }, expectedUid?: string) => api<SchoolYears>("classroom/school-years", { revision, ...value }, "POST", expectedUid),
+  activateSchoolYear: (revision: number, year: number, expectedUid?: string) => api<SchoolYears>("classroom/school-years/active", { revision, year }, "POST", expectedUid),
+  viewSchoolYear: (year: number, expectedUid?: string) => api<SchoolYears>("classroom/school-years/view", { year }, "POST", expectedUid),
   work: (lessonId: string) => api<Work>(`classroom/work/${encodeURIComponent(lessonId)}`),
   previewEvaluate: (lessonId: string, classId: string, work: Work, action: WorkAction, expectedUid: string) => api<Work>(`teacher-preview/${encodeURIComponent(lessonId)}/evaluate`, { classId, work, action }, "POST", expectedUid),
   saveWork: (lessonId: string, revision: number, draft: WorkDraft, expectedUid?: string) => api<Work>(`classroom/work/${encodeURIComponent(lessonId)}`, { revision, draft }, "POST", expectedUid),

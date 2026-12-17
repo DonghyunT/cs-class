@@ -3,6 +3,7 @@
 import { useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Popover } from "@base-ui/react/popover";
 import { Button } from "@/components/ui/button";
+import { useYearLock } from "@/components/session-provider";
 import { Select } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ASSESSMENT_STAGES, EXCUSED_MEMO_LIMIT, EXCUSED_REASONS, EXCUSED_REASON_LABELS, type AssessmentResult } from "@/lib/classroom/assessment";
@@ -44,6 +45,7 @@ export function ExcusedEditor({ children, uid, studentLabel, lesson, progress, c
   preview: (excused: boolean) => AssessmentResult; onSave: ExcusedSave;
 }) {
   const group = useId();
+  const lock = useYearLock();
   const [open, setOpen] = useState(false);
   const [excused, setExcused] = useState(!!current);
   const [reason, setReason] = useState<ExcusedReason | null>(current?.reason ?? null);
@@ -66,7 +68,7 @@ export function ExcusedEditor({ children, uid, studentLabel, lesson, progress, c
     if (problem) setError(problem); else setOpen(false);
   }
   return <Popover.Root open={open} onOpenChange={(next) => reset(next)} modal="trap-focus">
-    <Popover.Trigger className={current ? styles.excusedChip : styles.lessonChip} aria-haspopup="dialog">{children}</Popover.Trigger>
+    <Popover.Trigger className={current ? styles.excusedChip : styles.lessonChip} aria-haspopup="dialog" disabled={lock.locked} aria-describedby={lock.describedBy}>{children}</Popover.Trigger>
     <Popover.Portal>
       <Popover.Positioner className={styles.editorPositioner} side="bottom" align="start" sideOffset={8} collisionPadding={12}>
         <Popover.Popup className={`${teacher.dialog} ${styles.editor}`}>

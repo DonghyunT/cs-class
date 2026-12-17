@@ -6,7 +6,7 @@ import { dropStaleAnswers, emptyWork, practiceMatches, progressFor, submissionTi
 import { isLessonMission, missionsFor, programmingProjectMatches, requiredMissionsFor } from "../classroom/programming-entry";
 import type { ClassSettings, ExcusedAbsences, ExcusedLesson, ExcusedLogEntry, StudentDashboard, TeacherAssessment, TeacherDashboard, Work, WorkSummary } from "../classroom/types";
 import { EXCUSED_LOG_LIMIT, EXCUSED_MEMO_LIMIT, EXCUSED_REASONS } from "../classroom/assessment";
-import { isTrialStudentId } from "../classroom/roster";
+import { isTrialStudentId } from "../classroom/school-year.mjs";
 import { randomUUID } from "node:crypto";
 import { basicReviewCheck } from "../classroom/review/project";
 import { admin } from "./firebase";

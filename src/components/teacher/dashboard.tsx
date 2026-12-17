@@ -8,7 +8,7 @@ import { CheckCircle2, ChevronDown, ClipboardCheck, DoorOpen, KeyRound, LayoutGr
 import { AppShell } from "@/components/app-shell";
 import { HelpRequests } from "@/components/classroom/help-requests";
 import { DashboardArt } from "@/components/dashboard-art";
-import { useSession, useTeacherClass } from "@/components/session-provider";
+import { useSession, useTeacherClass, useYearLock } from "@/components/session-provider";
 import { ActivityProgressRing } from "@/components/student/activity-progress-ring";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,6 +34,7 @@ export function TeacherDashboardView(props: TeacherView) {
 
 function TeacherWorkspace({ instructor, view, classId, lessonId, studentId, q, password, review, status, manage }: { instructor: boolean } & TeacherView) {
   const { classId: selectedClassId, setClassId } = useTeacherClass(classId);
+  const lock = useYearLock();
   const query = useSearchParams();
   const [data, setData] = useState<TeacherDashboard | null>(null);
   // The lesson the shown data was requested for; the server may answer with another lesson when that one was closed.
@@ -158,13 +159,13 @@ function TeacherWorkspace({ instructor, view, classId, lessonId, studentId, q, p
     </div>
     <TeacherToolbar classId={selectedClassId ?? data?.classroom.id} classrooms={data?.classrooms ?? []} onClassChange={selectClass} onRefresh={() => { setFetching(true); void load(); }} refreshing={fetching} updatedAt={active ? updatedAt : null}>
       {view === "classes" && active && <Button variant="outline" nativeButton={false} render={<Link href={`/teacher/preview/${active.selectedLessonId ?? "programming-13"}?classId=${encodeURIComponent(active.classroom.id)}`} />}>수업 미리보기</Button>}
-      {view === "classes" && active && <ManageLessons key={active.classroom.id} classroom={active.classroom} lessons={active.lessons} onSaved={updateSettings} onLock={lockMutation} onRefresh={load} initialOpen={manageRequested} onClosed={() => setUrlConditions({ manage: null })} />}
+      {view === "classes" && active && <ManageLessons key={active.classroom.id} classroom={active.classroom} lessons={active.lessons} onSaved={updateSettings} onLock={lockMutation} onRefresh={load} initialOpen={manageRequested && !lock.locked} onClosed={() => setUrlConditions({ manage: null })} />}
     </TeacherToolbar>
     {error && <div className={styles.error} role="alert"><p>{error}</p><Button variant="outline" disabled={fetching} onClick={() => { setFetching(true); void load(); }}>다시 불러오기</Button>{active && <span>마지막으로 확인한 기록을 표시하고 있어요.</span>}</div>}
     <div role="status" aria-live="polite" className={notice ? styles.notice : styles.silentNotice}>{notice && <><CheckCircle2 size={18} aria-hidden="true" /><span>{notice}</span></>}</div>
     {!active && !error && <div className={styles.loading} role="status"><span className={styles.loadingBar} /><p>반과 학습 기록을 불러오고 있어요.</p></div>}
     {active && <>
-      {view === "classes" && <ClassPreparationTable classrooms={active.classrooms} lessons={active.lessons} />}
+      {view === "classes" && <ClassPreparationTable classrooms={active.classrooms} lessons={active.lessons} locked={lock.locked} />}
       {view === "classes" && <section className={styles.currentLesson} aria-labelledby="current-lesson-title">
         <div className={styles.currentCopy}><p className={styles.kicker}><span className={styles.dot} />{active.classroom.name} · 이번 수업</p><h2 id="current-lesson-title">{current?.title ?? "이번 수업을 지정해 주세요."}</h2><p>{current?.description ?? "수업을 열고 지정하면 학생 대시보드에 먼저 보여요."}</p><span className={styles.currentMeta}>열린 수업 {openedLessons.length}개 · 기존 수업은 계속 복습할 수 있어요.</span></div>
         <DashboardArt variant="teacher" className={styles.heroArt} />
@@ -187,14 +188,14 @@ function TeacherWorkspace({ instructor, view, classId, lessonId, studentId, q, p
           <div><CheckCircle2 size={19} aria-hidden="true" /><span>수업 완료</span><strong>{regularLesson ? completed : "—"}<small>{regularLesson ? "명" : ""}</small></strong></div>
           <div><ClipboardCheck size={19} aria-hidden="true" /><span>실습 제출</span><strong>{lesson ? submitted : "—"}<small>{lesson ? "명" : ""}</small></strong></div>
         </div>
-        {!lesson && <p className={styles.inlineNote}>아직 열린 수업이 없어요. <Link href={`/teacher/classes?classId=${active.classroom.id}`}>수업 관리에서 수업을 열어 주세요.</Link> 학생 계정은 아래에서 관리할 수 있어요.</p>}
+        {!lesson && (lock.locked ? <p className={styles.inlineNote}>이 반에는 열린 수업이 없어요.</p> : <p className={styles.inlineNote}>아직 열린 수업이 없어요. <Link href={`/teacher/classes?classId=${active.classroom.id}`}>수업 관리에서 수업을 열어 주세요.</Link> 학생 계정은 아래에서 관리할 수 있어요.</p>)}
         <div className={styles.listToolbar}><span>{lesson ? `${lesson.title} · 확인 요청 ${pendingCount}명` : "학생 계정 관리"}</span><div className={styles.filters}>
           <label className={styles.pendingFilter}><input ref={pendingFilter} type="checkbox" checked={!!lesson && pendingOnly} disabled={!lesson} onChange={event => { setPendingOnly(event.target.checked); setUrlConditions({ review: event.target.checked ? "pending" : null }); }} />확인 요청만</label>
           <label className={styles.pendingFilter}><input type="checkbox" checked={passwordOnly} onChange={event => { setPasswordOnly(event.target.checked); setUrlConditions({ password: event.target.checked ? "required" : null }); }} />비밀번호 변경 필요만</label>
           <Select label="진행 상태" value={statusFilter} disabled={!regularLesson} onValueChange={(value) => { setStatusFilter(value); setUrlConditions({ status: value === "all" ? null : value }); }} options={[{ value: "all", label: "모든 진행" }, ...Object.entries(STATUS_LABELS).map(([value, label]) => ({ value, label }))]} />
           <label className={styles.search}><Search size={17} aria-hidden="true" /><span className="sr-only">학번·닉네임 검색</span><Input placeholder="학번·닉네임 검색" type="search" value={search} onChange={(event) => { setSearch(event.target.value); setUrlConditions({ q: event.target.value.trim() || null, studentId: null }); }} /></label>
         </div></div>
-        <div className={styles.resultToolbar}><p className={styles.resultCount} role="status">{filtered.length}명 표시 · 전체 {active.students.length}명</p>{active.students.some(student => student.mustChangePassword) && <><Button variant="outline" onClick={() => setFirstEntry(true)}><DoorOpen size={15} aria-hidden="true" />첫 입장 열기</Button><Button variant="outline" onClick={() => setBulkIssue(true)}><KeyRound size={15} aria-hidden="true" />임시 비밀번호 한꺼번에 발급</Button></>}<div className={styles.viewToggle} role="group" aria-label="학생 현황 보기"><Button variant="ghost" aria-label="목록 보기" title="목록 보기" aria-pressed={layout === "list"} onClick={() => setLayout("list")}><List size={17} aria-hidden="true" /></Button><Button variant="ghost" aria-label="격자 보기" title="격자 보기" aria-pressed={layout === "grid"} onClick={() => setLayout("grid")}><LayoutGrid size={17} aria-hidden="true" /></Button></div></div>
+        <div className={styles.resultToolbar}><p className={styles.resultCount} role="status">{filtered.length}명 표시 · 전체 {active.students.length}명</p>{active.students.some(student => student.mustChangePassword) && <><Button variant="outline" disabled={lock.signInLocked} aria-describedby={lock.signInDescribedBy} onClick={() => setFirstEntry(true)}><DoorOpen size={15} aria-hidden="true" />첫 입장 열기</Button><Button variant="outline" disabled={lock.signInLocked} aria-describedby={lock.signInDescribedBy} onClick={() => setBulkIssue(true)}><KeyRound size={15} aria-hidden="true" />임시 비밀번호 한꺼번에 발급</Button></>}<div className={styles.viewToggle} role="group" aria-label="학생 현황 보기"><Button variant="ghost" aria-label="목록 보기" title="목록 보기" aria-pressed={layout === "list"} onClick={() => setLayout("list")}><List size={17} aria-hidden="true" /></Button><Button variant="ghost" aria-label="격자 보기" title="격자 보기" aria-pressed={layout === "grid"} onClick={() => setLayout("grid")}><LayoutGrid size={17} aria-hidden="true" /></Button></div></div>
         {active.students.length === 0 ? <div className={styles.empty}><Users size={28} aria-hidden="true" /><h3>등록된 학생이 없어요.</h3><p>이 반에 학생 계정이 등록되면 학습 현황을 볼 수 있어요.</p></div> : filtered.length === 0 ? <div className={styles.empty}><Search size={28} aria-hidden="true" /><h3>조건에 맞는 학생이 없어요.</h3><p>학번·닉네임 검색이나 진행·확인 요청·계정 조건을 바꿔 확인해 주세요.</p><Button variant="outline" onClick={resetFilters}>검색·필터 초기화</Button></div> : <div className={styles.tableFrame} data-layout={layout}>
           <table className={styles.table} data-layout={layout}><caption className="sr-only">{active.classroom.name} {lesson?.title ?? "계정"} 학생별 현황</caption><thead><tr><th scope="col">학생</th><th scope="col">수업 상태</th><th scope="col">개념·퀴즈·실습</th><th scope="col">계정·작품</th></tr></thead><tbody>{filtered.map((student) => <TeacherStudentRow key={`${active.classroom.id}:${active.selectedLessonId}:${student.uid}`} student={student} lesson={lesson} layout={layout} onOpen={(kind, trigger) => setStudentDialog({ kind, trigger, student, lesson, classId: active.classroom.id })} />)}</tbody></table>
         </div>}
@@ -218,6 +219,7 @@ function StageProgress({ value, stage, label, unit, studentId }: { value: Progre
 
 function TeacherStudentRow({ student, lesson, layout, onOpen }: { student: StudentRow; lesson?: Lesson; layout: "list" | "grid"; onOpen: (kind: StudentDialog["kind"], trigger: HTMLButtonElement) => void }) {
   const [expanded, setExpanded] = useState(false);
+  const lock = useYearLock();
   const row = useRef<HTMLTableRowElement>(null);
   const progress = lesson && lesson.mode !== "review" ? progressFor(lesson, student.work) : null;
   const lastActiveAt = student.lastActiveAt ?? student.work?.updatedAt;
@@ -243,8 +245,8 @@ function TeacherStudentRow({ student, lesson, layout, onOpen }: { student: Stude
     </td>
     <td id={`${detailId}-actions`} data-row-detail className={styles.rowActions}>
       {lesson && <Button variant="outline" disabled={!available} aria-label={`${student.studentId} 제출 작품 보기`} onClick={event => onOpen("submission", event.currentTarget)}><ClipboardCheck size={15} aria-hidden="true" />{student.work?.review?.status === "pending" ? "확인 요청" : available ? "제출 작품" : "미제출"}</Button>}
-      <Button variant="ghost" aria-label={`${student.studentId} 비밀번호 초기화`} onClick={event => onOpen("reset", event.currentTarget)}><KeyRound size={15} aria-hidden="true" />비밀번호 초기화</Button>
-      <Button variant="ghost" aria-label={`${student.studentId} 명단에서 빼기`} onClick={event => onOpen("remove", event.currentTarget)}><UserMinus size={15} aria-hidden="true" />명단에서 빼기</Button>
+      <Button variant="ghost" disabled={lock.signInLocked} aria-describedby={lock.signInDescribedBy} aria-label={`${student.studentId} 비밀번호 초기화`} onClick={event => onOpen("reset", event.currentTarget)}><KeyRound size={15} aria-hidden="true" />비밀번호 초기화</Button>
+      <Button variant="ghost" disabled={lock.locked} aria-describedby={lock.describedBy} aria-label={`${student.studentId} 명단에서 빼기`} onClick={event => onOpen("remove", event.currentTarget)}><UserMinus size={15} aria-hidden="true" />명단에서 빼기</Button>
     </td>
   </tr>;
 }
@@ -269,6 +271,7 @@ function OffList({ accounts, onLock, onChanged }: { accounts: OffListAccount[]; 
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
   const summary = useRef<HTMLElement>(null);
+  const lock = useYearLock();
   if (!accounts.length) return null;
   async function restore(account: OffListAccount) {
     if (busy) return;
@@ -284,7 +287,7 @@ function OffList({ accounts, onLock, onChanged }: { accounts: OffListAccount[]; 
     {error && <p role="alert" className={styles.dialogError}>{error}</p>}
     <ul>{accounts.map(account => <li key={account.uid}>
       <span><strong>{account.studentId}</strong>{account.nickname && ` · ${account.nickname}`}<small>{account.kind === "trial" ? "체험 계정 · 로그인 가능" : "명단에서 뺌 · 로그인 막힘"}</small></span>
-      {account.kind === "removed" && <Button variant="outline" disabled={busy !== null} aria-label={`${account.studentId} 다시 넣기`} onClick={() => void restore(account)}>{busy === account.uid ? "넣는 중…" : "다시 넣기"}</Button>}
+      {account.kind === "removed" && <Button variant="outline" disabled={busy !== null || lock.locked} aria-describedby={lock.describedBy} aria-label={`${account.studentId} 다시 넣기`} onClick={() => void restore(account)}>{busy === account.uid ? "넣는 중…" : "다시 넣기"}</Button>}
     </li>)}</ul>
   </details>;
 }

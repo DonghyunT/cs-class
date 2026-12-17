@@ -1,6 +1,6 @@
 # 개발 환경 및 엔지니어링 가이드 (Development Guide)
 
-갱신: 2026-12-11(Asia/Seoul). 빠른 실행과 저장소 소개는 [README](../README.md), 에이전트 핵심 행동 지침은 [AGENTS](../AGENTS.md), 기능 요구사항은 [PRD](PRD.md), 엔트리 실습 구현은 [ENTRY](ENTRY.md), 화면 디자인 시스템은 [DESIGN](DESIGN.md), 인계 상태는 [HANDOFF](HANDOFF.md)를 따릅니다. 모든 명령어는 저장소 루트에서 실행합니다.
+갱신: 2026-12-17(Asia/Seoul). 빠른 실행과 저장소 소개는 [README](../README.md), 에이전트 핵심 행동 지침은 [AGENTS](../AGENTS.md), 기능 요구사항은 [PRD](PRD.md), 엔트리 실습 구현은 [ENTRY](ENTRY.md), 화면 디자인 시스템은 [DESIGN](DESIGN.md), 인계 상태는 [HANDOFF](HANDOFF.md)를 따릅니다. 모든 명령어는 저장소 루트에서 실행합니다.
 
 ---
 
@@ -38,6 +38,7 @@ npm run dev:emulator
 - **게스트 즉시 로그인:**
   - **학생 게스트:** 로그인 화면 아래 `빠르게 체험하기`의 `게스트 학생` (학번 `21099`, 2학년 10반). 99번 체험 계정이라 교사 화면 학생 목록에는 없습니다([PRD §5.6](PRD.md#교사-대시보드의-1차-범위)). 학생 목록 확인은 `21001` 등 시드 학생으로 합니다.
   - **교사 게스트:** 같은 곳의 `게스트 교사` (교사 권한, 2학년 1~11반 담당, 처음 화면은 1반)
+  - **다른 학년도를 해 볼 때:** 게스트 교사의 `설정`에서 새 학년도를 준비하고 운영 학년도를 바꿀 수 있습니다. 시드는 2026학년도 계정만 만들므로, 운영 학년도가 2026이 아닌 동안에는 `게스트 학생`과 시드 학생이 `학번 또는 비밀번호를 확인해 주세요.`로 끝납니다(게스트 교사는 그 학년도의 반으로 들어감). 그 학년도의 학생은 `tests/school-year.spec.ts`처럼 명부 스크립트를 에뮬레이터 환경값으로 실행해 등록하고, 설정에서 운영 학년도를 2026으로 되돌리면 게스트 학생이 다시 됩니다.
 - **그 밖의 합성 계정:** 학생 `20101`, 강사 `instructor` 등은 [scripts/seed-emulator.mjs](../scripts/seed-emulator.mjs)가 만듭니다.
 - **합성 테스트 계정 초기 비밀번호:** [scripts/local-test-env.mjs](../scripts/local-test-env.mjs)에 정의되어 있으며 실제 비밀정보는 포함하지 않습니다.
 
@@ -245,7 +246,7 @@ node --input-type=module -e "import { spawn } from 'node:child_process'; import 
 
 <a id="미분류-파일-로컬-검사"></a>**미분류 파일이 있을 때의 로컬 검사:** 로컬 선별 도구(`npm run test:e2e:scope`)는 수업에 매핑되지 않은 파일(서버·공통·설정·검사 파일 등)이 하나라도 있으면 `full`을 내고 멈춥니다. CI는 같은 경우 `smoke`로 낮춥니다. 이때는 전체 E2E를 돌리지 않고 아래 순서로 검사 파일을 직접 골라 돌립니다.
 
-1. 바꾼 코드를 직접 쓰는 검사와, 바꾼 파일 이름·API 경로(예: `/api/classroom/classes`)를 `git grep -l "<이름>" -- tests`로 찾아 나온 검사를 모두 고릅니다(예: `src/lib/server/auth.ts` → `auth-security`·`settings`·`guest-login`·`first-entry`·`roster-off-list`, 수업 설정 → `classroom-api`·`teacher-class-management`).
+1. 바꾼 코드를 직접 쓰는 검사와, 바꾼 파일 이름·API 경로(예: `/api/classroom/classes`)를 `git grep -l "<이름>" -- tests`로 찾아 나온 검사를 모두 고릅니다(예: `src/lib/server/auth.ts` → `auth-security`·`settings`·`guest-login`·`first-entry`·`roster-off-list`·`school-year`, 수업 설정 → `classroom-api`·`teacher-class-management`).
 2. 에뮬레이터가 실행 중인 상태에서 `npm run test:e2e:running -- tests/<파일>.spec.ts tests/lesson-smoke.spec.ts`로 공통 스모크와 함께 돌립니다. **파일을 지정하지 않으면 전체 E2E가 실행되므로** 반드시 파일을 지정합니다.
 
 `:running` 명령은 3000번에 떠 있는 앱을 그대로 씁니다. 로컬에서는 `:running`이 아니어도 3000번에 무엇이든 떠 있으면 Playwright가 그 서버를 재사용하므로, 다른 프로그램이 3000번을 쓰고 있으면 검사가 전부 실패합니다(먼저 포트를 확인). `npm run dev:emulator`로 띄운 앱은 `CS_TIMETABLE_FIXTURE` 없이 가짜 시간표 서버를 켜지 않아 `timetable` 검사가 실패하고 실제 시간표 사이트로 요청이 갈 수 있습니다. 직접 고른 검사에 `timetable`이 있으면 앱과 에뮬레이터를 모두 끄고(3000·8080·9099 비움) `npx.cmd firebase emulators:exec --only auth,firestore --project demo-cs-class "npx playwright test tests/<파일>.spec.ts"`로 돌립니다(Playwright가 가짜 시간표 서버와 함께 앱을 띄웁니다).
@@ -303,6 +304,7 @@ npm run test:e2e:running -- tests/<대상>.spec.ts --headed
 <a id="대시보드-및-화면-셸"></a>
 
 - **반 선택 세션:** `SessionProvider`의 `useTeacherClass`는 탭 단위 `sessionStorage`로 선택 반을 관리하며 URL 쿼리(`?classId=...`)와 연동됩니다.
+- **학년도와 보기 전용:** 정책은 [PRD §6.1](PRD.md#학년도)입니다. 서버 `auth.ts`의 `member`가 요청마다 계정의 담당 반 가운데 한 학년도의 반만 남기고(운영 학년도, 교사는 `viewYear`가 있으면 그 학년도), 세션 응답에 `schoolYear`(보는 학년도)와 `activeYear`(운영 학년도)를 싣습니다. 지난 학년도(`schoolYear < activeYear`)를 보는 교사가 쓰기 요청(`authorized`)을 보내면 담당 반을 비워 넘기므로 반에 묶인 변경은 각 함수의 담당 반 검사에서 막히고, `authorized`가 그 403을 `YEAR_READ_ONLY`로 바꿔 돌려줍니다. 담당 반 검사가 없는 쓰기(시간표 `지금 갱신`)는 `requireWritableYear`를 직접 부릅니다. 반의 기록을 바꾸는 새 서버 함수는 이 둘 중 하나에 걸리게 만듭니다. 다음 학년도(`schoolYear > activeYear`)는 미리 준비하는 학년도라 담당 반을 그대로 넘기고, 학생이 로그인하는 데 쓰는 것을 만드는 함수(`updateFirstEntry`, `resetStudentPassword`)만 `requireOperatingYear`를 불러 운영 학년도가 아니면 `YEAR_NOT_OPERATING`(403)으로 거절합니다(명부 스크립트의 `issue` 모드도 같은 이유로 거절). 화면은 `useYearLock`의 `locked`(지난 학년도)와 `signInLocked`(운영 학년도가 아닌 모든 학년도)로 그 버튼을 끄고 `aria-describedby`로 `AppShell`의 알림(`school-year-notice`)을 가리킵니다. 반·학생 ID는 직접 조립하지 않고 `src/lib/classroom/school-year.mjs`의 함수로 만듭니다(서버·화면·운영 스크립트 공용).
 - **교사 수업 미리보기 (`/teacher/preview/[id]`):** `LessonPreview`와 `usePreviewWork`는 실제 `LessonShell`(`preview` 속성)과 `LessonEditor`(`mode="preview"`)로 렌더링하며, 학생 학습 컬렉션 쓰기를 엄격히 차단하고 컴포넌트 메모리에서만 동작합니다.
 - **조회 전용 서버 함수:** 읽기만 하는 요청은 `authorizedRead`(읽기 전용 트랜잭션)로 세션을 확인합니다. `authorized`의 읽기·쓰기 트랜잭션은 읽은 문서를 끝날 때까지 잠가, 교사의 반 전체 조회가 학생 저장을 기다리게 합니다. 읽기 전용 안에서 쓰면 오류가 나므로 쓰기가 있는 함수만 `authorized`를 씁니다.
 - **수행평가 진행률 (`/teacher/assessment`):** 정책은 [PRD §5.6](PRD.md#수행평가-진행률)입니다. 서버 `teacherAssessment`는 세션·담당 반 확인 트랜잭션이 끝난 뒤, 트랜잭션 밖에서 명단 질의와 `getAll(..., { fieldMask })`로 진도 필드만 읽습니다(읽기·쓰기 트랜잭션이면 학생 저장과 잠금이 겹침). 진행률은 `progress.ts`의 `overallPercent`(진행률 고리와 공유), 인정결석을 뺀 학생별 결과(`assessmentResult`)·점수·엑셀 시트 내용(`assessmentSheet`)과 수업이 속한 평가 구분(`assessmentPart`: `hamster-` 수업은 피지컬 컴퓨팅, 나머지는 프로그래밍)은 `src/lib/classroom/assessment.ts`가 계산합니다. 구분별 만점·감점 단위·최저점은 그 파일의 `ASSESSMENT_PARTS` 한 곳에 있고 화면 안내 문구도 그 값으로 만듭니다. 엑셀 파일은 패키지 없이 `src/lib/classroom/xlsx.ts`가 만듭니다(압축하지 않은 ZIP에 시트·정해 둔 서식 8가지를 담음). 이 파일의 XML을 바꾸면 검사가 구조만 확인하므로 만든 파일을 실제 엑셀에서 열어 복구 안내가 없는지 봅니다. 서버는 구분을 모르고 고른 수업을 한 번에 읽으며, 화면이 구분에 맞는 수업만 골라 계산합니다. 인정결석 저장은 `saveExcusedAbsences`(`POST /api/classroom/assessment/{반}/excused`, 바꿀 학생·수업 목록과 revision)이고, 화면은 저장 응답으로 표를 다시 계산할 뿐 학생 기록을 다시 읽지 않습니다. 이 기능의 파일(교사 화면 `teacher/assessment`·`teacher/assessment-excused`·`teacher-toolbar`, `assessment.ts`·`xlsx.ts`·`progress.ts`, 서버 `teacherAssessment`·`saveExcusedAbsences`)은 로컬 선별 도구에 매핑이 없으므로, 바꿀 때는 [미분류 파일 절차](#미분류-파일-로컬-검사)로 `tests/assessment.test.ts`·`teacher-assessment`와 진행률 고리 검사(`student-progress`·`classroom-connected-ui`)를 고릅니다.
@@ -315,6 +317,7 @@ npm run test:e2e:running -- tests/<대상>.spec.ts --headed
 <a id="학교-시간표-연동"></a>
 
 - **운영 갱신:** 공개 조회는 `http://comci.net:4082/st`의 현재 요청 규칙과 학교 검색에서 코드에 설정한 학교명·지역·학교코드가 모두 일치하는지 확인합니다. 공식 API 계약은 아니므로 구조가 바뀌면 마지막 정상본을 유지하고 오류를 표시합니다. 현재 두 주 공개 기준 갱신당 외부 요청 4건(페이지 GET 1건, 학교 확인·각 주 POST)이며 최대 네 주까지 6건입니다. 학교 단위 lease·일별 성공 기록으로 중복 예약 실행을 막습니다. 최근 5분 안에 정상 갱신한 자료가 있으면 예약 호출은 외부 재조회 없이 완료합니다. Cron 등록·운영 확인은 [서버 안내](FIREBASE_SETUP.md#학교-시간표-자동-갱신)에 있습니다.
+- **학년도:** 받은 한 주는 시작일이 속한 학년도(3월 1일 시작, `schoolYearOfDate`)의 반 ID로 저장합니다. 그 학년도가 설정에 없으면 운영 학년도의 반에 붙입니다. 그 학년도 설정의 학년마다 컴시간의 반 수가 설정과 다르면 `TIMETABLE_CLASS_COUNT`로 갱신을 거절하고 마지막 정상본을 유지합니다. 컴시간은 반 수를 응답마다 하나만 주므로, 받은 주들이 두 학년도에 걸치고 두 학년도의 반 수가 다르면 그 갱신 전체가 거절됩니다. 문서가 학교마다 하나라 최근 주만 담으므로 지난 학년도의 시간표는 남지 않습니다.
 - 자동 테스트는 `CS_TIMETABLE_FIXTURE=1`로 실제 컴시간 서버(`comci.net`) 대신 `scripts/timetable-fixture.mjs`의 `127.0.0.1:4781` 합성 서버를 씁니다. Playwright `webServer`가 이 값으로 앱을 띄우며, 데모 프로젝트·로컬 에뮬레이터에서만 켜지고 Vercel에서는 켜지지 않습니다.
 - 합성 서버는 v1 형식이라 v2 암호화·난독화 해제는 `tests/timetable-parser.test.ts`의 단위 검사로만 고정합니다. 컴시간은 함수·변수·항목 이름과 요청 주소·암호문 표시를 수시로 바꾸므로 코드에 고정하지 않고, 화면 코드가 그 값을 쓰는 자리에서 읽습니다(`readProtocol`이 요청 주소·본문 규칙·암호문 표시·AES 키를 읽고 `readTimetableFields`·`readFieldCipher`·`readSchoolCodeDivisor`를 부릅니다). 같은 값이 화면 코드 여러 곳에서 다르게 읽히거나 요청 방식이 POST가 아니면 추측하지 않고 실패합니다.
 - 컴시간이 형식을 바꿔 운영 갱신이 실패하면 `fetchSchoolTimetable`을 임시 로직 검사 파일에 복사해 실제 컴시간에 갱신 한두 번 분량만 실행해 원인을 찾고, 고친 뒤 같은 방법으로 확인합니다. 화면 코드 읽기는 `readProtocol`에 모여 있으니 먼저 받은 페이지로 이 함수가 어느 값을 읽지 못하는지 봅니다. 응답에 교사 이름이 있으므로 원문은 출력·커밋하지 않고 임시 파일은 지웁니다.
@@ -324,13 +327,15 @@ npm run test:e2e:running -- tests/<대상>.spec.ts --headed
 
 Firestore 컬렉션·필드와 서버가 쓰기 전에 하는 검사입니다. 브라우저 직접 접근 거부와 권한 경계의 제품 기준은 [PRD §8](PRD.md#8-데이터-무결성-및-보안-원칙)을 따릅니다.
 
-- `csAccounts`: 역할·반·변경 필요 여부·세션 해시·무활동 시각. 평문 개인 비밀번호를 저장하지 않습니다. `disabled`만 있으면 교사가 명단에서 뺀 학생(로그인 막힘, 기록 유지)이고 `authBusy`와 함께면 등록 중단입니다.
+- `csSettings/school`: 학년도 설정. `revision`, `activeYear`(운영 학년도), `years["<학년도>"].grades["<학년>"]`의 `classCount`(1~20)·`maxNumber`(1~50). 문서가 없으면 `revision: 0`, 운영 학년도 2026, 2026학년도 2학년 11개 반·27번까지로 읽습니다(`defaultSchoolSettings`). 읽지 못하거나 형식이 맞지 않으면 기본값으로 넘어가지 않고 요청이 503으로 끝납니다. 2026학년도 항목은 고칠 수 없고 학년도는 20개까지입니다. 교사만 `/api/classroom/school-years`(조회·저장), `…/active`(운영 학년도), `…/view`(보는 학년도)로 다루며, 저장과 운영 학년도 변경은 revision을 확인합니다. 교직원 요청과 학생 로그인은 이 문서를 매번 읽고, 로그인한 학생의 요청은 서버가 60초 동안 기억한 값(`SETTINGS_MEMORY_MS`)을 씁니다.
+- **학년도별 ID:** 2026학년도는 반 `2-1`, 학생 UID `student-20101`, Auth 이메일 `s-20101@cs-class.invalid` 그대로이고, 2027학년도부터 `2027-2-1`, `student-2027-20101`, `s-2027-20101@cs-class.invalid`입니다(`2026-2-1` 형식은 받지 않음). 학생이 입력하는 학번은 같습니다. 아래 컬렉션은 모두 계정 UID나 반 ID에 묶여 있어 학년도별로 나뉩니다. 새 컬렉션도 계정 UID나 반 ID에 묶고 학번이나 반 번호만으로 저장하지 않습니다.
+- `csAccounts`: 역할·반·변경 필요 여부·세션 해시·무활동 시각. 평문 개인 비밀번호를 저장하지 않습니다. `disabled`만 있으면 교사가 명단에서 뺀 학생(로그인 막힘, 기록 유지)이고 `authBusy`와 함께면 등록 중단입니다. 학생 계정의 `year`는 학년도이며 없으면 2026학년도입니다(명부 스크립트가 넣음). 교사·강사의 `classIds`는 모든 학년도의 담당 반을 함께 담고, 서버가 요청마다 한 학년도의 반만 골라 씁니다. 학년도를 준비하면 그 학년의 반을 모든 교사 계정의 `classIds`에 더합니다. 교사의 `viewYear`는 운영 학년도가 아닌 학년도를 볼 때만 있습니다.
 - `csClasses`: 공개 수업·이번 수업·revision. 수업을 열고 닫는 규칙과 닫아도 학생 작업을 지우지 않는 것은 [PRD §5.6](PRD.md#교사-대시보드의-1차-범위)을 따릅니다.
 - `csWork`: 학생별 초안·풀이 결과·검증·최근 제출본·revision. 프로그래밍 수업의 초안은 `draft.programming`, 미션별 검증·제출은 `missions`에 함께 보존합니다. 완료는 서버가 판정합니다.
 - `csTodos/{uid}`: 본인 개인 할 일의 `revision`과 `items`(항목 ID·텍스트·완료 의도). 서버 세션 UID만 사용하고 교사도 다른 사용자의 목록을 조회하지 않습니다.
 - `csExcusedAbsences/{classId}`: 수행평가에서 뺀 수업의 `revision`, `items`(학생 UID·수업 ID·사유·메모·처리 시각·처리한 역할), `log`(처리·되돌림, 최신순 200건). `csSchedules`처럼 반마다 문서 하나이며, 담당 교사·강사만 서버 트랜잭션에서 학생이 그 반인지·정규 수업인지·revision을 확인해 씁니다. 이미 반영된 변경을 다시 보내면 revision을 올리지 않고 그대로 돌려줍니다.
 - `csSchedules/{classId}`: 반 일정의 `revision`과 `items`(항목 ID·제목·한국 날짜·선택 수업 ID). 학생은 본인 반 조회만, 교사·강사는 담당 반 조회·수정만 허용합니다. 계정·반 권한·열린 수업을 같은 서버 트랜잭션에서 확인합니다.
-- `csTimetables/<학교코드>`: 정규화한 학교 정보 수업의 날짜·반·교시·시작 시각·변경 표시·원본 수정 시각·확인 시각과 비공개 갱신 lease/시도 시각/예약 성공 날짜. 서버 조회에서 반을 제한하고 lease 인증값은 응답하지 않습니다. 직접 일정과 저장소를 분리해 갱신 실패나 수업 교체가 수동 기록을 덮어쓰지 않습니다.
+- `csTimetables/<학교코드>`: 정규화한 학교 정보 수업의 날짜·반(주가 속한 학년도의 반 ID)·교시·시작 시각·변경 표시·원본 수정 시각·확인 시각과 비공개 갱신 lease/시도 시각/예약 성공 날짜. 서버 조회에서 반을 제한하고 lease 인증값은 응답하지 않습니다. 직접 일정과 저장소를 분리해 갱신 실패나 수업 교체가 수동 기록을 덮어쓰지 않습니다.
 - 쓰기는 Origin·세션 UID·revision을 검사합니다. 재시도·동시 변경의 제품 의미는 [PRD §3.2](PRD.md#작업-저장과-통신-비용), 일정 한도는 [PRD §5.3](PRD.md#작은-버전의-경계와-저장-동작)을 기준으로 합니다.
 - `csFirstEntry/{classId}`: 반 공통 첫 입장 코드의 SHA-256 해시·만료 시각·연 교사 UID·틀린 코드 횟수. 코드 원문은 저장하지 않고, 닫거나 틀린 코드가 50번 쌓이면 문서를 지우며 만료된 문서는 다음에 열 때 덮어씁니다.
 - `csRateLimits`, `csGoogleExchanges`: 로그인 제한과 Google 로그인 토큰 재사용 방지. 로그인 제한은 출처·계정 단위 횟수만 저장합니다. 보관 기간·정리 작업이 없는 점은 [HANDOFF](HANDOFF.md#남은-한계와-다음-결정)에 있습니다.

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, CalendarDays, Clock, ExternalLink, Minus, Pencil, Plus, RefreshCw, School, Trash2 } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
-import { useSession, useTeacherClass } from "@/components/session-provider";
+import { useSession, useTeacherClass, useYearLock } from "@/components/session-provider";
 import { useNavigationGuard } from "@/components/navigation-provider";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -83,6 +83,7 @@ export function ScheduleList({ uid, teacher, classId, summary = false }: { uid: 
   const past = sorted.filter((item) => item.date < today);
   const items = summary ? upcoming.slice(0, 5) : upcoming;
   const locked = list.saving || !!list.error || !!list.loadError || refreshingTimetable;
+  const yearLock = useYearLock();
   const renderEvents = (events: typeof sorted) => <ul className={styles.eventList}>{events.map((item) => <li key={item.id}>
     {summary
       ? <time dateTime={item.date}>{eventDate(item.date)}</time>
@@ -98,8 +99,8 @@ export function ScheduleList({ uid, teacher, classId, summary = false }: { uid: 
       {list.changes.some((change) => change.id === item.id) && <small>{list.error ? "저장 실패 · 변경 보관 중" : "저장 중"}</small>}
     </div>
     {!summary && teacher && !item.slot && <div className={styles.rowActions}>
-      <button type="button" title="수정" aria-label={`${item.title} 수정`} disabled={locked} onClick={() => { setDraft({ id: item.id, title: item.title, date: item.date, lessonId: item.lessonId }); setFormOpen(true); setFocus((value) => value + 1); }}><Pencil size={16} aria-hidden="true" /></button>
-      <button type="button" title="삭제" aria-label={`${item.title} 삭제`} disabled={locked} onClick={() => { send({ id: item.id, item: null }); setFocus((value) => value + 1); }}><Trash2 size={16} aria-hidden="true" /></button>
+      <button type="button" title="수정" aria-label={`${item.title} 수정`} disabled={locked || yearLock.locked} aria-describedby={yearLock.describedBy} onClick={() => { setDraft({ id: item.id, title: item.title, date: item.date, lessonId: item.lessonId }); setFormOpen(true); setFocus((value) => value + 1); }}><Pencil size={16} aria-hidden="true" /></button>
+      <button type="button" title="삭제" aria-label={`${item.title} 삭제`} disabled={locked || yearLock.locked} aria-describedby={yearLock.describedBy} onClick={() => { send({ id: item.id, item: null }); setFocus((value) => value + 1); }}><Trash2 size={16} aria-hidden="true" /></button>
     </div>}
   </li>)}</ul>;
   async function refreshSchool() {
@@ -147,13 +148,13 @@ export function ScheduleList({ uid, teacher, classId, summary = false }: { uid: 
         <div className={styles.sectionHeading}>
           <div className={styles.sectionTitle}>{scheduleIcon}<h2 id="schedule-heading">오늘 이후 일정</h2></div>
           {teacher
-            ? list.data && <Button ref={openForm} variant="outline" aria-expanded={formOpen} aria-controls="schedule-form" title={!formOpen ? "일정 등록 펼치기" : draft.id || draft.title.trim() ? "입력 중이라 접히지 않아요" : "일정 등록 접기"} onClick={toggleForm}>{formOpen ? <Minus size={15} aria-hidden="true" /> : <Plus size={15} aria-hidden="true" />}일정 등록</Button>
+            ? list.data && <Button ref={openForm} variant="outline" disabled={yearLock.locked} aria-describedby={yearLock.describedBy} aria-expanded={formOpen} aria-controls="schedule-form" title={!formOpen ? "일정 등록 펼치기" : draft.id || draft.title.trim() ? "입력 중이라 접히지 않아요" : "일정 등록 접기"} onClick={toggleForm}>{formOpen ? <Minus size={15} aria-hidden="true" /> : <Plus size={15} aria-hidden="true" />}일정 등록</Button>
             : <Button variant="ghost" className={styles.compactControl} aria-label="일정 새로고침" title="일정 새로고침" disabled={locked} onClick={() => void list.refresh()}><RefreshCw size={15} aria-hidden="true" />새로고침</Button>}
         </div>
         {teacher && list.data && <p role="status" className={styles.panelNote}>{list.saving ? "일정을 저장하고 있어요." : list.error ? "아직 저장하지 못했어요." : list.loadError ? "마지막 조회 자료 · 최신 기록 확인 필요" : list.saved ? "저장 완료" : "담당 선생님이 관리하는 반 일정이에요."}</p>}
         {loadState}
         {list.data && <>
-          {teacher && <div id="schedule-form" className={styles.formReveal} data-open={formOpen} inert={!formOpen}><div><ScheduleForm key={resolvedClassId} resolvedClassId={resolvedClassId} draft={draft} setDraft={setDraft} form={form} title={title} locked={locked} lessons={list.data.lessons} submit={submit} cancel={closeForm} /></div></div>}
+          {teacher && <div id="schedule-form" className={styles.formReveal} data-open={formOpen} inert={!formOpen}><div><ScheduleForm key={resolvedClassId} resolvedClassId={resolvedClassId} draft={draft} setDraft={setDraft} form={form} title={title} locked={locked || yearLock.locked} lessons={list.data.lessons} submit={submit} cancel={closeForm} /></div></div>}
           {teacher && list.items.length >= PLANNER_LIMIT && <p className={styles.muted}>파일럿은 반 일정 {PLANNER_LIMIT}개까지 저장해요. 필요 없는 일정을 지워 주세요.</p>}
           {list.error && <div className={styles.error} role="alert"><p>{list.error} 등록·수정·삭제 의도를 보관했어요. 재시도하면 같은 항목에는 내 변경을 적용해요.</p><Button variant="outline" onClick={() => void list.retry()}>최신 기록에 내 변경 재시도</Button></div>}
           {emptyMessage}
@@ -172,7 +173,7 @@ export function ScheduleList({ uid, teacher, classId, summary = false }: { uid: 
           </dl>
           <div className={styles.timetableActions}>
             <a href={TIMETABLE_SCHOOL.url} target="_blank" rel="noopener noreferrer">학교 시간표 보기<ExternalLink size={14} aria-hidden="true" /><span className="sr-only"> · 새 창</span></a>
-            {teacher && <Button variant="outline" aria-label={refreshingTimetable ? "학교 시간표 갱신 중" : "학교 시간표 지금 갱신"} title="컴시간에서 시간표를 다시 가져와요" disabled={list.saving || !!list.error || !!list.loadError || !resolvedClassId} aria-disabled={refreshingTimetable} aria-busy={refreshingTimetable} onClick={() => void refreshSchool()}><RefreshCw size={15} aria-hidden="true" />{refreshingTimetable ? "갱신 중" : "지금 갱신"}</Button>}
+            {teacher && <Button variant="outline" aria-label={refreshingTimetable ? "학교 시간표 갱신 중" : "학교 시간표 지금 갱신"} title="컴시간에서 시간표를 다시 가져와요" disabled={list.saving || !!list.error || !!list.loadError || !resolvedClassId || yearLock.locked} aria-describedby={yearLock.describedBy} aria-disabled={refreshingTimetable} aria-busy={refreshingTimetable} onClick={() => void refreshSchool()}><RefreshCw size={15} aria-hidden="true" />{refreshingTimetable ? "갱신 중" : "지금 갱신"}</Button>}
           </div>
           <p className={styles.panelNote}>컴시간을 처음 열면 학교 이름을 검색해 골라 주세요.</p>
           {timetableProblem && <p className={styles.error} role={timetableError ? "alert" : undefined}>{timetableProblem}</p>}

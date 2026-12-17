@@ -9,6 +9,8 @@ import type { FailureOperation } from "@/lib/server/failure-log";
 import { CLASSROOM_HELP_ENABLED } from "@/lib/classroom/features";
 import { requireCondition } from "@/lib/server/errors";
 import { findLesson } from "@/lib/classroom/catalog";
+import { isClassId } from "@/lib/classroom/school-year.mjs";
+import { activateSchoolYear, readSchoolYears, saveSchoolYear, viewSchoolYear } from "@/lib/server/school-years";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -28,6 +30,7 @@ export async function GET(request: Request, context: Context) {
     if (path.length === 2 && path[0] === "student" && path[1] === "class") { operation = "classroom.student.dashboard"; return json(await studentClassroom()); }
     if (path.length === 1 && path[0] === "teacher") { operation = "classroom.teacher.dashboard"; return json(await teacherDashboard(query.get("classId") ?? undefined, query.get("lessonId") ?? undefined)); }
     if (path.length === 1 && path[0] === "assessment") { operation = "classroom.teacher.assessment"; return json(await teacherAssessment(query.get("classId") ?? undefined, query.get("lessons") ?? undefined)); }
+    if (path.length === 1 && path[0] === "school-years") { operation = "classroom.school-years.read"; return json(await readSchoolYears()); }
     if (path.length === 2 && path[0] === "work") { operation = "classroom.work.read"; return json(await getWork(path[1])); }
     if (path.length === 4 && path[0] === "students" && path[2] === "work" && /^[a-zA-Z0-9_-]{1,128}$/.test(path[1])) { operation = "classroom.teacher.work.read"; return json(await teacherWork(path[1], path[3])); }
     return failureResponse({ code: "NOT_FOUND", message: "찾을 수 없는 요청입니다." }, 404, { operation });
@@ -50,11 +53,14 @@ export async function POST(request: Request, context: Context) {
     if (path.length === 1 && path[0] === "ai") { operation = "classroom.ai"; return json(await classroomAi(input)); }
     if (path.length === 4 && path[0] === "students" && path[2] === "review" && /^[a-zA-Z0-9_-]{1,128}$/.test(path[1])) { operation = "classroom.review.decide"; return json(await decideReview(path[1], path[3], input)); }
     if (path.length === 1 && path[0] === "todos") { operation = "classroom.todos.save"; return json(await saveTodos(input)); }
-    if (path.length === 2 && path[0] === "schedule" && /^2-(?:[1-9]|1[01])$/.test(path[1])) { operation = "classroom.schedule.save"; return json(await saveSchedule(path[1], input)); }
-    if (path.length === 2 && path[0] === "timetable" && /^2-(?:[1-9]|1[01])$/.test(path[1])) { operation = "classroom.timetable.refresh"; return json(await refreshScheduleTimetable(path[1], input)); }
+    if (path.length === 2 && path[0] === "schedule" && isClassId(path[1])) { operation = "classroom.schedule.save"; return json(await saveSchedule(path[1], input)); }
+    if (path.length === 2 && path[0] === "timetable" && isClassId(path[1])) { operation = "classroom.timetable.refresh"; return json(await refreshScheduleTimetable(path[1], input)); }
     if (path.length === 3 && path[0] === "assessment" && path[2] === "excused" && /^[a-zA-Z0-9_-]{1,128}$/.test(path[1])) { operation = "classroom.teacher.excused.save"; return json(await saveExcusedAbsences(path[1], input)); }
+    if (path.length === 1 && path[0] === "school-years") { operation = "classroom.school-years.save"; return json(await saveSchoolYear(input)); }
+    if (path.length === 2 && path[0] === "school-years" && path[1] === "active") { operation = "classroom.school-years.activate"; return json(await activateSchoolYear(input)); }
+    if (path.length === 2 && path[0] === "school-years" && path[1] === "view") { operation = "classroom.school-years.view"; return json(await viewSchoolYear(input)); }
     if (path.length === 2 && path[0] === "classes") { operation = "classroom.classes.update"; return json(await updateClass(path[1], input)); }
-    if (path.length === 2 && path[0] === "first-entry" && /^2-(?:[1-9]|1[01])$/.test(path[1])) { operation = "classroom.first-entry.update"; return json(await updateFirstEntry(path[1], input)); }
+    if (path.length === 2 && path[0] === "first-entry" && isClassId(path[1])) { operation = "classroom.first-entry.update"; return json(await updateFirstEntry(path[1], input)); }
     if (path.length === 3 && path[0] === "students" && path[2] === "reset" && /^[a-zA-Z0-9_-]{1,128}$/.test(path[1])) { operation = "classroom.student.password.reset"; return json(await resetStudentPassword(path[1], input)); }
     if (path.length === 3 && path[0] === "students" && path[2] === "roster" && /^[a-zA-Z0-9_-]{1,128}$/.test(path[1])) { operation = "classroom.student.roster"; return json(await setStudentListed(path[1], input)); }
     if (path.length === 2 && path[0] === "work") { operation = "classroom.work.save"; return json(await mutateWork(path[1], input, false)); }

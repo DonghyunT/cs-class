@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CalendarCheck, CalendarX2, CheckCircle2, Download, Gauge, Users } from "lucide-react";
 import { Toast } from "@base-ui/react/toast";
 import { AppShell } from "@/components/app-shell";
-import { useSession, useTeacherClass } from "@/components/session-provider";
+import { useSession, useTeacherClass, useYearLock } from "@/components/session-provider";
 import { Button } from "@/components/ui/button";
 import { SuccessToasts } from "@/components/ui/toast";
 import { ASSESSMENT_PARTS, ASSESSMENT_STAGES, EXCUSED_REASON_LABELS, type AssessmentPart, assessmentPart, assessmentResult, assessmentSheet } from "@/lib/classroom/assessment";
@@ -25,6 +25,7 @@ export function TeacherAssessmentView({ classId }: { classId?: string }) {
 function Assessment({ classId }: { classId?: string }) {
   const { session } = useSession();
   const { classId: selectedClassId, setClassId } = useTeacherClass(classId);
+  const lock = useYearLock();
   const [data, setData] = useState<TeacherAssessment | null>(null);
   // Starts as the class's open lessons, the ones its students' dashboards add up.
   const [chosen, setChosen] = useState<string[] | null>(null);
@@ -147,11 +148,11 @@ function Assessment({ classId }: { classId?: string }) {
       <div className={teacher.listToolbar}><span>{data.classroom.name} · {partLabel}</span><div className={teacher.filters}>
         <label className={teacher.pendingFilter}><input type="checkbox" checked={showNames} onChange={(event) => setShowNames(event.target.checked)} />학번·닉네임 보기</label>
         <label className={teacher.pendingFilter}><input type="checkbox" checked={unfinishedOnly} onChange={(event) => setUnfinishedOnly(event.target.checked)} />100% 미만만</label>
-        <Button ref={bulkButton} variant="outline" disabled={!scored.length} onClick={() => setBulkOpen(true)}><CalendarCheck size={15} aria-hidden="true" />인정결석 처리</Button>
+        <Button ref={bulkButton} variant="outline" disabled={!scored.length || lock.locked} aria-describedby={lock.describedBy} onClick={() => setBulkOpen(true)}><CalendarCheck size={15} aria-hidden="true" />인정결석 처리</Button>
         <Button variant="outline" disabled={!scored.length} onClick={download}><Download size={15} aria-hidden="true" />엑셀 내려받기</Button>
       </div></div>
       <p className={teacher.resultCount} role="status">{shown.length}명 표시 · 전체 {scored.length}명</p>
-      {scored.length > 0 && <p className={styles.legend}><span className={styles.legendSwatch} aria-hidden="true" /><span><strong>인정</strong> 표시 수업은 그 학생의 진행률 계산에서 빠져요. 남은 활동을 누르면 인정결석으로 빼거나 되돌릴 수 있어요.</span></p>}
+      {scored.length > 0 && <p className={styles.legend}><span className={styles.legendSwatch} aria-hidden="true" /><span><strong>인정</strong> 표시 수업은 그 학생의 진행률 계산에서 빠져요.{!lock.locked && " 남은 활동을 누르면 인정결석으로 빼거나 되돌릴 수 있어요."}</span></p>}
       {!scored.length ? <div className={teacher.empty}><Users size={28} aria-hidden="true" /><h3>등록된 학생이 없어요.</h3></div> : !shown.length ? <div className={teacher.empty}><CheckCircle2 size={28} aria-hidden="true" /><h3>모든 학생이 100%예요.</h3></div> : <div className={styles.tableScroll}>
         <table className={teacher.table}><caption className="sr-only">{data.classroom.name} 수행평가 진행률</caption>
           <thead><tr><th scope="col">학생</th><th scope="col">전체 진행률</th><th scope="col">점수</th>{ASSESSMENT_STAGES.map(({ label }) => <th key={label} scope="col">{label}</th>)}<th scope="col">남은 활동</th></tr></thead>
