@@ -1,9 +1,10 @@
 # 이어갈 작업
 
-갱신: 2026-12-14(Asia/Seoul). [작성 기준](DEVELOPMENT.md#문서-작성-기준)·[주제별 문서](../AGENTS.md).
+갱신: 2026-12-17(Asia/Seoul). [작성 기준](DEVELOPMENT.md#문서-작성-기준)·[주제별 문서](../AGENTS.md).
 
 ## 현재 작업 상태
 
+- **2027학년도 전환 기반(0단계) 진행 중:** 브랜치 `claude/project-thread-qwnbh4`, [계획](plans/2027-school-year-foundation.md). 남은 일은 계획 §4의 작업 순서입니다.
 - **운영·학생 계정:** 설정·배포 게이트·등록 현황·입장 방식은 [운영 환경 현황](FIREBASE_SETUP.md#운영-환경-현황)에 있습니다. 명부 CSV·등록 직후 백업은 등록 PC의 Git 제외 `private/`에만 있습니다.
 
 ## 최근 반영
