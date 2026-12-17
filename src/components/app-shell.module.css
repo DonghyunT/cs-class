@@ -208,9 +208,9 @@
 /* Shown on every teacher screen while the year looked at is not the operating one. */
 .layout .yearNotice {
   padding: 10px clamp(24px, 3.5vw, 56px);
-  border-bottom: 1px solid #f0dfb4;
-  color: #5c4408;
-  background: #fff8e6;
+  border-bottom: 1px solid var(--warm-border);
+  color: var(--warm-foreground);
+  background: var(--warm-surface);
   font-size: 14px;
   line-height: 1.6;
   display: flex;

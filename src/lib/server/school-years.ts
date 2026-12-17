@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { FieldValue } from "firebase-admin/firestore";
-import { classIdFor, classIdsFor, classLabel, LEGACY_YEAR, SCHOOL_YEAR_COUNT_LIMIT, SCHOOL_YEAR_LIMITS, schoolYear, type SchoolSettings } from "../classroom/school-year.mjs";
+import { classIdFor, classIdsFor, classLabel, LEGACY_YEAR, SCHOOL_YEAR_COUNT_LIMIT, SCHOOL_YEAR_LIMITS, schoolYear, studentIdFor, studentYear, type SchoolSettings } from "../classroom/school-year.mjs";
 import type { ClassSettings, SchoolYears } from "../classroom/types";
 import { authorized, authorizedRead, identity, type Member } from "./auth";
 import { admin } from "./firebase";
@@ -40,7 +40,7 @@ export async function readSchoolYears(): Promise<SchoolYears> {
 }
 
 // Adds a school year's grade or changes its class count and number limit, creates the classes it lacks and gives
-// the grade's classes to every teacher. Classes are only ever created, never rewritten, so raising the count keeps
+// the grade's classes to every teacher. A class or a number that an account still has cannot be taken away. Classes are only ever created, never rewritten, so raising the count keeps
 // what the existing classes hold. An instructor's classes are assigned separately.
 export async function saveSchoolYear(payload: unknown): Promise<SchoolYears> {
   const input = saveSchema.parse(payload);
@@ -61,6 +61,12 @@ export async function saveSchoolYear(payload: unknown): Promise<SchoolYears> {
     for (let classroom = input.classCount + 1; classroom <= (before?.classCount ?? 0); classroom++) {
       const members = await tx.get(db.collection("csAccounts").where("classId", "==", classIdFor(input.year, input.grade, classroom)).limit(1));
       requireCondition(members.empty, 409, "CLASS_IN_USE", `${input.grade}학년 ${classroom}반에 등록된 학생 계정이 있어 반 수를 줄일 수 없어요.`);
+    }
+    // The same holds for a number: the roster script refuses a year whose accounts no longer fit its settings.
+    // Other years' accounts share the numbers, so the year is told apart after the read.
+    for (let classroom = 1; before && input.maxNumber < before.maxNumber && classroom <= Math.min(input.classCount, before.classCount); classroom++) {
+      const numbered = await tx.get(db.collection("csAccounts").where("studentId", ">=", studentIdFor(input.grade, classroom, input.maxNumber + 1)).where("studentId", "<=", studentIdFor(input.grade, classroom, before.maxNumber)));
+      requireCondition(!numbered.docs.some((account) => studentYear(account.data()) === input.year), 409, "NUMBER_IN_USE", `${input.grade}학년 ${classroom}반에 ${input.maxNumber}번보다 뒤 번호의 학생 계정이 있어 마지막 번호를 줄일 수 없어요.`);
     }
     const teachers = await tx.get(db.collection("csAccounts").where("role", "==", "teacher"));
     for (const teacher of teachers.docs) tx.update(teacher.ref, { classIds: FieldValue.arrayUnion(...classes.map((snapshot) => snapshot.id)) });

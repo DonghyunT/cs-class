@@ -12,8 +12,9 @@ export const SETTINGS_MEMORY_MS = 60_000;
 let remembered: { value: SchoolSettings; at: number } | null = null;
 
 // Remembers only what the database holds: a read inside a transaction that later fails is still a committed value.
+// A read that started before a change can arrive after it; the revision only grows, so an older one is not kept.
 function keep(value: SchoolSettings) {
-  remembered = { value, at: Date.now() };
+  if (!remembered || Date.now() - remembered.at >= SETTINGS_MEMORY_MS || value.revision >= remembered.value.revision) remembered = { value, at: Date.now() };
   return value;
 }
 // A failed read or a document that does not fit throws; it never falls back to the defaults or to an older value.
@@ -25,4 +26,4 @@ export async function rememberedSettings(): Promise<SchoolSettings> {
   return remembered && Date.now() - remembered.at < SETTINGS_MEMORY_MS ? remembered.value : schoolSettings();
 }
 // After this server saved the settings, so its own students follow the change at once.
-export function rememberSettings(value: SchoolSettings) { keep(value); }
+export function rememberSettings(value: SchoolSettings) { remembered = { value, at: Date.now() }; }

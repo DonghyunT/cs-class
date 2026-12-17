@@ -4,24 +4,28 @@ import { createTemporaryPassword } from "../src/lib/server/temporary-password.mj
 import { applicationDefault, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
-import { LEGACY_YEAR, parseStudentId, SCHOOL_YEAR_LIMITS, studentUid } from "../src/lib/classroom/school-year.mjs";
+import { parseSchoolSettings, parseStudentId, SCHOOL_YEAR_LIMITS, studentUid } from "../src/lib/classroom/school-year.mjs";
 
 // Operator recovery, not a public endpoint. Stop the app before applying so an
 // old provider request cannot finish after the recovery reset.
 const studentId = process.argv[2];
-// The same number belongs to a different account in each school year, so any year but the first one must be named.
-const yearIndex = process.argv.indexOf("--year"), year = yearIndex >= 0 ? Number(process.argv[yearIndex + 1]) : LEGACY_YEAR;
-if (!parseStudentId(studentId ?? "") || !Number.isInteger(year) || year < SCHOOL_YEAR_LIMITS.year[0] || year > SCHOOL_YEAR_LIMITS.year[1]) throw new Error("Usage: node --env-file=.env.local scripts/recover-account.mjs <student-id> [--year <school year, default 2026>] [--apply-app-stopped --credential-file <private-new-file>]");
+// The same number belongs to a different account in each school year. Without --year it is the operating year's
+// account, the one a student signs in to now.
+const yearIndex = process.argv.indexOf("--year"), named = yearIndex >= 0 ? Number(process.argv[yearIndex + 1]) : null;
+if (!parseStudentId(studentId ?? "") || (named !== null && (!Number.isInteger(named) || named < SCHOOL_YEAR_LIMITS.year[0] || named > SCHOOL_YEAR_LIMITS.year[1]))) throw new Error("Usage: node --env-file=.env.local scripts/recover-account.mjs <student-id> [--year <school year, default: the operating year>] [--apply-app-stopped --credential-file <private-new-file>]");
 const projectId = process.env.FIREBASE_PROJECT_ID;
 const emulator = projectId === "demo-cs-class" && process.env.FIREBASE_AUTH_EMULATOR_HOST === "127.0.0.1:9099" && process.env.FIRESTORE_EMULATOR_HOST === "127.0.0.1:8080";
 if (projectId !== "cs-class-f74c4" && !emulator) throw new Error("Unexpected project.");
 if (!emulator && (process.env.FIREBASE_AUTH_EMULATOR_HOST || process.env.FIRESTORE_EMULATOR_HOST)) throw new Error("Mixed cloud/emulator environment.");
 const app = initializeApp({ projectId, ...(emulator ? {} : { credential: applicationDefault() }) });
-const db = getFirestore(app); const auth = getAuth(app); const ref = db.collection("csAccounts").doc(studentUid(year, studentId));
+const db = getFirestore(app); const auth = getAuth(app);
+const year = named ?? parseSchoolSettings((await db.collection("csSettings").doc("school").get()).data()).activeYear;
+const ref = db.collection("csAccounts").doc(studentUid(year, studentId));
 const original = (await ref.get()).data();
-if (original?.role !== "student" || !original.authBusy) throw new Error("No locked student account to recover.");
+if (original?.role !== "student" || !original.authBusy) throw new Error(`No locked student account to recover in school year ${year}.`);
 const apply = process.argv.includes("--apply-app-stopped");
-console.log(JSON.stringify({ projectId, lockedAt: original.authBusyAt ?? null, mode: apply ? "recover" : "plan", preservesWork: true }));
+// The year and the account are printed so the operator sees which of the same-numbered accounts this is.
+console.log(JSON.stringify({ projectId, year, uid: original.uid, lockedAt: original.authBusyAt ?? null, mode: apply ? "recover" : "plan", preservesWork: true }));
 if (apply) {
   const fileIndex = process.argv.indexOf("--credential-file");
   const credentialFile = fileIndex >= 0 ? process.argv[fileIndex + 1] : null;

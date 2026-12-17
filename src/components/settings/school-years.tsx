@@ -109,7 +109,7 @@ export function SchoolYearsPanel({ uid, onDirtyChange }: { uid: string; onDirtyC
       })}</ul>
       <form className={styles.yearForm} noValidate onSubmit={event => void save(event)} aria-labelledby="school-year-form-heading">
         <h3 id="school-year-form-heading">{editing ? `${editing.year}학년도 ${editing.grade}학년 반 수 바꾸기` : "새 학년도 준비"}</h3>
-        <p id="school-year-form-help">{editing ? "반을 늘리면 빈 반이 더 만들어져요. 학생 계정이 등록된 반은 줄일 수 없어요." : "학년도와 반 수를 넣으면 빈 반이 만들어져요. 학생 명부는 그 뒤에 등록해요. 반 수는 나중에 바꿀 수 있어요."}</p>
+        <p id="school-year-form-help">{editing ? "반을 늘리면 빈 반이 더 만들어져요. 학생 계정이 등록된 반과 번호는 줄일 수 없어요." : "학년도와 반 수를 넣으면 빈 반이 만들어져요. 학생 명부는 그 뒤에 등록해요. 반 수는 나중에 바꿀 수 있어요."}</p>
         <div className={styles.yearFields}>{FIELDS.map(({ key, label, limits }) => {
           const fixed = Boolean(editing) && (key === "year" || key === "grade");
           return <div key={key} className={styles.field}><label htmlFor={`school-year-${key}`}>{label}</label><input ref={key === "classCount" ? countInput : undefined} id={`school-year-${key}`} type="text" inputMode="numeric" autoComplete="off" value={value[key]} readOnly={fixed || Boolean(busy)} onChange={event => change(key, event.target.value)} aria-describedby="school-year-form-help" placeholder={`${limits[0]}~${limits[1]}`} /></div>;

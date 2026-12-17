@@ -16,6 +16,8 @@ const settings = db.collection("csSettings").doc("school");
 const years = "/api/classroom/school-years";
 const studentId = "20318", oldUid = "student-20318", newUid = "student-2027-20318", oldClass = "2-3", newClass = "2027-2-3";
 const newPassword = "next-year-pass-2027";
+// The 2026 trial account of a class that 2027, with its three classes, does not have.
+const trialUid = "student-20799", trialClass = "2-7";
 const regular = RELEASED_LESSONS.find((lesson) => lesson.mode !== "review")!;
 const code = async (response: APIResponse) => (await response.json()).code as string;
 const listing = async (teacher: APIRequestContext) => (await teacher.get(years)).json();
@@ -51,6 +53,7 @@ async function restore(request: APIRequestContext) {
   for (const staff of (await db.collection("csAccounts").where("role", "in", ["teacher", "instructor"]).get()).docs) await staff.ref.update({ classIds: (staff.data().classIds as string[]).filter((id) => !/^\d{4}-/.test(id)) });
   for (const account of (await db.collection("csAccounts").where("year", ">", 2026).get()).docs) await removeAccount(account.id);
   await removeAccount(oldUid);
+  for (const uid of ["student-20325", trialUid]) await db.collection("csAccounts").doc(uid).delete();
   for (const year of [2027, 2028]) for (let classroom = 1; classroom <= 4; classroom++) {
     const classId = `${year}-2-${classroom}`;
     for (const name of ["csClasses", "csSchedules", "csFirstEntry", "csExcusedAbsences"]) await db.collection(name).doc(classId).delete();
@@ -150,11 +153,24 @@ test("새 학년도 준비는 빈 반만 만들고 기존 반은 고치지 않�
   await db.collection("csAccounts").doc("student-2027-20401").delete();
   expect((await prepare(request, 3)).revision).toBe(4);
 
+  // Nor does a number leave while an account of this year has it. The 2026 account with such a number is another year's.
+  const account = (uid: string, classId: string, year?: number) => ({ uid, role: "student", studentId: "20325", classId, classIds: [], ...(year ? { year } : {}), mustChangePassword: true, disabled: false, authVersion: 0, authBusy: null, session: null });
+  await db.collection("csAccounts").doc("student-20325").set(account("student-20325", "2-3"));
+  await db.collection("csAccounts").doc("student-2027-20325").set(account("student-2027-20325", "2027-2-3", 2027));
+  const fewer = { year: 2027, grade: 2, classCount: 3, maxNumber: 24 };
+  const numbered = await request.post(years, { headers, data: { revision: 4, ...fewer } });
+  expect(numbered.status()).toBe(409); expect(await code(numbered)).toBe("NUMBER_IN_USE");
+  expect((await request.post(years, { headers, data: { revision: 4, ...fewer, maxNumber: 25 } })).status()).toBe(200);
+  await db.collection("csAccounts").doc("student-2027-20325").delete();
+  expect((await (await request.post(years, { headers, data: { revision: 5, ...fewer } })).json()).years[0].grades[1]).toEqual({ grade: 2, classCount: 3, maxNumber: 24 });
+  await db.collection("csAccounts").doc("student-20325").delete();
+  expect((await prepare(request, 3)).revision).toBe(7);
+
   // Without all of its classes a year cannot start operating; saving the year again makes the missing one.
   await db.collection("csClasses").doc("2027-2-1").delete();
-  const refused = await request.post(`${years}/active`, { headers, data: { revision: 4, year: 2027 } });
+  const refused = await request.post(`${years}/active`, { headers, data: { revision: 7, year: 2027 } });
   expect(refused.status()).toBe(409); expect(await code(refused)).toBe("CLASS_NOT_FOUND");
-  expect((await prepare(request, 3)).revision).toBe(5);
+  expect((await prepare(request, 3)).revision).toBe(8);
   expect((await activate(request, 2027)).activeYear).toBe(2027);
   await db.collection("csClasses").doc("2027-1-1").delete();
 });
@@ -214,6 +230,13 @@ test("같은 학번의 2026·2027 계정은 비밀번호·작품·질문·일정
     expect((await (await oldStudent.get("/api/auth/session")).json()).reason).toBe("SCHOOL_YEAR_CLOSED");
     expect((await oldStudent.post(`/api/classroom/work/${lessonId}`, { headers, data: { revision: 1, draft: work.draft } })).status()).toBe(401);
     expect((await loginStudent(fresh, studentPassword, studentId)).status()).toBe(401);
+    // The recovery script names the operating year's account unless told another year, and says which one it found.
+    const recover = (extra: string[]) => run(process.execPath, ["scripts/recover-account.mjs", studentId, ...extra], { env: { ...process.env, ...testEnv } });
+    await db.collection("csAccounts").doc(newUid).update({ authBusy: "interrupted-operation", authBusyAt: 1 });
+    expect(JSON.parse((await recover([])).stdout)).toMatchObject({ year: 2027, uid: newUid, mode: "plan" });
+    expect(JSON.parse((await recover(["--year", "2027"])).stdout)).toMatchObject({ year: 2027, uid: newUid });
+    await expect(recover(["--year", "2026"])).rejects.toThrow(/No locked student account to recover in school year 2026/);
+    await db.collection("csAccounts").doc(newUid).update({ authBusy: null, authBusyAt: null });
     await script(["--mode", "issue", "--class", newClass, "--apply", "--confirm-project", "demo-cs-class", "--output", issued]);
     const temporary = (await readFile(issued, "utf8")).trim().split("\n").map((line) => JSON.parse(line)).find((line) => line.status === "pending").password as string;
     const entered = await loginStudent(newStudent, temporary, studentId);
@@ -249,6 +272,13 @@ test("같은 학번의 2026·2027 계정은 비밀번호·작품·질문·일정
     const dashboard = await request.get(`/api/classroom/teacher?classId=${oldClass}&lessonId=${lessonId}`);
     expect(dashboard.status()).toBe(200);
     expect((await dashboard.json()).students.map((student: { uid: string }) => student.uid)).toEqual([oldUid]);
+    // A 2026 trial account stays a trial account although 2027 has fewer classes than its class number.
+    await db.collection("csAccounts").doc(trialUid).set({ uid: trialUid, role: "student", studentId: "20799", classId: trialClass, classIds: [], mustChangePassword: false, disabled: false, authVersion: 0, authBusy: null, session: null });
+    const trialView = await (await request.get(`/api/classroom/teacher?classId=${trialClass}&lessonId=${lessonId}`)).json();
+    expect(trialView.students.map((student: { uid: string }) => student.uid)).not.toContain(trialUid);
+    expect(trialView.offList).toEqual(expect.arrayContaining([expect.objectContaining({ studentId: "20799", kind: "trial" })]));
+    const report = (await (await request.get(`/api/classroom/assessment?classId=${trialClass}&lessons=${regular.id}`)).json()).report;
+    expect(report.rows.map((row: { studentId: string }) => row.studentId)).not.toContain("20799");
     for (const read of [`/api/classroom/assessment?classId=${oldClass}`, `/api/classroom/schedule?classId=${oldClass}`, `/api/classroom/community?classId=${oldClass}`, `/api/classroom/community/${oldQuestion}`, `/api/classroom/students/${oldUid}/work/${lessonId}`]) {
       expect((await request.get(read)).status(), read).toBe(200);
     }
