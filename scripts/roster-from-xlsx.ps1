@@ -42,11 +42,12 @@ try {
     $csv = [Collections.Generic.List[string]]::new()
     $csv.Add('학년,반,번호,학번')
     $seen = [Collections.Generic.HashSet[string]]::new()
-    $classes = [Collections.Generic.HashSet[int]]::new()
+    # PowerShell names ignore case, so this set must not be called $classes like the parameter.
+    $sheetNumbers = [Collections.Generic.HashSet[int]]::new()
     foreach ($sheet in $workbook.SelectNodes('//*[local-name()="sheet"]')) {
         if ($sheet.name -notmatch '^(?<class>[1-9]|1\d|20)반$' -or [int]$Matches['class'] -gt $Classes) { throw ('Workbook must contain only 1반 through {0}반 sheets.' -f $Classes) }
         $classNumber = [int]$Matches['class']
-        if (!$classes.Add($classNumber)) { throw 'Duplicate classroom sheet.' }
+        if (!$sheetNumbers.Add($classNumber)) { throw 'Duplicate classroom sheet.' }
         $relationshipId = $sheet.GetAttribute('id', 'http://schemas.openxmlformats.org/officeDocument/2006/relationships')
         $relationship = @($relationships.SelectNodes('//*[local-name()="Relationship"]') | Where-Object { $_.Id -eq $relationshipId })
         if ($relationship.Count -ne 1 -or $relationship[0].TargetMode -eq 'External') { throw 'Invalid worksheet relationship.' }
@@ -77,7 +78,7 @@ try {
         }
         if ($first -or $count -eq 0 -or $count -gt $MaxNumber) { throw 'Empty or oversized classroom sheet.' }
     }
-    if ($classes.Count -ne $Classes) { throw ('All {0} classroom sheets are required.' -f $Classes) }
+    if ($sheetNumbers.Count -ne $Classes) { throw ('All {0} classroom sheets are required.' -f $Classes) }
     # CreateNew protects the original and any prior conversion. Names and the
     # legacy common-password column are never copied or printed.
     $file = [IO.File]::Open($target, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write)

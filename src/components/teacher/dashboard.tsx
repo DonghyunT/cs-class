@@ -188,7 +188,7 @@ function TeacherWorkspace({ instructor, view, classId, lessonId, studentId, q, p
           <div><CheckCircle2 size={19} aria-hidden="true" /><span>수업 완료</span><strong>{regularLesson ? completed : "—"}<small>{regularLesson ? "명" : ""}</small></strong></div>
           <div><ClipboardCheck size={19} aria-hidden="true" /><span>실습 제출</span><strong>{lesson ? submitted : "—"}<small>{lesson ? "명" : ""}</small></strong></div>
         </div>
-        {!lesson && <p className={styles.inlineNote}>아직 열린 수업이 없어요. <Link href={`/teacher/classes?classId=${active.classroom.id}`}>수업 관리에서 수업을 열어 주세요.</Link> 학생 계정은 아래에서 관리할 수 있어요.</p>}
+        {!lesson && (lock.locked ? <p className={styles.inlineNote}>이 반에는 열린 수업이 없어요.</p> : <p className={styles.inlineNote}>아직 열린 수업이 없어요. <Link href={`/teacher/classes?classId=${active.classroom.id}`}>수업 관리에서 수업을 열어 주세요.</Link> 학생 계정은 아래에서 관리할 수 있어요.</p>)}
         <div className={styles.listToolbar}><span>{lesson ? `${lesson.title} · 확인 요청 ${pendingCount}명` : "학생 계정 관리"}</span><div className={styles.filters}>
           <label className={styles.pendingFilter}><input ref={pendingFilter} type="checkbox" checked={!!lesson && pendingOnly} disabled={!lesson} onChange={event => { setPendingOnly(event.target.checked); setUrlConditions({ review: event.target.checked ? "pending" : null }); }} />확인 요청만</label>
           <label className={styles.pendingFilter}><input type="checkbox" checked={passwordOnly} onChange={event => { setPasswordOnly(event.target.checked); setUrlConditions({ password: event.target.checked ? "required" : null }); }} />비밀번호 변경 필요만</label>

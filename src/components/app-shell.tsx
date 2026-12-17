@@ -213,6 +213,8 @@ export function AppShell({
               </Button>
               <span className={styles.breadcrumb}>
                 {teacher ? "선생님 공간" : classLabel(session?.classId ?? "")}
+                {/* Two school years have classes of the same name, so staff always see which year these are. */}
+                {teacher && session && session.role !== "student" && <span className={styles.schoolYear}>{session.schoolYear}학년도</span>}
                 <ChevronRight size={14} />
                 <strong>{title}</strong>
               </span>
@@ -246,7 +248,7 @@ export function AppShell({
             </div>
           </header>
           {teacher && session && readOnlyYear !== null && <div className={styles.yearNotice}>
-            <p id={YEAR_NOTICE_ID}><strong>{readOnlyYear}학년도를 보고 있어요.</strong> 운영 학년도({session.activeYear}학년도)가 아니라서 보기만 할 수 있어요.</p>
+            <p id={YEAR_NOTICE_ID}><strong>{readOnlyYear}학년도를 보고 있어요.</strong> 운영 학년도({session.activeYear}학년도)가 아니라서 반과 학생 기록은 보기만 할 수 있어요.</p>
             <Button variant="outline" aria-disabled={returning} onClick={() => void returnToOperatingYear()}>{returning ? "돌아가는 중" : "운영 학년도로 돌아가기"}</Button>
             {returnError && <p role="alert">{returnError}</p>}
           </div>}

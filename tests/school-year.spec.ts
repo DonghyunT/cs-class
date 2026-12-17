@@ -380,12 +380,19 @@ test("설정 화면: 교사만 학년도를 준비·전환하고, 다른 학년�
   await panel.getByRole("button", { name: "학년도 준비" }).click();
   await expect(panel.getByRole("alert")).toHaveText("반 수는 1부터 20까지 넣을 수 있어요.");
   await page.getByRole("link", { name: "수행평가" }).click();
-  await expect(page.getByText("변경한 내용을 저장하거나 입력을 되돌린 뒤 이동해 주세요.")).toBeVisible();
+  const guard = page.getByText("변경한 내용을 저장하거나 입력을 되돌린 뒤 이동해 주세요.");
+  await expect(guard).toBeVisible();
   await expect(page).toHaveURL(/\/teacher\/settings/);
   await expect(panel.getByRole("textbox", { name: "학년도", exact: true })).toHaveValue("2027");
+  // Typing on takes the notice away, as it does for the nickname and the password.
   await panel.getByRole("textbox", { name: "반 수", exact: true }).fill("3");
+  await expect(guard).toHaveCount(0);
+  await page.getByRole("link", { name: "수행평가" }).click();
+  await expect(guard).toBeVisible();
   await panel.getByRole("button", { name: "학년도 준비" }).click();
   await expect(panel.getByRole("status")).toHaveText("2027학년도 2학년을 3개 반으로 준비했어요.");
+  await expect(guard).toHaveCount(0);
+  await expect(page.getByRole("banner").getByText("2026학년도", { exact: true })).toBeVisible();
   await expect(list.getByRole("listitem")).toHaveCount(2);
   await expect(list.getByRole("listitem").first()).toContainText("2학년 3개 반 · 번호 30번까지");
 
@@ -400,7 +407,8 @@ test("설정 화면: 교사만 학년도를 준비·전환하고, 다른 학년�
   // Looking at 2027 while 2026 operates: a notice on every teacher screen, and nothing to change there.
   await panel.getByRole("button", { name: "2027학년도 보기" }).click();
   const notice = page.locator("#school-year-notice");
-  await expect(notice).toHaveText("2027학년도를 보고 있어요. 운영 학년도(2026학년도)가 아니라서 보기만 할 수 있어요.");
+  await expect(notice).toHaveText("2027학년도를 보고 있어요. 운영 학년도(2026학년도)가 아니라서 반과 학생 기록은 보기만 할 수 있어요.");
+  await expect(page.getByRole("banner").getByText("2027학년도", { exact: true })).toBeVisible();
   await expect(list.getByRole("listitem").first()).toContainText("보는 중");
   await page.getByRole("link", { name: "수업 관리" }).click();
   await expect(page).toHaveURL(/\/teacher\/classes/);

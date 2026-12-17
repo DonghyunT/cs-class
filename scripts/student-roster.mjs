@@ -35,7 +35,7 @@ const rows = lines.map((line, i) => {
   if (fields.length !== 4 || fields.some((v) => !/^\d+$/.test(v)) || !fits || !parseStudentId(studentId) || studentId !== studentIdFor(grade, classroom, number)) throw Error(`Invalid roster row ${i + 2}.`);
   return { grade, classroom, number, studentId, classId: classIdFor(year, grade, classroom), uid: studentUid(year, studentId), email: studentEmail(year, studentId) };
 });
-if (!rows.length || new Set(rows.map((r) => r.uid)).size !== rows.length) throw Error("Empty, oversized or duplicate roster.");
+if (!rows.length || new Set(rows.map((r) => r.uid)).size !== rows.length) throw Error("Empty or duplicate roster.");
 const rosterHash = createHash("sha256").update(JSON.stringify(rows.map((r) => r.studentId).sort())).digest("hex");
 const marker = `CSClass:${year}:${rosterHash.slice(0, 24)}`;
 const selected = flags.get("--class");

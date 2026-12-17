@@ -52,7 +52,7 @@ test("명부 계획·개별 등록·반별 30분 발급·기존 작품 보존·�
     expect(JSON.parse(skipped.stdout.split("\n")[0]).offList).toBe(1);
     const reissued = (await readFile(skippedFile, "utf8")).trim().split("\n").map((s) => JSON.parse(s)).filter((r) => r.status === "issued");
     expect(reissued.map((r) => r.studentId)).toEqual(["20926"]);
-    // Same roster IDs in a different school year are conflicts, not resets.
+    // The same roster for a school year that is not prepared is refused; it never resets this year's accounts.
     await expect(run(process.execPath, ["scripts/student-roster.mjs", "--csv", input, "--year", "2027"], { env: { ...process.env, ...testEnv } })).rejects.toThrow();
     expect((await db.collection("csWork").doc(`${uids[0]}__programming-13`).get()).data()!.draft.reflection).toBe("기존 학습");
   } finally {
@@ -76,40 +76,61 @@ test("명부 중복·다른 학번 형식·운영 혼합 설정은 변경 전에
   expect((await db.collection("csAccounts").doc("student-20925").get()).exists).toBe(false);
 });
 
-test("기존 Excel 11반 297명은 번호·학번만 변환하고 원문을 보존한다", async ({}, info) => {
-  test.skip(process.platform !== "win32", "Windows의 기본 .NET 변환 도구 검사");
+// Windows PowerShell on the operator's PC; elsewhere PowerShell 7 when it is installed (GitHub's runners have it).
+async function powershell() {
+  if (process.platform === "win32") return "powershell.exe";
+  return run("pwsh", ["-NoProfile", "-Command", "exit"]).then(() => "pwsh", () => null);
+}
+
+test("Excel 명부는 번호·학번만 변환하고 원문을 보존하며, 반 수와 마지막 번호는 학년도 설정대로 받는다", async ({}, info) => {
+  const shell = await powershell();
+  test.skip(!shell, "PowerShell의 기본 .NET 변환 도구 검사");
   const directory = path.resolve("private", `roster-test-${randomUUID()}`); await mkdir(directory, { recursive: true });
   const fixture = info.outputPath("make-workbook.ps1");
   // Small OpenXML fixture using the same native ZIP/XML APIs available to the
   // operator; no Excel installation or extra package is required.
-  await writeFile(fixture, `\uFEFFparam([string]$Directory)
+  await writeFile(fixture, `\uFEFFparam([string]$Directory,[string]$Name,[int]$Classes,[int]$MaxNumber)
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 Add-Type -AssemblyName System.IO.Compression
-$zip=[IO.Compression.ZipFile]::Open((Join-Path $Directory 'synthetic.xlsx'),[IO.Compression.ZipArchiveMode]::Create)
+$zip=[IO.Compression.ZipFile]::Open((Join-Path $Directory $Name),[IO.Compression.ZipArchiveMode]::Create)
 function Add-Part([string]$Name,[string]$Text) { $entry=$zip.CreateEntry($Name); $writer=[IO.StreamWriter]::new($entry.Open(),[Text.UTF8Encoding]::new($false)); try { $writer.Write($Text) } finally { $writer.Dispose() } }
 try {
  $sheets=''; $relationships=''
- for($class=1;$class -le 11;$class++) {
+ for($class=1;$class -le $Classes;$class++) {
   $sheets += '<sheet name="'+$class+'반" sheetId="'+$class+'" r:id="r'+$class+'"/>'
   $relationships += '<Relationship Id="r'+$class+'" Target="worksheets/sheet'+$class+'.xml"/>'
   $rows='<row r="1"><c r="A1" t="inlineStr"><is><t>번호</t></is></c><c r="B1" t="inlineStr"><is><t>학번</t></is></c><c r="C1" t="inlineStr"><is><t>비밀번호</t></is></c><c r="D1" t="inlineStr"><is><t>이름</t></is></c></row>'
-  for($number=1;$number -le 27;$number++) { $r=$number+1; $id='2{0:D2}{1:D2}' -f $class,$number; $rows+='<row r="'+$r+'"><c r="A'+$r+'"><v>'+$number+'</v></c><c r="B'+$r+'" t="inlineStr"><is><t>'+$id+'</t></is></c><c r="C'+$r+'" t="inlineStr"><is><t>legacy-shared-secret</t></is></c><c r="D'+$r+'" t="inlineStr"><is><t>synthetic-name</t></is></c></row>' }
+  for($number=1;$number -le $MaxNumber;$number++) { $r=$number+1; $id='2{0:D2}{1:D2}' -f $class,$number; $rows+='<row r="'+$r+'"><c r="A'+$r+'"><v>'+$number+'</v></c><c r="B'+$r+'" t="inlineStr"><is><t>'+$id+'</t></is></c><c r="C'+$r+'" t="inlineStr"><is><t>legacy-shared-secret</t></is></c><c r="D'+$r+'" t="inlineStr"><is><t>synthetic-name</t></is></c></row>' }
   Add-Part ('xl/worksheets/sheet'+$class+'.xml') ('<worksheet><sheetData>'+$rows+'</sheetData></worksheet>')
  }
  Add-Part 'xl/workbook.xml' ('<workbook xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+$sheets+'</sheets></workbook>')
  Add-Part 'xl/_rels/workbook.xml.rels' ('<Relationships>'+$relationships+'</Relationships>')
 } finally { $zip.Dispose() }
 `, { encoding: "utf8" });
+  const script = (file: string, args: string[]) => run(shell!, ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", file, ...args]);
+  const convert = (source: string, output: string, extra: string[] = []) => script("scripts/roster-from-xlsx.ps1", ["-Source", source, "-Output", output, ...extra]);
+  const validate = async (csv: string, year: string) => JSON.parse((await run(process.execPath, ["scripts/student-roster.mjs", "--csv", csv, "--year", year, "--mode", "validate"])).stdout);
   try {
-    await run("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", fixture, "-Directory", directory]);
+    // The 2026 workbook: 11 classes of 27, converted without naming them.
+    await script(fixture, ["-Directory", directory, "-Name", "synthetic.xlsx", "-Classes", "11", "-MaxNumber", "27"]);
     const source = path.join(directory, "synthetic.xlsx"), before = await readFile(source), converted = path.join(directory, "roster.csv");
-    await run("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "scripts/roster-from-xlsx.ps1", "-Source", source, "-Output", converted]);
+    await convert(source, converted);
     expect(await readFile(source)).toEqual(before);
     const content = await readFile(converted, "utf8"); expect(content).not.toContain("legacy-shared-secret"); expect(content).not.toContain("synthetic-name");
-    const validation = await run(process.execPath, ["scripts/student-roster.mjs", "--csv", converted, "--year", "2026", "--mode", "validate"]);
-    expect(JSON.parse(validation.stdout).total).toBe(297);
-    await expect(run("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "scripts/roster-from-xlsx.ps1", "-Source", source, "-Output", converted])).rejects.toThrow();
+    expect((await validate(converted, "2026")).total).toBe(297);
+    await expect(convert(source, converted)).rejects.toThrow();
+
+    // Another school year's shape, as set in the teacher's settings: 9 classes of 30.
+    await script(fixture, ["-Directory", directory, "-Name", "nine.xlsx", "-Classes", "9", "-MaxNumber", "30"]);
+    const nine = path.join(directory, "nine.xlsx"), nineCsv = path.join(directory, "nine.csv");
+    await expect(convert(nine, nineCsv)).rejects.toThrow();
+    await expect(convert(nine, nineCsv, ["-Classes", "9"])).rejects.toThrow();
+    await expect(convert(source, nineCsv, ["-Classes", "9", "-MaxNumber", "30"])).rejects.toThrow();
+    await convert(nine, nineCsv, ["-Classes", "9", "-MaxNumber", "30"]);
+    const lines = (await readFile(nineCsv, "utf8")).trim().split(/\r?\n/);
+    expect(lines).toHaveLength(271); expect(lines[1]).toBe("2,1,1,20101"); expect(lines.at(-1)).toBe("2,9,30,20930");
+    expect(await validate(nineCsv, "2027")).toMatchObject({ year: 2027, total: 270, counts: { "2027-2-1": 30, "2027-2-9": 30 } });
   } finally {
     if (!directory.startsWith(path.resolve("private") + path.sep) || !path.basename(directory).startsWith("roster-test-")) throw Error("Unsafe cleanup path.");
     await rm(directory, { recursive: true, force: true });

@@ -152,7 +152,7 @@ function Assessment({ classId }: { classId?: string }) {
         <Button variant="outline" disabled={!scored.length} onClick={download}><Download size={15} aria-hidden="true" />엑셀 내려받기</Button>
       </div></div>
       <p className={teacher.resultCount} role="status">{shown.length}명 표시 · 전체 {scored.length}명</p>
-      {scored.length > 0 && <p className={styles.legend}><span className={styles.legendSwatch} aria-hidden="true" /><span><strong>인정</strong> 표시 수업은 그 학생의 진행률 계산에서 빠져요. 남은 활동을 누르면 인정결석으로 빼거나 되돌릴 수 있어요.</span></p>}
+      {scored.length > 0 && <p className={styles.legend}><span className={styles.legendSwatch} aria-hidden="true" /><span><strong>인정</strong> 표시 수업은 그 학생의 진행률 계산에서 빠져요.{!lock.locked && " 남은 활동을 누르면 인정결석으로 빼거나 되돌릴 수 있어요."}</span></p>}
       {!scored.length ? <div className={teacher.empty}><Users size={28} aria-hidden="true" /><h3>등록된 학생이 없어요.</h3></div> : !shown.length ? <div className={teacher.empty}><CheckCircle2 size={28} aria-hidden="true" /><h3>모든 학생이 100%예요.</h3></div> : <div className={styles.tableScroll}>
         <table className={teacher.table}><caption className="sr-only">{data.classroom.name} 수행평가 진행률</caption>
           <thead><tr><th scope="col">학생</th><th scope="col">전체 진행률</th><th scope="col">점수</th>{ASSESSMENT_STAGES.map(({ label }) => <th key={label} scope="col">{label}</th>)}<th scope="col">남은 활동</th></tr></thead>
