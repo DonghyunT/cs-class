@@ -168,9 +168,9 @@ cs-class/
 │  │  ├─ teacher/         # 교사 대시보드, 학생 관리, 수업 공개, 미리보기
 │  │  ├─ community/       # 우리 반 질문(Q&A)
 │  │  ├─ classroom/       # 손들기
-│  │  └─ settings/        # 닉네임·비밀번호 설정
+│  │  └─ settings/        # 닉네임·비밀번호 설정, 선생님의 학년도 관리
 │  └─ lib/
-│     ├─ classroom/       # 도메인 타입, 진도 측정, 수업 메타데이터
+│     ├─ classroom/       # 도메인 타입, 진도 측정, 수업 메타데이터, 학년도별 반·계정 ID 규칙
 │     └─ server/          # 인증 장부, Firestore 서비스, Q&A 서버 로직
 ├─ tests/                 # Playwright E2E 검증 및 단위 테스트 스위트
 ├─ public/entryjs/        # 엔트리 작업실 연결 파일과 공식 오브젝트 그림
