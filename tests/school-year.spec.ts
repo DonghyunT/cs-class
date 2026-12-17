@@ -457,3 +457,12 @@ test("강사와 학생의 설정 화면에는 학년도가 없음", async ({ pag
   await expect(page.getByRole("heading", { name: "닉네임" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "학년도" })).toHaveCount(0);
 });
+
+test("학생 로그인 화면은 서버와 같이 1~3학년 학번을 받음", async ({ page }) => {
+  await page.goto("/login/student");
+  const input = page.getByLabel("학번");
+  for (const [value, valid] of [["10101", true], ["20101", true], ["30101", true], ["40101", false], ["2010", false]] as const) {
+    await input.fill(value);
+    expect(await input.evaluate((node: HTMLInputElement) => node.validity.valid), value).toBe(valid);
+  }
+});

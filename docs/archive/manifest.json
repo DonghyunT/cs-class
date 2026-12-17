@@ -447,6 +447,13 @@
       "origin": "before-readme-refresh-20261201",
       "baseCommit": "cb1fc05d6ea09b5fde72164016923ed009222b64",
       "sha256": "bd7a64b9c3e3fec809bf849bd0e58a7aac3a0dac793e226aafeaecc0af54edbe"
+    },
+    {
+      "source": "docs/plans/2027-school-year-foundation.md",
+      "archive": "docs/archive/cs-class/2026-12-17-completed-plans/2027-school-year-foundation.md",
+      "origin": "completed-plan-archived-20261217",
+      "baseCommit": "cb86767236cff9417108a99713e2e4561e4fd059",
+      "sha256": "aa4df201dc5a32552fb9eefbeddcaa01a10458cb1e37d2a81363964b4163569a"
     }
   ]
 }

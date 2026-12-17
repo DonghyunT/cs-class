@@ -57,7 +57,7 @@
   - 강제 push, 원격 브랜치 삭제(병합된 작업 브랜치는 위 병합 승인에 포함), 승인 범위 밖 반영
   - 전체 E2E 실행: 파일을 지정하지 않은 E2E 실행(로컬 `npm run test:e2e`·`npm test`·`test:e2e:running`·`npx playwright test`, `--full`. 단 `--list` 조회와 `npm run test:review`는 제외)과 GitHub 실행(`workflow_dispatch` 수동 실행으로만). PR 업데이트·병합은 그 승인이 아닙니다.
   - 운영 Firestore 문서·Firebase Auth 사용자의 조회·쓰기(학생 계정 목록, 명부 스크립트 `plan` 모드 포함)
-  - 운영 사이트에서 로그인해 기록을 바꾸는 조작(체험 계정 포함 저장·제출·비밀번호 초기화·수업 열기·닫기)
+  - 운영 사이트에서 로그인해 기록을 바꾸는 조작(체험 계정 포함 저장·제출·비밀번호 초기화·수업 열기·닫기, 학년도 준비·운영 학년도 전환)
   - Firebase·Vercel 설정 변경과 운영 배포 조작: Firestore 규칙·인덱스 배포, 환경변수 추가·수정, Promote·Rollback·재배포, 배포 게이트 변경
   - 유료 외부 API 실제 호출(Upstage Solar 등): 호출 횟수·범위를 정해 승인받고, 기대한 판정이 나올 때까지 반복하지 않습니다
   - Preview 생성: 사용자가 요청할 때만 만듭니다(에이전트가 먼저 제안해 만들지 않음)
