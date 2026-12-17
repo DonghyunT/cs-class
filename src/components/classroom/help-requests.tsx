@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Hand, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { useYearLock } from "@/components/session-provider";
 import { api } from "@/lib/classroom/client";
 import type { HelpRequest, HelpSnapshot } from "@/lib/classroom/help";
 import { helpContextLabel } from "@/lib/classroom/help";
@@ -57,6 +58,7 @@ export function HelpRequests({ classId, lessonId, onStatusChange }: { classId: s
 function Snapshot({ request, onResolved }: { request: HelpRequest; onResolved: () => void }) {
   const [snapshot, setSnapshot] = useState<HelpSnapshot | null>(null), [error, setError] = useState("");
   const [loading, setLoading] = useState(true), [resolving, setResolving] = useState(false);
+  const lock = useYearLock();
   const version = useRef(0);
   const refreshButton = useRef<HTMLButtonElement>(null), restoreRefreshFocus = useRef(false);
   const load = useCallback(async (latest = false) => {
@@ -85,6 +87,6 @@ function Snapshot({ request, onResolved }: { request: HelpRequest; onResolved: (
     <div className={styles.snapshotTools}><span>{snapshot ? `${snapshot.latest ? "최근 저장본" : "요청 당시 저장본"} · ${time(snapshot.snapshotAt)}` : "저장본 확인 중…"}</span><Button ref={refreshButton} variant="outline" disabled={loading || resolving} onClick={() => { restoreRefreshFocus.current = true; void load(true); }}><RefreshCw size={16} aria-hidden="true" />새로고침</Button></div>
     {error && <p role="alert">{error}</p>}
     {work && lesson && <><h3>{lesson.title}</h3><p className={styles.location}>학습 위치 · {resumeLabelFor(lesson, work)}</p><div className={styles.preview} aria-label="저장된 실습 작품"><h4>실습 작품</h4>{work.draft.reviewProject ? <ReviewProjectPreview project={work.draft.reviewProject} /> : <ol>{(lines?.length ? lines : work.draft.practiceOrder.map(id => lesson.practice.blocks.find(block => block.id === id)?.label ?? id)).map((line, index) => <li key={index}>{line}</li>)}</ol>}{work.draft.programming?.reflection && <p>{work.draft.programming.reflection}</p>}</div></>}
-    <div className={styles.footer}><Button disabled={loading || resolving || !snapshot} onClick={() => void resolve()}>{resolving ? "처리 중…" : "도움 완료"}</Button></div>
+    <div className={styles.footer}><Button disabled={loading || resolving || !snapshot || lock.locked} aria-describedby={lock.describedBy} onClick={() => void resolve()}>{resolving ? "처리 중…" : "도움 완료"}</Button></div>
   </div>;
 }

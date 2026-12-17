@@ -9,11 +9,24 @@ export interface Session {
   studentId: string | null;
   classId: string | null;
   classIds: string[];
+  // The school year this session works in and the one now operating. They differ only while a teacher looks at a past
+  // year, which can be read but not changed.
+  schoolYear: number;
+  activeYear: number;
   mustChangePassword: boolean;
   lastActivityAt: number;
   /** Server-measured time since lastActivityAt; school PC clocks can be minutes off, so clients compare `Date.now() - idleMs`. */
   idleMs: number;
   idleTimeoutMs: number;
+}
+// csSettings/school as the teacher's settings screen reads it.
+export interface SchoolYears {
+  revision: number;
+  activeYear: number;
+  // The year this teacher looks at; the operating year unless another was chosen.
+  viewYear: number;
+  // Newest first. `locked` marks the year whose classes cannot be changed.
+  years: { year: number; locked: boolean; grades: { grade: number; classCount: number; maxNumber: number }[] }[];
 }
 export interface ClassSettings {
   id: string;

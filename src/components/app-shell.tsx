@@ -19,8 +19,10 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Brand } from "@/components/visuals";
 import { Button } from "@/components/ui/button";
 import { SessionAccess } from "@/components/session-access";
-import { useSession } from "@/components/session-provider";
+import { useReadOnlyYear, useSession, YEAR_NOTICE_ID } from "@/components/session-provider";
 import { useNavigationGuard } from "@/components/navigation-provider";
+import { classroomApi } from "@/lib/classroom/client";
+import { classLabel } from "@/lib/classroom/school-year.mjs";
 import styles from "./app-shell.module.css";
 
 const desktopQuery = "(min-width: 821px)";
@@ -36,7 +38,10 @@ export function AppShell({
   teacher?: boolean;
   workspaceWide?: boolean;
 }) {
-  const { session, logout, teacherClassId } = useSession();
+  const { session, logout, refresh, teacherClassId } = useSession();
+  const readOnlyYear = useReadOnlyYear();
+  const [returning, setReturning] = useState(false);
+  const [returnError, setReturnError] = useState("");
   const { beforeLeave } = useNavigationGuard();
   const [logoutError, setLogoutError] = useState("");
   const router = useRouter();
@@ -89,6 +94,15 @@ export function AppShell({
   function closeNav() {
     setMobileNav(false);
     requestAnimationFrame(() => navToggle.current?.focus());
+  }
+  // Back to the operating year from every teacher screen, since a year that is not operating can only be read.
+  async function returnToOperatingYear() {
+    if (!session || returning) return;
+    setReturning(true); setReturnError("");
+    // The address may name a class of the year left behind; without it the screen opens the operating year's class.
+    try { await classroomApi.viewSchoolYear(session.activeYear, session.uid); await refresh(); router.replace(path); }
+    catch (problem) { setReturnError(problem instanceof Error ? problem.message : "운영 학년도로 돌아가지 못했어요. 다시 시도해 주세요."); }
+    finally { setReturning(false); }
   }
   const home = teacher ? "/teacher" : "/student";
   const classLink = (href: string) => teacher && teacherClassId ? `${href}?${new URLSearchParams({ classId: teacherClassId })}` : href;
@@ -169,7 +183,7 @@ export function AppShell({
             <Link className={path === `${home}/settings` ? styles.active : ""} aria-current={path === `${home}/settings` ? "page" : undefined} href={classLink(`${home}/settings`)} onClick={() => setMobileNav(false)}><Settings size={19} />설정</Link>
           </nav>
           <div className={styles.sidebarBottom}>
-            <Link href={classLink(`${home}/settings`)} className={styles.sidebarProfile} onClick={() => setMobileNav(false)}><span className={styles.profileAvatar}>{session?.nickname?.slice(0, 1) || (teacher ? "T" : session?.studentId?.slice(-2))}</span><span><strong>{session?.nickname || (teacher ? "선생님" : `${session?.studentId} 학생`)}</strong><small>{teacher ? "나의 프로필" : `${session?.studentId} · ${session?.classId?.split("-")[0]}학년 ${session?.classId?.split("-")[1]}반`}</small></span><Settings size={15} aria-hidden="true" /></Link>
+            <Link href={classLink(`${home}/settings`)} className={styles.sidebarProfile} onClick={() => setMobileNav(false)}><span className={styles.profileAvatar}>{session?.nickname?.slice(0, 1) || (teacher ? "T" : session?.studentId?.slice(-2))}</span><span><strong>{session?.nickname || (teacher ? "선생님" : `${session?.studentId} 학생`)}</strong><small>{teacher ? "나의 프로필" : `${session?.studentId} · ${classLabel(session?.classId ?? "")}`}</small></span><Settings size={15} aria-hidden="true" /></Link>
             <Link href="/" className={styles.sidebarHome}>
               <PanelLeftClose size={16} /> 공개 홈 둘러보기
             </Link>
@@ -198,7 +212,7 @@ export function AppShell({
                 <Menu />
               </Button>
               <span className={styles.breadcrumb}>
-                {teacher ? "선생님 공간" : `${session?.classId?.split("-")[0]}학년 ${session?.classId?.split("-")[1]}반`}
+                {teacher ? "선생님 공간" : classLabel(session?.classId ?? "")}
                 <ChevronRight size={14} />
                 <strong>{title}</strong>
               </span>
@@ -231,6 +245,11 @@ export function AppShell({
               </Button>
             </div>
           </header>
+          {teacher && session && readOnlyYear !== null && <div className={styles.yearNotice}>
+            <p id={YEAR_NOTICE_ID}><strong>{readOnlyYear}학년도를 보고 있어요.</strong> 운영 학년도({session.activeYear}학년도)가 아니라서 보기만 할 수 있어요.</p>
+            <Button variant="outline" aria-disabled={returning} onClick={() => void returnToOperatingYear()}>{returning ? "돌아가는 중" : "운영 학년도로 돌아가기"}</Button>
+            {returnError && <p role="alert">{returnError}</p>}
+          </div>}
           <main id="main-content" tabIndex={-1} className={styles.dashboardMain}>
             {logoutError && <p role="alert" className={styles.appError}>{logoutError}</p>}
             {children}

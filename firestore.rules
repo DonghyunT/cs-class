@@ -4,7 +4,7 @@ service cloud.firestore {
     // All CS Class collections are server owned: csAccounts (role/session),
     // csClasses (publication), csWork (draft/progress/submission), csRateLimits,
     // csGoogleExchanges, csFirstEntry (hashed class first-entry code), csTodos (private checklist), csSchedules (class dates), csTimetables,
-    // csQuestions/answers, csCommunityLimits, csHelpRequests/ids, csHelpSnapshots, csHelpLimits.
+    // csQuestions/answers, csCommunityLimits, csHelpRequests/ids, csHelpSnapshots, csHelpLimits, csSettings (school years).
     // Next.js verifies the session and scope before Admin SDK use.
     // Firebase ID tokens alone never authorize direct database access.
     match /{document=**} {

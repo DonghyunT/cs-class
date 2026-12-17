@@ -5,7 +5,7 @@ import { Check, MessageCircle, Minus, Plus, RefreshCw, Send, Trash2 } from "luci
 import { AppShell } from "@/components/app-shell";
 import { TeacherToolbar } from "@/components/teacher/teacher-toolbar";
 import { useNavigationGuard } from "@/components/navigation-provider";
-import { useSession, useTeacherClass } from "@/components/session-provider";
+import { useSession, useTeacherClass, useYearLock } from "@/components/session-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -46,6 +46,7 @@ export function CommunityScreen({ teacher = false, classId }: { teacher?: boolea
 
 function CommunityBoard({ uid, classId, teacher, onClassChange }: { uid: string; classId: string; teacher: boolean; onClassChange: (id: string) => void }) {
   const formId = useId();
+  const lock = useYearLock();
   const storageKey = `cs-community-draft:${uid}:${classId}`;
   const [data, setData] = useState<CommunityData | null>(null);
   const [question, setQuestion] = useState<CommunityQuestion | null>(null);
@@ -215,12 +216,12 @@ function CommunityBoard({ uid, classId, teacher, onClassChange }: { uid: string;
     <p className={styles.status} role="status" aria-live="polite">{saving ? deleteTarget ? "질문과 답변을 삭제하고 있어요." : "등록하고 있어요. 작성 내용은 보관 중이에요." : message}</p>
     {!data && loading && <LoadingState>우리 반 질문을 불러오고 있어요.</LoadingState>}
     {data && <>
-      <details className={styles.composer} open={composerOpen} onToggle={event => setComposerOpen(event.currentTarget.open)}><summary>{composerOpen ? <Minus size={17} aria-hidden="true" /> : <Plus size={17} aria-hidden="true" />}질문 쓰기</summary><form onSubmit={event => { event.preventDefault(); create(); }}>
+      {lock.locked ? <p className={styles.note}>운영 학년도가 아니라서 질문과 답변을 보기만 할 수 있어요.</p> : <details className={styles.composer} open={composerOpen} onToggle={event => setComposerOpen(event.currentTarget.open)}><summary>{composerOpen ? <Minus size={17} aria-hidden="true" /> : <Plus size={17} aria-hidden="true" />}질문 쓰기</summary><form onSubmit={event => { event.preventDefault(); create(); }}>
         <label>질문 제목<Input ref={title} value={draft.title} required maxLength={80} readOnly={saving} onChange={event => changeDrafts(previous => ({ ...previous, question: { ...previous.question, id: crypto.randomUUID(), title: event.target.value } }))} /></label>
         <div className={styles.field}><label htmlFor={`${formId}-question-body`}>질문 내용</label><textarea id={`${formId}-question-body`} value={draft.body} required maxLength={2000} rows={4} readOnly={saving} onChange={event => changeDrafts(previous => ({ ...previous, question: { ...previous.question, id: crypto.randomUUID(), body: event.target.value } }))} /></div>
         <div className={styles.composerFooter}><label>관련 수업<Select label="질문 수업" value={draft.lessonId ?? ""} options={[{ value: "", label: "수업 선택 안 함" }, ...data.lessons.map(lesson => ({ value: lesson.id, label: lesson.title }))]} disabled={saving} onValueChange={value => changeDrafts(previous => ({ ...previous, question: { ...previous.question, id: crypto.randomUUID(), lessonId: value || null } }))} /></label><Button type="submit" aria-disabled={saving || !draft.title.trim() || !draft.body.trim()}><Send size={15} aria-hidden="true" />질문 등록</Button></div>
         <p className={styles.note}>등록 전 작성 내용은 이 탭에서 이어 쓸 수 있어요.</p>
-      </form></details>
+      </form></details>}
       <div className={styles.filters} role="group" aria-label="질문 필터">{([['all', '전체'], ['unanswered', '답변 대기'], ['resolved', '해결됨']] as const).map(([value, label]) => <button key={value} ref={value === "all" ? allFilter : undefined} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</button>)}{data.nextCursor && <span className={styles.filterScope}>불러온 질문 {data.questions.length}개 기준</span>}</div>
       <div className={styles.layout}><section className={styles.list} aria-label="우리 반 질문 목록">
         {!shown.length && <p className={styles.empty}>{data.questions.length ? "불러온 질문 중 조건에 맞는 질문이 없어요." : "아직 질문이 없어요. 궁금한 점을 먼저 나눠 보세요."}</p>}
@@ -232,8 +233,8 @@ function CommunityBoard({ uid, classId, teacher, onClassChange }: { uid: string;
           <header className={styles.threadHeading}>
             <h2 ref={threadTitle} tabIndex={-1}>{question.title}</h2>
             <div className={styles.threadActions}>
-              {(teacher || question.author.uid === uid) && <Button variant="ghost" aria-disabled={saving || threadLoading} onClick={resolve}>{question.resolved ? "질문 다시 열기" : "해결됨으로 표시"}</Button>}
-              {(teacher || question.author.uid === uid) && <Button ref={deleteButton} variant="ghost" aria-disabled={saving || threadLoading} onClick={() => {
+              {(teacher || question.author.uid === uid) && <Button variant="ghost" disabled={lock.locked} aria-describedby={lock.describedBy} aria-disabled={saving || threadLoading} onClick={resolve}>{question.resolved ? "질문 다시 열기" : "해결됨으로 표시"}</Button>}
+              {(teacher || question.author.uid === uid) && <Button ref={deleteButton} variant="ghost" disabled={lock.locked} aria-describedby={lock.describedBy} aria-disabled={saving || threadLoading} onClick={() => {
                 if (!saving && !threadLoading) { setDeleteError(""); setDeleteTarget({ id: question.id, title: question.title }); }
               }}><Trash2 size={15} aria-hidden="true" />질문 삭제</Button>}
             </div>
@@ -244,7 +245,7 @@ function CommunityBoard({ uid, classId, teacher, onClassChange }: { uid: string;
           <h3>답변 {question.answerCount}개</h3>
           <ol className={styles.answers}>{question.answers.map(item => <li key={item.id}><div className={styles.questionMeta}><Author author={item.author} /><time dateTime={new Date(item.createdAt).toISOString()}>{dateLabel(item.createdAt)}</time></div><p className={styles.body}>{item.body}</p></li>)}</ol>
           {!question.answers.length && <p className={styles.note}>아직 답변이 없어요. 친구와 선생님의 설명을 기다리고 있어요.</p>}
-          {question.answerCount >= QUESTION_ANSWER_LIMIT ? <p className={styles.note}>답변은 한 질문에 {QUESTION_ANSWER_LIMIT}개까지 등록할 수 있어요. 새 질문에서 이어 주세요.</p> : <form className={styles.answerForm} onSubmit={event => { event.preventDefault(); reply(); }}><div className={styles.field}><label htmlFor={`${formId}-answer-body`}>답변 내용</label><textarea id={`${formId}-answer-body`} ref={answer} value={drafts.answers[question.id]?.body ?? ""} required rows={3} maxLength={1500} readOnly={saving || threadLoading} onChange={event => { const body = event.target.value; changeDrafts(previous => ({ ...previous, answers: { ...previous.answers, [question.id]: { id: crypto.randomUUID(), body } } })); }} /></div><Button type="submit" aria-disabled={saving || threadLoading || !drafts.answers[question.id]?.body.trim()}><Send size={15} aria-hidden="true" />답변 등록</Button></form>}
+          {lock.locked ? null : question.answerCount >= QUESTION_ANSWER_LIMIT ? <p className={styles.note}>답변은 한 질문에 {QUESTION_ANSWER_LIMIT}개까지 등록할 수 있어요. 새 질문에서 이어 주세요.</p> : <form className={styles.answerForm} onSubmit={event => { event.preventDefault(); reply(); }}><div className={styles.field}><label htmlFor={`${formId}-answer-body`}>답변 내용</label><textarea id={`${formId}-answer-body`} ref={answer} value={drafts.answers[question.id]?.body ?? ""} required rows={3} maxLength={1500} readOnly={saving || threadLoading} onChange={event => { const body = event.target.value; changeDrafts(previous => ({ ...previous, answers: { ...previous.answers, [question.id]: { id: crypto.randomUUID(), body } } })); }} /></div><Button type="submit" aria-disabled={saving || threadLoading || !drafts.answers[question.id]?.body.trim()}><Send size={15} aria-hidden="true" />답변 등록</Button></form>}
         </>}
       </section></div>
     </>}

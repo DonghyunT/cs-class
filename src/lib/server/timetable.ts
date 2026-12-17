@@ -7,6 +7,7 @@ import { decryptPayload, OBFUSCATED_PAGE, readProtocol, type TimetableProtocol }
 import { seoulToday, TIMETABLE_SCHOOL, type ClassTimetable, type TimetableSnapshot } from "../classroom/planner";
 import { admin } from "./firebase";
 import { requireCondition, ServiceError } from "./errors";
+import { schoolSettings } from "./school-year";
 
 interface Cache extends Partial<TimetableSnapshot> {
   lease?: string | null; leaseUntil?: number; attemptedAt?: number; cronDay?: string; error?: string | null;
@@ -105,7 +106,9 @@ async function fetchSchoolTimetable(): Promise<TimetableSnapshot> {
   });
   if (!found) throw new Error("TIMETABLE_SCHOOL");
 
-  const read = async (index: number) => parseTimetableWeek(await json(week(index)), live?.fields, live?.decode);
+  // Read once for the whole refresh, so every week is checked against the same school years.
+  const settings = await schoolSettings();
+  const read = async (index: number) => parseTimetableWeek(await json(week(index)), live?.fields, live?.decode, settings);
   const first = await read(1);
   const results = [first];
   if (!first.weeks.some(([index]) => index === 1) || new Set(first.weeks.map(([index]) => index)).size !== first.weeks.length) throw new Error("TIMETABLE_WEEKS");

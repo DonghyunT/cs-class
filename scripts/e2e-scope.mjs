@@ -86,6 +86,16 @@ export const SMOKE_RELATED = [{
     /^tests\/(?:auth-security|guest-login)\.spec\.ts$/
   ],
   tests: ["tests/auth-security.spec.ts", "tests/guest-login.spec.ts"]
+}, {
+  // The operating school year decides who signs in and which classes every request sees.
+  patterns: [
+    /^src\/lib\/classroom\/school-year\.mjs$/,
+    /^src\/lib\/server\/(?:auth|school-years?)\.ts$/,
+    /^src\/components\/settings\/school-years\.tsx$/,
+    /^scripts\/(?:student-roster|recover-account)\.mjs$/,
+    /^tests\/school-year\.spec\.ts$/
+  ],
+  tests: ["tests/school-year.spec.ts"]
 }];
 
 export function smokeRelatedTests(files) {

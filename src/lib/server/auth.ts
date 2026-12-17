@@ -10,8 +10,9 @@ import { admin } from "./firebase";
 import { guestLoginEnabled } from "./guest-mode";
 import { createTemporaryPassword, passwordDigest } from "./temporary-password.mjs";
 import { requireCondition, ServiceError } from "./errors";
-import { isTrialStudentId } from "../classroom/roster";
+import { classIdsFor, isTrialStudentId, schoolYear, studentEmail, studentIdFor, studentUid, studentYear, type SchoolSettings } from "../classroom/school-year.mjs";
 import { passwordFailureIsWrongCredentials } from "./password-response";
+import { rememberedSettings, schoolSettings } from "./school-year";
 
 export const SESSION_COOKIE = "cs_session";
 export interface Account {
@@ -21,12 +22,33 @@ export interface Account {
   authBusyAt?: number | null;
   temporaryPassword?: { hash: string; expiresAt: number } | null;
   session: { hash: string; lastActivityAt: number; startedAt: number } | null;
+  // Student: the school year the account belongs to; none means the legacy year (see studentYear).
+  year?: number;
+  // Teacher: a school year chosen to look at instead of the operating one.
+  viewYear?: number;
+}
+// An account as one request works with it: the school year it acts in and that year's classes.
+export interface Member extends Account {
+  // Classes this request may act on. Empty in a writing request while a teacher looks at another year than the operating one.
+  classIds: string[];
+  // Classes of `schoolYear` the account may see, as the session reports them.
+  seenClassIds: string[];
+  schoolYear: number; activeYear: number;
+}
+// Staff have their stored classes that belong to one school year: the operating one, or for a teacher the year chosen to look at.
+export function member(account: Account, settings: SchoolSettings, writing = false): Member {
+  const activeYear = settings.activeYear;
+  if (account.role === "student") return { ...account, seenClassIds: [], schoolYear: studentYear(account), activeYear };
+  const year = account.role === "teacher" && account.viewYear !== undefined && schoolYear(settings, account.viewYear) ? account.viewYear : activeYear;
+  const classes = classIdsFor(year, schoolYear(settings, year)!);
+  const seenClassIds = classes.filter((id) => account.classIds.includes(id));
+  return { ...account, classIds: writing && year !== activeYear ? [] : seenClassIds, seenClassIds, schoolYear: year, activeYear };
 }
 export interface Identity { uid: string; secret: string }
 export function hash(value: string) { return createHash("sha256").update(value).digest("hex"); }
 export function timeoutFor(role: Role) { return role === "student" ? STUDENT_IDLE_TIMEOUT_MS : 4 * 60 * 60_000; }
-export function publicSession(account: Account): Session {
-  return { uid: account.uid, ...(account.nickname ? { nickname: account.nickname } : {}), role: account.role, studentId: account.studentId, classId: account.classId, classIds: account.classIds, mustChangePassword: account.mustChangePassword, lastActivityAt: account.session!.lastActivityAt, idleMs: Math.max(0, Date.now() - account.session!.lastActivityAt), idleTimeoutMs: timeoutFor(account.role) };
+export function publicSession(account: Member): Session {
+  return { uid: account.uid, ...(account.nickname ? { nickname: account.nickname } : {}), role: account.role, studentId: account.studentId, classId: account.classId, classIds: account.seenClassIds, schoolYear: account.schoolYear, activeYear: account.activeYear, mustChangePassword: account.mustChangePassword, lastActivityAt: account.session!.lastActivityAt, idleMs: Math.max(0, Date.now() - account.session!.lastActivityAt), idleTimeoutMs: timeoutFor(account.role) };
 }
 export async function identity(): Promise<Identity> {
   const value = (await cookies()).get(SESSION_COOKIE)?.value ?? "";
@@ -36,8 +58,11 @@ export async function identity(): Promise<Identity> {
   requireCondition(!expectedUser || expectedUser === uid, 401, "SESSION_REPLACED", "다른 계정으로 로그인되어 이 화면을 종료했어요.");
   return { uid, secret };
 }
-export function validateSession(account: Account | undefined, who: Identity, allowPasswordChange = false, now = Date.now()): Account {
+const yearClosed = "지금은 이 학년도의 수업이 열려 있지 않아요. 선생님께 알려 주세요.";
+export function validateSession(account: Account | undefined, who: Identity, activeYear: number, allowPasswordChange = false, now = Date.now()): Account {
   requireCondition(account && !account.disabled, 401, "SIGNED_OUT", "사용할 수 없는 계정이에요. 선생님께 알려 주세요.");
+  // Only the operating school year's students stay signed in.
+  requireCondition(account.role !== "student" || studentYear(account) === activeYear, 401, "SCHOOL_YEAR_CLOSED", yearClosed);
   requireCondition(!account.authBusy, 423, "ACCOUNT_BUSY", "계정 정보를 변경하고 있어요. 잠시 후 다시 시도해 주세요.");
   const digest = hash(who.secret);
   requireCondition(account.session && account.session.hash.length === digest.length && timingSafeEqual(Buffer.from(account.session.hash), Buffer.from(digest)), 401, "SESSION_REPLACED", "다른 곳에서 로그인되었거나 계정이 초기화되어 로그아웃됐어요.");
@@ -46,17 +71,26 @@ export function validateSession(account: Account | undefined, who: Identity, all
   requireCondition(allowPasswordChange || !account.mustChangePassword, 403, "PASSWORD_REQUIRED", "먼저 비밀번호를 바꿔 주세요.");
   return account;
 }
-export async function authorized<T>(who: Identity, action: (transaction: Transaction, account: Account) => Promise<T>, allowPasswordChange = false, readOnly = false) {
+const otherYear = () => new ServiceError(403, "YEAR_READ_ONLY", "운영 학년도가 아닌 학년도는 보기만 할 수 있어요. 운영 학년도로 돌아가면 바꿀 수 있어요.");
+export function requireOperatingYear(account: Member) { if (account.schoolYear !== account.activeYear) throw otherYear(); }
+export async function authorized<T>(who: Identity, action: (transaction: Transaction, account: Member) => Promise<T>, allowPasswordChange = false, readOnly = false) {
   const { db } = admin();
   return db.runTransaction(async (transaction) => {
     const snap = await transaction.get(db.collection("csAccounts").doc(who.uid));
-    const account = validateSession(snap.exists ? snap.data() as Account : undefined, who, allowPasswordChange);
-    return action(transaction, account);
+    const stored = snap.exists ? snap.data() as Account : undefined;
+    // Staff read the settings with their account; a signed-in student follows what this server remembers (SETTINGS_MEMORY_MS).
+    const settings = stored && stored.role !== "student" ? await schoolSettings(transaction) : await rememberedSettings();
+    const account = member(validateSession(stored, who, settings.activeYear, allowPasswordChange), settings, !readOnly);
+    if (readOnly || account.schoolYear === account.activeYear) return action(transaction, account);
+    // A teacher looking at another year than the operating one holds no class in a writing request, so every class-bound change is refused
+    // here by its own class check; name the real reason instead of "not your class".
+    try { return await action(transaction, account); }
+    catch (error) { throw error instanceof ServiceError && error.status === 403 && error.code === "FORBIDDEN" ? otherYear() : error; }
   }, readOnly ? { readOnly: true } : undefined);
 }
 // For requests that only read. A read-write transaction locks each document it reads until it ends, so a teacher's
 // class-wide read made every student's save wait. A read-only one takes no locks, and a write inside it throws.
-export function authorizedRead<T>(who: Identity, action: (transaction: Transaction, account: Account) => Promise<T>, allowPasswordChange = false) {
+export function authorizedRead<T>(who: Identity, action: (transaction: Transaction, account: Member) => Promise<T>, allowPasswordChange = false) {
   return authorized(who, action, allowPasswordChange, true);
 }
 export async function readSession() {
@@ -100,29 +134,40 @@ async function openSession(uid: string, expectedVersion: number, expectedRole: R
   const { db } = admin(); const secret = randomBytes(32).toString("hex"); const ref = db.collection("csAccounts").doc(uid);
   const session = await db.runTransaction(async (tx) => {
     const account = (await tx.get(ref)).data() as Account | undefined;
+    // Read with the account, so a session never opens for a school year that stopped operating a moment ago.
+    const settings = await schoolSettings(tx);
     requireCondition(account && !account.disabled && account.role === expectedRole && account.authVersion === expectedVersion && !account.authBusy, 401, "LOGIN_CHANGED", "계정 정보가 바뀌었어요. 다시 로그인해 주세요.");
+    requireCondition(account.role !== "student" || studentYear(account) === settings.activeYear, 401, "SCHOOL_YEAR_CLOSED", yearClosed);
     if (account.mustChangePassword) requireCondition(account.temporaryPassword && account.temporaryPassword.expiresAt > Date.now(), 401, "TEMP_PASSWORD_EXPIRED", "임시 비밀번호가 만료됐어요. 선생님께 다시 발급을 요청해 주세요.");
     account.session = { hash: hash(secret), startedAt: Date.now(), lastActivityAt: Date.now() };
     tx.update(ref, { session: account.session });
-    return publicSession(account);
+    return publicSession(member(account, settings));
   });
   await setSessionCookie(uid, secret);
   return session;
 }
+// A student number names an account only together with the operating school year.
 export async function loginPassword(role: "student" | "instructor", studentId: string, password: string) {
-  const uid = role === "student" ? `student-${studentId}` : "instructor";
-  const email = role === "student" ? `s-${studentId}@cs-class.invalid` : "instructor@cs-class.invalid";
-  return loginPasswordAccount(role, uid, email, password);
+  return loginPasswordAccount(role, role === "instructor" ? { uid: "instructor", email: "instructor@cs-class.invalid" } : () => studentId, password);
+}
+// The local guest student is the trial account of the operating year's class 10, or of its last class when it has fewer.
+export function guestStudentId(settings: SchoolSettings) {
+  const config = schoolYear(settings, settings.activeYear)!, grade = Object.hasOwn(config.grades, "2") ? 2 : Number(Object.keys(config.grades)[0]);
+  return studentIdFor(grade, Math.min(10, config.grades[grade].classCount), 99);
 }
 export async function loginGuest(role: "student" | "teacher") {
   requireCondition(guestLoginEnabled(), 404, "NOT_FOUND", "찾을 수 없는 요청입니다.");
-  return loginPasswordAccount(role, role === "student" ? "student-21099" : "guest-teacher", role === "student" ? "s-21099@cs-class.invalid" : "guest-teacher@cs-class.invalid", process.env.CS_TEST_GUEST_PASSWORD!);
+  return loginPasswordAccount(role, role === "teacher" ? { uid: "guest-teacher", email: "guest-teacher@cs-class.invalid" } : guestStudentId, process.env.CS_TEST_GUEST_PASSWORD!);
 }
-async function loginPasswordAccount(role: Role, uid: string, email: string, password: string) {
+// A student is named by the number alone (`who` gives it): the account is the one of the operating school year.
+async function loginPasswordAccount(role: Role, who: { uid: string; email: string } | ((settings: SchoolSettings) => string), password: string) {
   const { auth, db } = admin();
   // Vercel가 덮어쓰는 출처만 신뢰합니다. 로컬에서는 전달 헤더로 제한을 우회하지 못합니다.
   const source = process.env.VERCEL ? (await headers()).get("x-vercel-forwarded-for") ?? "unknown" : "local";
   await limitLogin(`source:${source}`, 600, 60_000, true);
+  // Read after the source budget, so a flood past it still costs no read.
+  const settings = typeof who === "function" ? await schoolSettings() : null;
+  const { uid, email } = typeof who === "function" ? { uid: studentUid(settings!.activeYear, who(settings!)), email: studentEmail(settings!.activeYear, who(settings!)) } : who;
   const initial = (await db.collection("csAccounts").doc(uid).get()).data() as Account | undefined;
   // 없는 학번·명단에서 뺀 계정은 확인할 비밀번호가 없어 계정 예산을 쓰지 않습니다. 아무 학번이나 넣어도 기록이 늘지 않습니다.
   requireCondition(initial && initial.role === role && !initial.disabled, 401, "INVALID_LOGIN", "학번 또는 비밀번호를 확인해 주세요.");
@@ -152,9 +197,10 @@ function firstEntryRef(classId: string) { return admin().db.collection("csFirstE
 async function openFirstEntry(uid: string, expectedVersion: number, classId: string, digest: string) {
   const { db } = admin(); const secret = randomBytes(32).toString("hex"); const ref = db.collection("csAccounts").doc(uid); const entryRef = firstEntryRef(classId);
   const session = await db.runTransaction(async (tx) => {
-    const [snap, entrySnap] = await Promise.all([tx.get(ref), tx.get(entryRef)]);
+    const [snap, entrySnap, settings] = await Promise.all([tx.get(ref), tx.get(entryRef), schoolSettings(tx)]);
     const account = snap.data() as Account | undefined; const entry = entrySnap.data() as FirstEntry | undefined; const now = Date.now();
     requireCondition(account && !account.disabled && account.role === "student" && account.classId === classId && account.mustChangePassword && account.authVersion === expectedVersion && !account.authBusy, 401, "LOGIN_CHANGED", "계정 정보가 바뀌었어요. 다시 로그인해 주세요.");
+    requireCondition(studentYear(account) === settings.activeYear, 401, "SCHOOL_YEAR_CLOSED", yearClosed);
     requireCondition(entry && entry.expiresAt > now, 401, "FIRST_ENTRY_CLOSED", "지금은 첫 입장이 열려 있지 않아요. 선생님께 알려 주세요.");
     if (!(entry.hash.length === digest.length && timingSafeEqual(Buffer.from(entry.hash), Buffer.from(digest)))) {
       // 오답 횟수를 남기려면 트랜잭션을 성공시켜야 해서, 오류는 커밋 뒤에 던집니다.
@@ -167,7 +213,7 @@ async function openFirstEntry(uid: string, expectedVersion: number, classId: str
     // 코드로 연 세션도 기존 임시 입장과 같은 30분 안에 비밀번호를 정해야 합니다. 이 값으로는 로그인할 수 없습니다.
     const next = { ...account, temporaryPassword: { hash: passwordDigest(randomBytes(32).toString("hex")), expiresAt: now + 30 * 60_000 }, session: { hash: hash(secret), startedAt: now, lastActivityAt: now } };
     tx.update(ref, { temporaryPassword: next.temporaryPassword, session: next.session });
-    return publicSession(next);
+    return publicSession(member(next, settings));
   });
   requireCondition(session, 401, "INVALID_LOGIN", "학번 또는 입장 코드를 확인해 주세요.");
   await setSessionCookie(uid, secret);
@@ -210,7 +256,9 @@ export async function loginGoogle(idToken: string) {
   const account = await db.runTransaction(async (tx) => {
     const [snap, exchange] = await Promise.all([tx.get(ref), tx.get(used)]);
     requireCondition(!exchange.exists, 401, "LOGIN_REPLAY", "사용한 로그인 정보예요. Google 로그인을 다시 진행해 주세요.");
-    const value = snap.exists ? snap.data() as Account : { uid: token.uid, role: "teacher" as const, studentId: null, classId: null, classIds: Array.from({ length: 11 }, (_, i) => `2-${i + 1}`), mustChangePassword: false, disabled: false, authVersion: 0, authBusy: null, session: null };
+    // A new teacher starts with every class of every school year, as each year's classes are given to the teachers when it is prepared.
+    const years = snap.exists ? {} : (await schoolSettings(tx)).years;
+    const value = snap.exists ? snap.data() as Account : { uid: token.uid, role: "teacher" as const, studentId: null, classId: null, classIds: Object.keys(years).flatMap((year) => classIdsFor(Number(year), years[year])), mustChangePassword: false, disabled: false, authVersion: 0, authBusy: null, session: null };
     requireCondition(value.role === "teacher" && !value.disabled && !value.authBusy, 403, "TEACHER_NOT_ALLOWED", "선생님 계정을 확인해 주세요.");
     if (!snap.exists) tx.create(ref, value);
     tx.create(used, { usedAt: Date.now() });
@@ -261,10 +309,10 @@ async function replacePassword(who: Identity, lock: string, password: string, re
   if (revokeTokens) await auth.revokeRefreshTokens(who.uid);
   const secret = randomBytes(32).toString("hex");
   const session = await db.runTransaction(async (tx) => {
-    const account = (await tx.get(ref)).data() as Account;
+    const account = (await tx.get(ref)).data() as Account; const settings = await schoolSettings(tx);
     requireCondition(account.authBusy === lock, 409, "ACCOUNT_CHANGED", "계정 정보가 변경됐어요. 다시 로그인해 주세요.");
     const next = { ...account, authBusy: null, authBusyAt: null, authVersion: account.authVersion + 1, mustChangePassword: false, temporaryPassword: null, session: { hash: hash(secret), lastActivityAt: Date.now(), startedAt: Date.now() } };
-    tx.set(ref, next); return publicSession(next);
+    tx.set(ref, next); return publicSession(member(next, settings));
   });
   await setSessionCookie(who.uid, secret); return session;
 }

@@ -205,6 +205,24 @@
 
 .layout .dashboardMain:focus { outline: none; }
 
+/* Shown on every teacher screen while the year looked at is not the operating one. */
+.layout .yearNotice {
+  padding: 10px clamp(24px, 3.5vw, 56px);
+  border-bottom: 1px solid #f0dfb4;
+  color: #5c4408;
+  background: #fff8e6;
+  font-size: 14px;
+  line-height: 1.6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.layout .yearNotice p { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.layout .yearNotice p[role="alert"] { flex-basis: 100%; color: #8e3333; }
+.layout .yearNotice [data-slot="button"] { min-height: 44px; padding: 8px 14px; border-radius: 10px; color: #202b3a; background: #fff; font-size: 14px; }
+.layout .yearNotice [aria-disabled="true"] { opacity: .6; cursor: wait; }
+
 /* Explicit workspace mode keeps the existing editor mounted in the main flow. */
 .layout[data-workspace-wide="true"] .dashboardMain { max-width: none; padding-block: 24px 40px; }
 @media (min-width: 821px) {
@@ -215,7 +233,7 @@
 @media (max-width: 1100px) {
   .layout .appSidebar { width: 208px; padding-inline: 16px; }
   .layout .dashboardMain { padding: 32px 28px 40px; }
-  .layout .appTopbar { padding-inline: 28px; }
+  .layout .appTopbar, .layout .yearNotice { padding-inline: 28px; }
 }
 
 @media (max-width: 820px) {
@@ -242,6 +260,7 @@
     backdrop-filter: blur(3px);
   }
   .layout .appTopbar { height: 68px; padding-inline: 20px; }
+  .layout .yearNotice { padding-inline: 24px; }
   .layout .dashboardMain { min-height: calc(100dvh - 132px); padding: 32px 24px 40px; }
   .layout .appFooter { padding-inline: 24px; }
 }
@@ -254,7 +273,7 @@
   .layout .accountActions { gap: 4px !important; }
   .layout .userAvatar { width: 32px; height: 32px; }
   .layout .dashboardMain { padding: 28px 20px 36px; }
-  .layout .appFooter { padding-inline: 20px; }
+  .layout .appFooter, .layout .yearNotice { padding-inline: 20px; }
   .layout .appFooter { gap: 14px; }
 }
 
