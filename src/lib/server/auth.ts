@@ -42,7 +42,8 @@ export function member(account: Account, settings: SchoolSettings, writing = fal
   const year = account.role === "teacher" && account.viewYear !== undefined && schoolYear(settings, account.viewYear) ? account.viewYear : activeYear;
   const classes = classIdsFor(year, schoolYear(settings, year)!);
   const seenClassIds = classes.filter((id) => account.classIds.includes(id));
-  return { ...account, classIds: writing && year !== activeYear ? [] : seenClassIds, seenClassIds, schoolYear: year, activeYear };
+  // A past year is only read, so a request that writes holds none of its classes. A later year is being prepared and keeps them.
+  return { ...account, classIds: writing && year < activeYear ? [] : seenClassIds, seenClassIds, schoolYear: year, activeYear };
 }
 export interface Identity { uid: string; secret: string }
 export function hash(value: string) { return createHash("sha256").update(value).digest("hex"); }
@@ -71,8 +72,15 @@ export function validateSession(account: Account | undefined, who: Identity, act
   requireCondition(allowPasswordChange || !account.mustChangePassword, 403, "PASSWORD_REQUIRED", "먼저 비밀번호를 바꿔 주세요.");
   return account;
 }
-const otherYear = () => new ServiceError(403, "YEAR_READ_ONLY", "운영 학년도가 아닌 학년도는 보기만 할 수 있어요. 운영 학년도로 돌아가면 바꿀 수 있어요.");
-export function requireOperatingYear(account: Member) { if (account.schoolYear !== account.activeYear) throw otherYear(); }
+const pastYear = () => new ServiceError(403, "YEAR_READ_ONLY", "지난 학년도는 보기만 할 수 있어요. 운영 학년도로 돌아가면 바꿀 수 있어요.");
+// For a change that no class check stops (the school timetable): refused while a past year is looked at.
+export function requireWritableYear(account: Member) { if (account.schoolYear < account.activeYear) throw pastYear(); }
+// For what lets a student sign in (first-entry code, temporary password): only the operating year's students can sign in,
+// so in a year that is still being prepared it would expire unused.
+export function requireOperatingYear(account: Member) {
+  requireWritableYear(account);
+  if (account.schoolYear !== account.activeYear) throw new ServiceError(403, "YEAR_NOT_OPERATING", "아직 운영 학년도가 아니라서 이 학년도 학생은 로그인할 수 없어요. 운영 학년도를 바꾼 뒤에 해 주세요.");
+}
 export async function authorized<T>(who: Identity, action: (transaction: Transaction, account: Member) => Promise<T>, allowPasswordChange = false, readOnly = false) {
   const { db } = admin();
   return db.runTransaction(async (transaction) => {
@@ -81,11 +89,11 @@ export async function authorized<T>(who: Identity, action: (transaction: Transac
     // Staff read the settings with their account; a signed-in student follows what this server remembers (SETTINGS_MEMORY_MS).
     const settings = stored && stored.role !== "student" ? await schoolSettings(transaction) : await rememberedSettings();
     const account = member(validateSession(stored, who, settings.activeYear, allowPasswordChange), settings, !readOnly);
-    if (readOnly || account.schoolYear === account.activeYear) return action(transaction, account);
-    // A teacher looking at another year than the operating one holds no class in a writing request, so every class-bound change is refused
+    if (readOnly || account.schoolYear >= account.activeYear) return action(transaction, account);
+    // A teacher looking at a past year holds no class in a writing request, so every class-bound change is refused
     // here by its own class check; name the real reason instead of "not your class".
     try { return await action(transaction, account); }
-    catch (error) { throw error instanceof ServiceError && error.status === 403 && error.code === "FORBIDDEN" ? otherYear() : error; }
+    catch (error) { throw error instanceof ServiceError && error.status === 403 && error.code === "FORBIDDEN" ? pastYear() : error; }
   }, readOnly ? { readOnly: true } : undefined);
 }
 // For requests that only read. A read-write transaction locks each document it reads until it ends, so a teacher's
@@ -223,6 +231,7 @@ export async function updateFirstEntry(classId: string, input: unknown) {
   const { action } = z.object({ action: z.enum(["open", "extend", "close"]) }).strict().parse(input);
   return authorized(await identity(), async (tx, staff) => {
     requireCondition(staff.role !== "student" && staff.classIds.includes(classId), 403, "FORBIDDEN", "담당 반만 관리할 수 있어요.");
+    requireOperatingYear(staff);
     const ref = firstEntryRef(classId); const now = Date.now(); const expiresAt = now + FIRST_ENTRY_MS;
     if (action === "close") { tx.delete(ref); return { code: null, expiresAt: null }; }
     if (action === "extend") {
@@ -371,6 +380,7 @@ export async function resetStudentPassword(uid: string, input: unknown = {}) {
     requireCondition(staff.role !== "student", 403, "FORBIDDEN", "선생님만 초기화할 수 있어요.");
     const student = (await tx.get(ref)).data() as Account | undefined;
     requireCondition(student?.role === "student" && student.classId && staff.classIds.includes(student.classId), 403, "FORBIDDEN", "담당 반의 학생만 관리할 수 있어요.");
+    requireOperatingYear(staff);
     requireCondition(!student.authBusy, 409, "ACCOUNT_BUSY", "이미 계정 정보를 변경하고 있어요.");
     requireCondition(!student.disabled, 409, "STUDENT_OFF_LIST", "명단에서 뺀 학생이에요. 다시 넣은 뒤 초기화해 주세요.");
     // 일괄 발급은 아직 자기 비밀번호를 정하지 않았고 지금 접속 중이 아닌 학생만 바꿔요.

@@ -182,6 +182,7 @@ test("같은 학번의 2026·2027 계정은 비밀번호·작품·질문·일정
   const directory = path.resolve("private", `school-year-test-${randomUUID()}`); await mkdir(directory, { recursive: true });
   const roster = path.join(directory, "roster.csv"), issued = path.join(directory, "issued.ndjson");
   const script = (args: string[]) => run(process.execPath, ["scripts/student-roster.mjs", "--csv", roster, "--year", "2027", ...args], { env: { ...process.env, ...testEnv } });
+  const timetable = db.collection("csTimetables").doc("74022"), cachedTimetable = (await timetable.get()).data();
   try {
     // 2026: one student with a password, a saved lesson, a question and a class event.
     await readyTeacher(request);
@@ -205,6 +206,21 @@ test("같은 학번의 2026·2027 계정은 비밀번호·작품·질문·일정
     });
     const snapshot = await kept();
     expect(snapshot.work).toBeTruthy(); expect(snapshot.question).toMatchObject({ classId: oldClass });
+    const newEvent = { id: randomUUID(), title: "2027 일정", date: "2027-03-04", lessonId: null };
+    // What a teacher looking at 2027 from 2026 cannot do: change a 2026 class, or make a code or password for a 2027 student.
+    const laterYearLimits = async () => {
+      for (const [route, data] of [[`/api/classroom/classes/${oldClass}`, { revision: snapshot.classroom!.revision, currentLessonId: null, openedLessonIds: [] }], [`/api/classroom/schedule/${oldClass}`, { revision: 1, items: [] }], [`/api/classroom/students/${oldUid}/reset`, {}], [`/api/classroom/students/${oldUid}/roster`, { listed: false }]] as const) {
+        const response = await request.post(route, { headers, data });
+        expect(response.status(), route).toBe(403); expect(await code(response), route).toBe("FORBIDDEN");
+      }
+      for (const [route, data] of [[`/api/classroom/first-entry/${newClass}`, { action: "open" }], [`/api/classroom/first-entry/${newClass}`, { action: "close" }], [`/api/classroom/students/${newUid}/reset`, {}], [`/api/classroom/students/${newUid}/reset`, { pendingOnly: true }]] as const) {
+        const response = await request.post(route, { headers, data });
+        expect(response.status(), route).toBe(403); expect(await code(response), route).toBe("YEAR_NOT_OPERATING");
+      }
+      // The school timetable is one for all years: a later year may refresh it, so the request gets as far as the 5-minute limit.
+      await timetable.set({ attemptedAt: Date.now() }, { merge: true });
+      expect(await code(await request.post(`/api/classroom/timetable/${newClass}`, { headers, data: {} }))).toBe("TIMETABLE_COOLDOWN");
+    };
 
     // The roster of a year that is not prepared, or wider than its classes, registers nobody.
     await writeFile(roster, `학년,반,번호,학번\n2,3,18,${studentId}\n`);
@@ -223,7 +239,21 @@ test("같은 학번의 2026·2027 계정은 비밀번호·작품·질문·일정
     expect((await loginStudent(fresh, studentPassword, studentId)).status()).toBe(200);
     expect((await (await fresh.get("/api/auth/session")).json()).session).toMatchObject({ uid: oldUid, classId: oldClass, schoolYear: 2026 });
 
-    // 2027 starts operating: open 2026 sessions end and the number now names the 2027 account.
+    // 2027 before it operates: the teacher prepares its classes and schedule from 2026. The 2026 classes are not
+    // this year's to change, and nothing is made that a 2027 student would sign in with.
+    expect(await (await view(request, 2027)).json()).toMatchObject({ activeYear: 2026, viewYear: 2027 });
+    expect((await (await request.get("/api/auth/session")).json()).session).toMatchObject({ schoolYear: 2027, activeYear: 2026, classIds: ["2027-2-1", "2027-2-2", "2027-2-3"] });
+    expect((await request.post(`/api/classroom/classes/${newClass}`, { headers, data: { revision: 0, currentLessonId: regular.id, openedLessonIds: [regular.id] } })).status()).toBe(200);
+    expect((await request.post(`/api/classroom/schedule/${newClass}`, { headers, data: { revision: 0, items: [newEvent] } })).status()).toBe(200);
+    expect((await db.collection("csSchedules").doc(newClass).get()).data()).toMatchObject({ items: [newEvent], revision: 1 });
+    for (const listed of [false, true]) expect((await request.post(`/api/classroom/students/${newUid}/roster`, { headers, data: { listed } })).status()).toBe(200);
+    await laterYearLimits();
+    await expect(script(["--mode", "issue", "--class", newClass, "--apply", "--confirm-project", "demo-cs-class", "--output", issued])).rejects.toThrow(/not the operating school year \(2026\)/);
+    expect(await kept()).toEqual(snapshot);
+    expect((await db.collection("csAccounts").doc(newUid).get()).data()).toMatchObject({ disabled: false, mustChangePassword: true, session: null });
+    expect((await fresh.get("/api/classroom/student")).status()).toBe(200);
+
+    // 2027 starts operating, from the screen that prepared it: open 2026 sessions end and the number now names the 2027 account.
     await activate(request, 2027);
     const closed = await oldStudent.get("/api/classroom/student");
     expect(closed.status()).toBe(401); expect(await code(closed)).toBe("SCHOOL_YEAR_CLOSED");
@@ -248,7 +278,8 @@ test("같은 학번의 2026·2027 계정은 비밀번호·작품·질문·일정
     const session = (await (await request.get("/api/auth/session")).json()).session;
     expect(session).toMatchObject({ schoolYear: 2027, activeYear: 2027, classIds: ["2027-2-1", "2027-2-2", "2027-2-3"] });
     expect((await request.get(`/api/classroom/teacher?classId=${oldClass}`)).status()).toBe(403);
-    expect((await request.post(`/api/classroom/classes/${newClass}`, { headers, data: { revision: 0, currentLessonId: regular.id, openedLessonIds: [regular.id] } })).status()).toBe(200);
+    // What was prepared is what the year starts with.
+    expect((await db.collection("csClasses").doc(newClass).get()).data()).toMatchObject({ currentLessonId: regular.id, openedLessonIds: [regular.id], revision: 1 });
     // The sample lesson the other specs save is opened as they open it.
     await db.collection("csClasses").doc(newClass).update({ openedLessonIds: [regular.id, lessonId] });
     const newWork = await (await newStudent.get(`/api/classroom/work/${lessonId}`)).json();
@@ -260,13 +291,13 @@ test("같은 학번의 2026·2027 계정은 비밀번호·작품·질문·일정
     expect((await newStudent.post(`/api/classroom/community/${newClass}`, { headers, data: { id: newQuestion, title: "2027 질문", body: "올해 질문이에요.", lessonId: null } })).status()).toBe(200);
     expect((await newStudent.get(`/api/classroom/community/${oldQuestion}`)).status()).toBe(403);
     expect((await (await newStudent.get("/api/classroom/community")).json()).questions.map((item: { id: string }) => item.id)).toEqual([newQuestion]);
-    expect((await (await newStudent.get("/api/classroom/schedule")).json()).items).toEqual([]);
+    expect((await (await newStudent.get("/api/classroom/schedule")).json()).items).toEqual([newEvent]);
     expect((await request.post(`/api/classroom/first-entry/${newClass}`, { headers, data: { action: "open" } })).status()).toBe(200);
     expect((await db.collection("csFirstEntry").doc(oldClass).get()).exists).toBe(false);
     expect((await db.collection("csWork").doc(`${newUid}__${lessonId}`).get()).data()).toMatchObject({ uid: newUid, classId: newClass });
     expect(await kept()).toEqual(snapshot);
 
-    // Looking at 2026 from 2027: everything can be read, nothing can be changed.
+    // Looking at 2026 from 2027, a past year: everything can be read, nothing can be changed.
     expect((await (await view(request, 2026)).json())).toMatchObject({ activeYear: 2027, viewYear: 2026 });
     expect((await (await request.get("/api/auth/session")).json()).session).toMatchObject({ schoolYear: 2026, activeYear: 2027, classIds: expect.arrayContaining([oldClass]) });
     const dashboard = await request.get(`/api/classroom/teacher?classId=${oldClass}&lessonId=${lessonId}`);
@@ -296,7 +327,7 @@ test("같은 학번의 2026·2027 계정은 비밀번호·작품·질문·일정
       [`/api/classroom/community/${oldQuestion}/answers`, { id: randomUUID(), body: "뒤늦은 답변" }],
       [`/api/classroom/community/${oldQuestion}/resolve`, { resolved: true }],
       [`/api/classroom/community/${oldQuestion}/delete`, {}],
-      // The operating year's classes are closed too while another year is looked at.
+      // The operating year's classes are closed too while a past year is looked at.
       [`/api/classroom/classes/${newClass}`, { revision: 1, currentLessonId: null, openedLessonIds: [] }],
       [`/api/classroom/students/${newUid}/reset`, {}],
     ];
@@ -328,7 +359,19 @@ test("같은 학번의 2026·2027 계정은 비밀번호·작품·질문·일정
     expect((await db.collection("csWork").doc(`${newUid}__${lessonId}`).get()).data()).toMatchObject({ uid: newUid, classId: newClass });
     expect((await db.collection("csQuestions").doc(newQuestion).get()).data()).toMatchObject({ classId: newClass });
     expect((await request.post(`/api/classroom/schedule/${oldClass}`, { headers, data: { revision: 1, items: [] } })).status()).toBe(200);
+
+    // 2027 is a later year again: prepared as before, with the records it got while it operated.
+    const back = await kept();
+    expect(await (await view(request, 2027)).json()).toMatchObject({ activeYear: 2026, viewYear: 2027 });
+    expect((await (await request.get(`/api/classroom/teacher?classId=${newClass}&lessonId=${lessonId}`)).json()).students.map((student: { uid: string }) => student.uid)).toEqual([newUid]);
+    expect((await request.post(`/api/classroom/schedule/${newClass}`, { headers, data: { revision: 1, items: [] } })).status()).toBe(200);
+    await laterYearLimits();
+    expect((await loginStudent(newStudent, newPassword, studentId)).status()).toBe(401);
+    expect((await db.collection("csAccounts").doc(newUid).get()).data()).toMatchObject({ disabled: false, mustChangePassword: false });
+    expect(await kept()).toEqual(back);
+    expect((await (await view(request, 2026)).json()).viewYear).toBe(2026);
   } finally {
+    if (cachedTimetable) await timetable.set(cachedTimetable); else await timetable.delete();
     await Promise.all(contexts.map((context) => context.dispose()));
     if (!directory.startsWith(path.resolve("private") + path.sep) || !path.basename(directory).startsWith("school-year-test-")) throw Error("Unsafe cleanup path.");
     await rm(directory, { recursive: true, force: true });
@@ -366,7 +409,7 @@ test("첫 입장 코드와 강사 계정도 운영 학년도만 따름", async (
   }
 });
 
-test("설정 화면: 교사만 학년도를 준비·전환하고, 다른 학년도를 볼 때는 모든 교사 화면에 알림과 돌아가기가 보임", async ({ page }) => {
+test("설정 화면: 교사만 학년도를 준비·전환하고, 다음 학년도는 미리 준비하되 로그인 수단은 못 만들고 지난 학년도는 보기만 함", async ({ page }) => {
   await readyTeacher(page.request);
   await page.goto("/teacher/settings");
   await expect(page.getByRole("heading", { name: "내 계정과 학년도를 관리해요." })).toBeVisible();
@@ -404,10 +447,13 @@ test("설정 화면: 교사만 학년도를 준비·전환하고, 다른 학년�
   await panel.getByRole("button", { name: "반 수 저장" }).click();
   await expect(list.getByRole("listitem").first()).toContainText("2학년 2개 반");
 
-  // Looking at 2027 while 2026 operates: a notice on every teacher screen, and nothing to change there.
+  // Looking at 2027 while 2026 operates: a notice on every teacher screen. Its classes can be prepared,
+  // but what a student signs in with waits until the year operates.
+  await db.collection("csAccounts").doc("student-2027-20101").set({ uid: "student-2027-20101", role: "student", studentId: "20101", classId: "2027-2-1", classIds: [], year: 2027, mustChangePassword: true, disabled: false, authVersion: 0, authBusy: null, session: null });
   await panel.getByRole("button", { name: "2027학년도 보기" }).click();
+  await expect(panel.getByRole("status")).toHaveText("2027학년도를 보고 있어요. 운영 전이라 학생은 아직 로그인할 수 없고, 수업과 일정은 미리 준비할 수 있어요.");
   const notice = page.locator("#school-year-notice");
-  await expect(notice).toHaveText("2027학년도를 보고 있어요. 운영 학년도(2026학년도)가 아니라서 반과 학생 기록은 보기만 할 수 있어요.");
+  await expect(notice).toHaveText("2027학년도를 준비하고 있어요. 운영 학년도는 2026학년도라서 이 학년도 학생은 아직 로그인할 수 없어요. 수업과 일정은 미리 준비할 수 있어요.");
   await expect(page.getByRole("banner").getByText("2027학년도", { exact: true })).toBeVisible();
   await expect(list.getByRole("listitem").first()).toContainText("보는 중");
   // Going back replaces the screen, so it waits for unsaved input like any other way out.
@@ -422,15 +468,21 @@ test("설정 화면: 교사만 학년도를 준비·전환하고, 다른 학년�
   await expect(notice).toBeVisible();
   await expect(page.getByRole("combobox", { name: "담당 반" })).toContainText("2학년 1반");
   const manage = page.getByRole("button", { name: "수업 관리", exact: true });
-  await expect(manage).toBeDisabled();
-  await expect(manage).toHaveAttribute("aria-describedby", "school-year-notice");
+  await expect(manage).toBeEnabled();
+  await expect(manage).not.toHaveAttribute("aria-describedby", "school-year-notice");
   const preparation = page.getByRole("table", { name: "담당 반 수업 준비" });
-  await expect(preparation.getByRole("row", { name: /2학년 1반/ })).toContainText("보기 전용");
-  await expect(preparation.getByRole("link")).toHaveCount(0);
+  await expect(preparation.getByRole("link", { name: "2학년 1반 설정 열기" })).toBeVisible();
+  await expect(preparation).not.toContainText("보기 전용");
+  await page.goto("/teacher/students?classId=2027-2-1");
+  for (const name of ["첫 입장 열기", "임시 비밀번호 한꺼번에 발급", "20101 비밀번호 초기화"]) {
+    const button = page.getByRole("button", { name, exact: true });
+    await expect(button).toBeDisabled();
+    await expect(button).toHaveAttribute("aria-describedby", "school-year-notice");
+  }
+  await expect(page.getByRole("button", { name: "20101 명단에서 빼기" })).toBeEnabled();
   await page.getByRole("button", { name: "운영 학년도로 돌아가기" }).click();
   await expect(notice).toHaveCount(0);
-  await expect(manage).toBeEnabled();
-  await expect(preparation.getByRole("link", { name: "2학년 1반 설정 열기" })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "담당 반" })).toContainText("2학년 1반");
 
   // Switching the operating year asks first and says what it does to signed-in students.
   await page.getByRole("link", { name: "설정" }).first().click();
@@ -447,6 +499,26 @@ test("설정 화면: 교사만 학년도를 준비·전환하고, 다른 학년�
   await expect(list.getByRole("listitem").first()).toContainText("운영 중");
   await expect(notice).toHaveCount(0);
   expect((await settings.get()).data()!.activeYear).toBe(2027);
+  // The first-entry and password buttons work again now that the year operates.
+  await page.goto("/teacher/students?classId=2027-2-1");
+  await expect(page.getByRole("button", { name: "20101 비밀번호 초기화" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "첫 입장 열기", exact: true })).toBeEnabled();
+
+  // Looking at 2026 from 2027, a past year: the same notice band says so, and nothing can be changed there.
+  await page.getByRole("link", { name: "설정" }).first().click();
+  await panel.getByRole("button", { name: "2026학년도 보기" }).click();
+  await expect(panel.getByRole("status")).toHaveText("2026학년도를 보고 있어요. 지난 학년도라서 반과 학생 기록은 보기만 할 수 있어요.");
+  await expect(notice).toHaveText("2026학년도를 보고 있어요. 지난 학년도라서 반과 학생 기록은 보기만 할 수 있어요. 운영 학년도는 2027학년도예요.");
+  await page.getByRole("link", { name: "수업 관리" }).click();
+  await expect(page).toHaveURL(/\/teacher\/classes/);
+  await expect(manage).toBeDisabled();
+  await expect(manage).toHaveAttribute("aria-describedby", "school-year-notice");
+  await expect(preparation.getByRole("row", { name: /2학년 1반/ })).toContainText("보기 전용");
+  await expect(preparation.getByRole("link")).toHaveCount(0);
+  await page.getByRole("button", { name: "운영 학년도로 돌아가기" }).click();
+  await expect(notice).toHaveCount(0);
+  await expect(manage).toBeEnabled();
+  await expect(preparation.getByRole("link", { name: "2학년 1반 설정 열기" })).toBeVisible();
 });
 
 test("강사와 학생의 설정 화면에는 학년도가 없음", async ({ page }) => {

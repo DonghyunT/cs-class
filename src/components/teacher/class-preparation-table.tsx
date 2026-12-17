@@ -2,11 +2,11 @@ import Link from "next/link";
 import type { ClassSettings, Lesson } from "@/lib/classroom/types";
 import styles from "./class-preparation-table.module.css";
 
-// `locked`: a school year that is not operating can be read but not changed, so its classes offer no settings.
+// `locked`: a past school year can be read but not changed, so its classes offer no settings.
 export function ClassPreparationTable({ classrooms, lessons, locked = false }: { classrooms: readonly ClassSettings[]; lessons: readonly Lesson[]; locked?: boolean }) {
   return <section className={styles.panel} aria-labelledby="class-preparation-heading">
     <h2 id="class-preparation-heading">담당 반 수업 준비</h2>
-    <p>{locked ? "조회된 담당 반의 공개 설정이에요. 운영 학년도가 아니라서 보기만 할 수 있어요." : "조회된 담당 반의 공개 설정이에요. 반별 설정을 열어 이번 수업을 준비해 주세요."}</p>
+    <p>{locked ? "조회된 담당 반의 공개 설정이에요. 지난 학년도라서 보기만 할 수 있어요." : "조회된 담당 반의 공개 설정이에요. 반별 설정을 열어 이번 수업을 준비해 주세요."}</p>
     <table className={styles.table}>
       <caption className="sr-only">담당 반 수업 준비</caption>
       <thead><tr><th scope="col">반</th><th scope="col">이번 수업</th><th scope="col">열린 수업</th><th scope="col">설정</th></tr></thead>

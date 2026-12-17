@@ -88,14 +88,14 @@ export function SchoolYearsPanel({ uid, onDirtyChange, onEdit }: { uid: string; 
   async function view(year: number) {
     if (busy || !data) return;
     setBusy("view"); setListError(""); setStatus("");
-    try { await applied(await classroomApi.viewSchoolYear(year, uid), year === data.activeYear ? `운영 학년도(${year}학년도)를 보고 있어요.` : `${year}학년도를 보고 있어요. 운영 학년도가 아니라서 반과 학생 기록은 보기만 할 수 있어요.`); }
+    try { await applied(await classroomApi.viewSchoolYear(year, uid), year === data.activeYear ? `운영 학년도(${year}학년도)를 보고 있어요.` : year < data.activeYear ? `${year}학년도를 보고 있어요. 지난 학년도라서 반과 학생 기록은 보기만 할 수 있어요.` : `${year}학년도를 보고 있어요. 운영 전이라 학생은 아직 로그인할 수 없고, 수업과 일정은 미리 준비할 수 있어요.`); }
     catch (problem) { if (alive.current) setListError(problem instanceof Error ? problem.message : "보는 학년도를 바꾸지 못했어요."); }
     finally { if (alive.current) setBusy(null); }
   }
 
   return <section className={`${styles.panel} ${styles.wide}`} aria-labelledby="school-years-heading">
     <h2 id="school-years-heading">학년도</h2>
-    <p>학생은 운영 학년도의 계정으로만 로그인해요. 반·학생·작품·수행평가 기록은 학년도마다 따로 남아 있어서, 다른 학년도를 골라 다시 볼 수 있어요. 운영 학년도가 아닌 학년도의 반과 학생 기록은 보기만 할 수 있어요.</p>
+    <p>학생은 운영 학년도의 계정으로만 로그인해요. 반·학생·작품·수행평가 기록은 학년도마다 따로 남아 있어서, 다른 학년도를 골라 볼 수 있어요. 지난 학년도의 반과 학생 기록은 보기만 할 수 있고, 다음 학년도는 운영하기 전에 수업과 일정을 미리 준비할 수 있어요.</p>
     {loadError ? <div className={styles.error} role="alert"><p>{loadError}</p><Button variant="outline" onClick={() => setAttempt(count => count + 1)}>다시 불러오기</Button></div> : !data && <LoadingState>학년도 설정을 확인하고 있어요.</LoadingState>}
     {data && <>
       <ul className={styles.years} aria-label="학년도 목록">{data.years.map(item => {

@@ -106,7 +106,7 @@ export async function activateSchoolYear(payload: unknown): Promise<SchoolYears>
   return listing(result.settings, result.account);
 }
 
-// Chooses the school year this teacher looks at. Any year but the operating one is read-only (see authorized).
+// Chooses the school year this teacher looks at. A past year is read-only and a later one can be prepared (see authorized).
 export async function viewSchoolYear(payload: unknown): Promise<SchoolYears> {
   const input = viewSchema.parse(payload);
   return authorized(await identity(), async (tx, account) => {

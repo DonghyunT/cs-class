@@ -19,7 +19,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Brand } from "@/components/visuals";
 import { Button } from "@/components/ui/button";
 import { SessionAccess } from "@/components/session-access";
-import { useReadOnlyYear, useSession, YEAR_NOTICE_ID } from "@/components/session-provider";
+import { useOtherYear, useSession, YEAR_NOTICE_ID } from "@/components/session-provider";
 import { useNavigationGuard } from "@/components/navigation-provider";
 import { classroomApi } from "@/lib/classroom/client";
 import { classLabel } from "@/lib/classroom/school-year.mjs";
@@ -39,7 +39,7 @@ export function AppShell({
   workspaceWide?: boolean;
 }) {
   const { session, logout, refresh, teacherClassId } = useSession();
-  const readOnlyYear = useReadOnlyYear();
+  const otherYear = useOtherYear();
   const [returning, setReturning] = useState(false);
   const [returnError, setReturnError] = useState("");
   const { beforeLeave } = useNavigationGuard();
@@ -95,7 +95,7 @@ export function AppShell({
     setMobileNav(false);
     requestAnimationFrame(() => navToggle.current?.focus());
   }
-  // Back to the operating year from every teacher screen, since a year that is not operating can only be read.
+  // Back to the operating year from every teacher screen.
   async function returnToOperatingYear() {
     if (!session || returning) return;
     setReturning(true); setReturnError("");
@@ -248,8 +248,10 @@ export function AppShell({
               </Button>
             </div>
           </header>
-          {teacher && session && readOnlyYear !== null && <div className={styles.yearNotice}>
-            <p id={YEAR_NOTICE_ID}><strong>{readOnlyYear}학년도를 보고 있어요.</strong> 운영 학년도({session.activeYear}학년도)가 아니라서 반과 학생 기록은 보기만 할 수 있어요.</p>
+          {teacher && session && otherYear && <div className={styles.yearNotice}>
+            <p id={YEAR_NOTICE_ID}>{otherYear.past
+              ? <><strong>{otherYear.year}학년도를 보고 있어요.</strong> 지난 학년도라서 반과 학생 기록은 보기만 할 수 있어요. 운영 학년도는 {session.activeYear}학년도예요.</>
+              : <><strong>{otherYear.year}학년도를 준비하고 있어요.</strong> 운영 학년도는 {session.activeYear}학년도라서 이 학년도 학생은 아직 로그인할 수 없어요. 수업과 일정은 미리 준비할 수 있어요.</>}</p>
             <Button variant="outline" aria-disabled={returning} onClick={() => void returnToOperatingYear()}>{returning ? "돌아가는 중" : "운영 학년도로 돌아가기"}</Button>
             {returnError && <p role="alert">{returnError}</p>}
           </div>}

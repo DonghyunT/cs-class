@@ -66,8 +66,11 @@ try {
   const plans = [];
   let offList = 0;
   // A year's classes are made in the teacher's settings screen; the roster never widens them.
-  const config = schoolYear(parseSchoolSettings((await db.collection("csSettings").doc("school").get()).data()), year);
+  const settings = parseSchoolSettings((await db.collection("csSettings").doc("school").get()).data());
+  const config = schoolYear(settings, year);
   if (!config) throw Error("School year is not prepared; prepare it in the teacher settings first.");
+  // Only the operating year's students can sign in, so a temporary password of another year would expire unused.
+  if (mode === "issue" && settings.activeYear !== year) throw Error(`School year ${year} is not the operating school year (${settings.activeYear}); switch it in the teacher settings before issuing.`);
   if (!rows.every((row) => fitsSchoolYear(config, row))) throw Error("Roster has a class or number outside this school year's settings.");
   for (const row of target) {
     const profile = (await accounts.doc(row.uid).get()).data(), provider = await getUser(row.uid);

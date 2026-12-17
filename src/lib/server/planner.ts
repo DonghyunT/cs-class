@@ -4,7 +4,7 @@ import type { Transaction } from "firebase-admin/firestore";
 import type { ClassSettings } from "../classroom/types";
 import { PLANNER_LIMIT, type ClassEvent, type SavedList, type ScheduleData, type Todo } from "../classroom/planner";
 import { RELEASED_LESSONS } from "../classroom/catalog";
-import { authorized, authorizedRead, identity, requireOperatingYear, type Account } from "./auth";
+import { authorized, authorizedRead, identity, requireWritableYear, type Account } from "./auth";
 import { admin } from "./firebase";
 import { requireCondition } from "./errors";
 import { revisionSchema } from "./learning";
@@ -77,7 +77,7 @@ export async function refreshScheduleTimetable(classId: string, payload: unknown
   await authorizedRead(await identity(), async (tx, account) => {
     requireCondition(account.role !== "student", 403, "FORBIDDEN", "시간표 갱신은 담당 선생님이 관리해요.");
     // The refresh writes outside this read-only check, so the past-year refusal is made here.
-    requireOperatingYear(account);
+    requireWritableYear(account);
     await scheduleScope(tx, account, classId);
   });
   await refreshTimetable();
