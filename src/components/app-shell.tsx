@@ -100,7 +100,8 @@ export function AppShell({
     if (!session || returning) return;
     setReturning(true); setReturnError("");
     // The address may name a class of the year left behind; without it the screen opens the operating year's class.
-    try { await classroomApi.viewSchoolYear(session.activeYear, session.uid); await refresh(); router.replace(path); }
+    // That replaces the screen like a link does, so what is typed there is saved or kept first.
+    try { if (!(await beforeLeave())) return; await classroomApi.viewSchoolYear(session.activeYear, session.uid); await refresh(); router.replace(path); }
     catch (problem) { setReturnError(problem instanceof Error ? problem.message : "운영 학년도로 돌아가지 못했어요. 다시 시도해 주세요."); }
     finally { setReturning(false); }
   }

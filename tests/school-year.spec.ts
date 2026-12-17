@@ -410,6 +410,13 @@ test("설정 화면: 교사만 학년도를 준비·전환하고, 다른 학년�
   await expect(notice).toHaveText("2027학년도를 보고 있어요. 운영 학년도(2026학년도)가 아니라서 반과 학생 기록은 보기만 할 수 있어요.");
   await expect(page.getByRole("banner").getByText("2027학년도", { exact: true })).toBeVisible();
   await expect(list.getByRole("listitem").first()).toContainText("보는 중");
+  // Going back replaces the screen, so it waits for unsaved input like any other way out.
+  await page.getByRole("textbox", { name: "닉네임" }).fill("저장 전");
+  await page.getByRole("button", { name: "운영 학년도로 돌아가기" }).click();
+  await expect(guard).toBeVisible();
+  await expect(notice).toBeVisible();
+  await page.getByRole("button", { name: "되돌리기" }).click();
+  await expect(guard).toHaveCount(0);
   await page.getByRole("link", { name: "수업 관리" }).click();
   await expect(page).toHaveURL(/\/teacher\/classes/);
   await expect(notice).toBeVisible();
