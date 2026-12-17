@@ -379,9 +379,13 @@ test("설정 화면: 교사만 학년도를 준비·전환하고, 다른 학년�
   const manage = page.getByRole("button", { name: "수업 관리", exact: true });
   await expect(manage).toBeDisabled();
   await expect(manage).toHaveAttribute("aria-describedby", "school-year-notice");
+  const preparation = page.getByRole("table", { name: "담당 반 수업 준비" });
+  await expect(preparation.getByRole("row", { name: /2학년 1반/ })).toContainText("보기 전용");
+  await expect(preparation.getByRole("link")).toHaveCount(0);
   await page.getByRole("button", { name: "운영 학년도로 돌아가기" }).click();
   await expect(notice).toHaveCount(0);
   await expect(manage).toBeEnabled();
+  await expect(preparation.getByRole("link", { name: "2학년 1반 설정 열기" })).toBeVisible();
 
   // Switching the operating year asks first and says what it does to signed-in students.
   await page.getByRole("link", { name: "설정" }).first().click();

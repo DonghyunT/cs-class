@@ -159,13 +159,13 @@ function TeacherWorkspace({ instructor, view, classId, lessonId, studentId, q, p
     </div>
     <TeacherToolbar classId={selectedClassId ?? data?.classroom.id} classrooms={data?.classrooms ?? []} onClassChange={selectClass} onRefresh={() => { setFetching(true); void load(); }} refreshing={fetching} updatedAt={active ? updatedAt : null}>
       {view === "classes" && active && <Button variant="outline" nativeButton={false} render={<Link href={`/teacher/preview/${active.selectedLessonId ?? "programming-13"}?classId=${encodeURIComponent(active.classroom.id)}`} />}>수업 미리보기</Button>}
-      {view === "classes" && active && <ManageLessons key={active.classroom.id} classroom={active.classroom} lessons={active.lessons} onSaved={updateSettings} onLock={lockMutation} onRefresh={load} initialOpen={manageRequested} onClosed={() => setUrlConditions({ manage: null })} />}
+      {view === "classes" && active && <ManageLessons key={active.classroom.id} classroom={active.classroom} lessons={active.lessons} onSaved={updateSettings} onLock={lockMutation} onRefresh={load} initialOpen={manageRequested && !lock.locked} onClosed={() => setUrlConditions({ manage: null })} />}
     </TeacherToolbar>
     {error && <div className={styles.error} role="alert"><p>{error}</p><Button variant="outline" disabled={fetching} onClick={() => { setFetching(true); void load(); }}>다시 불러오기</Button>{active && <span>마지막으로 확인한 기록을 표시하고 있어요.</span>}</div>}
     <div role="status" aria-live="polite" className={notice ? styles.notice : styles.silentNotice}>{notice && <><CheckCircle2 size={18} aria-hidden="true" /><span>{notice}</span></>}</div>
     {!active && !error && <div className={styles.loading} role="status"><span className={styles.loadingBar} /><p>반과 학습 기록을 불러오고 있어요.</p></div>}
     {active && <>
-      {view === "classes" && <ClassPreparationTable classrooms={active.classrooms} lessons={active.lessons} />}
+      {view === "classes" && <ClassPreparationTable classrooms={active.classrooms} lessons={active.lessons} locked={lock.locked} />}
       {view === "classes" && <section className={styles.currentLesson} aria-labelledby="current-lesson-title">
         <div className={styles.currentCopy}><p className={styles.kicker}><span className={styles.dot} />{active.classroom.name} · 이번 수업</p><h2 id="current-lesson-title">{current?.title ?? "이번 수업을 지정해 주세요."}</h2><p>{current?.description ?? "수업을 열고 지정하면 학생 대시보드에 먼저 보여요."}</p><span className={styles.currentMeta}>열린 수업 {openedLessons.length}개 · 기존 수업은 계속 복습할 수 있어요.</span></div>
         <DashboardArt variant="teacher" className={styles.heroArt} />
