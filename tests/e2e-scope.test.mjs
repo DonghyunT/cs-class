@@ -14,6 +14,7 @@ test("shared progress, save and login files add the specs that pin them to autom
     ["src/lib/classroom/assessment.ts", ["curriculum"]],
     ["src/components/student/lesson-editor.tsx", ["curriculum"]],
     ["src/lib/classroom/achievements.ts", ["student-progress"]],
+    ["src/components/student/progress-summary.tsx", ["student-progress"]],
     ["src/components/student/use-work.ts", ["manual-save", "work-action-recovery", "manual-save-entry"]],
     ["src/lib/classroom/client.ts", ["manual-save", "work-action-recovery", "manual-save-entry"]],
     ["src/lib/server/auth.ts", ["auth-security", "guest-login", "school-year"]],

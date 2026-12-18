@@ -43,8 +43,9 @@ export function shownQuizIds(lesson: Lesson, work: Pick<Work, "quizRoundIds" | "
 export function studentWorkSummary(lesson: Lesson, data?: Partial<Work> | null): StudentWorkSummary {
   const programming = lesson.practice.type === "programming";
   const rawMission = data?.draft?.programming?.mission;
-  const mission = programming ? (rawMission && isLessonMission(lesson.id, rawMission) ? rawMission : missionsFor(lesson.id)[0].id) : undefined;
-  const hasReflection = programming && typeof data?.draft?.programming?.reflection === "string" && Boolean(data.draft.programming.reflection.trim());
+  const mission = programming ? (rawMission && isLessonMission(lesson.id, rawMission) ? rawMission : missionsFor(lesson.id)[0]?.id) : undefined;
+  const reflection = data?.draft?.programming?.reflection;
+  const hasReflection = programming && typeof reflection === "string" && Boolean(reflection.trim());
   const missions = data?.missions
     ? Object.fromEntries(Object.entries(data.missions).flatMap(([id, record]) => record?.submission?.id ? [[id, { submission: { id: record.submission.id } }]] : []))
     : undefined;

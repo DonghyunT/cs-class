@@ -69,7 +69,7 @@ export function lessonBadgesFor(lesson: Lesson, work: AnyWork): BadgeId[] {
   if (all.some(mission => mission.optional && work?.missions?.[mission.id]?.submission)) earned.push("challenge");
   if (progress.status === "completed") earned.push("lesson-complete");
   if (comeback) earned.push("comeback");
-  const hasReflection = Boolean(work && ("draft" in work ? work.draft.programming?.reflection.trim() : work.hasReflection));
+  const hasReflection = Boolean(work && ("draft" in work ? work.draft.programming?.reflection?.trim() : work.hasReflection));
   if (lesson.practice.type === "programming" && hasReflection) earned.push("reflection");
   if (all.some(mission => mission.optional) && all.every(mission => work?.missions?.[mission.id]?.submission) && earned.includes("perfect-quiz") && earned.includes("lesson-complete")) earned.push("all-clear");
   return earned;

@@ -13,7 +13,7 @@ export function LearningStatus({ lesson, work }: { lesson: Lesson; work?: Work |
 
 export function ProgressSummary({ lesson, work }: { lesson: Lesson; work?: Work | StudentWorkSummary }) {
   const progress = progressFor(lesson, work);
-  const validated = work ? ("validated" in work ? work.validated : Boolean(work.validation?.passed)) : false;
+  const validated = work ? ("draft" in work ? Boolean(work.validation?.passed) : work.validated) : false;
   return <dl className={styles.progressGrid} aria-label="단계별 진행">
     {([['concept', '개념'], ['quiz', '퀴즈'], ['practice', '실습']] as const).filter(([stage]) => stagesOf(lesson).includes(stage)).map(([stage, label]) => {
       const part = progress[stage];
