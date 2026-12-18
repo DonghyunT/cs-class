@@ -1,3 +1,4 @@
+import type { CurriculumId } from "./curriculum";
 export type Role = "student" | "teacher" | "instructor";
 export type Stage = "concept" | "quiz" | "practice";
 export type LearningStatus = "not-started" | "in-progress" | "completed";
@@ -51,7 +52,8 @@ export interface Question {
   hint: string;
 }
 import type { ReviewProject } from "./review/project";
-export type PracticeType = "ordering" | "entryjs" | "programming" | "abstraction" | "sandwich" | "flowchart" | "festival";
+// "none": the lesson has no practice stage (see stagesOf).
+export type PracticeType = "ordering" | "entryjs" | "programming" | "abstraction" | "sandwich" | "flowchart" | "festival" | "none";
 
 export interface PracticeBlock {
   id: string;
@@ -136,8 +138,13 @@ export interface Progress {
 }
 export interface StudentDashboard {
   classroom: ClassSettings;
+  // The class's opened lessons as its school year's curriculum edition lists them (order, and which are optional reviews).
   lessons: Lesson[];
   work: Record<string, Work>;
+  // The edition of the class's school year. Screens go by this, not by the session's year, which can lag.
+  curriculum: CurriculumId;
+  // The term of the school year on the server's day in Korea.
+  term: 1 | 2;
 }
 export interface StudentRow {
   uid: string;
@@ -159,6 +166,7 @@ export interface TeacherDashboard {
   classrooms: ClassSettings[];
   lessons: Lesson[];
   classroom: ClassSettings;
+  curriculum: CurriculumId;
   selectedLessonId: string | null;
   students: StudentRow[];
   // Accounts kept out of the class list and its counts: approved trial accounts, and students the teacher took off the list.
@@ -177,7 +185,8 @@ export interface ExcusedChange { uid: string; lessonId: string; excused: boolean
 export interface TeacherAssessment {
   classrooms: ClassSettings[];
   classroom: ClassSettings;
-  // Regular lessons only; review lessons are left out of grades.
+  curriculum: CurriculumId;
+  // The regular lessons of the class's school year; its review lessons are left out of grades.
   lessons: AssessmentLesson[];
   // Read only when the teacher asks for chosen lessons, so opening the page reads no student work.
   report: { lessonIds: string[]; rows: AssessmentRow[]; checkedAt: number; excused: ExcusedAbsences } | null;
