@@ -143,16 +143,17 @@ export async function saveInstructorClasses(payload: unknown): Promise<Instructo
   return authorized(await identity(), async (tx, account) => {
     requireTeacher(account, instructorOnly);
     requireWritableYear(account);
-    requireCondition(account.schoolYear === input.year, 409, "YEAR_CHANGED", "보는 학년도가 바뀌었어요. 화면을 새로 고친 뒤 다시 정해 주세요.");
+    requireCondition(account.schoolYear === input.year, 409, "YEAR_CHANGED", "보는 학년도가 바뀌었어요. 최신 배정을 불러온 뒤 다시 정해 주세요.");
     const settings = await schoolSettings(tx), classes = classIdsFor(input.year, schoolYear(settings, input.year)!);
     requireCondition(input.classIds.every((id) => classes.includes(id)), 400, "INVALID_CLASS", "이 학년도에 있는 반만 고를 수 있어요.");
     const stored = (await tx.get(instructorRef())).data() as Account | undefined;
     requireCondition(stored?.role === "instructor", 404, "INSTRUCTOR_NOT_FOUND", "강사 계정이 아직 없어요.");
     const held = (ids: readonly string[]) => classes.filter((id) => ids.includes(id)).join();
-    // A lost acknowledgement can be retried: an assignment that already holds saves nothing.
-    if (held(stored.classIds) === held(input.classIds)) return instructorClasses(settings, input.year, stored);
-    requireCondition(held(stored.classIds) === held(input.expected), 409, "REVISION_CONFLICT", "다른 화면에서 강사 담당 반이 바뀌었어요. 최신 배정을 확인한 뒤 다시 정해 주세요.");
     const classIds = withYearClasses(stored.classIds, input.year, classes.filter((id) => input.classIds.includes(id)));
+    // A lost acknowledgement can be retried: what is already stored saves nothing. A class the year lost that is still
+    // stored is not "already stored", so the same choice then writes once and drops it.
+    if (classIds.join() === stored.classIds.join()) return instructorClasses(settings, input.year, stored);
+    requireCondition(held(stored.classIds) === held(input.expected), 409, "REVISION_CONFLICT", "다른 화면에서 강사 담당 반이 바뀌었어요. 최신 배정을 불러온 뒤 다시 정해 주세요.");
     tx.update(instructorRef(), { classIds });
     return instructorClasses(settings, input.year, { ...stored, classIds });
   });

@@ -420,6 +420,9 @@ test("강사 담당 반 API는 교사만 쓰고, 보는 학년도의 반만 바�
   try {
     await readyTeacher(request);
     expect((await anonymous.get(assignment)).status()).toBe(401);
+    expect((await assign(anonymous, 2026, ["2-10", "2-11"], ["2-1"])).status()).toBe(401);
+    const teacherClasses = async () => (await db.collection("csAccounts").doc((await auth.getUserByEmail(testEnv.CS_TEACHER_EMAILS)).uid).get()).data()!.classIds as string[];
+    const ownClasses = await teacherClasses();
     expect((await instructor.post("/api/auth/login", { headers, data: { role: "instructor", studentId: "", password: testEnv.CS_TEST_INSTRUCTOR_PASSWORD } })).status()).toBe(200);
     await resetStudent(request, studentId);
     expect((await loginStudent(student, undefined, studentId)).status()).toBe(200);
@@ -455,6 +458,7 @@ test("강사 담당 반 API는 교사만 쓰고, 보는 학년도의 반만 바�
     expect(saved.status()).toBe(200);
     expect((await saved.json()).assigned).toEqual(["2-1", "2-3"]);
     expect(await stored()).toEqual(["2-1", "2-3"]);
+    expect(await teacherClasses()).toEqual(ownClasses);
     expect(await seen()).toEqual(["2-1", "2-3"]);
     expect((await instructor.get("/api/classroom/teacher?classId=2-10")).status()).toBe(403);
     expect((await instructor.get("/api/classroom/teacher?classId=2-1")).status()).toBe(200);
@@ -479,7 +483,12 @@ test("강사 담당 반 API는 교사만 쓰고, 보는 학년도의 반만 바�
     await prepare(request, 3);
     expect((await (await request.get(assignment)).json()).assigned).toEqual(["2027-2-2", "2027-2-3"]);
     await prepare(request, 2);
-    // Two screens saving at once from the same assignment: one is told to look again.
+    // Saving the choice already shown still drops the class the year lost: the year's whole share is replaced.
+    expect(await stored()).toEqual(["2-1", "2-3", "2027-2-2", "2027-2-3"]);
+    expect((await assign(request, 2027, ["2027-2-2"], ["2027-2-2"])).status()).toBe(200);
+    expect(await stored()).toEqual(["2-1", "2-3", "2027-2-2"]);
+    // Two saves from the same assignment: one is told to look again. Only the outcome is checked, which is the same
+    // whether the server took them together or one after the other.
     const both = await Promise.all([assign(request, 2027, ["2027-2-2"], ["2027-2-1", "2027-2-2"]), assign(request, 2027, ["2027-2-2"], [])]);
     expect(both.map((response) => response.status()).sort()).toEqual([200, 409]);
     if (both[0].status() !== 200) expect((await assign(request, 2027, [], ["2027-2-1", "2027-2-2"])).status()).toBe(200);
@@ -584,7 +593,7 @@ test("설정 화면: 교사가 강사 담당 반을 학년도마다 정하고, �
     const next = panel.getByRole("group", { name: "2027학년도에서 강사가 맡을 반" });
     await expect(next.getByRole("checkbox")).toHaveCount(3);
     await expect(next.getByRole("checkbox", { checked: true })).toHaveCount(0);
-    await expect(panel.getByText("운영 학년도를 2027학년도로 바꾸면 그때부터 강사가 이 반을 봐요.")).toBeVisible();
+    await expect(panel.getByText("운영 학년도를 2027학년도로 바꾸면 그때부터 강사가 여기에서 고른 반을 봐요.")).toBeVisible();
     await next.getByRole("checkbox", { name: "2학년 2반" }).check();
     await panel.getByRole("button", { name: "담당 반 저장" }).click();
     await expect(panel.getByRole("status")).toHaveText("2027학년도 강사 담당 반을 2학년 2반으로 정했어요.");
