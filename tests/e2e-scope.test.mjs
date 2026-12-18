@@ -8,13 +8,18 @@ import { selectE2E, matchLesson, matchLessons, smokeRelatedTests } from "../scri
 
 test("shared progress, save and login files add the specs that pin them to automatic smoke", () => {
   const groups = [
-    ["src/lib/classroom/catalog.ts", ["student-progress"]],
+    ["src/lib/classroom/catalog.ts", ["student-progress", "curriculum"]],
+    ["src/lib/classroom/curriculum.ts", ["curriculum"]],
+    ["src/lib/classroom/course-progress.ts", ["curriculum"]],
+    ["src/lib/classroom/assessment.ts", ["curriculum"]],
+    ["src/components/student/lesson-editor.tsx", ["curriculum"]],
     ["src/lib/classroom/achievements.ts", ["student-progress"]],
     ["src/components/student/use-work.ts", ["manual-save", "work-action-recovery", "manual-save-entry"]],
     ["src/lib/classroom/client.ts", ["manual-save", "work-action-recovery", "manual-save-entry"]],
     ["src/lib/server/auth.ts", ["auth-security", "guest-login", "school-year"]],
     ["src/lib/classroom/school-year.mjs", ["school-year"]],
     ["src/lib/server/school-years.ts", ["school-year"]],
+    ["src/components/settings/instructor-classes.tsx", ["school-year"]],
     ["scripts/student-roster.mjs", ["school-year"]],
   ];
   for (const [file, specs] of groups) {

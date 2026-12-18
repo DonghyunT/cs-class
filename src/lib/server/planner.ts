@@ -3,7 +3,8 @@ import { z } from "zod";
 import type { Transaction } from "firebase-admin/firestore";
 import type { ClassSettings } from "../classroom/types";
 import { PLANNER_LIMIT, type ClassEvent, type SavedList, type ScheduleData, type Todo } from "../classroom/planner";
-import { RELEASED_LESSONS } from "../classroom/catalog";
+import { lessonsFor } from "../classroom/catalog";
+import { curriculumOfClass } from "../classroom/curriculum";
 import { authorized, authorizedRead, identity, requireWritableYear, type Account } from "./auth";
 import { admin } from "./firebase";
 import { requireCondition } from "./errors";
@@ -50,7 +51,7 @@ async function scheduleScope(tx: Transaction, account: Account, requested?: stri
   const classrooms = snapshots.map((snap) => snap.data() as ClassSettings | undefined).filter((value): value is ClassSettings => !!value);
   const classroom = classrooms.find((value) => value.id === selected);
   requireCondition(classroom, 404, "CLASS_NOT_FOUND", "아직 준비되지 않은 반이에요.");
-  return { classroom: { id: classroom.id, name: classroom.name }, classrooms: classrooms.map(({ id, name }) => ({ id, name })), lessons: RELEASED_LESSONS.filter((value) => classroom.openedLessonIds.includes(value.id)).map(({ id, title }) => ({ id, title })) };
+  return { classroom: { id: classroom.id, name: classroom.name }, classrooms: classrooms.map(({ id, name }) => ({ id, name })), lessons: lessonsFor(curriculumOfClass(classroom.id)).filter((value) => classroom.openedLessonIds.includes(value.id)).map(({ id, title }) => ({ id, title })) };
 }
 export async function readSchedule(classId?: string): Promise<ScheduleData> {
   return authorizedRead(await identity(), async (tx, account) => {

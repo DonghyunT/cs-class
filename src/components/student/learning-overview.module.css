@@ -9,6 +9,36 @@
 .waiting { display: grid; justify-items: center; gap: 10px; padding: 18px 0; color: #526173; }
 .waiting svg { color: #376fc8; }
 .waiting p { font-size: 14px; margin: 0; }
+.courseName { margin: 0 0 10px; font-size: clamp(19px, 2vw, 23px); font-weight: 720; line-height: 1.4; letter-spacing: -.03em; color: #202b3a; word-break: keep-all; overflow-wrap: anywhere; }
+.courseRing { position: relative; width: 160px; max-width: 100%; aspect-ratio: 1; margin-inline: auto; }
+.courseRing > svg { width: 100%; height: 100%; }
+.courseRing circle { fill: none; stroke-width: 14; stroke: #dce6f5; }
+.courseRing circle[data-fill] { stroke: #376fc8; stroke-linecap: round; }
+.courseRing > div { position: absolute; inset: 30px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.courseRing strong { font-size: 34px; font-weight: 720; line-height: 1.2; font-variant-numeric: tabular-nums; color: #28548e; }
+.courseRing small { font-size: 18px; margin-left: 2px; }
+.courseRing span { font-size: 13px; color: #526173; margin-top: 6px; }
+.course { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 10px; align-items: center; padding: 14px 0; }
+.course + .course, .pastCourses .course { border-top: 1px solid #e3e8ef; }
+.courseHeading { grid-column: 1; grid-row: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; min-width: 0; }
+.courseHeading > div { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.courseHeading h3 { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.5; letter-spacing: -.02em; word-break: keep-all; overflow-wrap: anywhere; }
+.courseHeading > span { color: #526173; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.course > .lessonLink { grid-column: 2; grid-row: 1; }
+.courseMeter { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; }
+.courseMeter > span { flex: 1; height: 10px; border-radius: 999px; background: #dce6f5; overflow: hidden; }
+.courseMeter > span > span { display: block; height: 100%; border-radius: 999px; background: #376fc8; }
+.course[data-done="true"] .courseMeter > span > span { background: #268673; }
+.courseMeter strong { min-width: 3.2em; text-align: right; font-size: 16px; font-weight: 720; font-variant-numeric: tabular-nums; color: #28548e; }
+.courseNext { grid-column: 1 / -1; margin: 0; color: #526173; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.courseNext b { color: #202b3a; font-weight: 650; }
+.pastCourses { border-top: 1px solid #e3e8ef; }
+/* A flex summary loses the browser's own disclosure marker, so the chevron stands in for it. */
+.pastCourses > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; color: #526173; font-size: 14px; font-weight: 650; cursor: pointer; list-style: none; }
+.pastCourses > summary::-webkit-details-marker { display: none; }
+.pastCourses > summary > svg { flex: none; }
+.pastCourses[open] > summary > svg { transform: rotate(180deg); }
+.pastCourses > summary:focus-visible { outline: 3px solid #376fc8; outline-offset: 2px; border-radius: 6px; }
 .current { grid-area: current; min-width: 0; border-left: 1px solid #d7e3f7; padding-left: 36px; }
 .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 650; color: #376fc8; }
 .current h3 { font-size: clamp(22px, 2.4vw, 29px); font-weight: 720; line-height: 1.45; letter-spacing: -.04em; margin: 10px 0; word-break: keep-all; overflow-wrap: anywhere; }
@@ -56,6 +86,8 @@
   .summary { border-top: 1px solid #d7e3f7; padding-top: 22px; }
   .current > [data-slot="button"] { width: 100%; }
   .lessons { padding: 14px 16px; }
+  .courseRing { width: 150px; }
+  .courseHeading h3 { font-size: 16px; }
   .lessonHeading { flex-wrap: wrap; gap: 3px 8px; }
   .lessonHeading h3 { font-size: 14px; }
   .lessonHeading > div { gap: 4px; }

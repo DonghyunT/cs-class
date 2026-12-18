@@ -5,7 +5,7 @@ import type { Lesson, Work, WorkAction } from "../classroom/types";
 import { parseEntryProject } from "../classroom/entry-project";
 import { MAX_PROJECT_BYTES, MAX_RAW_PROJECT_CHARS, isKnownLessonMission, isLessonMission, knownMissionCount, missionsFor, parseProgrammingProject, programmingProjectMatches } from "../classroom/programming-entry";
 import { checkProgrammingMission } from "./programming-grader";
-import { answerFits, practiceMatches, submissionTimes } from "../classroom/progress";
+import { answerFits, hasPractice, practiceMatches, stageIn, submissionTimes } from "../classroom/progress";
 import { requireCondition } from "./errors";
 import { getLessonSolution } from "./solutions";
 import { assembledIds } from "../classroom/assemble";
@@ -36,6 +36,8 @@ export function sameOrder(a: string[], b: string[]) {
 }
 
 export function validateDraft(draft: z.infer<typeof draftSchema>, lesson: Lesson) {
+  // A stage the lesson does not have is put right, not refused: a refusal would keep the student from ever saving.
+  draft = { ...draft, stage: stageIn(lesson, draft.stage) };
   for (const [id, value] of Object.entries(draft.conceptAnswers)) {
     requireCondition(answerFits(lesson.concepts.find((c) => c.id === id)?.question, value), 400, "INVALID_ANSWER", "개념 답안을 확인해 주세요.");
   }
@@ -74,6 +76,7 @@ export function applyAction(work: Work, action: WorkAction, lesson: Lesson): Wor
   const next = structuredClone(work);
   const solution = getLessonSolution(lesson.id);
   requireCondition(solution, 500, "SOLUTION_MISSING", "수업 정답 정보가 준비되지 않았어요.");
+  requireCondition(hasPractice(lesson) || !["validate-practice", "submit-practice", "request-review"].includes(action.type), 400, "NO_PRACTICE", "이 수업에는 실습이 없어요.");
 
   if (isReviewType(lesson.practice.type) && ["validate-practice", "submit-practice", "request-review"].includes(action.type)) {
     const project = next.draft.reviewProject!;

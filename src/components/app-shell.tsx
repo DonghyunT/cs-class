@@ -184,7 +184,7 @@ export function AppShell({
             <Link className={path === `${home}/settings` ? styles.active : ""} aria-current={path === `${home}/settings` ? "page" : undefined} href={classLink(`${home}/settings`)} onClick={() => setMobileNav(false)}><Settings size={19} />설정</Link>
           </nav>
           <div className={styles.sidebarBottom}>
-            <Link href={classLink(`${home}/settings`)} className={styles.sidebarProfile} onClick={() => setMobileNav(false)}><span className={styles.profileAvatar}>{session?.nickname?.slice(0, 1) || (teacher ? "T" : session?.studentId?.slice(-2))}</span><span><strong>{session?.nickname || (teacher ? "선생님" : `${session?.studentId} 학생`)}</strong><small>{teacher ? "나의 프로필" : `${session?.studentId} · ${classLabel(session?.classId ?? "")}`}</small></span><Settings size={15} aria-hidden="true" /></Link>
+            <Link href={classLink(`${home}/settings`)} className={styles.sidebarProfile} onClick={() => setMobileNav(false)}><span className={styles.profileAvatar}>{session?.nickname?.slice(0, 1) || (teacher ? "T" : session?.studentId?.slice(-2))}</span><span><strong>{session?.nickname || (teacher ? session?.role === "instructor" ? "강사님" : "선생님" : `${session?.studentId} 학생`)}</strong><small>{teacher ? "나의 프로필" : `${session?.studentId} · ${classLabel(session?.classId ?? "")}`}</small></span><Settings size={15} aria-hidden="true" /></Link>
             <Link href="/" className={styles.sidebarHome}>
               <PanelLeftClose size={16} /> 공개 홈 둘러보기
             </Link>

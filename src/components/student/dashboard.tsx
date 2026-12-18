@@ -11,7 +11,9 @@ import { STUDENT_CLASS_POLL_MS } from "@/lib/classroom/features";
 import { prioritizedLessons, resumeLabelFor } from "@/lib/classroom/lesson-navigation";
 import { progressFor } from "@/lib/classroom/progress";
 import { remainingFor } from "@/lib/classroom/achievements";
-import type { StudentDashboard } from "@/lib/classroom/types";
+import { courseProgress } from "@/lib/classroom/course-progress";
+import { curriculumById } from "@/lib/classroom/curriculum";
+import type { Lesson, StudentDashboard } from "@/lib/classroom/types";
 import { LearningStatus, ProgressSummary } from "./progress-summary";
 import { ActivityProgressRing } from "./activity-progress-ring";
 import styles from "./student.module.css";
@@ -57,7 +59,12 @@ export function StudentDashboardView() {
   if (!data) return <div className={styles.empty} role="alert"><BookOpen size={32} /><h1>수업을 불러오지 못했어요.</h1><p>{error}</p>{refreshing && <LoadingState>수업 기록을 확인하고 있어요.</LoadingState>}<Button aria-disabled={refreshing} onClick={() => void refresh(true)}>다시 불러오기</Button></div>;
   const current = data.lessons.find((lesson) => lesson.id === data.classroom.currentLessonId);
   const completed = data.lessons.filter((lesson) => progressFor(lesson, data.work[lesson.id]).status === "completed").length;
-  const shown = prioritizedLessons(data.lessons, data.classroom.currentLessonId).filter((lesson) => filter === "all" || (progressFor(lesson, data.work[lesson.id]).status === "completed") === (filter === "completed"));
+  // Where the school year's dashboard lists courses, the lessons are grouped under their course in the same order.
+  const view = curriculumById(data.curriculum).layout === "courses" ? courseProgress(curriculumById(data.curriculum), data.lessons, data.work, data.classroom.currentLessonId, data.term) : null;
+  const ordered = view ? [...view.courses.flatMap((item) => prioritizedLessons(item.lessons, data.classroom.currentLessonId)), ...data.lessons.filter((lesson) => lesson.mode === "review")] : prioritizedLessons(data.lessons, data.classroom.currentLessonId);
+  const shown = ordered.filter((lesson) => filter === "all" || (progressFor(lesson, data.work[lesson.id]).status === "completed") === (filter === "completed"));
+  const courseOfLesson = (lesson: Lesson | undefined) => lesson && view?.courses.find((item) => item.lessons.includes(lesson));
+  const LessonTitle = view ? "h4" : "h3";
   const reviewStart = shown.findIndex((lesson) => lesson.mode === "review" && lesson.id !== current?.id);
   return <div className={styles.dashboard}>
     <header className={styles.heading}>
@@ -77,8 +84,10 @@ export function StudentDashboardView() {
         const work = data.work[lesson.id], progress = progressFor(lesson, work);
         const parts = ([['concept', '개념'], ['quiz', '퀴즈'], ['practice', '실습']] as const).map(([stage, label]) => ({ stage, label, ...progress[stage] }));
         const entryLabel = lesson.mode === "review" ? progress.status === "completed" ? "다시 보기" : work?.updatedAt ? "이어서 복습하기" : "다시 둘러보기" : progress.status === "completed" ? "다시 보기" : work?.updatedAt ? "이어하기" : "수업 시작";
-        return <Fragment key={lesson.id}>{index === reviewStart && <h3 className={styles.reviewGroup}>선택 복습</h3>}<article className={styles.lessonRecord} data-status={progress.status} aria-labelledby={`lesson-card-${lesson.id}`}>
-          <div className={styles.lessonIdentity}><div className={styles.inline}>{current?.id === lesson.id && <span className={styles.tag}>이번 수업</span>}<LearningStatus lesson={lesson} work={work} /></div><h3 id={`lesson-card-${lesson.id}`}>{lesson.title}</h3>{lesson.mode !== "review" && work?.updatedAt && progress.status !== "completed" && <><p className={styles.lessonResume}>이어갈 곳: {resumeLabelFor(lesson, work)}</p><p className={styles.lessonResume}>남은 활동: {remainingFor(lesson, work).join(" · ")}</p></>}</div>
+        // A course's line counts all its open lessons whatever the filter shows; a course the filter empties has no line.
+        const group = courseOfLesson(lesson), groupStart = group && group !== courseOfLesson(shown[index - 1]);
+        return <Fragment key={lesson.id}>{groupStart && <h3 className={styles.courseGroup}>{group.course.name}<span>수업 {group.done}/{group.lessons.length}개 완료 · {group.percent}%</span></h3>}{index === reviewStart && <h3 className={styles.reviewGroup}>선택 복습</h3>}<article className={styles.lessonRecord} data-status={progress.status} aria-labelledby={`lesson-card-${lesson.id}`}>
+          <div className={styles.lessonIdentity}><div className={styles.inline}>{current?.id === lesson.id && <span className={styles.tag}>이번 수업</span>}<LearningStatus lesson={lesson} work={work} /></div><LessonTitle id={`lesson-card-${lesson.id}`}>{lesson.title}</LessonTitle>{lesson.mode !== "review" && work?.updatedAt && progress.status !== "completed" && <><p className={styles.lessonResume}>이어갈 곳: {resumeLabelFor(lesson, work)}</p><p className={styles.lessonResume}>남은 활동: {remainingFor(lesson, work).join(" · ")}</p></>}</div>
           <div className={styles.lessonMetrics}>{lesson.mode !== "review" ? layout === "list" ? <ProgressSummary lesson={lesson} work={work} /> : <div className={styles.lessonTileVisual}><ActivityProgressRing parts={parts} label={`${lesson.title} 필수 활동 완료율`} size="compact" interactive={false} /><p className={styles.lessonDescription} title={lesson.description}>{lesson.description}</p></div> : <div className={styles.lessonReview}>{layout === "grid" && <p className={styles.lessonDescription} title={lesson.description}>{lesson.description}</p>}<span>선택 복습 · 성적에 반영하지 않아요</span></div>}</div>
           <div className={styles.lessonEntry}><Button variant="outline" nativeButton={false} aria-label={entryLabel} title={`${lesson.title} · ${entryLabel}`} render={<Link href={`/classroom/${lesson.id}?from=lessons`} />}>{entryLabel === "수업 시작" ? "시작하기" : entryLabel === "이어서 복습하기" ? "복습하기" : entryLabel === "다시 둘러보기" ? "둘러보기" : entryLabel}<ArrowRight size={16} aria-hidden="true" /></Button></div>
         </article></Fragment>;

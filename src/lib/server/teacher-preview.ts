@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
-import { findLesson } from "../classroom/catalog";
+import { lessonIn } from "../classroom/catalog";
+import { curriculumOfClass } from "../classroom/curriculum";
 import { emptyWork } from "../classroom/progress";
 import { isKnownLessonMission, knownMissionCount } from "../classroom/programming-entry";
 import { isReviewType, reviewMissionIds, reviewProjectSchema } from "../classroom/review/project";
@@ -47,7 +48,8 @@ export async function authorizeTeacherPreview(classId?: string, lessonId?: strin
       const classroom = await transaction.get(admin().db.collection("csClasses").doc(selectedClassId));
       requireCondition(classroom.exists, 404, "NOT_FOUND", "반을 찾을 수 없어요.");
     }
-    const lesson = lessonId === undefined ? null : findLesson(lessonId);
+    // As the class's school year lists it: a review of one year is a regular lesson of another.
+    const lesson = lessonId === undefined ? null : lessonIn(curriculumOfClass(selectedClassId), lessonId);
     requireCondition(lessonId === undefined || lesson, 404, "NOT_FOUND", "수업을 찾을 수 없어요.");
     return { uid: who.uid, classId: selectedClassId, lesson: lesson ?? null };
   });

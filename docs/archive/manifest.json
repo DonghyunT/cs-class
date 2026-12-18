@@ -454,6 +454,13 @@
       "origin": "completed-plan-archived-20261217",
       "baseCommit": "cb86767236cff9417108a99713e2e4561e4fd059",
       "sha256": "aa4df201dc5a32552fb9eefbeddcaa01a10458cb1e37d2a81363964b4163569a"
+    },
+    {
+      "source": "docs/plans/2027-lms-skeleton.md",
+      "archive": "docs/archive/cs-class/2026-12-18-completed-plans/2027-lms-skeleton.md",
+      "origin": "completed-plan-archived-20261218",
+      "baseCommit": "5c173d2a6c06eee411ac066d49a1915490f14800",
+      "sha256": "000f5d4581b92f4a40fc5d675bcf598b2722c747ed08bce9f6969631da44dfb9"
     }
   ]
 }

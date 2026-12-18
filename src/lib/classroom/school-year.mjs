@@ -90,6 +90,16 @@ export function parseClassId(id) {
 /** @param {string} id */
 export const isClassId = (id) => parseClassId(id) !== null;
 
+/**
+ * A staff account's stored classes after one school year's share is replaced. Classes of other years stay as stored,
+ * and every class of this year that is not chosen leaves, one the year no longer has included.
+ * @param {readonly string[]} stored @param {number} year @param {readonly string[]} chosen the year's classes to hold, in class order
+ * @returns {string[]}
+ */
+export function withYearClasses(stored, year, chosen) {
+  return [...stored.filter((id) => parseClassId(id)?.year !== year), ...chosen];
+}
+
 /** The name shown for a class, e.g. "2학년 3반". @param {string} id */
 export function classLabel(id) {
   const parsed = parseClassId(id);

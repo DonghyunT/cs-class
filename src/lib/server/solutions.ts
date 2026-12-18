@@ -74,6 +74,24 @@ export const SOLUTIONS: Record<string, LessonSolution> = {
       failureMessage: "시작 → 이름 입력 → 인사말 만들기 → 화면에 보여 주기 → 종료의 흐름을 생각해 보세요.",
     },
   },
+  "sample-no-quiz": {
+    lessonId: "sample-no-quiz",
+    conceptAnswers: { algorithm: "clear", sequence: "save" },
+    quizAnswers: {},
+    practice: {
+      type: "ordering",
+      expectedOrder: ["start", "input", "greeting", "output", "end"],
+      successMessage: "이름을 입력받고 인사말을 보여 주는 순서가 완성됐어요. 제출하면 실습이 완료돼요.",
+      failureMessage: "시작 → 이름 입력 → 인사말 만들기 → 화면에 보여 주기 → 종료의 흐름을 생각해 보세요.",
+    },
+  },
+  // No practice: the practice actions are refused before this is read.
+  "sample-no-practice": {
+    lessonId: "sample-no-practice",
+    conceptAnswers: { algorithm: "clear", sequence: "save" },
+    quizAnswers: { q1: "a", q2: "b", q3: "c" },
+    practice: { type: "ordering", expectedOrder: [], successMessage: "", failureMessage: "" },
+  },
   "flowchart-lab": {
     lessonId: "flowchart-lab",
     conceptAnswers: { terminal: "process", decision: "decision" },

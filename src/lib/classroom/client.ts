@@ -1,5 +1,5 @@
 "use client";
-import type { ClassSettings, ExcusedAbsences, ExcusedChange, ExcusedReason, SchoolYears, Session, StudentDashboard, TeacherAssessment, TeacherDashboard, Work, WorkAction, WorkDraft } from "./types";
+import type { ClassSettings, ExcusedAbsences, ExcusedChange, ExcusedReason, InstructorClasses, SchoolYears, Session, StudentDashboard, TeacherAssessment, TeacherDashboard, Work, WorkAction, WorkDraft } from "./types";
 import type { AiReply, AiTask, FlowPlanning } from "./review/ai";
 
 export class ApiError extends Error {
@@ -49,6 +49,8 @@ export const classroomApi = {
   saveSchoolYear: (revision: number, value: { year: number; grade: number; classCount: number; maxNumber: number }, expectedUid?: string) => api<SchoolYears>("classroom/school-years", { revision, ...value }, "POST", expectedUid),
   activateSchoolYear: (revision: number, year: number, expectedUid?: string) => api<SchoolYears>("classroom/school-years/active", { revision, year }, "POST", expectedUid),
   viewSchoolYear: (year: number, expectedUid?: string) => api<SchoolYears>("classroom/school-years/view", { year }, "POST", expectedUid),
+  instructorClasses: (expectedUid?: string) => api<InstructorClasses>("classroom/instructor-classes", undefined, "GET", expectedUid),
+  saveInstructorClasses: (year: number, expected: string[], classIds: string[], expectedUid?: string) => api<InstructorClasses>("classroom/instructor-classes", { year, expected, classIds }, "POST", expectedUid),
   work: (lessonId: string) => api<Work>(`classroom/work/${encodeURIComponent(lessonId)}`),
   previewEvaluate: (lessonId: string, classId: string, work: Work, action: WorkAction, expectedUid: string) => api<Work>(`teacher-preview/${encodeURIComponent(lessonId)}/evaluate`, { classId, work, action }, "POST", expectedUid),
   saveWork: (lessonId: string, revision: number, draft: WorkDraft, expectedUid?: string) => api<Work>(`classroom/work/${encodeURIComponent(lessonId)}`, { revision, draft }, "POST", expectedUid),

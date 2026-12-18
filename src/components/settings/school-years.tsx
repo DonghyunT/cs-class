@@ -22,7 +22,8 @@ const sameForm = (a: Form, b: Form) => FIELDS.every(({ key }) => a[key] === b[ke
 // The teacher's school years: which one operates (students sign in to it), which one this teacher looks at,
 // and each year's classes. Every year keeps its own classes, students and work.
 // `onEdit`: the form was typed in, emptied or saved, so a "save or undo first" notice above no longer describes it.
-export function SchoolYearsPanel({ uid, onDirtyChange, onEdit }: { uid: string; onDirtyChange: (dirty: boolean) => void; onEdit: () => void }) {
+// `hold`: why the years cannot change now. Another panel holds unsaved choices of the year looked at, which a change here would drop.
+export function SchoolYearsPanel({ uid, hold, onDirtyChange, onEdit }: { uid: string; hold?: string; onDirtyChange: (dirty: boolean) => void; onEdit: () => void }) {
   const { refresh } = useSession();
   const [data, setData] = useState<SchoolYears | null>(null);
   const [loadError, setLoadError] = useState("");
@@ -35,6 +36,9 @@ export function SchoolYearsPanel({ uid, onDirtyChange, onEdit }: { uid: string; 
   const [listError, setListError] = useState("");
   const [status, setStatus] = useState("");
   const [confirm, setConfirm] = useState<number | null>(null);
+  // Where the hold was last run into. It stops showing as soon as the hold is over.
+  const [held, setHeld] = useState<"list" | "form" | null>(null);
+  if (!hold && held) setHeld(null);
   const cancel = useRef<HTMLButtonElement>(null);
   const countInput = useRef<HTMLInputElement>(null);
   const alive = useRef(true);
@@ -70,6 +74,7 @@ export function SchoolYearsPanel({ uid, onDirtyChange, onEdit }: { uid: string; 
     const wrong = FIELDS.find(({ key, limits }) => !/^\d+$/.test(value[key]) || numbers[key] < limits[0] || numbers[key] > limits[1]);
     if (wrong) { setError(`${wrong.topic} ${wrong.limits[0]}부터 ${wrong.limits[1]}까지 넣을 수 있어요.`); return; }
     if (data.years.some(item => item.year === numbers.year && item.locked)) { setError(`${numbers.year}학년도는 기존 기록이 있어 설정을 바꿀 수 없어요.`); return; }
+    if (hold) { setError(""); setHeld("form"); return; }
     setBusy("save"); setError(""); setListError(""); setStatus("");
     try {
       const next = await classroomApi.saveSchoolYear(data.revision, numbers, uid);
@@ -87,6 +92,7 @@ export function SchoolYearsPanel({ uid, onDirtyChange, onEdit }: { uid: string; 
   }
   async function view(year: number) {
     if (busy || !data) return;
+    if (hold) { setStatus(""); setListError(""); setHeld("list"); return; }
     setBusy("view"); setListError(""); setStatus("");
     try { await applied(await classroomApi.viewSchoolYear(year, uid), year === data.activeYear ? `운영 학년도(${year}학년도)를 보고 있어요.` : year < data.activeYear ? `${year}학년도를 보고 있어요. 지난 학년도라서 반과 학생 기록은 보기만 할 수 있어요.` : `${year}학년도를 보고 있어요. 운영 전이라 학생은 아직 로그인할 수 없고, 수업과 일정은 미리 준비할 수 있어요.`); }
     catch (problem) { if (alive.current) setListError(problem instanceof Error ? problem.message : "보는 학년도를 바꾸지 못했어요."); }
@@ -105,12 +111,12 @@ export function SchoolYearsPanel({ uid, onDirtyChange, onEdit }: { uid: string; 
           <p className={styles.yearClasses}>{item.grades.map(grade => `${grade.grade}학년 ${grade.classCount}개 반 · 번호 ${grade.maxNumber}번까지`).join(", ")}{item.locked && " · 기존 기록이 있어 반 설정은 바꿀 수 없어요."}</p>
           <div className={styles.yearActions}>
             {!viewing && <Button type="button" variant="outline" aria-disabled={Boolean(busy)} onClick={() => void view(item.year)}>{item.year}학년도 보기</Button>}
-            {!active && <Button type="button" variant="outline" aria-disabled={Boolean(busy)} onClick={() => { if (!busy) setConfirm(item.year); }}>{item.year}학년도를 운영 학년도로 바꾸기</Button>}
+            {!active && <Button type="button" variant="outline" aria-disabled={Boolean(busy)} onClick={() => { if (busy) return; if (hold) { setStatus(""); setListError(""); setHeld("list"); } else setConfirm(item.year); }}>{item.year}학년도를 운영 학년도로 바꾸기</Button>}
             {!item.locked && item.grades.map(grade => <Button key={grade.grade} type="button" variant="ghost" aria-disabled={Boolean(busy)} onClick={() => { if (!busy) startEdit(item.year, grade.grade); }}>{item.year}학년도 {grade.grade}학년 반 수 바꾸기</Button>)}
           </div>
         </li>;
       })}</ul>
-      {listError && <p className={styles.error} role="alert">{listError}</p>}
+      {(listError || (held === "list" && hold)) && <p className={styles.error} role="alert">{listError || hold}</p>}
       <p className={styles.status} role="status">{status}</p>
       <form className={styles.yearForm} noValidate onSubmit={event => void save(event)} aria-labelledby="school-year-form-heading">
         <h3 id="school-year-form-heading">{editing ? `${editing.year}학년도 ${editing.grade}학년 반 수 바꾸기` : "새 학년도 준비"}</h3>
@@ -121,7 +127,7 @@ export function SchoolYearsPanel({ uid, onDirtyChange, onEdit }: { uid: string; 
         })}</div>
         <div className={styles.actions}><Button type="submit" aria-disabled={Boolean(busy)}>{busy === "save" ? "저장 중" : editing ? "반 수 저장" : "학년도 준비"}</Button>{(editing || dirty) && <Button type="button" variant="ghost" aria-disabled={Boolean(busy)} onClick={() => { if (!busy) reset(); }}>{editing ? "취소" : "비우기"}</Button>}</div>
       </form>
-      {error && <p className={styles.error} role="alert">{error}</p>}
+      {(error || (held === "form" && hold)) && <p className={styles.error} role="alert">{error || hold}</p>}
       <AlertDialog open={confirm !== null} onOpenChange={next => { if (!next && busy !== "activate") setConfirm(null); }}>
         <AlertDialogContent initialFocus={cancel}>
           <AlertDialogHeader><AlertDialogTitle>운영 학년도를 {confirm}학년도로 바꿀까요?</AlertDialogTitle><AlertDialogDescription>지금 운영 학년도는 {data.activeYear}학년도예요. 바꾸면 {confirm}학년도 학생만 로그인할 수 있고, 접속해 있던 {data.activeYear}학년도 학생은 1분 안에 로그아웃돼요. 학년도별 기록은 그대로 남아 있어서 언제든 다시 바꿀 수 있어요.</AlertDialogDescription></AlertDialogHeader>

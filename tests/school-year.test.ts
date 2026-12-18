@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { parseTimetableWeek } from "../src/lib/classroom/timetable";
-import { classIdFor, classIdsFor, classLabel, defaultSchoolSettings, fitsSchoolYear, isClassId, isTrialStudentId, parseClassId, parseSchoolSettings, parseStudentId, schoolYearOfDate, studentEmail, studentIdFor, studentUid, studentYear, type SchoolSettings } from "../src/lib/classroom/school-year.mjs";
+import { classIdFor, classIdsFor, classLabel, defaultSchoolSettings, fitsSchoolYear, isClassId, isTrialStudentId, parseClassId, parseSchoolSettings, parseStudentId, schoolYearOfDate, studentEmail, studentIdFor, studentUid, studentYear, withYearClasses, type SchoolSettings } from "../src/lib/classroom/school-year.mjs";
 import { timetableWeek } from "../scripts/timetable-fixture.mjs";
 
 const next = { grades: { 2: { classCount: 9, maxNumber: 30 } } };
@@ -63,4 +63,15 @@ test("시간표의 한 주는 시작일의 학년도 반에 붙고, 그 학년�
   // A class count other than the year's would hand classes another class's lessons.
   expect(() => classIds("2027-03-01", 11, settings(2027))).toThrow("TIMETABLE_CLASS_COUNT");
   expect(() => classIds("2027-03-01", 9)).toThrow("TIMETABLE_CLASS_COUNT");
+});
+
+test("강사 담당 반은 한 학년도 몫만 바뀌고 다른 학년도 몫은 저장된 그대로 남음", () => {
+  const stored = ["2-10", "2-11", "2027-2-2", "2027-2-9"];
+  expect(withYearClasses(stored, 2027, ["2027-2-1", "2027-2-3"])).toEqual(["2-10", "2-11", "2027-2-1", "2027-2-3"]);
+  expect(withYearClasses(stored, 2026, ["2-1"])).toEqual(["2027-2-2", "2027-2-9", "2-1"]);
+  expect(withYearClasses(stored, 2026, [])).toEqual(["2027-2-2", "2027-2-9"]);
+  expect(withYearClasses(stored, 2028, ["2028-2-1"])).toEqual([...stored, "2028-2-1"]);
+  // An ID that names no class of any year is not this year's to remove.
+  expect(withYearClasses(["old", "2-1"], 2026, [])).toEqual(["old"]);
+  expect(withYearClasses([], 2026, [])).toEqual([]);
 });

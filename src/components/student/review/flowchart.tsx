@@ -8,7 +8,7 @@ import { guideGraph, placePuzzleBlock, puzzleGraph, puzzleExecutionGraph, puzzle
 import { FlowDiagram } from "./flow-diagram";
 import { FlowExecution } from "./flow-execution";
 import { FlowchartStudio } from "./flowchart-studio";
-import type { ReviewController } from "./shared";
+import { useRegularLesson, type ReviewController } from "./shared";
 import styles from "./flowchart.module.css";
 
 const steps: FlowchartProject["mission"][] = ["1", "2", "3", "guide", "free"];
@@ -22,6 +22,7 @@ const missionFeedback: Record<string, { summary: string; completion: string; nex
 // One run owns one validation/submission chain. Inspect committed work after each
 // request (and recovery), since perform() reports HTTP success, not correctness.
 function usePuzzleCompletion(controller: ReviewController, mode: LessonMode) {
+  const regular = useRegularLesson();
   type Attempt = { project: FlowchartProject; mission: string; phase: "running" | "validate" | "validating" | "validation" | "submitting" | "submission" | "failed"; revision: number; succeeded?: boolean };
   const attempt = useRef<Attempt | null>(null);
   const [notice, setNotice] = useState("");
@@ -50,7 +51,7 @@ function usePuzzleCompletion(controller: ReviewController, mode: LessonMode) {
     const request = (type: "validate-practice" | "submit-practice") => {
       run.phase = type === "validate-practice" ? "validating" : "submitting";
       run.revision = controller.work.revision;
-      notify(type === "validate-practice" ? "실행 성공 · 복습 기록 확인 중…" : "실행 성공 · 복습 기록 저장 중…");
+      notify(type === "validate-practice" ? `실행 성공 · ${regular ? "제출" : "복습 기록"} 확인 중…` : regular ? "실행 성공 · 제출하는 중…" : "실행 성공 · 복습 기록 저장 중…");
       void controller.perform({ type, missionId: run.mission }).then(succeeded => {
         if (attempt.current !== run) return;
         run.phase = type === "validate-practice" ? "validation" : "submission";
@@ -65,7 +66,7 @@ function usePuzzleCompletion(controller: ReviewController, mode: LessonMode) {
     } else if (run.succeeded === false) {
       run.phase = "failed"; notify("기록을 저장하지 못했어요. 입력은 보존되어 있어요. 저장을 확인하고 다시 실행해 주세요.");
     }
-  }, [controller, mission, project, submitted, version]);
+  }, [controller, mission, project, submitted, version, regular]);
   function prepare() {
     const current = controller.getDraft().reviewProject;
     if (current?.type !== "flowchart" || !["1", "2", "3"].includes(current.mission) || controller.busy || controller.actionBlocked) { attempt.current = null; return; }
@@ -74,7 +75,7 @@ function usePuzzleCompletion(controller: ReviewController, mode: LessonMode) {
   }
   function complete() { if (attempt.current?.phase === "running") { attempt.current.phase = "validate"; refresh(value => value + 1); } }
   function cancel() { attempt.current = null; setNotice(""); }
-  return { prepare, complete, cancel, submitted, notice: controller.actionBlocked ? notice : submitted ? mode === "preview" ? "체험 완료 · 학생 기록에는 반영되지 않아요." : "복습 기록 완료 · 다음 미션으로 이동할 수 있어요." : notice || "종료에 도달하면 복습 기록을 자동으로 남겨요." };
+  return { prepare, complete, cancel, submitted, notice: controller.actionBlocked ? notice : submitted ? mode === "preview" ? "체험 완료 · 학생 기록에는 반영되지 않아요." : `${regular ? "제출" : "복습 기록"} 완료 · 다음 미션으로 이동할 수 있어요.` : notice || (regular ? "종료에 도달하면 자동으로 제출해요." : "종료에 도달하면 복습 기록을 자동으로 남겨요.") };
 }
 
 export function Flowchart({ controller, practiceFocused = false, mode = "student" }: { controller: ReviewController; practiceFocused?: boolean; mode?: LessonMode }) {

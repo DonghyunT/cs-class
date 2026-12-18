@@ -60,13 +60,16 @@ export async function identity(): Promise<Identity> {
   return { uid, secret };
 }
 const yearClosed = "지금은 이 학년도의 수업이 열려 있지 않아요. 선생님께 알려 주세요.";
+function holdsSession(account: Account, who: Identity): account is Account & { session: NonNullable<Account["session"]> } {
+  const digest = hash(who.secret);
+  return !!account.session && account.session.hash.length === digest.length && timingSafeEqual(Buffer.from(account.session.hash), Buffer.from(digest));
+}
 export function validateSession(account: Account | undefined, who: Identity, activeYear: number, allowPasswordChange = false, now = Date.now()): Account {
   requireCondition(account && !account.disabled, 401, "SIGNED_OUT", "사용할 수 없는 계정이에요. 선생님께 알려 주세요.");
   // Only the operating school year's students stay signed in.
   requireCondition(account.role !== "student" || studentYear(account) === activeYear, 401, "SCHOOL_YEAR_CLOSED", yearClosed);
   requireCondition(!account.authBusy, 423, "ACCOUNT_BUSY", "계정 정보를 변경하고 있어요. 잠시 후 다시 시도해 주세요.");
-  const digest = hash(who.secret);
-  requireCondition(account.session && account.session.hash.length === digest.length && timingSafeEqual(Buffer.from(account.session.hash), Buffer.from(digest)), 401, "SESSION_REPLACED", "다른 곳에서 로그인되었거나 계정이 초기화되어 로그아웃됐어요.");
+  requireCondition(holdsSession(account, who), 401, "SESSION_REPLACED", "다른 곳에서 로그인되었거나 계정이 초기화되어 로그아웃됐어요.");
   requireCondition(now - account.session.lastActivityAt < timeoutFor(account.role), 401, "SESSION_EXPIRED", "오랫동안 사용하지 않아 로그아웃됐어요. 다시 로그인해 주세요.");
   if (account.mustChangePassword) requireCondition(account.temporaryPassword && account.temporaryPassword.expiresAt > now, 401, "TEMP_PASSWORD_EXPIRED", "임시 비밀번호가 만료됐어요. 선생님께 다시 발급을 요청해 주세요.");
   requireCondition(allowPasswordChange || !account.mustChangePassword, 403, "PASSWORD_REQUIRED", "먼저 비밀번호를 바꿔 주세요.");
@@ -87,7 +90,12 @@ export async function authorized<T>(who: Identity, action: (transaction: Transac
     const snap = await transaction.get(db.collection("csAccounts").doc(who.uid));
     const stored = snap.exists ? snap.data() as Account : undefined;
     // Staff read the settings with their account; a signed-in student follows what this server remembers (SETTINGS_MEMORY_MS).
-    const settings = stored && stored.role !== "student" ? await schoolSettings(transaction) : await rememberedSettings();
+    let settings = stored && stored.role !== "student" ? await schoolSettings(transaction) : await rememberedSettings();
+    // The memory may predate a change of the operating year, and right after one the students arriving are the new
+    // year's. So a student it would turn away is checked against the database first. Only a request that holds the
+    // account's session pays that read (a made-up cookie for a known student number does not), and a student of the
+    // year that just ended stays signed in until this server's memory runs out, as before.
+    if (stored?.role === "student" && studentYear(stored) !== settings.activeYear && holdsSession(stored, who)) settings = await schoolSettings(transaction);
     const account = member(validateSession(stored, who, settings.activeYear, allowPasswordChange), settings, !readOnly);
     if (readOnly || account.schoolYear >= account.activeYear) return action(transaction, account);
     // A teacher looking at a past year holds no class in a writing request, so every class-bound change is refused

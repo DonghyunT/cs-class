@@ -135,6 +135,9 @@
 .dialog [data-slot="dialog-close"] { min-height: 36px; padding: 7px; }
 .lessonOptions { margin: 0; padding: 0; border: none; display: grid; gap: 10px; }
 .lessonOptions legend { padding: 0 0 10px; font-size: 14px; font-weight: 650; }
+.lessonGroup { margin: 0; padding: 0; border: none; display: grid; gap: 10px; min-width: 0; }
+.lessonGroup + .lessonGroup { margin-top: 8px; }
+.lessonOptions .lessonGroup legend { padding: 0 0 8px; color: #526173; font-size: 13px; font-weight: 700; }
 .lessonOptions label { display: flex; gap: 13px; padding: 15px; border: 1px solid #d1d9e5; border-radius: 12px; align-items: center; }
 .lessonOptions input { width: 20px; height: 20px; flex-shrink: 0; accent-color: #376fc8; }
 .lessonOptions strong { display: block; font-size: 15px; font-weight: 600; line-height: 1.7; }

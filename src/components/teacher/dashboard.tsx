@@ -29,7 +29,7 @@ type TeacherView = { view: "classes" | "students"; classId?: string; lessonId?: 
 type StudentDialog = { kind: "submission" | "reset" | "remove"; student: StudentRow; classId: string; lesson?: Lesson; trigger: HTMLButtonElement };
 export function TeacherDashboardView(props: TeacherView) {
   const { session } = useSession();
-  return <AppShell title={props.view === "classes" ? "수업 관리" : "학생 현황·계정"} teacher>{session && session.role !== "student" && (session.classIds.length ? <TeacherWorkspace key={`${session.uid}:${props.classId}:${props.lessonId}:${props.studentId}:${props.q}:${props.password}:${props.review}:${props.status}`} instructor={session.role === "instructor"} {...props} /> : <div className={styles.empty}><Users size={28} aria-hidden="true" /><h1>아직 담당 반이 없어요.</h1><p>담당 반이 연결되면 수업과 학생 기록을 확인할 수 있어요.</p></div>)}</AppShell>;
+  return <AppShell title={props.view === "classes" ? "수업 관리" : "학생 현황·계정"} teacher>{session && session.role !== "student" && (session.classIds.length ? <TeacherWorkspace key={`${session.uid}:${props.classId}:${props.lessonId}:${props.studentId}:${props.q}:${props.password}:${props.review}:${props.status}`} instructor={session.role === "instructor"} {...props} /> : <div className={styles.empty}><Users size={28} aria-hidden="true" /><h1>아직 담당 반이 없어요.</h1><p>{session.role === "instructor" ? "선생님이 설정 화면에서 강사 담당 반을 정하면 수업과 학생 기록을 확인할 수 있어요." : "담당 반이 연결되면 수업과 학생 기록을 확인할 수 있어요."}</p></div>)}</AppShell>;
 }
 
 function TeacherWorkspace({ instructor, view, classId, lessonId, studentId, q, password, review, status, manage }: { instructor: boolean } & TeacherView) {

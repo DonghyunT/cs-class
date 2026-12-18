@@ -12,7 +12,8 @@ export const failureOperations = [
   "classroom.teacher.excused.save", "classroom.work.read", "classroom.teacher.work.read", "classroom.ai", "classroom.review.decide",
   "classroom.timetable.refresh", "classroom.classes.update", "classroom.student.password.reset", "classroom.student.roster", "classroom.first-entry.update",
   "classroom.work.save", "classroom.work.action", "classroom.school-years.read", "classroom.school-years.save",
-  "classroom.school-years.activate", "classroom.school-years.view", "cron.timetable.refresh", "teacher-preview.evaluate",
+  "classroom.school-years.activate", "classroom.school-years.view", "classroom.instructor-classes.read", "classroom.instructor-classes.save",
+  "cron.timetable.refresh", "teacher-preview.evaluate",
 ] as const;
 export type FailureOperation = typeof failureOperations[number];
 const categories = ["invalid_input", "unauthenticated", "forbidden", "conflict", "rate_limited", "not_found", "unavailable", "unexpected"] as const;
