@@ -1,6 +1,6 @@
 # 개발 환경 및 엔지니어링 가이드 (Development Guide)
 
-갱신: 2026-12-17(Asia/Seoul). 빠른 실행과 저장소 소개는 [README](../README.md), 에이전트 핵심 행동 지침은 [AGENTS](../AGENTS.md), 기능 요구사항은 [PRD](PRD.md), 엔트리 실습 구현은 [ENTRY](ENTRY.md), 화면 디자인 시스템은 [DESIGN](DESIGN.md), 인계 상태는 [HANDOFF](HANDOFF.md)를 따릅니다. 모든 명령어는 저장소 루트에서 실행합니다.
+갱신: 2026-12-18(Asia/Seoul). 빠른 실행과 저장소 소개는 [README](../README.md), 에이전트 핵심 행동 지침은 [AGENTS](../AGENTS.md), 기능 요구사항은 [PRD](PRD.md), 엔트리 실습 구현은 [ENTRY](ENTRY.md), 화면 디자인 시스템은 [DESIGN](DESIGN.md), 인계 상태는 [HANDOFF](HANDOFF.md)를 따릅니다. 모든 명령어는 저장소 루트에서 실행합니다.
 
 ---
 
@@ -188,6 +188,12 @@ node --input-type=module -e "import { spawn } from 'node:child_process'; import 
 | [`LessonShell`](../src/components/student/lesson-shell.tsx) | 저장 버튼과 상태 배지 노출; `useWork`와 Entry 브리지가 창/iframe 단축키를 같은 `save`로 전달 |
 
 공통 API 요청은 응답 본문 읽기까지 일반 65초(classroom 서버의 60초 실행 한도보다 길게), AI 50초로 제한합니다. 성공 응답의 본문을 읽지 못하면 빈 저장본으로 처리하지 않고 입력을 보존합니다. 시간 초과는 서버 미처리를 뜻하지 않으므로 자동 재전송하지 않습니다. 저장은 수동 재시도하고, 채점·제출은 기존 결과 확인·동일 revision 재전송 절차를 따릅니다.
+
+저장 POST 결과가 불확실하면(네트워크 오류·시간 초과·5xx) 그때 보낸 초안을 수업 화면의 메모리에만 둡니다. 다음 수동 저장은 변경 없음 판정보다 먼저 같은 계정·수업의 작업을 한 번 읽습니다.
+
+- 직전보다 `revision`이 1 크고 보낸 초안과 일치하면 그 기록을 기준으로 삼습니다. 객체의 키 순서만 무시하며 단계·미션·배열 순서까지 비교합니다.
+- 직전 번호와 초안이 그대로면 첫 요청이 늦게 도착할 수 있습니다. 이때만 `supersedePending: true`로 같은 번호에 저장을 시도합니다. 원래 답으로 돌려놓은 경우에도 서버가 번호를 한 번 올려 늦은 요청의 덮어쓰기를 막습니다.
+- 조회 실패·불완전한 응답은 입력과 미확인 상태를 유지합니다. 예상과 다른 기록이나 조회 뒤 다른 저장이 먼저 반영된 경우에는 기존 충돌 비교 절차를 따릅니다.
 
 ---
 

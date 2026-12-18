@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { hasActionResult, hasRecoveryFields } from "../src/components/student/work-recovery";
+import { hasActionResult, hasRecoveryFields, sameSavedDraft } from "../src/components/student/work-recovery";
 import { buildProgrammingProject } from "../src/lib/classroom/programming-entry";
 import { initialReviewProject } from "../src/lib/classroom/review/project";
 import type { Submission, Work } from "../src/lib/classroom/types";
@@ -31,6 +31,14 @@ function work(): Work {
 function submitted(): Submission {
   return { id: "submission", order: ["start", "move"], submittedAt: 101 };
 }
+
+test("저장 확인은 속성 순서만 무시하고 답안·단계·블록 순서는 구분한다", () => {
+  const { draft } = work();
+  expect(sameSavedDraft(draft, { ...draft, quizAnswers: { q2: "b", q1: "a" } })).toBe(true);
+  expect(sameSavedDraft(draft, { ...draft, quizAnswers: { q2: "a", q1: "b" } })).toBe(false);
+  expect(sameSavedDraft(draft, { ...draft, stage: "quiz" })).toBe(false);
+  expect(sameSavedDraft(draft, { ...draft, practiceOrder: ["move", "start"] })).toBe(false);
+});
 
 test("복구 기록은 유효한 저장본을 받아들이고 입력을 바꾸지 않는다", () => {
   const value = work();
