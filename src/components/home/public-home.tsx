@@ -128,6 +128,9 @@ export function PublicHome() {
             </span>
             <span>정보 수업을 위한 온라인 교실</span>
           </a>
+          <Link className="footer-privacy" href="/privacy">
+            개인정보 처리방침
+          </Link>
           <small>
             © {new Date().getFullYear()} 안동현T. All rights reserved.
           </small>

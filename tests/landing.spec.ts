@@ -449,3 +449,38 @@ test("픽셀 캔버스는 포인터·키보드·터치와 움직임 줄이기에
     await touch.close();
   }
 });
+
+test("맨 아래 개인정보 처리방침 링크가 로그인 없이 방침 전문을 엶", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.evaluate(() =>
+    window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }),
+  );
+  const footer = page.locator(".landing-footer");
+  const link = footer.getByRole("link", { name: "개인정보 처리방침" });
+  await expect(link).toBeInViewport();
+  await expect(footer.getByText(/©.*안동현T/)).toBeInViewport();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth > innerWidth,
+    ),
+  ).toBe(false);
+  await link.click();
+  await expect(page).toHaveURL(/\/privacy$/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "개인정보 처리방침" }),
+  ).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2 })).toHaveCount(9);
+  await expect(
+    page.getByRole("link", { name: "adh0626@sen.go.kr" }),
+  ).toHaveAttribute("href", "mailto:adh0626@sen.go.kr");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth > innerWidth,
+    ),
+  ).toBe(false);
+  await page.getByRole("link", { name: "처음 화면으로" }).click();
+  await expect(page).toHaveURL(/\/$/);
+});
