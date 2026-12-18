@@ -127,8 +127,19 @@
   min-height: 44px;
   font-size: 12px;
 }
-.landing-footer > div > small {
+.footer-privacy {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   margin-left: auto;
+  font-size: 12px;
+  font-weight: 700;
+  color: #d0def1;
+}
+.footer-privacy:hover {
+  text-decoration: underline;
+}
+.landing-footer > div > small {
   font-size: 11px;
   color: #92a6c1;
 }

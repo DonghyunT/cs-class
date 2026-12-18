@@ -416,11 +416,24 @@
   .footer-signature > span:last-child {
     font-size: 10px;
   }
-  .landing-footer > div > small {
-    grid-column: 1 / -1;
+  .footer-signature,
+  .footer-privacy {
+    grid-column: 1;
+  }
+  .footer-privacy {
     grid-row: 2;
     margin-left: 0;
+  }
+  .landing-footer > div > small {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: center;
     font-size: 10px;
+  }
+  .footer-top {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
   }
 }
 @media (max-width: 360px) {
