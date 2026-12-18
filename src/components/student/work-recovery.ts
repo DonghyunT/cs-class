@@ -4,6 +4,17 @@ import { reviewProjectSchema, sameReviewProject } from "@/lib/classroom/review/p
 import type { Submission, ValidationResult, Work, WorkAction, WorkDraft } from "@/lib/classroom/types";
 
 const sameDraft = (a: WorkDraft, b: WorkDraft) => JSON.stringify(a) === JSON.stringify(b);
+// Firestore can reorder maps. Compare the entire wire draft, including navigation
+// fields and ordered arrays, before allowing a retry to use a newer revision.
+function savedDraftKey(draft: WorkDraft) {
+  return JSON.stringify(draft, (_, value) => value && typeof value === "object" && !Array.isArray(value)
+    ? Object.fromEntries(Object.keys(value).sort().map(key => [key, value[key]]))
+    : value);
+}
+export function sameSavedDraft(a: WorkDraft, b: WorkDraft) {
+  return sameDraft(a, b) || savedDraftKey(a) === savedDraftKey(b);
+}
+
 const stringRecord = (value: unknown) => !!value && typeof value === "object" && !Array.isArray(value) && Object.values(value).every(item => typeof item === "string");
 export function hasRecoveryFields(value: Work): boolean {
   const draft = value.draft;

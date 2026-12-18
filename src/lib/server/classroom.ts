@@ -9,11 +9,12 @@ import type { ClassSettings, ExcusedAbsences, ExcusedLesson, ExcusedLogEntry, Le
 import { EXCUSED_LOG_LIMIT, EXCUSED_MEMO_LIMIT, EXCUSED_REASONS } from "../classroom/assessment";
 import { isTrialStudentId } from "../classroom/school-year.mjs";
 import { randomUUID } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 import { basicReviewCheck } from "../classroom/review/project";
 import { admin } from "./firebase";
 import { authorized, authorizedRead, identity, type Account } from "./auth";
 import { requireCondition } from "./errors";
-import { actionSchema, applyAction, draftSchema, revisionSchema, sameOrder, validateDraft } from "./learning";
+import { actionSchema, applyAction, draftSchema, revisionSchema, validateDraft } from "./learning";
 import { reviewMissionIds, sameReviewProject } from "../classroom/review/project";
 import { verifyCommands } from "./review-proof";
 
@@ -75,7 +76,7 @@ export async function getWork(lessonId: string) {
 }
 export async function mutateWork(lessonId: string, payload: unknown, actionRequest: boolean) {
   const lesson = findLesson(lessonId); requireCondition(lesson, 404, "NOT_FOUND", "수업을 찾을 수 없어요.");
-  const save = actionRequest ? null : z.object({ revision: revisionSchema, draft: draftSchema }).strict().parse(payload);
+  const save = actionRequest ? null : z.object({ revision: revisionSchema, draft: draftSchema, supersedePending: z.literal(true).optional() }).strict().parse(payload);
   const act = actionRequest ? z.object({ revision: revisionSchema, action: actionSchema }).strict().parse(payload) : null;
   if (save) save.draft = validateDraft(save.draft, lesson);
   // Checked before the idempotent submit reply below, so a retired mission cannot be re-submitted.
@@ -87,17 +88,13 @@ export async function mutateWork(lessonId: string, payload: unknown, actionReque
     const previous = toWork((await tx.get(ref)).data() as StoredWork | undefined, lessonId);
     const project = save?.draft.reviewProject ?? previous.draft.reviewProject;
     if (project?.type === "sandwich") verifyCommands(account.uid, project);
-    // A save whose acknowledgement was lost is safe to repeat without another write.
-    const samePractice = (a: typeof previous.draft, b: typeof previous.draft) =>
-      sameOrder(a.practiceOrder, b.practiceOrder) && (a.entryProject ?? null) === (b.entryProject ?? null);
-    const sameDraft = (a: typeof previous.draft, b: typeof previous.draft) =>
-      a.stage === b.stage &&
-      samePractice(a, b) &&
-      JSON.stringify(a.conceptAnswers) === JSON.stringify(b.conceptAnswers) &&
-      JSON.stringify(a.quizAnswers) === JSON.stringify(b.quizAnswers) &&
-      JSON.stringify(a.programming) === JSON.stringify(b.programming) &&
-      JSON.stringify(a.reviewProject) === JSON.stringify(b.reviewProject);
-    if (save && sameDraft(save.draft, previous.draft)) return previous;
+    // Claim the old revision even on undo so a late first POST cannot overwrite it.
+    // If that POST already won, identical drafts still need no second write.
+    const claimRevision = save?.supersedePending && save.revision === previous.revision;
+    if (save && !claimRevision && isDeepStrictEqual(
+      { ...save.draft, entryProject: save.draft.entryProject ?? null },
+      { ...previous.draft, entryProject: previous.draft.entryProject ?? null },
+    )) return previous;
     if (act?.action.type === "submit-practice" && previous.submission && previous.validation?.passed && practiceMatches(previous.draft, previous.validation) && practiceMatches(previous.draft, previous.submission)) return previous;
     if (act?.action.type === "submit-practice" && act.action.missionId) {
       const mission = previous.missions?.[act.action.missionId];

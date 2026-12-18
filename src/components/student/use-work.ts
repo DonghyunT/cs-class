@@ -7,7 +7,7 @@ import type { Work, WorkAction, WorkDraft } from "@/lib/classroom/types";
 import type { AiReply, AiTask, FlowPlanning } from "@/lib/classroom/review/ai";
 import { sameWorkContent } from "./work-draft";
 import { FunctionEditingError } from "./function-editing";
-import { hasActionResult, hasRecoveryFields } from "./work-recovery";
+import { hasActionResult, hasRecoveryFields, sameSavedDraft } from "./work-recovery";
 
 type SaveState = "saved" | "dirty" | "saving" | "failed";
 type Recovery = { revision: number; draft: WorkDraft; at: number };
@@ -19,6 +19,7 @@ if (typeof window !== "undefined") {
   window.addEventListener("cs-draft-clear", clear);
 }
 const sameDraft = (a: WorkDraft, b: WorkDraft) => JSON.stringify(a) === JSON.stringify(b);
+const uncertainResult = (problem: unknown) => !(problem instanceof ApiError && problem.status >= 400 && problem.status < 500);
 type ActionFailure = {
   action: WorkAction;
   before: Work;
@@ -55,6 +56,8 @@ export function useWork(initial: Work, uid: string, readEditorDraft?: (draft: Wo
   const blocked = useRef(false);
   const actionPending = useRef(false);
   const saving = useRef<Promise<boolean> | null>(null);
+  // Only a POST whose outcome is unknown needs a read before the next manual save.
+  const unconfirmed = useRef<WorkDraft | null>(null);
   const pendingAction = useRef<Promise<boolean> | null>(null);
   const { register } = useNavigationGuard();
   const isDirty = useCallback(() => !sameDraft(local.current, server.current.draft), []);
@@ -103,15 +106,43 @@ export function useWork(initial: Work, uid: string, readEditorDraft?: (draft: Wo
     if (pendingAi.current) return pendingAi.current.then(() => flushWork(captureEditor, contentOnly));
     if (saving.current) return contentOnly ? saving.current : saving.current.then(saved => saved ? flushWork(captureEditor) : false);
     if (!active.current || blocked.current) return Promise.resolve(false);
-    if (!isDirty() && !(captureEditor && readEditorDraft)) { setSaveState("saved"); return Promise.resolve(true); }
+    if (!unconfirmed.current && !isDirty() && !(captureEditor && readEditorDraft)) { setSaveState("saved"); return Promise.resolve(true); }
     const operation = (async () => {
       setSaveState("saving");
       try {
         const captured = captureEditor ? await captureDraft() : structuredClone(local.current);
         if (!active.current) return false;
-        if (isDirty() && (!contentOnly || hasUnsavedContent())) {
-          const next = await classroomApi.saveWork(initial.lessonId, server.current.revision, captured, uid);
+        const pending = unconfirmed.current;
+        let supersedePending = false;
+        if (pending) {
+          const latest = await classroomApi.work(initial.lessonId, uid);
           if (!active.current) return false;
+          if (latest?.lessonId !== initial.lessonId || !hasRecoveryFields(latest)) throw new Error("저장된 내용을 확인하지 못했어요. 다시 확인해 주세요.");
+          const before = server.current;
+          if (latest.revision === before.revision + 1 && sameSavedDraft(latest.draft, pending)) {
+            // Only our exact snapshot at the next revision is safe to acknowledge.
+            unconfirmed.current = null;
+            adopt(latest, pending);
+          } else if (latest.revision === before.revision && sameSavedDraft(latest.draft, before.draft)) {
+            // The first POST may still arrive. Claim this revision even when the student undid the edit.
+            supersedePending = true;
+          } else {
+            throw new ApiError("REVISION_CONFLICT", "서버 기록이 달라졌어요. 현재 입력과 서버 기록을 비교해 주세요.", 409);
+          }
+        }
+        // Compare the snapshot from the click, never edits made while waiting for the GET.
+        const baseline = server.current.draft;
+        const changed = pending ? !sameSavedDraft(captured, baseline) : !sameDraft(captured, baseline);
+        if (supersedePending || (changed && (!contentOnly || !sameWorkContent(captured, baseline)))) {
+          let next: Work;
+          try {
+            next = await classroomApi.saveWork(initial.lessonId, server.current.revision, captured, uid, supersedePending);
+          } catch (problem) {
+            if (uncertainResult(problem)) unconfirmed.current = captured;
+            throw problem;
+          }
+          if (!active.current) return false;
+          unconfirmed.current = null;
           adopt(next, captured);
         }
         if (!active.current) return false;
@@ -119,7 +150,11 @@ export function useWork(initial: Work, uid: string, readEditorDraft?: (draft: Wo
         return true;
       } catch (problem) {
         // A function still being edited is a wait, not a failed save: restore the state shown before saving.
-        if (problem instanceof FunctionEditingError) { if (active.current) setSaveState(hasUnsavedContent() ? "dirty" : "saved"); return false; }
+        if (problem instanceof FunctionEditingError) {
+          if (unconfirmed.current) fail(problem);
+          else if (active.current) setSaveState(hasUnsavedContent() ? "dirty" : "saved");
+          return false;
+        }
         fail(problem); return false;
       }
       finally { saving.current = null; }
@@ -164,7 +199,7 @@ export function useWork(initial: Work, uid: string, readEditorDraft?: (draft: Wo
         if (!active.current) return false;
         if (!before || problem instanceof ApiError && problem.code === "REVISION_CONFLICT") fail(problem);
         else {
-          const uncertain = !(problem instanceof ApiError && problem.status >= 400 && problem.status < 500);
+          const uncertain = uncertainResult(problem);
           const failure = { action, before, uncertain, message: problem instanceof Error ? problem.message : "요청 결과를 확인하지 못했어요." };
           failedAction.current = failure; setActionFailure(failure);
           blocked.current = uncertain;
@@ -269,6 +304,7 @@ export function useWork(initial: Work, uid: string, readEditorDraft?: (draft: Wo
 
   const resolve = useCallback(async (keepLocal: boolean) => {
     if (!remote || actionPending.current || !active.current) return;
+    unconfirmed.current = null;
     server.current = remote; setWork(remote); setRemote(null); setConflict(false); setError(""); blocked.current = false;
     clearActionFailure();
     if (keepLocal) {
@@ -309,6 +345,7 @@ export function useWork(initial: Work, uid: string, readEditorDraft?: (draft: Wo
 
   const discardDraft = useCallback(() => {
     if (saving.current || actionPending.current || pendingAi.current || preparingAi.current || failedAction.current?.uncertain) return false;
+    unconfirmed.current = null;
     local.current = structuredClone(server.current.draft); setDraft(local.current);
     recovery.delete(key); blocked.current = false; setConflict(false); setRemote(null); setError("");
     clearActionFailure(); setSaveState("saved"); return true;

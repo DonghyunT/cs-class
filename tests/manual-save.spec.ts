@@ -26,6 +26,163 @@ test.afterEach(async ({ page }) => {
 async function stored(page: Page) { return (await (await page.request.get(endpoint)).json()).draft.reviewProject.current; }
 const save = (page: Page) => page.getByRole("button", { name: "저장", exact: true });
 
+const field = (page: Page) => page.getByLabel("현재 상태", { exact: true });
+const retry = (page: Page) => page.getByRole("button", { name: "저장 다시 확인", exact: true });
+const status = (page: Page) => page.locator("[data-lesson-shell] header [role=status]");
+const workPath = `**${endpoint}`;
+
+// Drop only the response, after the emulator has actually committed the draft.
+async function loseSave(page: Page, during?: string) {
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  let committed = false;
+  await page.route(workPath, async route => {
+    expect(route.request().method()).toBe("POST");
+    const response = await route.fetch();
+    committed = response.ok();
+    await gate;
+    await route.abort("failed");
+  }, { times: 1 });
+  await field(page).fill("첫 저장");
+  try {
+    await save(page).click();
+    await expect.poll(() => committed).toBe(true);
+    if (during) await field(page).fill(during);
+  } finally { release(); }
+  await expect(retry(page)).toBeVisible();
+  expect(await stored(page)).toBe("첫 저장");
+}
+
+for (const scenario of ["그대로", "실패 뒤 수정", "상단 저장", "저장 중 수정", "원래 답으로 복원"]) {
+  test(`저장 응답 유실 후 ${scenario} 시 다른 탭 경고 없이 현재 입력을 보존한다`, async ({ page }) => {
+    const before = await field(page).inputValue();
+    const expected = scenario === "원래 답으로 복원" ? before : scenario === "그대로" ? "첫 저장" : "추가 편집";
+    const requests: string[] = [];
+    page.on("request", r => { if (new URL(r.url()).pathname === endpoint) requests.push(r.method()); });
+    await loseSave(page, scenario === "저장 중 수정" ? expected : undefined);
+    if (scenario !== "저장 중 수정" && scenario !== "그대로") await field(page).fill(expected);
+    expect(requests).toEqual(["POST"]);
+    await (scenario === "상단 저장" ? save(page) : retry(page)).click();
+    await expect(status(page)).toHaveText("저장 완료");
+    expect(requests).toEqual(scenario === "그대로" ? ["POST", "GET"] : ["POST", "GET", "POST"]);
+    await expect(field(page)).toHaveValue(expected);
+    expect(await stored(page)).toBe(expected);
+    await page.reload();
+    await expect(field(page)).toHaveValue(expected);
+  });
+}
+
+test("서버에 도착하지 않은 저장은 수정한 답으로 재시도한다", async ({ page }) => {
+  await page.route(workPath, route => route.abort("failed"), { times: 1 });
+  await field(page).fill("전송 실패");
+  await save(page).click();
+  await expect(retry(page)).toBeVisible();
+  await field(page).fill("추가 편집");
+  await retry(page).click();
+  await expect(status(page)).toHaveText("저장 완료");
+  expect(await stored(page)).toBe("추가 편집");
+  await page.reload();
+  await expect(field(page)).toHaveValue("추가 편집");
+});
+
+test("저장 확인 중 수정은 이번 요청에 섞지 않고 다음 저장까지 보존한다", async ({ page }) => {
+  await loseSave(page);
+  const pending = page.waitForRequest(r => r.method() === "GET" && new URL(r.url()).pathname === endpoint);
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route(workPath, async route => { await gate; await route.continue(); }, { times: 1 });
+  await field(page).fill("다시 누른 순간");
+  try {
+    await retry(page).click();
+    await pending;
+    await field(page).fill("확인 중 편집");
+  } finally { release(); }
+  await expect(status(page)).toHaveText("저장하지 않은 변경 있음");
+  expect(await stored(page)).toBe("다시 누른 순간");
+  await expect(field(page)).toHaveValue("확인 중 편집");
+  await save(page).click();
+  await expect(status(page)).toHaveText("저장 완료");
+  expect(await stored(page)).toBe("확인 중 편집");
+});
+
+test("저장 확인이 실패하거나 응답이 불완전하면 쓰지 않고 다음 시도에서 다시 확인한다", async ({ page }) => {
+  await loseSave(page);
+  await field(page).fill("확인 대기");
+  const requests: string[] = [];
+  await page.route(workPath, async route => {
+    requests.push(route.request().method());
+    if (requests.length === 1) return route.abort("failed");
+    if (requests.length === 2) return route.fulfill({ json: { lessonId: id, revision: 2 } });
+    return route.continue();
+  });
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    await retry(page).click();
+    await expect.poll(() => requests.length).toBe(attempt);
+    await expect(retry(page)).toBeVisible();
+    await expect(field(page)).toHaveValue("확인 대기");
+    expect(await stored(page)).toBe("첫 저장");
+  }
+  await retry(page).click();
+  await expect(status(page)).toHaveText("저장 완료");
+  expect(requests).toEqual(["GET", "GET", "GET", "POST"]);
+  expect(await stored(page)).toBe("확인 대기");
+});
+
+test("응답 유실 뒤 다른 창에서 바꾼 기록은 자동으로 덮어쓰지 않는다", async ({ page }) => {
+  await loseSave(page);
+  const other = await (await page.request.get(endpoint)).json();
+  other.draft.reviewProject.current = "다른 창";
+  expect((await page.request.post(endpoint, { headers, data: { revision: other.revision, draft: other.draft } })).status()).toBe(200);
+  await field(page).fill("이 창");
+  await retry(page).click();
+  await expect(status(page)).toHaveText("저장 기록 충돌");
+  await expect(field(page)).toHaveValue("이 창");
+  expect(await stored(page)).toBe("다른 창");
+  await page.getByRole("button", { name: "서버 기록과 비교" }).click();
+  await page.getByRole("button", { name: "현재 입력을 새 버전으로 저장" }).click();
+  await expect(status(page)).toHaveText("저장 완료");
+  expect(await stored(page)).toBe("이 창");
+});
+
+for (const edited of [false, true]) {
+  test(`재확인 직후 첫 저장이 도착하면 ${edited ? "달라진 입력은 비교를 거친다" : "같은 입력을 중복 저장하지 않는다"}`, async ({ page }) => {
+    const first = page.waitForRequest(r => r.method() === "POST" && new URL(r.url()).pathname === endpoint);
+    await page.route(workPath, route => route.abort("failed"), { times: 1 });
+    await field(page).fill("늦게 반영");
+    await save(page).click();
+    await expect(retry(page)).toBeVisible();
+    const data = (await first).postDataJSON();
+    if (edited) await field(page).fill("새 입력");
+    await page.route(workPath, async route => {
+      expect(route.request().method()).toBe("GET");
+      const response = await route.fetch();
+      expect((await page.request.post(endpoint, { headers, data })).status()).toBe(200);
+      await route.fulfill({ response });
+    }, { times: 1 });
+    await retry(page).click();
+    await expect(status(page)).toHaveText(edited ? "저장 기록 충돌" : "저장 완료");
+    await expect(field(page)).toHaveValue(edited ? "새 입력" : "늦게 반영");
+    const record = await (await page.request.get(endpoint)).json();
+    expect(record.revision).toBe(data.revision + 1);
+    expect(record.draft.reviewProject.current).toBe("늦게 반영");
+  });
+}
+
+test("원래 답을 다시 저장한 뒤 늦게 도착한 첫 요청은 덮어쓰지 못한다", async ({ page }) => {
+  const before = await field(page).inputValue();
+  const first = page.waitForRequest(r => r.method() === "POST" && new URL(r.url()).pathname === endpoint);
+  await page.route(workPath, route => route.abort("failed"), { times: 1 });
+  await field(page).fill("지연된 답");
+  await save(page).click();
+  await expect(retry(page)).toBeVisible();
+  await field(page).fill(before);
+  await retry(page).click();
+  await expect(status(page)).toHaveText("저장 완료");
+  const late = await page.request.post(endpoint, { headers, data: (await first).postDataJSON() });
+  expect(late.status()).toBe(409);
+  expect(await stored(page)).toBe(before);
+});
+
 test("편집·주기·hidden에는 저장하지 않고 저장 버튼으로만 초안을 복원한다", async ({ page }) => {
   let posts = 0; page.on("request", r => { if (r.method() === "POST" && new URL(r.url()).pathname === endpoint) posts++; });
   await page.getByLabel("현재 상태", { exact: true }).fill("명시 저장할 내용");
