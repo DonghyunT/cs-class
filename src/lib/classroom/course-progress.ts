@@ -1,6 +1,6 @@
 import { type Course, type Curriculum, coursesOf, lessonMeanPercent } from "./curriculum";
 import { overallPercent, progressFor } from "./progress";
-import type { Lesson, Progress, Stage, Work } from "./types";
+import type { Lesson, Progress, Stage, StudentWorkSummary, Work } from "./types";
 
 // One course as a student's class has it: the course's open lessons and the student's progress through them.
 export interface CourseProgress {
@@ -23,7 +23,7 @@ export function coursePercent(rule: Curriculum["rule"], progress: readonly Pick<
 }
 // The lesson a course card offers: this lesson while it is unfinished, else the unfinished lesson saved last, else the
 // first one not started, else (all finished) the last lesson.
-function nextLesson(lessons: readonly Lesson[], work: Record<string, Work | undefined>, currentLessonId: string | null): { next: Lesson; allDone: boolean } {
+function nextLesson(lessons: readonly Lesson[], work: Record<string, Work | StudentWorkSummary | undefined>, currentLessonId: string | null): { next: Lesson; allDone: boolean } {
   const status = (lesson: Lesson) => progressFor(lesson, work[lesson.id]).status;
   const current = lessons.find((lesson) => lesson.id === currentLessonId && status(lesson) !== "completed");
   const started = lessons.filter((lesson) => status(lesson) === "in-progress").sort((a, b) => (work[b.id]?.updatedAt ?? 0) - (work[a.id]?.updatedAt ?? 0))[0];
@@ -34,7 +34,7 @@ function nextLesson(lessons: readonly Lesson[], work: Record<string, Work | unde
 // The courses with a lesson open to the class. `current` is the course the class is learning: the one this lesson is
 // in, or without one (no lesson set, or an optional review) the last course in course order that has an open lesson.
 // `courses` lists that course first and the others from the latest back.
-export function courseProgress(curriculum: Curriculum, lessons: readonly Lesson[], work: Record<string, Work | undefined>, currentLessonId: string | null, term: 1 | 2): { current: CourseProgress | null; courses: CourseProgress[] } {
+export function courseProgress(curriculum: Curriculum, lessons: readonly Lesson[], work: Record<string, Work | StudentWorkSummary | undefined>, currentLessonId: string | null, term: 1 | 2): { current: CourseProgress | null; courses: CourseProgress[] } {
   const open = coursesOf(curriculum).flatMap((course) => {
     const own = course.lessonIds.flatMap((id) => lessons.filter((lesson) => lesson.id === id && lesson.mode !== "review"));
     if (!own.length) return [];

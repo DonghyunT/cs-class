@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { LESSONS } from "../src/lib/classroom/catalog";
-import { emptyWork } from "../src/lib/classroom/progress";
+import { emptyWork, studentWorkSummary } from "../src/lib/classroom/progress";
 import { buildProgrammingProject, missionsFor } from "../src/lib/classroom/programming-entry";
 import type { StudentDashboard, Work, WorkAction } from "../src/lib/classroom/types";
 import { auth, clearLoginLimit, db, headers, initialPassword, localOnly, loginStudent, resetStudent, studentPassword } from "./emulator";
@@ -28,7 +28,7 @@ async function openLessons(ids: string[], current: string | null = ids[0] ?? nul
   await db.doc(`csClasses/${classId}`).update({ openedLessonIds: ids, currentLessonId: current });
 }
 function progressRegion(page: Page) { return page.getByRole("region", { name: "나의 학습 진도", exact: true }); }
-async function showDashboardFixture(page: Page, lessons: StudentDashboard["lessons"], currentLessonId: string | null, work: StudentDashboard["work"] = {}) {
+async function showDashboardFixture(page: Page, lessons: StudentDashboard["lessons"], currentLessonId: string | null, work: Record<string, Work> = {}) {
   await page.unrouteAll({ behavior: "wait" });
   await openLessons(lessons.map(lesson => lesson.id), currentLessonId);
   for (const lesson of lessons) {
@@ -38,7 +38,8 @@ async function showDashboardFixture(page: Page, lessons: StudentDashboard["lesso
   const response = await page.request.get("/api/classroom/student");
   expect(response.status()).toBe(200);
   const data = await response.json() as StudentDashboard;
-  await page.route(studentEndpoint, route => route.fulfill({ json: { ...data, classroom: { ...data.classroom, currentLessonId, openedLessonIds: lessons.map(lesson => lesson.id) }, lessons, work } }));
+  const summaryWork = Object.fromEntries(lessons.map(lesson => [lesson.id, studentWorkSummary(lesson, work[lesson.id])]));
+  await page.route(studentEndpoint, route => route.fulfill({ json: { ...data, classroom: { ...data.classroom, currentLessonId, openedLessonIds: lessons.map(lesson => lesson.id) }, lessons, work: summaryWork } }));
   await page.goto("/student");
   await expect(progressRegion(page).locator("#current-heading")).toHaveText(lessons.find(lesson => lesson.id === currentLessonId)?.title ?? "다음 수업을 기다리고 있어요.");
 }

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { RELEASED_LESSONS } from '../src/lib/classroom/catalog';
-import { emptyWork } from '../src/lib/classroom/progress';
+import { emptyWork, studentWorkSummary } from '../src/lib/classroom/progress';
 import { buildProgrammingProject } from '../src/lib/classroom/programming-entry';
 import { seoulToday } from '../src/lib/classroom/planner';
 import { db, localOnly, readyStudent, readyTeacher } from './emulator';
@@ -76,10 +76,11 @@ test('학생 이번 수업 우선·구체적 이어갈 곳과 다음 일정 5개
   work[programming.id].draft.programming!.mission = 'multiply';
   work[recentReview.id].updatedAt = 2000;
   work[recentReview.id].draft.stage = 'quiz';
+  const summaryWork = Object.fromEntries(RELEASED_LESSONS.map((lesson) => [lesson.id, studentWorkSummary(lesson, work[lesson.id])]));
   await page.route('**/api/classroom/student', async (route) => {
     const response = await route.fetch();
     const data = await response.json() as StudentDashboard;
-    await route.fulfill({ response, json: { ...data, classroom: { ...data.classroom, currentLessonId: programming.id, openedLessonIds: RELEASED_LESSONS.map((lesson) => lesson.id) }, lessons: RELEASED_LESSONS, work } });
+    await route.fulfill({ response, json: { ...data, classroom: { ...data.classroom, currentLessonId: programming.id, openedLessonIds: RELEASED_LESSONS.map((lesson) => lesson.id) }, lessons: RELEASED_LESSONS, work: summaryWork } });
   });
   await page.route('**/api/classroom/schedule?**', async (route) => {
     const response = await route.fetch(); const data = await response.json();
