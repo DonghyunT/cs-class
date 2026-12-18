@@ -74,6 +74,15 @@ export const SMOKE_RELATED = [{
   ],
   tests: ["tests/student-progress.spec.ts"]
 }, {
+  // The class's school year picks the curriculum edition: which lessons are regular, how a course's progress is
+  // worked out, what the teacher's assessment groups, and which stages a lesson with fewer than three shows.
+  patterns: [
+    /^src\/lib\/classroom\/(?:curriculum|course-progress|assessment|catalog|progress)\.ts$/,
+    /^src\/components\/student\/(?:learning-overview|lesson-editor)\.tsx$/,
+    /^tests\/curriculum\.spec\.ts$/
+  ],
+  tests: ["tests/curriculum.spec.ts"]
+}, {
   patterns: [
     /^src\/components\/student\/use-work\.ts$/,
     /^src\/lib\/classroom\/client\.ts$/,

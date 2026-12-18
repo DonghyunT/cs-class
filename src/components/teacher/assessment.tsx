@@ -7,10 +7,11 @@ import { AppShell } from "@/components/app-shell";
 import { useSession, useTeacherClass, useYearLock } from "@/components/session-provider";
 import { Button } from "@/components/ui/button";
 import { SuccessToasts } from "@/components/ui/toast";
-import { ASSESSMENT_PARTS, ASSESSMENT_STAGES, EXCUSED_REASON_LABELS, type AssessmentPart, assessmentPart, assessmentResult, assessmentSheet } from "@/lib/classroom/assessment";
+import { ASSESSMENT_STAGES, EXCUSED_REASON_LABELS, courseResult, courseSheet } from "@/lib/classroom/assessment";
+import { courseOf, coursesOf, curriculumById } from "@/lib/classroom/curriculum";
 import { classroomApi } from "@/lib/classroom/client";
 import { xlsx } from "@/lib/classroom/xlsx";
-import type { ExcusedAbsences, ExcusedChange, ExcusedReason, TeacherAssessment } from "@/lib/classroom/types";
+import type { AssessmentRow, ExcusedAbsences, ExcusedChange, ExcusedLesson, ExcusedReason, TeacherAssessment } from "@/lib/classroom/types";
 import { ExcusedBulkDialog, ExcusedEditor, lessonProgressText } from "./assessment-excused";
 import { problemMessage } from "./presentation";
 import { TeacherToolbar } from "./teacher-toolbar";
@@ -29,8 +30,8 @@ function Assessment({ classId }: { classId?: string }) {
   const [data, setData] = useState<TeacherAssessment | null>(null);
   // Starts as the class's open lessons, the ones its students' dashboards add up.
   const [chosen, setChosen] = useState<string[] | null>(null);
-  // Which assessment the lesson choices and table show; starts on the one the class's current lesson belongs to.
-  const [part, setPart] = useState<AssessmentPart | null>(null);
+  // Which course's assessment the lesson choices and table show; starts on the one the class's current lesson belongs to.
+  const [part, setPart] = useState<string | null>(null);
   const [fetching, setFetching] = useState(true);
   const [error, setError] = useState("");
   // Names start hidden so the table can be opened in front of a class.
@@ -62,22 +63,34 @@ function Assessment({ classId }: { classId?: string }) {
 
   function selectClass(next: string) {
     if (!data?.classrooms.some((item) => item.id === next) || next === selectedClassId) return;
-    request.current += 1; setData(null); setChosen(null); setError(""); setFetching(true); setClassId(next);
+    request.current += 1; setData(null); setChosen(null); setPart(null); setError(""); setFetching(true); setClassId(next);
   }
   function reload(lessonIds?: string[]) {
     setFetching(true); void load(lessonIds);
   }
 
   const report = data?.report ?? null;
-  const activePart = part ?? assessmentPart(data?.classroom.currentLessonId ?? "");
-  const { label: partLabel, max: partMax } = ASSESSMENT_PARTS.find((item) => item.id === activePart)!;
-  const partChoices = data?.lessons.filter((lesson) => assessmentPart(lesson.id) === activePart) ?? [];
-  // One read covers both assessments; the part only decides which of the loaded lessons are added up.
-  const partIds = report?.lessonIds.filter((id) => assessmentPart(id) === activePart) ?? [];
+  // The assessments are the courses of the class's curriculum edition, which the response names: the session's
+  // school year can lag behind a class picked in another tab.
+  const curriculum = curriculumById(data?.curriculum), courses = coursesOf(curriculum), meanRule = curriculum.rule === "lesson-mean";
+  // Without a current lesson of a course: the first course where courses are fixed assessments (2026, as before
+  // editions), otherwise the latest course the class has an open lesson in.
+  const fallback = curriculum.layout === "courses" ? [...courses].reverse().find((course) => data?.lessons.some((lesson) => lesson.opened && course.lessonIds.includes(lesson.id))) : undefined;
+  const activeCourse = courses.find((course) => course.id === part) ?? courseOf(curriculum, data?.classroom.currentLessonId) ?? fallback ?? courses[0];
+  const activePart = activeCourse.id, partLabel = activeCourse.name, scale = activeCourse.scale;
+  const inPart = (id: string, course = activeCourse) => course.lessonIds.includes(id);
+  const result = (row: AssessmentRow, ids: readonly string[], excusedItems: readonly ExcusedLesson[]) => courseResult(row, ids, excusedItems, curriculum.rule, scale);
+  const partChoices = data?.lessons.filter((lesson) => inPart(lesson.id)) ?? [];
+  // One read covers every assessment; the part only decides which of the loaded lessons are added up.
+  const partIds = report?.lessonIds.filter((id) => inPart(id)) ?? [];
   const reportLessons = partIds.map((id) => data!.lessons.find((lesson) => lesson.id === id)!);
   const stale = !!report && !!chosen && (chosen.length !== report.lessonIds.length || chosen.some((id) => !report.lessonIds.includes(id)));
   const excused = report?.excused.items.filter((item) => partIds.includes(item.lessonId)) ?? [];
-  const scored = report?.rows.map((row, index) => ({ row, index, result: assessmentResult(row, partIds, excused, activePart) })) ?? [];
+  const scored = report?.rows.map((row, index) => ({ row, index, result: result(row, partIds, excused) })) ?? [];
+  // Whether the lessons the table adds up (those loaded, or those chosen before a first load) are exactly the course's
+  // open ones as this same response reports them: that is what the student's course card adds up.
+  const basis = report && !stale ? partIds : chosen?.filter((id) => inPart(id)) ?? [];
+  const chosenOpen = partChoices.every((lesson) => lesson.opened === basis.includes(lesson.id));
   // A student whose every chosen lesson is excused has no percent; the teacher still needs to see them.
   const shown = unfinishedOnly ? scored.filter(({ result }) => result.percent === null || result.percent < 100) : scored;
   const excusedStudents = new Set(excused.map((item) => item.uid)).size;
@@ -104,10 +117,10 @@ function Assessment({ classId }: { classId?: string }) {
   function download() {
     if (!data || !report) return;
     const checkedAt = new Intl.DateTimeFormat("sv-SE", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Seoul" }).format(report.checkedAt);
-    // One workbook holds both assessments, a sheet for each one that has loaded lessons.
-    const sheets = ASSESSMENT_PARTS.flatMap((item) => {
-      const lessons = report.lessonIds.filter((id) => assessmentPart(id) === item.id).map((id) => data.lessons.find((lesson) => lesson.id === id)!);
-      return lessons.length ? [assessmentSheet(data.classroom.name, checkedAt, lessons, report.rows, report.excused.items, item.id)] : [];
+    // One workbook holds every assessment, a sheet for each course that has loaded lessons.
+    const sheets = courses.flatMap((course) => {
+      const lessons = report.lessonIds.filter((id) => inPart(id, course)).map((id) => data.lessons.find((lesson) => lesson.id === id)!);
+      return lessons.length ? [courseSheet(data.classroom.name, checkedAt, lessons, report.rows, report.excused.items, course, curriculum.rule)] : [];
     });
     const url = URL.createObjectURL(new Blob([xlsx(sheets)], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
     const link = document.createElement("a");
@@ -119,29 +132,30 @@ function Assessment({ classId }: { classId?: string }) {
 
   return <div className={teacher.page}>
     <div className={teacher.heading}>
-      <div><p className={teacher.kicker}>선생님 공간</p><h1>수행평가 진행률</h1><p>개념·퀴즈·실습을 1/3씩 반영한 전체 진행률로 점수를 계산해요. {ASSESSMENT_PARTS.map((item) => `${item.label}은 ${item.max}점 만점에 ${item.step}%가 모자랄 때마다`).join(", ")} 2점씩 내려가요(최저 {ASSESSMENT_PARTS.map((item) => `${item.floor}점`).join("·")}). 인정결석으로 뺀 수업은 그 학생의 계산에서 빠져요.</p></div>
+      <div><p className={teacher.kicker}>선생님 공간</p><h1>수행평가 진행률</h1><p>{meanRule ? "고른 수업마다 같은 비중으로 낸 강좌 진도율이에요." : "개념·퀴즈·실습을 1/3씩 반영한 전체 진행률로 점수를 계산해요."} {courses.some((course) => course.scale) ? `${courses.flatMap((course) => course.scale ? [`${course.name}은 ${course.scale.max}점 만점에 ${course.scale.step}%가 모자랄 때마다`] : []).join(", ")} 2점씩 내려가요(최저 ${courses.flatMap((course) => course.scale ? [`${course.scale.floor}점`] : []).join("·")}).` : "배점은 아직 정하지 않아서 점수는 비워 두었어요."} 인정결석으로 뺀 수업은 그 학생의 계산에서 빠져요.</p></div>
     </div>
     <TeacherToolbar classId={selectedClassId ?? data?.classroom.id} classrooms={data?.classrooms ?? []} onClassChange={selectClass} onRefresh={() => reload(report?.lessonIds)} refreshing={fetching} updatedAt={report?.checkedAt ?? null} />
     {error && <div className={teacher.error} role="alert"><p>{error}</p><Button variant="outline" disabled={fetching} onClick={() => reload(report?.lessonIds)}>다시 불러오기</Button></div>}
     {!data && !error && <div className={teacher.loading} role="status"><span className={teacher.loadingBar} /><p>반 정보를 불러오고 있어요.</p></div>}
     {data && chosen && <section className={styles.lessons} aria-labelledby="assessment-lessons-title">
-      <div className={teacher.sectionHeading}><div><h2 id="assessment-lessons-title">평가할 수업</h2><p>처음에는 지금 열린 정규 수업을 골라 두었어요. 복습 수업은 성적에 넣지 않아요.</p></div></div>
-      <div className={styles.parts} role="group" aria-label="수행평가 구분">{ASSESSMENT_PARTS.map((item) => <button key={item.id} type="button" aria-pressed={item.id === activePart} onClick={() => setPart(item.id)}>{item.label}<small>{chosen.filter((id) => assessmentPart(id) === item.id).length}개 선택</small></button>)}</div>
+      <div className={teacher.sectionHeading}><div><h2 id="assessment-lessons-title">평가할 수업</h2><p>{meanRule ? "처음에는 지금 열린 수업을 골라 두었어요. 선택 복습은 넣지 않아요." : "처음에는 지금 열린 정규 수업을 골라 두었어요. 복습 수업은 성적에 넣지 않아요."}</p></div></div>
+      <div className={styles.parts} role="group" aria-label="수행평가 구분">{courses.map((item) => <button key={item.id} type="button" aria-pressed={item.id === activePart} onClick={() => setPart(item.id)}>{item.name}<small>{chosen.filter((id) => inPart(id, item)).length}개 선택</small></button>)}</div>
       {partChoices.length ? <fieldset className={styles.lessonChoices}><legend className="sr-only">{partLabel} 수행평가에 넣을 수업</legend>{partChoices.map((lesson) => <label key={lesson.id} className={teacher.pendingFilter}>
         <input type="checkbox" checked={chosen.includes(lesson.id)} onChange={(event) => setChosen(event.target.checked ? [...chosen, lesson.id] : chosen.filter((id) => id !== lesson.id))} />
         <span>{lesson.title}</span><small>{lesson.opened ? "열림" : "닫힘"}</small>
       </label>)}</fieldset> : <p className={teacher.inlineNote}>{partLabel} 수행평가에 넣을 정규 수업이 아직 없어요.</p>}
+      {meanRule && partChoices.length > 0 && <p className={teacher.inlineNote}>{chosenOpen ? "지금 열린 수업 그대로예요. 인정결석이 없는 학생은 학생 화면의 강좌 진도율과 같아요." : "지금 열린 수업과 다른 묶음이에요. 학생 화면은 열린 수업으로 계산해서 값이 다를 수 있어요."}</p>}
       <div className={styles.loadRow}>
         <Button disabled={fetching || !chosen.length} onClick={() => reload(data.lessons.filter((lesson) => chosen.includes(lesson.id)).map((lesson) => lesson.id))}><Gauge size={16} aria-hidden="true" />{report ? "진행률 다시 불러오기" : "진행률 불러오기"}</Button>
-        <span>{stale ? "고른 수업이 바뀌었어요. 다시 불러와야 표에 반영돼요." : "버튼을 누를 때만 두 평가에서 고른 수업의 학생 기록을 읽어요."}</span>
+        <span>{stale ? "고른 수업이 바뀌었어요. 다시 불러와야 표에 반영돼요." : meanRule ? "버튼을 누를 때만 모든 강좌에서 고른 수업의 학생 기록을 읽어요." : "버튼을 누를 때만 두 평가에서 고른 수업의 학생 기록을 읽어요."}</span>
       </div>
     </section>}
     {data && report && <section className={teacher.students} aria-labelledby="assessment-table-title">
-      <div className={teacher.sectionHeading}><div><h2 id="assessment-table-title">학생별 진행률과 점수</h2><p>{reportLessons.length ? `${reportLessons.map((lesson) => lesson.title).join(" · ")} 기준이에요.` : `${partLabel} 수행평가로 불러온 수업이 없어요. 위에서 수업을 고르고 진행률을 다시 불러와 주세요.`}</p></div></div>
+      <div className={teacher.sectionHeading}><div><h2 id="assessment-table-title">{scale ? "학생별 진행률과 점수" : "학생별 강좌 진도율"}</h2><p>{reportLessons.length ? `${reportLessons.map((lesson) => lesson.title).join(" · ")} 기준이에요.` : `${partLabel} 수행평가로 불러온 수업이 없어요. 위에서 수업을 고르고 진행률을 다시 불러와 주세요.`}</p></div></div>
       {reportLessons.length > 0 && <>
       <div className={`${teacher.summary} ${styles.summary}`}>
         <div><Users size={19} aria-hidden="true" /><span>등록 학생</span><strong>{scored.length}<small>명</small></strong></div>
-        <div><CheckCircle2 size={19} aria-hidden="true" /><span>100% ({partMax}점)</span><strong>{scored.filter(({ result }) => result.percent === 100).length}<small>명</small></strong></div>
+        <div><CheckCircle2 size={19} aria-hidden="true" /><span>{scale ? `100% (${scale.max}점)` : "100%"}</span><strong>{scored.filter(({ result }) => result.percent === 100).length}<small>명</small></strong></div>
         <div><Gauge size={19} aria-hidden="true" /><span>100% 미만</span><strong>{scored.filter(({ result }) => result.percent !== null && result.percent < 100).length}<small>명</small></strong></div>
         <div><CalendarX2 size={19} aria-hidden="true" /><span>인정결석 제외</span><strong>{excusedStudents}<small>명{excused.length > 0 && ` · ${excused.length}개 수업`}</small></strong></div>
       </div>
@@ -155,25 +169,27 @@ function Assessment({ classId }: { classId?: string }) {
       {scored.length > 0 && <p className={styles.legend}><span className={styles.legendSwatch} aria-hidden="true" /><span><strong>인정</strong> 표시 수업은 그 학생의 진행률 계산에서 빠져요.{!lock.locked && " 남은 활동을 누르면 인정결석으로 빼거나 되돌릴 수 있어요."}</span></p>}
       {!scored.length ? <div className={teacher.empty}><Users size={28} aria-hidden="true" /><h3>등록된 학생이 없어요.</h3></div> : !shown.length ? <div className={teacher.empty}><CheckCircle2 size={28} aria-hidden="true" /><h3>모든 학생이 100%예요.</h3></div> : <div className={styles.tableScroll}>
         <table className={teacher.table}><caption className="sr-only">{data.classroom.name} 수행평가 진행률</caption>
-          <thead><tr><th scope="col">학생</th><th scope="col">전체 진행률</th><th scope="col">점수</th>{ASSESSMENT_STAGES.map(({ label }) => <th key={label} scope="col">{label}</th>)}<th scope="col">남은 활동</th></tr></thead>
-          <tbody>{shown.map(({ row, index, result }) => {
+          <thead><tr><th scope="col">학생</th><th scope="col">{meanRule ? "강좌 진도율" : "전체 진행률"}</th><th scope="col">점수</th>{meanRule ? <th scope="col">완료한 수업</th> : ASSESSMENT_STAGES.map(({ label }) => <th key={label} scope="col">{label}</th>)}<th scope="col">남은 활동</th></tr></thead>
+          <tbody>{shown.map((scoredRow) => {
+            const { row, index } = scoredRow;
             const studentLabel = showNames ? row.studentId : `학생 ${index + 1}`;
             // One chip per unfinished or excused lesson, so the list grows with lessons rather than stages.
             const chips = reportLessons.flatMap((lesson) => {
               const value = row.progress[lesson.id];
-              const current = result.excused.find((item) => item.lessonId === lesson.id) ?? null;
+              const current = scoredRow.result.excused.find((item) => item.lessonId === lesson.id) ?? null;
               const missing = ASSESSMENT_STAGES.filter(({ stage }) => value[stage].completed < value[stage].total);
               if (!current && !missing.length) return [];
               const text = current ? <><span className={styles.excusedBadge}>인정</span>{" "}{lesson.title}{showNames && current.reason && ` · ${EXCUSED_REASON_LABELS[current.reason]}`}</> : `${lesson.title} · ${lessonProgressText(value)}`;
               return [<li key={lesson.id}><ExcusedEditor uid={row.uid} studentLabel={studentLabel} lesson={lesson} progress={value} current={current}
-                preview={(out) => assessmentResult(row, partIds, [...excused.filter((item) => !(item.uid === row.uid && item.lessonId === lesson.id)), ...(out ? [{ uid: row.uid, lessonId: lesson.id, reason: null, memo: "", excusedAt: 0, byRole: "teacher" as const }] : [])], activePart)}
+                preview={(out) => courseResult(row, partIds, [...excused.filter((item) => !(item.uid === row.uid && item.lessonId === lesson.id)), ...(out ? [{ uid: row.uid, lessonId: lesson.id, reason: null, memo: "", excusedAt: 0, byRole: "teacher" as const }] : [])], curriculum.rule, scale)}
                 onSave={saveExcused}>{text}</ExcusedEditor></li>];
             });
+            const { result } = scoredRow;
             return <tr key={row.uid}>
               <th scope="row">{showNames ? <>{row.studentId}{row.nickname && <small className={styles.nickname}>{row.nickname}</small>}</> : `학생 ${index + 1}`}</th>
               <td className={styles.number}>{result.percent === null ? "—" : `${result.percent}%`}{result.excused.length > 0 && <small className={styles.counted}>{result.counted.length ? `${reportLessons.length}개 중 ${result.counted.length}개 반영` : "반영할 수업 없음"}</small>}</td>
               <td className={styles.number}><strong>{result.score === null ? "—" : `${result.score}점`}</strong></td>
-              {ASSESSMENT_STAGES.map(({ stage }) => <td key={stage} className={styles.number}>{result.totals[stage].completed}/{result.totals[stage].total}</td>)}
+              {meanRule ? <td className={styles.number}>{result.done}/{result.counted.length}</td> : ASSESSMENT_STAGES.map(({ stage }) => <td key={stage} className={styles.number}>{result.totals[stage].completed}/{result.totals[stage].total}</td>)}
               <td>{chips.length ? <ul className={styles.remaining}>{chips}</ul> : <span className={teacher.noRecord}>없음</span>}</td>
             </tr>;
           })}</tbody>

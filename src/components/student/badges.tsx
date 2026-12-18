@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Award, BookCheck, Compass, Crown, Flame, Footprints, Lock, Palette, PenLine, Puzzle, Sprout, Stamp, Target, Trophy, Zap, type LucideIcon } from "lucide-react";
 import { Skeleton } from "@/components/ui/loading-state";
-import { badgeKey, badgesFor, badgeTitle, lessonBadgesFor, STAMPS, type Badge, type BadgeId } from "@/lib/classroom/achievements";
+import { badgeKey, badgesFor, badgeTitle, lessonBadgesFor, stampsOf, STAMPS, type Badge, type BadgeId } from "@/lib/classroom/achievements";
 import type { Lesson, StudentDashboard, Work } from "@/lib/classroom/types";
 import styles from "./badges.module.css";
 
@@ -19,7 +19,7 @@ function Stars({ count }: { count: number }) {
 
 function StampRow({ lesson, work }: { lesson: Lesson; work: Work | undefined }) {
   const earned = lessonBadgesFor(lesson, work);
-  return <ul className={styles.stamps} aria-label={`${lesson.title} 도장`}>{STAMPS.map(id => {
+  return <ul className={styles.stamps} aria-label={`${lesson.title} 도장`}>{stampsOf(lesson).map(id => {
     const Icon = ICONS[id], on = earned.includes(id);
     return <li key={id} data-badge={id} data-earned={on}><span className={styles.stamp}><Icon size={18} aria-hidden="true" /></span>{STAMP_LABELS[id]}<span className="sr-only">{on ? " · 찍음" : " · 아직"}</span></li>;
   })}</ul>;

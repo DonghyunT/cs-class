@@ -14,6 +14,7 @@ import type { ClassSettings, Lesson, StudentRow, TeacherDashboard } from "@/lib/
 import { WorkDetails } from "./work-details";
 import { problemMessage } from "./presentation";
 import styles from "./teacher.module.css";
+import { coursesOf, curriculumOfClass } from "@/lib/classroom/curriculum";
 
 export function ManageLessons({ classroom, lessons, onSaved, onLock, onRefresh, initialOpen = false, onClosed }: {
   classroom: ClassSettings; lessons: Lesson[]; onSaved: (value: ClassSettings) => void; onLock: (value: boolean) => void; onRefresh: () => Promise<TeacherDashboard | null>; initialOpen?: boolean; onClosed?: () => void;
@@ -34,6 +35,9 @@ export function ManageLessons({ classroom, lessons, onSaved, onLock, onRefresh, 
   const newlyOpened = lessons.filter(lesson => draft.openedLessonIds.includes(lesson.id) && !baseline.openedLessonIds.includes(lesson.id));
   const closing = lessons.filter(lesson => baseline.openedLessonIds.includes(lesson.id) && !draft.openedLessonIds.includes(lesson.id));
   const currentLesson = lessons.find(lesson => lesson.id === draft.currentLessonId);
+  // Where the class's school year groups lessons into courses, so does this list. An empty course has no group.
+  const curriculum = curriculumOfClass(classroom.id);
+  const groups = curriculum.layout === "courses" ? [...coursesOf(curriculum).map(course => ({ name: course.name, lessons: lessons.filter(lesson => course.lessonIds.includes(lesson.id)) })), { name: "선택 복습", lessons: lessons.filter(lesson => lesson.mode === "review") }].filter(group => group.lessons.length) : null;
   useEffect(() => {
     if (!initialOpen) { requestConsumed.current = false; return; }
     if (requestConsumed.current) return;
@@ -84,7 +88,7 @@ export function ManageLessons({ classroom, lessons, onSaved, onLock, onRefresh, 
       <DialogHeader><DialogTitle>{classroom.name} 수업 관리</DialogTitle><DialogDescription>학생에게 열어 줄 수업과 이번 수업을 정해 주세요. 수업을 닫아도 학생 작업은 지워지지 않아요.</DialogDescription></DialogHeader>
       <fieldset className={styles.lessonOptions} disabled={saving || reloading}><legend>열린 수업</legend>
         {lessons.length === 0 && <p>지금은 공개할 수업이 없어요.</p>}
-        {lessons.map((lesson) => <label key={lesson.id}><input type="checkbox" checked={draft.openedLessonIds.includes(lesson.id)} onChange={(event) => { const checked = event.currentTarget.checked; setDraft((previous) => ({ ...previous, openedLessonIds: checked ? [...previous.openedLessonIds, lesson.id] : previous.openedLessonIds.filter((id) => id !== lesson.id), currentLessonId: !checked && previous.currentLessonId === lesson.id ? null : previous.currentLessonId })); }} /><span><strong>{lesson.title}</strong><small>{baseline.openedLessonIds.includes(lesson.id) ? (draft.openedLessonIds.includes(lesson.id) ? "열린 수업 · 체크를 풀면 닫혀요" : "저장하면 학생 화면에서 닫혀요") : "저장하면 학생에게 공개돼요"}</small></span></label>)}
+        {(groups ?? [{ name: null, lessons }]).map((group) => { const options = group.lessons.map((lesson) => <label key={lesson.id}><input type="checkbox" checked={draft.openedLessonIds.includes(lesson.id)} onChange={(event) => { const checked = event.currentTarget.checked; setDraft((previous) => ({ ...previous, openedLessonIds: checked ? [...previous.openedLessonIds, lesson.id] : previous.openedLessonIds.filter((id) => id !== lesson.id), currentLessonId: !checked && previous.currentLessonId === lesson.id ? null : previous.currentLessonId })); }} /><span><strong>{lesson.title}</strong><small>{baseline.openedLessonIds.includes(lesson.id) ? (draft.openedLessonIds.includes(lesson.id) ? "열린 수업 · 체크를 풀면 닫혀요" : "저장하면 학생 화면에서 닫혀요") : "저장하면 학생에게 공개돼요"}</small></span></label>); return group.name ? <fieldset key={group.name} className={styles.lessonGroup}><legend>{group.name}</legend>{options}</fieldset> : options; })}
       </fieldset>
       {/* Reset only the choice menu when its options change; Base UI otherwise falls back to its old initial value. */}
       <label className={styles.dialogField}>이번 수업<Select key={draft.openedLessonIds.join(":")} label="이번 수업" value={draft.currentLessonId ?? ""} disabled={saving || reloading} onValueChange={(value) => setDraft((previous) => ({ ...previous, currentLessonId: value || null }))} options={[{ value: "", label: "지정하지 않음" }, ...lessons.filter((lesson) => draft.openedLessonIds.includes(lesson.id)).map((lesson) => ({ value: lesson.id, label: lesson.title }))]} /></label>

@@ -8,6 +8,7 @@ import type { LessonMode, WorkController } from "./work-controller";
 import { ConceptVisual } from "./concept-visual";
 import { ConceptAssemble } from "./concept-assemble";
 import { assembledIds } from "@/lib/classroom/assemble";
+import { nextStageOf } from "@/lib/classroom/progress";
 import { FunctionConcepts } from "./function-concepts";
 import { ReviewConcepts } from "./review/concepts";
 import styles from "./student.module.css";
@@ -59,6 +60,8 @@ export function LessonConceptPanel({ lesson, controller, mode, locked, actionLoc
   })}<p>{reviewType || functionsLesson ? <>직접 바꾸고, 결과를 보고,<br />한 번 더 생각해 보세요.</> : assembling ? <>직접 움직여 보고,<br />블록을 조립해 확인해 보세요.</> : <>예시를 읽고 결과를 예상한 뒤,<br />확인 문제로 점검해 보세요.</>}</p></nav>
   <div className={conceptStyles.content}>{lesson.concepts.filter((concept) => concept.id === conceptId).map((concept) => {
     const index = lesson.concepts.indexOf(concept);
+    // The stage after the concepts that this lesson has: the quiz, or the practice of a lesson without one.
+    const after = nextStageOf(lesson, "concept");
     const solved = work.conceptSolved.includes(concept.id);
     const feedback = work.conceptFeedback[concept.id];
     const feedbackCurrent = draft.conceptAnswers[concept.id] === work.draft.conceptAnswers[concept.id];
@@ -76,7 +79,7 @@ export function LessonConceptPanel({ lesson, controller, mode, locked, actionLoc
         {feedback && feedbackCurrent && <p id={`concept-feedback-${concept.id}`} tabIndex={-1} role="status" className={feedback.correct ? styles.feedbackGood : styles.feedbackRetry}>{feedback.correct && <Check size={16} />}<span><strong>{feedback.correct ? "맞았어요." : "다시 생각해 보기"}</strong> {feedback.message}</span></p>}
         {feedback && feedbackCurrent && <p className={styles.smallNote}>{mode === "preview" ? "확인 결과는 이 창에만 남아요." : "확인 결과는 저장 버튼 없이 바로 저장돼요."}</p>}
         {!solved && <Button disabled={actionLocked || !answered} onClick={() => void runAction({ type: "check-concept", conceptId: concept.id }, [`concept-next-${concept.id}`, `concept-feedback-${concept.id}`])}>{busy ? "확인 중…" : "정답 확인"}</Button>}
-      {closed && <p className={styles.smallNote}>블록을 맞게 조립하면 다음으로 넘어갈 수 있어요.</p>}</div><div className={conceptStyles.footer}><Button variant="ghost" disabled={locked || index === 0} onClick={() => onSelectConcept(lesson.concepts[index - 1].id)}><ArrowLeft size={16} />이전 개념</Button>{index < lesson.concepts.length - 1 ? <Button id={solved ? `concept-next-${concept.id}` : undefined} aria-describedby={solved && feedback && feedbackCurrent ? `concept-feedback-${concept.id}` : undefined} variant={solved ? "default" : "ghost"} disabled={locked || closed} onClick={() => onSelectConcept(lesson.concepts[index + 1].id)}>다음 개념<ArrowRight size={16} /></Button> : <Button id={solved ? `concept-next-${concept.id}` : undefined} aria-describedby={solved && feedback && feedbackCurrent ? `concept-feedback-${concept.id}` : undefined} variant={solved ? "default" : "ghost"} disabled={actionLocked || closed} onClick={() => void switchStage("quiz")}>퀴즈로 이동<ArrowRight size={16} /></Button>}</div></article>;
+      {closed && <p className={styles.smallNote}>블록을 맞게 조립하면 다음으로 넘어갈 수 있어요.</p>}</div><div className={conceptStyles.footer}><Button variant="ghost" disabled={locked || index === 0} onClick={() => onSelectConcept(lesson.concepts[index - 1].id)}><ArrowLeft size={16} />이전 개념</Button>{index < lesson.concepts.length - 1 ? <Button id={solved ? `concept-next-${concept.id}` : undefined} aria-describedby={solved && feedback && feedbackCurrent ? `concept-feedback-${concept.id}` : undefined} variant={solved ? "default" : "ghost"} disabled={locked || closed} onClick={() => onSelectConcept(lesson.concepts[index + 1].id)}>다음 개념<ArrowRight size={16} /></Button> : <Button id={solved ? `concept-next-${concept.id}` : undefined} aria-describedby={solved && feedback && feedbackCurrent ? `concept-feedback-${concept.id}` : undefined} variant={solved ? "default" : "ghost"} disabled={actionLocked || closed || !after} onClick={() => { if (after) void switchStage(after); }}>{after === "practice" ? "실습으로 이동" : after ? "퀴즈로 이동" : "마지막 개념이에요"}{after && <ArrowRight size={16} />}</Button>}</div></article>;
   })}</div>
   </div>
 </section>;

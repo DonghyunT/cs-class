@@ -17,7 +17,7 @@ const byLabel = (role: Role) => role === "instructor" ? "강사" : "선생님";
 export const excusedTime = (time: number) => new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Seoul" }).format(time);
 const excusedDate = (time: number) => new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric", timeZone: "Asia/Seoul" }).format(time);
 function lessonDone(value: AssessmentRow["progress"][string]) { return ASSESSMENT_STAGES.every(({ stage }) => value[stage].completed >= value[stage].total); }
-const resultText = (result: AssessmentResult) => result.percent === null ? "반영할 수업 없음" : `${result.percent}% · ${result.score}점`;
+const resultText = (result: AssessmentResult) => result.percent === null ? "반영할 수업 없음" : result.score === null ? `${result.percent}%` : `${result.percent}% · ${result.score}점`;
 
 // One lesson's progress for one student. Chips name only the unfinished stages; the editor and dialog name all three.
 export function lessonProgressText(value: AssessmentRow["progress"][string], all = false) {
