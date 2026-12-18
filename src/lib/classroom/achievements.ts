@@ -1,5 +1,5 @@
 import { missionsFor } from "./programming-entry";
-import { progressFor, submissionCountFor } from "./progress";
+import { hasPractice, progressFor, stagesOf, submissionCountFor } from "./progress";
 import type { Lesson, Work } from "./types";
 
 // Needs the full Work: a WorkSummary has no quizRound, so a first-try full score could not be told apart.
@@ -47,6 +47,11 @@ const isStamp = (id: BadgeId) => (STAMPS as readonly BadgeId[]).includes(id);
 // The festival game is kept apart from the three archive reviews (D6): it neither earns nor counts toward 복습 완주.
 const countsForReviewBadge = (lesson: Lesson) => lesson.practice.type !== "festival";
 
+// The stamps a lesson can give: one per stage it has, and one for finishing it.
+export function stampsOf(lesson: Lesson): (typeof STAMPS)[number][] {
+  const stages = stagesOf(lesson);
+  return STAMPS.filter(id => id === "concepts" ? stages.includes("concept") : id === "perfect-quiz" ? stages.includes("quiz") : id === "missions" ? stages.includes("practice") : true);
+}
 // Badges earned in one lesson; the completion card and live toasts announce these and the stamp board uses the stamps among them.
 export function lessonBadgesFor(lesson: Lesson, work: AnyWork): BadgeId[] {
   const progress = progressFor(lesson, work);
@@ -55,10 +60,11 @@ export function lessonBadgesFor(lesson: Lesson, work: AnyWork): BadgeId[] {
   const comeback = quizDone && (work?.quizRound ?? 1) >= 3;
   if (lesson.mode === "review") return [...(progress.status === "completed" && countsForReviewBadge(lesson) ? ["review-complete" as const] : []), ...(comeback ? ["comeback" as const] : [])];
   const earned: BadgeId[] = [];
-  if (progress.concept.percent === 100) earned.push("concepts");
+  // A stage the lesson does not have reads as 100%, so its stamp is only for a lesson that has the stage.
+  if (lesson.concepts.length > 0 && progress.concept.percent === 100) earned.push("concepts");
   // quizRound only grows on a retry, so round 1 with every question solved is a first-try full score.
   if (quizDone && work?.quizRound === 1) earned.push("perfect-quiz");
-  if (progress.practice.percent === 100) earned.push("missions");
+  if (hasPractice(lesson) && progress.practice.percent === 100) earned.push("missions");
   const all = lesson.practice.type === "programming" ? missionsFor(lesson.id) : [];
   if (all.some(mission => mission.optional && work?.missions?.[mission.id]?.submission)) earned.push("challenge");
   if (progress.status === "completed") earned.push("lesson-complete");
@@ -97,13 +103,13 @@ export function badgesFor(lessons: readonly Lesson[], work: Record<string, AnyWo
   const counts: Record<BadgeId, [number, number]> = {
     "first-step": [where["first-step"].length ? 1 : 0, lessons.length ? 1 : 0],
     "first-work": [where["first-work"].length ? 1 : 0, lessons.length ? 1 : 0],
-    concepts: [where.concepts.length, regular.length],
-    "perfect-quiz": [where["perfect-quiz"].length, regular.length],
-    missions: [where.missions.length, regular.length],
+    concepts: [where.concepts.length, regular.filter(lesson => stampsOf(lesson).includes("concepts")).length],
+    "perfect-quiz": [where["perfect-quiz"].length, regular.filter(lesson => stampsOf(lesson).includes("perfect-quiz")).length],
+    missions: [where.missions.length, regular.filter(lesson => stampsOf(lesson).includes("missions")).length],
     challenge: [challenged.length, optional.length],
     "lesson-complete": [where["lesson-complete"].length, regular.length],
     "review-complete": [where["review-complete"].length, reviews.length],
-    stamps: [stamps, regular.length * STAMPS.length],
+    stamps: [stamps, regular.reduce((sum, lesson) => sum + stampsOf(lesson).length, 0)],
     "all-clear": [where["all-clear"].length, regular.filter(lesson => optional.some(item => item.lesson === lesson)).length],
     comeback: [where.comeback.length, lessons.filter(lesson => lesson.quiz.length > 0).length],
     reflection: [where.reflection.length, regular.filter(lesson => lesson.practice.type === "programming").length],

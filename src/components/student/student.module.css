@@ -58,7 +58,7 @@
 .lessonRecord{min-width:0;border:1px solid #e3e8ef;border-radius:16px;background:white;padding:14px 16px}
 .lessonRecord[data-status="completed"]{border-color:#b8dccf;background:linear-gradient(#f3faf7,#fff);box-shadow:inset 4px 0 0 #268673}
 .lessonIdentity{min-width:0;display:grid;align-content:start;gap:5px}
-.lessonIdentity h3{margin:0;font-size:17px;font-weight:700;line-height:1.45;letter-spacing:-.02em;word-break:keep-all;overflow-wrap:anywhere}
+.lessonIdentity :is(h3,h4){margin:0;font-size:17px;font-weight:700;line-height:1.45;letter-spacing:-.02em;word-break:keep-all;overflow-wrap:anywhere}
 .lessonResume{margin:0;color:#526173;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
 .lessonMetrics{min-width:0}
 .lessonEntry{justify-self:end;align-self:center}
@@ -70,13 +70,14 @@
 .lessonRows .lessonMetrics .track{margin-top:5px;height:6px}
 .lessonTiles{grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:14px}
 .reviewGroup{grid-column:1/-1;margin:14px 0 0;color:#526173;font-size:15px;font-weight:700}
+.courseGroup{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:18px 0 0;color:#202b3a;font-size:17px;font-weight:700;letter-spacing:-.02em}.courseGroup:first-child{margin-top:4px}.courseGroup>span{color:#526173;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
 .lessonTiles .lessonRecord{display:grid;grid-template-rows:auto 1fr auto;gap:12px;padding:16px}
 .lessonTileVisual{display:grid;grid-template-columns:108px minmax(0,1fr);align-items:center;gap:12px;min-width:0}
 .lessonDescription{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:0;color:#526173;font-size:14px;line-height:1.6;overflow-wrap:anywhere}
 .lessonReview{display:grid;align-content:center;gap:10px;min-height:44px;color:#526173;font-size:14px;line-height:1.5}
 @media(max-width:1100px){.lessonRows .lessonRecord{grid-template-columns:minmax(160px,.75fr) minmax(0,1fr) auto;gap:12px}.lessonRows .lessonMetrics .progressGrid{gap:10px}}
 @media(max-width:900px){.libraryTools{width:100%;justify-content:space-between}.lessonRows .lessonRecord{grid-template-columns:minmax(0,1fr) auto;gap:12px}.lessonRows .lessonMetrics{grid-column:1/-1;grid-row:2}.lessonRows .lessonEntry{grid-column:2;grid-row:1}}
-@media(max-width:600px){.lessonRecord{padding:12px}.lessonRows .lessonMetrics .progressItem dt{font-size:13px}.lessonIdentity h3{font-size:16px}.lessonRows .lessonRecord{gap:10px}.lessonRows .lessonReview{min-height:0}.lessonTiles{gap:10px}.lessonTiles .lessonRecord{padding:14px}}
+@media(max-width:600px){.lessonRecord{padding:12px}.lessonRows .lessonMetrics .progressItem dt{font-size:13px}.lessonIdentity :is(h3,h4){font-size:16px}.lessonRows .lessonRecord{gap:10px}.lessonRows .lessonReview{min-height:0}.lessonTiles{gap:10px}.lessonTiles .lessonRecord{padding:14px}}
 .empty{padding:54px 20px;border:1px solid #e3e8ef;background:white;border-radius:20px;text-align:center;display:flex;align-items:center;flex-direction:column;gap:13px}
 .empty>svg{color:#687a93}.empty h1,.empty h3{font-size:21px;font-weight:700;margin:0}.empty p{color:#526173;margin:0 0 5px;max-width:520px}
 .loading{padding:80px 20px;display:flex;justify-content:center;align-items:center;gap:12px;color:#526173}
@@ -84,6 +85,7 @@
 .notice p{margin:3px 0 0}.notice strong{font-weight:650}
 .workspace .errorPanel:focus{outline:3px solid #376fc8;outline-offset:4px}
 .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border-bottom:1px solid #dce3ed;margin-bottom:12px}
+.tabs[data-stages="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
 .tabs>button{position:relative;display:flex;align-items:center;justify-content:center;gap:9px;border:0;background:transparent;color:#526173;padding:9px 10px 13px;font-size:16px;font-weight:650;cursor:pointer;min-height:44px}
 /* Each stage tab carries its stage color, the same one as the progress ring and bars. */
 .tabs>button[id=tab-concept]{--stage-fill:var(--stage-concept);--stage-ink:var(--stage-concept-ink);--stage-soft:var(--stage-concept-soft);--stage-track:var(--stage-concept-track)}

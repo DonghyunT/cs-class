@@ -1,13 +1,13 @@
 "use client";
 
 import { assembledIds } from "@/lib/classroom/assemble";
-import { memo, useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { ArrowRight, ArrowDown, ArrowUp, BookOpen, Check, CheckCircle2, Layers3, Send } from "lucide-react";
 import { Toast } from "@base-ui/react/toast";
 import { Button } from "@/components/ui/button";
 import { SuccessToasts } from "@/components/ui/toast";
 import type { WorkController, LessonMode } from "./work-controller";
-import { practiceMatches, progressFor, shownQuizIds } from "@/lib/classroom/progress";
+import { practiceMatches, progressFor, shownQuizIds, stagesOf } from "@/lib/classroom/progress";
 import type { Lesson, Question, Stage, Work, WorkAction, WorkDraft } from "@/lib/classroom/types";
 import { LearningStatus } from "./progress-summary";
 import { EntryPracticeWorkspace } from "./entry-practice-workspace";
@@ -19,6 +19,7 @@ import { Sandwich } from "./review/sandwich";
 import { Abstraction } from "./review/abstraction";
 import { Flowchart } from "./review/flowchart";
 import { Festival } from "./review/festival";
+import { RegularLesson } from "./review/shared";
 import reviewStyles from "./review/review.module.css";
 import styles from "./student.module.css";
 import type { LessonOrigin } from "./lesson-shell";
@@ -42,7 +43,7 @@ function DraftComparison({ lesson, draft }: { lesson: Lesson; draft: WorkDraft }
     {lesson.concepts.map((concept, i) => <li key={concept.id}><strong>개념 {i + 1}</strong>{label(concept.question, draft.conceptAnswers[concept.id])}</li>)}
     {lesson.quiz.map((question, i) => <li key={question.id}><strong>퀴즈 {i + 1}</strong>{label(question, draft.quizAnswers[question.id])}</li>)}
     {lesson.practice.type === "programming" && missionsFor(lesson.id).map((mission) => <li key={mission.id}><strong>{mission.title}</strong>{draft.programming?.projects[mission.id] ? `${parseProgrammingProject(draft.programming.projects[mission.id])?.order.length ?? 0}개 블록` : "아직 시작하지 않았어요"}</li>)}
-    {draft.reviewProject && <li><strong>복습 작품</strong>{draft.reviewProject.type === "sandwich" ? `${draft.reviewProject.commands.length}개 명령 · 작성 중: ${draft.reviewProject.input}` : draft.reviewProject.type === "abstraction" ? `${draft.reviewProject.current} → ${draft.reviewProject.goal}` : draft.reviewProject.type === "festival" ? `하트 ${draft.reviewProject.totalHearts}/${draft.reviewProject.maxHearts}개` : `${draft.reviewProject.nodes.length}개 기호 · ${draft.reviewProject.edges.length}개 연결`}</li>}
+    {draft.reviewProject && <li><strong>{lesson.mode === "review" ? "복습 작품" : "실습 작품"}</strong>{draft.reviewProject.type === "sandwich" ? `${draft.reviewProject.commands.length}개 명령 · 작성 중: ${draft.reviewProject.input}` : draft.reviewProject.type === "abstraction" ? `${draft.reviewProject.current} → ${draft.reviewProject.goal}` : draft.reviewProject.type === "festival" ? `하트 ${draft.reviewProject.totalHearts}/${draft.reviewProject.maxHearts}개` : `${draft.reviewProject.nodes.length}개 기호 · ${draft.reviewProject.edges.length}개 연결`}</li>}
     <li><strong>{lesson.practice.type === "entryjs" ? "엔트리 블록" : "실습 순서"}</strong>{lesson.practice.type === "entryjs" ? `${draft.practiceOrder.length}개 블록 조립됨` : draft.practiceOrder.map((id) => lesson.practice.blocks.find((block) => block.id === id)?.label).filter(Boolean).join(" → ")}</li>
   </ul>;
 }
@@ -99,6 +100,8 @@ export const LessonEditor = memo(function LessonEditor({ lesson, initial, contro
   }
   function moveQuestion(id: string) { setQuizQuestionId(id); setFocusRequest({ id: "quiz-question-title" }); }
   const saveLabel = mode === "preview" ? error ? "체험 작품 확인 필요" : "이 창에서 체험 중" : switchingTo ? "입력 확인 후 이동 중…" : controller.conflict ? "저장 기록 충돌" : functionEditing && (saveState === "saved" || saveState === "dirty") ? "함수 편집 중 · 저장 전" : saveState === "saved" ? work.updatedAt ? "저장 완료" : "아직 학습 기록이 없어요" : saveState === "saving" ? "저장 중…" : saveState === "failed" ? "저장 확인 필요" : "저장하지 않은 변경 있음";
+  // A tab for each stage the lesson has; a lesson with one stage has nothing to switch between.
+  const tabs = useMemo(() => stages.filter((stage) => stagesOf(lesson).includes(stage.id)), [lesson]);
   const switchStage = useCallback(async (stage: Stage, focusTab = false) => {
     if (switchingTo || busy || actionBlocked) return;
     setSwitchingTo(stage);
@@ -107,13 +110,13 @@ export const LessonEditor = memo(function LessonEditor({ lesson, initial, contro
   }, [changeStage, actionBlocked, switchingTo, busy]);
   const tabKey = useCallback((event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     let next: number;
-    if (event.key === "ArrowRight") next = (index + 1) % stages.length;
-    else if (event.key === "ArrowLeft") next = (index + stages.length - 1) % stages.length;
+    if (event.key === "ArrowRight") next = (index + 1) % tabs.length;
+    else if (event.key === "ArrowLeft") next = (index + tabs.length - 1) % tabs.length;
     else if (event.key === "Home") next = 0;
-    else if (event.key === "End") next = stages.length - 1;
+    else if (event.key === "End") next = tabs.length - 1;
     else return;
-    event.preventDefault(); void switchStage(stages[next].id, true);
-  }, [switchStage]);
+    event.preventDefault(); void switchStage(tabs[next].id, true);
+  }, [switchStage, tabs]);
   // `focusId` may list targets; the first one on screen takes focus (the next button once an answer is right).
   async function runAction(action: WorkAction, focusId: string | readonly string[]) {
     if (await perform(action)) {
@@ -155,10 +158,15 @@ export const LessonEditor = memo(function LessonEditor({ lesson, initial, contro
   useEffect(() => {
     const progress = progressFor(lesson, work);
     const stageSummary = (stage: Stage) => stage === "concept" ? `${progress.concept.completed}/${progress.concept.total}개 확인` : stage === "quiz" ? `${progress.quiz.completed}/${progress.quiz.total}문제 해결` : progress.practice.percent === 100 ? "완료" : `${progress.practice.completed}/${progress.practice.total}개 제출`;
-    const navigation = <div className={styles.tabs} role="tablist" aria-label="수업 단계">{stages.map((stage, index) => <button key={stage.id} id={`tab-${stage.id}`} type="button" role="tab" aria-label={`${stage.label} ${progress[stage.id].percent}%`} aria-describedby={`tab-${stage.id}-progress`} aria-selected={draft.stage === stage.id} aria-controls={`panel-${stage.id}`} tabIndex={draft.stage === stage.id ? 0 : -1} disabled={actionLocked} onKeyDown={(event) => tabKey(event, index)} onClick={() => void switchStage(stage.id, true)}><stage.icon size={18} aria-hidden="true" /><span>{stage.label}</span><span id={`tab-${stage.id}-progress`} className={styles.tabPercent}>{stageSummary(stage.id)}</span><span className={styles.tabProgress} aria-hidden="true" data-stage-progress={stage.id} data-percent={progress[stage.id].percent}><span style={{ width: `${progress[stage.id].percent}%` }} /></span></button>)}</div>;
+    const navigation = tabs.length < 2 ? null : <div className={styles.tabs} role="tablist" aria-label="수업 단계" data-stages={tabs.length}>{tabs.map((stage, index) => <button key={stage.id} id={`tab-${stage.id}`} type="button" role="tab" aria-label={`${stage.label} ${progress[stage.id].percent}%`} aria-describedby={`tab-${stage.id}-progress`} aria-selected={draft.stage === stage.id} aria-controls={`panel-${stage.id}`} tabIndex={draft.stage === stage.id ? 0 : -1} disabled={actionLocked} onKeyDown={(event) => tabKey(event, index)} onClick={() => void switchStage(stage.id, true)}><stage.icon size={18} aria-hidden="true" /><span>{stage.label}</span><span id={`tab-${stage.id}-progress`} className={styles.tabPercent}>{stageSummary(stage.id)}</span><span className={styles.tabProgress} aria-hidden="true" data-stage-progress={stage.id} data-percent={progress[stage.id].percent}><span style={{ width: `${progress[stage.id].percent}%` }} /></span></button>)}</div>;
     // Only presentation goes to the persistent frame; useWork remains the sole owner of learning and saves.
     onFrameChange({ stage: draft.stage, saveLabel, save: mode === "student" ? controller.save : undefined, saveDisabled: locked || controller.capturing || controller.aiBusy || saveState === "saving" || controller.conflict || controller.actionBlocked || (needsNative && !nativeReady), learningStatus: <LearningStatus lesson={lesson} work={work} />, navigation, focusRequest });
-  }, [onFrameChange, saveLabel, lesson, work, actionLocked, draft.stage, tabKey, switchStage, focusRequest, controller.save, controller.capturing, controller.aiBusy, controller.conflict, controller.actionBlocked, locked, mode, saveState, needsNative, nativeReady]);
+  }, [onFrameChange, saveLabel, lesson, work, actionLocked, draft.stage, tabs, tabKey, switchStage, focusRequest, controller.save, controller.capturing, controller.aiBusy, controller.conflict, controller.actionBlocked, locked, mode, saveState, needsNative, nativeReady]);
+  // What the practice's footer offers to go back to: the stages before it that the lesson has.
+  const before = stagesOf(lesson).filter((stage) => stage !== "practice");
+  // "개념과 퀴즈는", "개념은", "퀴즈는": the particle follows the last word.
+  const earlier = before.length ? `${before.map((stage) => stage === "concept" ? "개념" : "퀴즈").join("과 ")}${before.at(-1) === "quiz" ? "는" : "은"}` : "";
+  const back = before.includes("concept") && (progress.concept.percent < 100 || !before.includes("quiz")) ? "concept" as const : before.includes("quiz") ? "quiz" as const : null;
   const content = <>
     {/* The game fills the window and shows its own ending. */}
     {completed && !practiceFocused && reviewType !== "festival" && <CompletionBanner lesson={lesson} mode={mode} />}
@@ -185,7 +193,7 @@ export const LessonEditor = memo(function LessonEditor({ lesson, initial, contro
 
     {draft.stage === "quiz" && <LessonQuizPanel lesson={lesson} controller={controller} mode={mode} locked={locked} actionLocked={actionLocked} runAction={runAction} switchStage={switchStage} quizQuestionId={quizQuestionId} moveQuestion={moveQuestion} />}
 
-    {isReviewType(lesson.practice.type) && (draft.stage === "practice" || keepPractice) && <section id="panel-practice" hidden={draft.stage !== "practice"} role="tabpanel" aria-labelledby="tab-practice" className={reviewStyles.workspace}><h2 className={reviewStyles.srOnly} id="stage-heading-practice" tabIndex={-1}>{lesson.practice.title}</h2>{lesson.practice.type === "sandwich" ? <Sandwich mode={mode} controller={controller} practiceFocused={practiceFocused} /> : lesson.practice.type === "abstraction" ? <Abstraction mode={mode} controller={controller} practiceFocused={practiceFocused} /> : lesson.practice.type === "festival" ? <Festival mode={mode} controller={controller} /> : <Flowchart mode={mode} controller={controller} practiceFocused={practiceFocused} />}</section>}
+    {isReviewType(lesson.practice.type) && (draft.stage === "practice" || keepPractice) && <RegularLesson.Provider value={lesson.mode !== "review"}><section id="panel-practice" hidden={draft.stage !== "practice"} role="tabpanel" aria-labelledby="tab-practice" className={reviewStyles.workspace}><h2 className={reviewStyles.srOnly} id="stage-heading-practice" tabIndex={-1}>{lesson.practice.title}</h2>{lesson.practice.type === "sandwich" ? <Sandwich mode={mode} controller={controller} practiceFocused={practiceFocused} /> : lesson.practice.type === "abstraction" ? <Abstraction mode={mode} controller={controller} practiceFocused={practiceFocused} /> : lesson.practice.type === "festival" ? <Festival mode={mode} controller={controller} /> : <Flowchart mode={mode} controller={controller} practiceFocused={practiceFocused} />}</section></RegularLesson.Provider>}
     {lesson.practice.type !== "programming" && !isReviewType(lesson.practice.type) && draft.stage === "practice" && (
       <section id="panel-practice" role="tabpanel" aria-labelledby="tab-practice" tabIndex={0} className={styles.stagePanel}>
         <div className={styles.stageHeading}>
@@ -311,10 +319,10 @@ export const LessonEditor = memo(function LessonEditor({ lesson, initial, contro
           </>
         )}
         <div className={styles.stageFooter}>
-          <p>{mode === "preview" ? progress.status === "completed" ? "이 창에서 필수 활동 체험을 모두 마쳤어요." : "실습을 체험 제출해도 남은 개념과 퀴즈는 이어서 체험할 수 있어요." : progress.status === "completed" ? "필수 활동을 모두 마쳤어요. 이 수업은 완료예요." : "실습을 제출해도 남은 개념과 퀴즈는 이어서 풀 수 있어요."}</p>
-          <Button variant="outline" disabled={actionLocked} onClick={() => void switchStage(progress.concept.percent < 100 ? "concept" : "quiz")}>
-            {progress.concept.percent < 100 ? "개념 확인하러 가기" : "퀴즈 돌아보기"}<ArrowRight size={16} />
-          </Button>
+          <p>{mode === "preview" ? progress.status === "completed" ? "이 창에서 필수 활동 체험을 모두 마쳤어요." : earlier ? `실습을 체험 제출해도 남은 ${earlier} 이어서 체험할 수 있어요.` : "실습을 체험 제출하면 필수 활동이 끝나요." : progress.status === "completed" ? "필수 활동을 모두 마쳤어요. 이 수업은 완료예요." : earlier ? `실습을 제출해도 남은 ${earlier} 이어서 풀 수 있어요.` : "실습을 제출하면 이 수업은 완료예요."}</p>
+          {back && <Button variant="outline" disabled={actionLocked} onClick={() => void switchStage(back)}>
+            {back === "concept" ? progress.concept.percent < 100 ? "개념 확인하러 가기" : "개념 돌아보기" : "퀴즈 돌아보기"}<ArrowRight size={16} />
+          </Button>}
         </div>
       </section>
     )}

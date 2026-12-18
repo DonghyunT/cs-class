@@ -1,10 +1,11 @@
 import "server-only";
 import { z } from "zod";
 import { FieldPath, type Transaction } from "firebase-admin/firestore";
-import { RELEASED_LESSONS, findLesson } from "../classroom/catalog";
+import { RELEASED_LESSONS, findLesson, lessonsFor } from "../classroom/catalog";
+import { curriculumOfClass, regularIdsOf, termOn, yearOfClass } from "../classroom/curriculum";
 import { dropStaleAnswers, emptyWork, practiceMatches, progressFor, submissionTimes } from "../classroom/progress";
 import { isLessonMission, missionsFor, programmingProjectMatches, requiredMissionsFor } from "../classroom/programming-entry";
-import type { ClassSettings, ExcusedAbsences, ExcusedLesson, ExcusedLogEntry, StudentDashboard, TeacherAssessment, TeacherDashboard, Work, WorkSummary } from "../classroom/types";
+import type { ClassSettings, ExcusedAbsences, ExcusedLesson, ExcusedLogEntry, Lesson, StudentDashboard, TeacherAssessment, TeacherDashboard, Work, WorkSummary } from "../classroom/types";
 import { EXCUSED_LOG_LIMIT, EXCUSED_MEMO_LIMIT, EXCUSED_REASONS } from "../classroom/assessment";
 import { isTrialStudentId } from "../classroom/school-year.mjs";
 import { randomUUID } from "node:crypto";
@@ -13,7 +14,7 @@ import { admin } from "./firebase";
 import { authorized, authorizedRead, identity, type Account } from "./auth";
 import { requireCondition } from "./errors";
 import { actionSchema, applyAction, draftSchema, revisionSchema, sameOrder, validateDraft } from "./learning";
-import { sameReviewProject } from "../classroom/review/project";
+import { reviewMissionIds, sameReviewProject } from "../classroom/review/project";
 import { verifyCommands } from "./review-proof";
 
 type StoredWork = Work & { uid: string; classId: string };
@@ -47,17 +48,21 @@ async function requireOpenLesson(tx: Transaction, account: Account, lessonId: st
 export async function studentDashboard(): Promise<StudentDashboard> {
   return authorizedRead(await identity(), async (tx, account) => {
     const classroom = await studentClass(tx, account);
-    const lessons = RELEASED_LESSONS.filter((lesson) => classroom.openedLessonIds.includes(lesson.id));
+    const curriculum = curriculumOfClass(classroom.id);
+    const lessons = lessonsFor(curriculum).filter((lesson) => classroom.openedLessonIds.includes(lesson.id));
     const work: Record<string, Work> = {};
     const snapshots = lessons.length ? await tx.getAll(...lessons.map((lesson) => workRef(account.uid, lesson.id))) : [];
     lessons.forEach((lesson, index) => { work[lesson.id] = toWork(snapshots[index].data() as StoredWork | undefined, lesson.id); });
-    return { classroom, lessons, work };
+    // The term is told by this server's clock in Korean time, so a wrong clock on a student's device changes nothing.
+    const today = new Date(Date.now() + 9 * 60 * 60_000).toISOString().slice(0, 10);
+    return { classroom, lessons, work, curriculum: curriculum.id, term: termOn(yearOfClass(classroom.id), today) };
   });
 }
-export async function studentClassroom(): Promise<Pick<StudentDashboard, "classroom" | "lessons">> {
+export async function studentClassroom(): Promise<Pick<StudentDashboard, "classroom" | "lessons" | "curriculum">> {
   return authorizedRead(await identity(), async (tx, account) => {
     const classroom = await studentClass(tx, account);
-    return { classroom, lessons: RELEASED_LESSONS.filter(lesson => classroom.openedLessonIds.includes(lesson.id)) };
+    const curriculum = curriculumOfClass(classroom.id);
+    return { classroom, lessons: lessonsFor(curriculum).filter(lesson => classroom.openedLessonIds.includes(lesson.id)), curriculum: curriculum.id };
   });
 }
 export async function getWork(lessonId: string) {
@@ -120,7 +125,10 @@ export async function teacherDashboard(classId?: string, lessonId?: string): Pro
     const classrooms = classSnapshots.map((snap) => snap.data() as ClassSettings | undefined).filter((value): value is ClassSettings => !!value);
     const classroom = classrooms.find((c) => c.id === selectedClassId);
     requireCondition(classroom, 404, "CLASS_NOT_FOUND", "아직 준비되지 않은 반이에요.");
-    const openedReleased = classroom.openedLessonIds.filter((id) => RELEASED_LESSONS.some((lesson) => lesson.id === id));
+    const curriculum = curriculumOfClass(classroom.id), lessons = lessonsFor(curriculum), listed = lessons.map((lesson) => lesson.id);
+    // The default lesson is the first open one: in the order the lessons were opened where the dashboard lists lessons
+    // (2026, as it always was), in course order where it lists courses.
+    const openedReleased = curriculum.layout === "courses" ? listed.filter((id) => classroom.openedLessonIds.includes(id)) : classroom.openedLessonIds.filter((id) => listed.includes(id));
     // A lesson can be closed after a link to it was made, so fall back to the default lesson instead of failing.
     const selectedLessonId = lessonId && classroom.openedLessonIds.includes(lessonId) ? lessonId : classroom.currentLessonId && openedReleased.includes(classroom.currentLessonId) ? classroom.currentLessonId : openedReleased[0] ?? null;
     const roster = await tx.get(admin().db.collection("csAccounts").where("classId", "==", selectedClassId));
@@ -133,13 +141,22 @@ export async function teacherDashboard(classId?: string, lessonId?: string): Pro
     const workSnapshots = selectedLessonId && students.length ? await tx.getAll(...students.map((student) => workRef(student.uid, selectedLessonId))) : [];
     const records = students.map((student, index) => ({ uid: student.uid, studentId: student.studentId, ...(student.nickname ? { nickname: student.nickname } : {}), lastActiveAt: student.session?.lastActivityAt ?? null, mustChangePassword: student.mustChangePassword, ...(student.mustChangePassword && student.temporaryPassword ? { temporaryExpiresAt: student.temporaryPassword.expiresAt } : {}), work: selectedLessonId ? workSummary(toWork(workSnapshots[index].data() as StoredWork | undefined, selectedLessonId)) : null }));
     records.sort((a, b) => a.studentId.localeCompare(b.studentId));
-    return { classrooms, lessons: RELEASED_LESSONS, classroom, selectedLessonId, students: records, offList };
+    return { classrooms, lessons, classroom, selectedLessonId, students: records, offList, curriculum: curriculum.id };
   });
 }
+// The fields of a work document that progressFor reads for these lessons: the answers solved, the one submission, and
+// the submission of each mission a programming or flowchart practice counts.
+export function progressFieldPaths(lessons: readonly Lesson[]): (string | FieldPath)[] {
+  const paths = new Map<string, string | FieldPath>([["conceptSolved", "conceptSolved"], ["quizSolved", "quizSolved"], ["submission.id", "submission.id"]]);
+  for (const lesson of lessons) {
+    const missionIds = lesson.practice.type === "programming" ? requiredMissionsFor(lesson.id).map((mission) => mission.id) : lesson.practice.type === "flowchart" ? reviewMissionIds : [];
+    for (const id of missionIds) paths.set(`missions/${id}`, new FieldPath("missions", id, "submission", "id"));
+  }
+  return [...paths.values()];
+}
 export async function teacherAssessment(classId?: string, lessonsParam?: string): Promise<TeacherAssessment> {
-  const regular = RELEASED_LESSONS.filter((lesson) => lesson.mode !== "review");
   const lessonIds = lessonsParam === undefined ? null : [...new Set(lessonsParam.split(","))];
-  requireCondition(!lessonIds || (lessonIds.length <= 60 && lessonIds.every((id) => regular.some((lesson) => lesson.id === id))), 400, "INVALID_LESSON", "평가할 정규 수업을 골라 주세요.");
+  requireCondition(!lessonIds || lessonIds.length <= 60, 400, "INVALID_LESSON", "평가할 정규 수업을 골라 주세요.");
   const { classrooms, classroom } = await authorizedRead(await identity(), async (tx, account) => {
     requireCondition(account.role !== "student", 403, "FORBIDDEN", "선생님 계정으로 입장해 주세요.");
     const selectedClassId = classId ?? account.classIds[0];
@@ -149,8 +166,11 @@ export async function teacherAssessment(classId?: string, lessonsParam?: string)
     requireCondition(classroom, 404, "CLASS_NOT_FOUND", "아직 준비되지 않은 반이에요.");
     return { classrooms, classroom };
   });
-  const lessons = regular.map((lesson) => ({ id: lesson.id, title: lesson.title, opened: classroom.openedLessonIds.includes(lesson.id) }));
-  if (!lessonIds) return { classrooms, classroom, lessons, report: null };
+  // Which lessons are regular is the choice of the class's school year: a review of 2026 is a regular lesson of 2027.
+  const curriculum = curriculumOfClass(classroom.id), regularIds = regularIdsOf(curriculum);
+  requireCondition(!lessonIds || lessonIds.every((id) => regularIds.includes(id)), 400, "INVALID_LESSON", "평가할 정규 수업을 골라 주세요.");
+  const lessons = lessonsFor(curriculum).filter((lesson) => regularIds.includes(lesson.id)).map((lesson) => ({ id: lesson.id, title: lesson.title, opened: classroom.openedLessonIds.includes(lesson.id) }));
+  if (!lessonIds) return { classrooms, classroom, lessons, curriculum: curriculum.id, report: null };
   // Read after the session check, outside its transaction: a read-write transaction would lock every student's work while they save.
   const { db } = admin();
   const chosen = lessonIds.map((id) => findLesson(id)!);
@@ -158,10 +178,9 @@ export async function teacherAssessment(classId?: string, lessonsParam?: string)
     .filter((student): student is Account & { studentId: string } => student.role === "student" && !!student.studentId && !student.disabled && !isTrialStudentId(student.studentId))
     .sort((a, b) => a.studentId.localeCompare(b.studentId));
   // Only what progress counts: a work document's drafts alone can reach 160KB.
-  const paths = new Map<string, string | FieldPath>([["conceptSolved", "conceptSolved"], ["quizSolved", "quizSolved"], ["submission.id", "submission.id"]]);
-  for (const lesson of chosen) if (lesson.practice.type === "programming") for (const mission of requiredMissionsFor(lesson.id)) paths.set(`missions/${mission.id}`, new FieldPath("missions", mission.id, "submission", "id"));
+  const paths = progressFieldPaths(chosen);
   const refs = roster.flatMap((student) => chosen.map((lesson) => workRef(student.uid, lesson.id)));
-  const snapshots = refs.length ? await db.getAll(...refs, { fieldMask: [...paths.values()] }) : [];
+  const snapshots = refs.length ? await db.getAll(...refs, { fieldMask: paths }) : [];
   const excused = await db.collection("csExcusedAbsences").doc(classroom.id).get();
   const rows = roster.map((student, index) => ({
     uid: student.uid, studentId: student.studentId, ...(student.nickname ? { nickname: student.nickname } : {}),
@@ -171,7 +190,7 @@ export async function teacherAssessment(classId?: string, lessonsParam?: string)
       return [lesson.id, { concept, quiz, practice }];
     })),
   }));
-  return { classrooms, classroom, lessons, report: { lessonIds, rows, checkedAt: Date.now(), excused: (excused.data() as ExcusedAbsences | undefined) ?? EMPTY_EXCUSED } };
+  return { classrooms, classroom, lessons, curriculum: curriculum.id, report: { lessonIds, rows, checkedAt: Date.now(), excused: (excused.data() as ExcusedAbsences | undefined) ?? EMPTY_EXCUSED } };
 }
 const EMPTY_EXCUSED: ExcusedAbsences = { revision: 0, items: [], log: [] };
 const excusedSchema = z.object({
@@ -183,11 +202,12 @@ const excusedSchema = z.object({
 // One document per class, like csSchedules: the teacher takes a lesson out of one student's assessment or puts it back.
 export async function saveExcusedAbsences(classId: string, payload: unknown): Promise<ExcusedAbsences> {
   const input = excusedSchema.parse(payload);
-  const regular = RELEASED_LESSONS.filter((lesson) => lesson.mode !== "review");
-  requireCondition(input.changes.every((change) => regular.some((lesson) => lesson.id === change.lessonId)), 400, "INVALID_LESSON", "평가할 정규 수업만 뺄 수 있어요.");
   requireCondition(new Set(input.changes.map((change) => `${change.uid}__${change.lessonId}`)).size === input.changes.length, 400, "INVALID", "같은 학생·수업을 두 번 바꿀 수 없어요.");
   return authorized(await identity(), async (tx, account) => {
     requireCondition(account.role !== "student" && account.classIds.includes(classId), 403, "FORBIDDEN", "담당 반만 바꿀 수 있어요.");
+    // Which lessons are regular depends on the class's edition, so the class is settled first.
+    const regular = regularIdsOf(curriculumOfClass(classId));
+    requireCondition(input.changes.every((change) => regular.includes(change.lessonId)), 400, "INVALID_LESSON", "평가할 정규 수업만 뺄 수 있어요.");
     const ref = admin().db.collection("csExcusedAbsences").doc(classId);
     const uids = [...new Set(input.changes.map((change) => change.uid))];
     const [snapshot, ...students] = await tx.getAll(ref, ...uids.map((uid) => admin().db.collection("csAccounts").doc(uid)));

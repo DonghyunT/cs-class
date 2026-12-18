@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type ReactNode, type RefObject } from "react";
+import { createContext, useContext, useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Popover } from "@base-ui/react/popover";
 import { Button } from "@/components/ui/button";
 import { useYearLock } from "@/components/session-provider";
@@ -17,7 +17,11 @@ const byLabel = (role: Role) => role === "instructor" ? "강사" : "선생님";
 export const excusedTime = (time: number) => new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Seoul" }).format(time);
 const excusedDate = (time: number) => new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric", timeZone: "Asia/Seoul" }).format(time);
 function lessonDone(value: AssessmentRow["progress"][string]) { return ASSESSMENT_STAGES.every(({ stage }) => value[stage].completed >= value[stage].total); }
-const resultText = (result: AssessmentResult) => result.percent === null ? "반영할 수업 없음" : `${result.percent}% · ${result.score}점`;
+const resultText = (result: AssessmentResult) => result.percent === null ? "반영할 수업 없음" : result.score === null ? `${result.percent}%` : `${result.percent}% · ${result.score}점`;
+
+// What the screen calls the number it shows: "진행률" for the 2026 edition, "진도율" (강좌 진도율) for editions that
+// use the lesson mean. One word runs through the page, the popover and the dialog.
+export const ProgressWord = createContext("진행률");
 
 // One lesson's progress for one student. Chips name only the unfinished stages; the editor and dialog name all three.
 export function lessonProgressText(value: AssessmentRow["progress"][string], all = false) {
@@ -44,7 +48,7 @@ export function ExcusedEditor({ children, uid, studentLabel, lesson, progress, c
   children: ReactNode; uid: string; studentLabel: string; lesson: AssessmentLesson; progress: AssessmentRow["progress"][string]; current: ExcusedLesson | null;
   preview: (excused: boolean) => AssessmentResult; onSave: ExcusedSave;
 }) {
-  const group = useId();
+  const group = useId(), word = useContext(ProgressWord);
   const lock = useYearLock();
   const [open, setOpen] = useState(false);
   const [excused, setExcused] = useState(!!current);
@@ -74,11 +78,11 @@ export function ExcusedEditor({ children, uid, studentLabel, lesson, progress, c
         <Popover.Popup className={`${teacher.dialog} ${styles.editor}`}>
           <Popover.Title className={styles.editorTitle}>{studentLabel} · {lesson.title}</Popover.Title>
           <Popover.Description className={styles.editorNote}>
-            {lessonProgressText(progress, true)} · {current ? `${excusedTime(current.excusedAt)} ${current.byRole === "instructor" ? "강사가" : "선생님이"} 인정결석으로 뺐어요.` : "이 수업을 진행률에 넣을지 정해요."}
+            {lessonProgressText(progress, true)} · {current ? `${excusedTime(current.excusedAt)} ${current.byRole === "instructor" ? "강사가" : "선생님이"} 인정결석으로 뺐어요.` : `이 수업을 ${word}에 넣을지 정해요.`}
           </Popover.Description>
           <fieldset className={styles.segment} disabled={busy}>
-            <legend className="sr-only">진행률 반영</legend>
-            <label><input type="radio" name={group} checked={!excused} onChange={() => setExcused(false)} />진행률에 반영</label>
+            <legend className="sr-only">{word} 반영</legend>
+            <label><input type="radio" name={group} checked={!excused} onChange={() => setExcused(false)} />{word}에 반영</label>
             <label><input type="radio" name={group} checked={excused} onChange={() => setExcused(true)} />인정결석으로 빼기</label>
           </fieldset>
           {excused && <>
@@ -103,6 +107,7 @@ export function ExcusedBulkDialog({ lessons, rows, labelFor, excused, log, initi
   lessons: AssessmentLesson[]; rows: AssessmentRow[]; labelFor: (uid: string, studentId: string) => string;
   excused: ExcusedLesson[]; log: ExcusedLogEntry[]; initialLessonId: string; returnFocus: RefObject<HTMLButtonElement | null>; onSave: ExcusedSave; onClose: () => void;
 }) {
+  const word = useContext(ProgressWord);
   const [lessonId, setLessonId] = useState(initialLessonId);
   const saved = new Set(excused.filter((item) => item.lessonId === lessonId).map((item) => item.uid));
   const [draft, setDraft] = useState(saved);
@@ -134,7 +139,7 @@ export function ExcusedBulkDialog({ lessons, rows, labelFor, excused, log, initi
   const summary = [adding.length && `새로 뺄 학생 ${adding.length}명`, removing.length && `되돌릴 학생 ${removing.length}명`].filter(Boolean).join(" · ");
   return <Dialog open onOpenChange={(next) => { if (!next && !pending.current) onClose(); }}>
     <DialogContent className={`${teacher.dialog} ${styles.bulkDialog}`} finalFocus={returnFocus}>
-      <DialogHeader><DialogTitle>인정결석 처리</DialogTitle><DialogDescription>체험학습처럼 여러 학생이 함께 빠진 수업을 한 번에 진행률 계산에서 빼요.</DialogDescription></DialogHeader>
+      <DialogHeader><DialogTitle>인정결석 처리</DialogTitle><DialogDescription>체험학습처럼 여러 학생이 함께 빠진 수업을 한 번에 {word} 계산에서 빼요.</DialogDescription></DialogHeader>
       <div className={teacher.dialogField}><span>수업</span><Select label="인정결석으로 뺄 수업" value={lessonId} disabled={busy} options={lessons.map((item) => ({ value: item.id, label: item.title }))} onValueChange={pick} /></div>
       <fieldset className={styles.studentPick} disabled={busy}>
         <legend className={styles.fieldLabel}>뺄 학생</legend>

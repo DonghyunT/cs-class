@@ -1,5 +1,5 @@
 import { Check } from "lucide-react";
-import { progressFor, STATUS_LABELS } from "@/lib/classroom/progress";
+import { progressFor, stagesOf, STATUS_LABELS } from "@/lib/classroom/progress";
 import type { Lesson, Work } from "@/lib/classroom/types";
 import styles from "./student.module.css";
 
@@ -14,7 +14,7 @@ export function LearningStatus({ lesson, work }: { lesson: Lesson; work?: Work }
 export function ProgressSummary({ lesson, work }: { lesson: Lesson; work?: Work }) {
   const progress = progressFor(lesson, work);
   return <dl className={styles.progressGrid} aria-label="단계별 진행">
-    {([['concept', '개념'], ['quiz', '퀴즈'], ['practice', '실습']] as const).map(([stage, label]) => {
+    {([['concept', '개념'], ['quiz', '퀴즈'], ['practice', '실습']] as const).filter(([stage]) => stagesOf(lesson).includes(stage)).map(([stage, label]) => {
       const part = progress[stage];
       const detail = stage === "practice"
         ? lesson.practice.type === "flowchart" ? `4개 작품 중 ${part.completed}개 제출` : lesson.practice.type === "programming" ? `기본 ${part.total}개 미션 중 ${part.completed}개 제출` : work?.submission ? "제출 완료" : work?.validation?.passed ? "검증 통과 · 제출 전" : "제출 전"

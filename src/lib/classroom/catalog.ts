@@ -1,3 +1,4 @@
+import type { Curriculum } from "./curriculum";
 import type { Lesson } from "./types";
 import { buildEntryProject } from "./entry-project";
 import { PROGRAMMING_LESSON } from "./programming-lesson";
@@ -232,10 +233,44 @@ export const ENTRY_BOT_LESSON: Lesson = {
   },
 };
 
+// Lessons with two of the three stages: they show that the lesson frame follows the stages a lesson has (stagesOf).
+// They are in no list (not even LESSONS, which the checks that walk every lesson read), so no screen offers them;
+// findLesson knows them, and tests open them for a class directly.
+export const NO_QUIZ_SAMPLE_LESSON: Lesson = { ...SAMPLE_LESSON, id: "sample-no-quiz", title: "개념과 실습만 있는 수업", quiz: [] };
+export const NO_PRACTICE_SAMPLE_LESSON: Lesson = { ...SAMPLE_LESSON, id: "sample-no-practice", title: "개념과 퀴즈만 있는 수업", practice: { type: "none", title: "", description: "", blocks: [] } };
+
+export const STAGE_SAMPLE_LESSONS: Lesson[] = [NO_QUIZ_SAMPLE_LESSON, NO_PRACTICE_SAMPLE_LESSON];
+
 export const LESSONS: Lesson[] = [SAMPLE_LESSON, FLOWCHART_LESSON, ENTRY_BOT_LESSON, PROGRAMMING_LESSON, CONDITIONALS_LESSON, LOOPS_LESSON, FUNCTIONS_LESSON, BRICK_BREAKER_LESSON, HAMSTER_ROBOT_LESSON, HAMSTER_BOARD_LESSON, HAMSTER_LINE_LESSON, HAMSTER_PET_LESSON, ...REVIEW_LESSONS];
 // Keep historical definitions readable; only completed lessons can be newly opened.
 export const RELEASED_LESSONS: Lesson[] = [PROGRAMMING_LESSON, CONDITIONALS_LESSON, LOOPS_LESSON, FUNCTIONS_LESSON, BRICK_BREAKER_LESSON, HAMSTER_ROBOT_LESSON, HAMSTER_BOARD_LESSON, HAMSTER_LINE_LESSON, HAMSTER_PET_LESSON, ...REVIEW_LESSONS];
 
 export function findLesson(id: string) {
-  return LESSONS.find((lesson) => lesson.id === id);
+  return LESSONS.find((lesson) => lesson.id === id) ?? STAGE_SAMPLE_LESSONS.find((lesson) => lesson.id === id);
+}
+
+// A school year's lesson list: its courses' lessons in course order as regular lessons, then its optional reviews.
+// Whether a lesson is a review is the edition's choice, so the lessons come as copies and the definitions above keep
+// their own `mode`. The 2026 list is RELEASED_LESSONS as it always was.
+const editionLessons = new Map<string, Lesson[]>();
+export function lessonsFor(curriculum: Curriculum): Lesson[] {
+  let lessons = editionLessons.get(curriculum.id);
+  if (!lessons) {
+    const released = (id: string) => RELEASED_LESSONS.find((lesson) => lesson.id === id);
+    const regular = curriculum.courses.flatMap((course) => course.lessonIds.flatMap((id) => {
+      const lesson = released(id);
+      if (!lesson) return [];
+      if (lesson.mode !== "review") return [lesson];
+      // A review that this edition teaches as a regular lesson is filed under its course.
+      return [{ ...lesson, mode: undefined, category: course.name }];
+    }));
+    const reviews = curriculum.reviewIds.flatMap((id) => { const lesson = released(id); return lesson ? [lesson.mode === "review" ? lesson : { ...lesson, mode: "review" as const }] : []; });
+    editionLessons.set(curriculum.id, lessons = [...regular, ...reviews]);
+  }
+  return lessons;
+}
+// A lesson as the edition lists it. A lesson outside every edition (one not released yet) is opened by its address
+// alone, so it comes as defined.
+export function lessonIn(curriculum: Curriculum, id: string): Lesson | undefined {
+  return lessonsFor(curriculum).find((lesson) => lesson.id === id) ?? findLesson(id);
 }

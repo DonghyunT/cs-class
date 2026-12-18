@@ -1,0 +1,12 @@
+{
+  "archivedAt": "2026-12-18 Asia/Seoul",
+  "sourceCommit": "5c173d2a6c06eee411ac066d49a1915490f14800",
+  "files": [
+    {
+      "source": "docs/plans/2027-lms-skeleton.md",
+      "archived": "2027-lms-skeleton.md",
+      "bytes": 31559,
+      "sha256": "000f5d4581b92f4a40fc5d675bcf598b2722c747ed08bce9f6969631da44dfb9"
+    }
+  ]
+}

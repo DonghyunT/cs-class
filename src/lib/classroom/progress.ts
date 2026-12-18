@@ -1,6 +1,6 @@
 import { parseEntryProject } from "./entry-project";
 import { missionStarter, missionsFor, programmingProjectMatches, requiredMissionsFor } from "./programming-entry";
-import type { Lesson, Progress, Question, Submission, ValidationResult, Work, WorkDraft, WorkSummary } from "./types";
+import type { Lesson, Progress, Question, Stage, Submission, ValidationResult, Work, WorkDraft, WorkSummary } from "./types";
 import { validAssembly } from "./assemble";
 import { initialReviewProject, isReviewType, sameReviewProject, reviewMissionIds } from "./review/project";
 
@@ -9,8 +9,25 @@ import { initialReviewProject, isReviewType, sameReviewProject, reviewMissionIds
 export function submissionTimes(previous: Pick<Submission, "submittedAt" | "firstSubmittedAt"> | null | undefined, now = Date.now()) {
   return { submittedAt: now, firstSubmittedAt: previous ? previous.firstSubmittedAt ?? previous.submittedAt : now };
 }
+// The stages a lesson has, in order: concepts and a quiz when they hold a question, a practice unless it is "none".
+// Every screen, the saved stage and the progress count go by this one list, so a lesson has one to three stages.
+export const hasPractice = (lesson: Lesson) => lesson.practice.type !== "none";
+export function stagesOf(lesson: Lesson): Stage[] {
+  return [...(lesson.concepts.length ? ["concept" as const] : []), ...(lesson.quiz.length ? ["quiz" as const] : []), ...(hasPractice(lesson) ? ["practice" as const] : [])];
+}
+// The stage after this one that the lesson has, or null after its last.
+export function nextStageOf(lesson: Lesson, stage: Stage): Stage | null {
+  const stages = stagesOf(lesson);
+  return stages[stages.indexOf(stage) + 1] ?? null;
+}
+// A stored or sent stage the lesson does not have is put right instead of refused, so the work can still be saved.
+export function stageIn(lesson: Lesson, stage: Stage): Stage {
+  const stages = stagesOf(lesson);
+  return stages.includes(stage) ? stage : stages[0] ?? stage;
+}
 export const STATUS_LABELS ={ "not-started": "시작 전", "in-progress": "진행 중", completed: "완료" };
 export function submissionCountFor(lesson: Lesson, work?: Work | WorkSummary | null): number {
+  if (!hasPractice(lesson)) return 0;
   return lesson.practice.type === "flowchart" ? reviewMissionIds.filter(id => work?.missions?.[id]?.submission).length : lesson.practice.type === "programming" ? missionsFor(lesson.id).filter((mission) => work?.missions?.[mission.id]?.submission).length : work?.submission ? 1 : 0;
 }
 export function latestSubmissionAtFor(lesson: Lesson, work?: Work | WorkSummary | null): number {
@@ -27,7 +44,7 @@ export function emptyWork(lesson: Lesson): Work {
   return {
     lessonId: lesson.id, revision: 0,
     draft: {
-      stage: lesson.practice.type === "festival" ? "practice" : "concept",
+      stage: lesson.practice.type === "festival" ? "practice" : stageIn(lesson, "concept"),
       conceptAnswers: {},
       quizAnswers: {},
       practiceOrder: lesson.practice.type === "entryjs" ? parseEntryProject(lesson.practice.defaultProject)?.order ?? [] : lesson.practice.blocks.map((block) => block.id),
@@ -51,7 +68,7 @@ export function dropStaleAnswers<T extends Pick<Work, "draft" | "quizRoundIds" |
   const round = work.quizRoundIds.filter((id) => lesson.quiz.some((question) => question.id === id));
   return {
     ...work,
-    draft: { ...work.draft, conceptAnswers: current(work.draft.conceptAnswers, lesson.concepts.map((concept) => concept.question)), quizAnswers: current(work.draft.quizAnswers, lesson.quiz) },
+    draft: { ...work.draft, stage: stageIn(lesson, work.draft.stage), conceptAnswers: current(work.draft.conceptAnswers, lesson.concepts.map((concept) => concept.question)), quizAnswers: current(work.draft.quizAnswers, lesson.quiz) },
     // An ungraded round left with no question could never be graded, so it reopens with what is still unsolved.
     quizRoundIds: round.length || work.quizRoundGraded ? round : lesson.quiz.map((question) => question.id).filter((id) => !work.quizSolved.includes(id)),
   };
@@ -71,8 +88,9 @@ export function progressFor(lesson: Lesson, work?: ProgressSource | null): Progr
   const concept = ratio(lesson.concepts.filter((c) => work?.conceptSolved.includes(c.id)).length, lesson.concepts.length);
   const quiz = ratio(lesson.quiz.filter((q) => work?.quizSolved.includes(q.id)).length, lesson.quiz.length);
   const required = requiredMissionsFor(lesson.id);
-  const practice = lesson.practice.type === "flowchart" ? ratio(reviewMissionIds.filter(id => work?.missions?.[id]?.submission).length, reviewMissionIds.length) : lesson.practice.type === "programming" ? ratio(required.filter((m) => work?.missions?.[m.id]?.submission).length, required.length) : ratio(work?.submission ? 1 : 0, 1);
-  const completed = concept.percent === 100 && quiz.percent === 100 && practice.percent === 100;
+  const practice = !hasPractice(lesson) ? ratio(0, 0) : lesson.practice.type === "flowchart" ? ratio(reviewMissionIds.filter(id => work?.missions?.[id]?.submission).length, reviewMissionIds.length) : lesson.practice.type === "programming" ? ratio(required.filter((m) => work?.missions?.[m.id]?.submission).length, required.length) : ratio(work?.submission ? 1 : 0, 1);
+  // By counts: a rounded percent would call 199 of 200 done.
+  const completed = [concept, quiz, practice].every((stage) => stage.completed === stage.total);
   return { concept, quiz, practice, status: completed ? "completed" : work?.updatedAt ? "in-progress" : "not-started" };
 }
 // Concept, quiz and practice weigh a third each however many items they hold; a stage with no items is left out.
