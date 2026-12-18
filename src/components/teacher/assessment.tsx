@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { CalendarCheck, CalendarX2, CheckCircle2, Download, Gauge, Users } from "lucide-react";
 import { Toast } from "@base-ui/react/toast";
 import { AppShell } from "@/components/app-shell";
@@ -8,11 +8,11 @@ import { useSession, useTeacherClass, useYearLock } from "@/components/session-p
 import { Button } from "@/components/ui/button";
 import { SuccessToasts } from "@/components/ui/toast";
 import { ASSESSMENT_STAGES, EXCUSED_REASON_LABELS, courseResult, courseSheet } from "@/lib/classroom/assessment";
-import { courseOf, coursesOf, curriculumById } from "@/lib/classroom/curriculum";
+import { courseOf, coursesOf, curriculumById, curriculumOfClass } from "@/lib/classroom/curriculum";
 import { classroomApi } from "@/lib/classroom/client";
 import { xlsx } from "@/lib/classroom/xlsx";
 import type { AssessmentRow, ExcusedAbsences, ExcusedChange, ExcusedLesson, ExcusedReason, TeacherAssessment } from "@/lib/classroom/types";
-import { ExcusedBulkDialog, ExcusedEditor, lessonProgressText } from "./assessment-excused";
+import { ExcusedBulkDialog, ExcusedEditor, ProgressWord, lessonProgressText } from "./assessment-excused";
 import { problemMessage } from "./presentation";
 import { TeacherToolbar } from "./teacher-toolbar";
 import teacher from "./teacher.module.css";
@@ -20,11 +20,15 @@ import styles from "./assessment.module.css";
 
 export function TeacherAssessmentView({ classId }: { classId?: string }) {
   const { session } = useSession();
-  return <AppShell title="수행평가 진행률" teacher>{session && session.role !== "student" && (session.classIds.length ? <Assessment key={`${session.uid}:${classId}`} classId={classId} /> : <div className={teacher.empty}><Users size={28} aria-hidden="true" /><h1>아직 담당 반이 없어요.</h1><p>{session.role === "instructor" ? "선생님이 설정 화면에서 강사 담당 반을 정하면 수행평가 진행률을 확인할 수 있어요." : "담당 반이 연결되면 수행평가 진행률을 확인할 수 있어요."}</p></div>)}</AppShell>;
+  // The loaded class names its edition. Until it arrives the class in the address does, or any class of the member:
+  // they all belong to the school year in view.
+  const [loaded, setLoaded] = useState<string>();
+  const word = (loaded ? curriculumById(loaded) : curriculumOfClass(classId ?? session?.classIds[0])).rule === "lesson-mean" ? "진도율" : "진행률";
+  return <AppShell title={`수행평가 ${word}`} teacher>{session && session.role !== "student" && (session.classIds.length ? <ProgressWord.Provider value={word}><Assessment key={`${session.uid}:${classId}`} classId={classId} onEdition={setLoaded} /></ProgressWord.Provider> : <div className={teacher.empty}><Users size={28} aria-hidden="true" /><h1>아직 담당 반이 없어요.</h1><p>{session.role === "instructor" ? "선생님이 설정 화면에서 강사 담당 반을 정하면 수행평가 진행률을 확인할 수 있어요." : "담당 반이 연결되면 수행평가 진행률을 확인할 수 있어요."}</p></div>)}</AppShell>;
 }
 
-function Assessment({ classId }: { classId?: string }) {
-  const { session } = useSession();
+function Assessment({ classId, onEdition }: { classId?: string; onEdition: (edition: string | undefined) => void }) {
+  const { session } = useSession(), word = useContext(ProgressWord);
   const { classId: selectedClassId, setClassId } = useTeacherClass(classId);
   const lock = useYearLock();
   const [data, setData] = useState<TeacherAssessment | null>(null);
@@ -73,6 +77,7 @@ function Assessment({ classId }: { classId?: string }) {
   // The assessments are the courses of the class's curriculum edition, which the response names: the session's
   // school year can lag behind a class picked in another tab.
   const curriculum = curriculumById(data?.curriculum), courses = coursesOf(curriculum), meanRule = curriculum.rule === "lesson-mean";
+  useEffect(() => onEdition(data?.curriculum), [data?.curriculum, onEdition]);
   // Without a current lesson of a course: the first course where courses are fixed assessments (2026, as before
   // editions), otherwise the latest course the class has an open lesson in.
   const fallback = curriculum.layout === "courses" ? [...courses].reverse().find((course) => data?.lessons.some((lesson) => lesson.opened && course.lessonIds.includes(lesson.id))) : undefined;
@@ -102,13 +107,13 @@ function Assessment({ classId }: { classId?: string }) {
 
   // Saves to csExcusedAbsences and recalculates in place: the progress already on screen does not change.
   async function saveExcused(changes: ExcusedChange[], reason: ExcusedReason | null, memo: string): Promise<string | null> {
-    if (!data || !report) return "진행률을 먼저 불러와 주세요.";
+    if (!data || !report) return `${word}을 먼저 불러와 주세요.`;
     try {
       const saved: ExcusedAbsences = await classroomApi.saveExcused(data.classroom.id, report.excused.revision, changes, reason, memo, session?.uid);
       setData((previous) => previous?.report ? { ...previous, report: { ...previous.report, excused: saved } } : previous);
       const lessonTitle = (id: string) => reportLessons.find((lesson) => lesson.id === id)?.title ?? "";
       const one = changes.length === 1 ? changes[0] : null;
-      const title = one ? `${labelFor(one.uid, report.rows.find((row) => row.uid === one.uid)?.studentId ?? "")} · ${lessonTitle(one.lessonId)} 수업을 ${one.excused ? "인정결석으로 뺐어요" : "다시 진행률에 넣었어요"}.` : `${lessonTitle(changes[0].lessonId)} 수업의 인정결석 처리를 저장했어요.`;
+      const title = one ? `${labelFor(one.uid, report.rows.find((row) => row.uid === one.uid)?.studentId ?? "")} · ${lessonTitle(one.lessonId)} 수업을 ${one.excused ? "인정결석으로 뺐어요" : `다시 ${word}에 넣었어요`}.` : `${lessonTitle(changes[0].lessonId)} 수업의 인정결석 처리를 저장했어요.`;
       toastManager.close(); toastManager.add({ id: "excused", title, priority: "low" });
       return null;
     } catch (problem) { return problemMessage(problem); }
@@ -124,7 +129,7 @@ function Assessment({ classId }: { classId?: string }) {
     });
     const url = URL.createObjectURL(new Blob([xlsx(sheets)], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
     const link = document.createElement("a");
-    link.href = url; link.download = `수행평가-진행률-${data.classroom.name}-${checkedAt.replace(/\D/g, "")}.xlsx`;
+    link.href = url; link.download = `수행평가-${word}-${data.classroom.name}-${checkedAt.replace(/\D/g, "")}.xlsx`;
     // Attached for the click: some browsers (older Firefox) ignore clicks on a detached link.
     document.body.append(link);
     try { link.click(); } finally { link.remove(); URL.revokeObjectURL(url); }
@@ -132,7 +137,7 @@ function Assessment({ classId }: { classId?: string }) {
 
   return <div className={teacher.page}>
     <div className={teacher.heading}>
-      <div><p className={teacher.kicker}>선생님 공간</p><h1>수행평가 진행률</h1><p>{meanRule ? "고른 수업마다 같은 비중으로 낸 강좌 진도율이에요." : "개념·퀴즈·실습을 1/3씩 반영한 전체 진행률로 점수를 계산해요."} {courses.some((course) => course.scale) ? `${courses.flatMap((course) => course.scale ? [`${course.name}은 ${course.scale.max}점 만점에 ${course.scale.step}%가 모자랄 때마다`] : []).join(", ")} 2점씩 내려가요(최저 ${courses.flatMap((course) => course.scale ? [`${course.scale.floor}점`] : []).join("·")}).` : "배점은 아직 정하지 않아서 점수는 비워 두었어요."} 인정결석으로 뺀 수업은 그 학생의 계산에서 빠져요.</p></div>
+      <div><p className={teacher.kicker}>선생님 공간</p><h1>수행평가 {word}</h1><p>{meanRule ? "고른 수업마다 같은 비중으로 낸 강좌 진도율이에요." : "개념·퀴즈·실습을 1/3씩 반영한 전체 진행률로 점수를 계산해요."} {courses.some((course) => course.scale) ? `${courses.flatMap((course) => course.scale ? [`${course.name}은 ${course.scale.max}점 만점에 ${course.scale.step}%가 모자랄 때마다`] : []).join(", ")} 2점씩 내려가요(최저 ${courses.flatMap((course) => course.scale ? [`${course.scale.floor}점`] : []).join("·")}).` : "배점은 아직 정하지 않아서 점수는 비워 두었어요."} 인정결석으로 뺀 수업은 그 학생의 계산에서 빠져요.</p></div>
     </div>
     <TeacherToolbar classId={selectedClassId ?? data?.classroom.id} classrooms={data?.classrooms ?? []} onClassChange={selectClass} onRefresh={() => reload(report?.lessonIds)} refreshing={fetching} updatedAt={report?.checkedAt ?? null} />
     {error && <div className={teacher.error} role="alert"><p>{error}</p><Button variant="outline" disabled={fetching} onClick={() => reload(report?.lessonIds)}>다시 불러오기</Button></div>}
@@ -146,12 +151,12 @@ function Assessment({ classId }: { classId?: string }) {
       </label>)}</fieldset> : <p className={teacher.inlineNote}>{partLabel} 수행평가에 넣을 정규 수업이 아직 없어요.</p>}
       {meanRule && partChoices.length > 0 && <p className={teacher.inlineNote}>{chosenOpen ? "지금 열린 수업 그대로예요. 인정결석이 없는 학생은 학생 화면의 강좌 진도율과 같아요." : "지금 열린 수업과 다른 묶음이에요. 학생 화면은 열린 수업으로 계산해서 값이 다를 수 있어요."}</p>}
       <div className={styles.loadRow}>
-        <Button disabled={fetching || !chosen.length} onClick={() => reload(data.lessons.filter((lesson) => chosen.includes(lesson.id)).map((lesson) => lesson.id))}><Gauge size={16} aria-hidden="true" />{report ? "진행률 다시 불러오기" : "진행률 불러오기"}</Button>
+        <Button disabled={fetching || !chosen.length} onClick={() => reload(data.lessons.filter((lesson) => chosen.includes(lesson.id)).map((lesson) => lesson.id))}><Gauge size={16} aria-hidden="true" />{report ? `${word} 다시 불러오기` : `${word} 불러오기`}</Button>
         <span>{stale ? "고른 수업이 바뀌었어요. 다시 불러와야 표에 반영돼요." : meanRule ? "버튼을 누를 때만 모든 강좌에서 고른 수업의 학생 기록을 읽어요." : "버튼을 누를 때만 두 평가에서 고른 수업의 학생 기록을 읽어요."}</span>
       </div>
     </section>}
     {data && report && <section className={teacher.students} aria-labelledby="assessment-table-title">
-      <div className={teacher.sectionHeading}><div><h2 id="assessment-table-title">{scale ? "학생별 진행률과 점수" : "학생별 강좌 진도율"}</h2><p>{reportLessons.length ? `${reportLessons.map((lesson) => lesson.title).join(" · ")} 기준이에요.` : `${partLabel} 수행평가로 불러온 수업이 없어요. 위에서 수업을 고르고 진행률을 다시 불러와 주세요.`}</p></div></div>
+      <div className={teacher.sectionHeading}><div><h2 id="assessment-table-title">{scale ? "학생별 진행률과 점수" : "학생별 강좌 진도율"}</h2><p>{reportLessons.length ? `${reportLessons.map((lesson) => lesson.title).join(" · ")} 기준이에요.` : `${partLabel} 수행평가로 불러온 수업이 없어요. 위에서 수업을 고르고 ${word}을 다시 불러와 주세요.`}</p></div></div>
       {reportLessons.length > 0 && <>
       <div className={`${teacher.summary} ${styles.summary}`}>
         <div><Users size={19} aria-hidden="true" /><span>등록 학생</span><strong>{scored.length}<small>명</small></strong></div>
@@ -166,9 +171,9 @@ function Assessment({ classId }: { classId?: string }) {
         <Button variant="outline" disabled={!scored.length} onClick={download}><Download size={15} aria-hidden="true" />엑셀 내려받기</Button>
       </div></div>
       <p className={teacher.resultCount} role="status">{shown.length}명 표시 · 전체 {scored.length}명</p>
-      {scored.length > 0 && <p className={styles.legend}><span className={styles.legendSwatch} aria-hidden="true" /><span><strong>인정</strong> 표시 수업은 그 학생의 진행률 계산에서 빠져요.{!lock.locked && " 남은 활동을 누르면 인정결석으로 빼거나 되돌릴 수 있어요."}</span></p>}
+      {scored.length > 0 && <p className={styles.legend}><span className={styles.legendSwatch} aria-hidden="true" /><span><strong>인정</strong> 표시 수업은 그 학생의 {word} 계산에서 빠져요.{!lock.locked && " 남은 활동을 누르면 인정결석으로 빼거나 되돌릴 수 있어요."}</span></p>}
       {!scored.length ? <div className={teacher.empty}><Users size={28} aria-hidden="true" /><h3>등록된 학생이 없어요.</h3></div> : !shown.length ? <div className={teacher.empty}><CheckCircle2 size={28} aria-hidden="true" /><h3>모든 학생이 100%예요.</h3></div> : <div className={styles.tableScroll}>
-        <table className={teacher.table}><caption className="sr-only">{data.classroom.name} 수행평가 진행률</caption>
+        <table className={teacher.table}><caption className="sr-only">{data.classroom.name} 수행평가 {word}</caption>
           <thead><tr><th scope="col">학생</th><th scope="col">{meanRule ? "강좌 진도율" : "전체 진행률"}</th><th scope="col">점수</th>{meanRule ? <th scope="col">완료한 수업</th> : ASSESSMENT_STAGES.map(({ label }) => <th key={label} scope="col">{label}</th>)}<th scope="col">남은 활동</th></tr></thead>
           <tbody>{shown.map((scoredRow) => {
             const { row, index } = scoredRow;

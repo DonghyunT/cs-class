@@ -9,7 +9,7 @@
 .waiting { display: grid; justify-items: center; gap: 10px; padding: 18px 0; color: #526173; }
 .waiting svg { color: #376fc8; }
 .waiting p { font-size: 14px; margin: 0; }
-.courseName { margin: 0 0 10px; font-size: clamp(19px, 2vw, 23px); font-weight: 720; line-height: 1.4; letter-spacing: -.03em; color: #1f4f9c; word-break: keep-all; overflow-wrap: anywhere; }
+.courseName { margin: 0 0 10px; font-size: clamp(19px, 2vw, 23px); font-weight: 720; line-height: 1.4; letter-spacing: -.03em; color: #202b3a; word-break: keep-all; overflow-wrap: anywhere; }
 .courseRing { position: relative; width: 160px; max-width: 100%; aspect-ratio: 1; margin-inline: auto; }
 .courseRing > svg { width: 100%; height: 100%; }
 .courseRing circle { fill: none; stroke-width: 14; stroke: #dce6f5; }
@@ -33,7 +33,11 @@
 .courseNext { grid-column: 1 / -1; margin: 0; color: #526173; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
 .courseNext b { color: #202b3a; font-weight: 650; }
 .pastCourses { border-top: 1px solid #e3e8ef; }
-.pastCourses > summary { display: flex; align-items: center; min-height: 44px; color: #526173; font-size: 14px; font-weight: 650; cursor: pointer; }
+/* A flex summary loses the browser's own disclosure marker, so the chevron stands in for it. */
+.pastCourses > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; color: #526173; font-size: 14px; font-weight: 650; cursor: pointer; list-style: none; }
+.pastCourses > summary::-webkit-details-marker { display: none; }
+.pastCourses > summary > svg { flex: none; }
+.pastCourses[open] > summary > svg { transform: rotate(180deg); }
 .pastCourses > summary:focus-visible { outline: 3px solid #376fc8; outline-offset: 2px; border-radius: 6px; }
 .current { grid-area: current; min-width: 0; border-left: 1px solid #d7e3f7; padding-left: 36px; }
 .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 650; color: #376fc8; }

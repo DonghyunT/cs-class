@@ -114,6 +114,15 @@ test("수업의 단계는 있는 것만: 지금 수업은 세 단계, 축제는 
   expect(emptyWork(findLesson("review-festival")!).draft.stage).toBe("practice");
 });
 
+// A lesson with nothing to do would be "done" from the start yet count for nothing in a course's mean, so the card
+// and the assessment would disagree about it. The catalog holds none.
+test("모든 수업에는 필수 활동이 하나 이상 있음", () => {
+  for (const lesson of [...LESSONS, NO_QUIZ_SAMPLE_LESSON, NO_PRACTICE_SAMPLE_LESSON]) {
+    const progress = progressFor(lesson, emptyWork(lesson));
+    expect(stagesOf(lesson).reduce((sum, stage) => sum + progress[stage].total, 0), lesson.id).toBeGreaterThan(0);
+  }
+});
+
 test("없는 단계는 진도에서 빠지고, 있는 단계를 모두 끝내야 완료", () => {
   const solved = { conceptSolved: ["algorithm", "sequence"], quizSolved: ["q1", "q2", "q3"], updatedAt: 1 };
   const noPractice = progressFor(NO_PRACTICE_SAMPLE_LESSON, { ...solved, submission: null });

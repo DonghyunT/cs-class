@@ -20,9 +20,6 @@ async function restore(request: APIRequestContext) {
   await localOnly(request);
   if ((await settings.get()).exists) {
     await readyTeacher(request); expect((await request.post(`${years}/active`, { headers, data: { revision: await revision(request), year: 2026 } })).status()).toBe(200);
-    // The same for the way back: a deleted settings document starts over at revision 0, which the pages' memory of
-    // 2027 would outlast for a minute, so the page is asked once more before the document goes.
-    await request.get("/classroom/sequence-lab", { maxRedirects: 0 });
   }
   await settings.delete();
   const teacher = await auth.getUserByEmail(testEnv.CS_TEACHER_EMAILS).catch(() => null);
@@ -48,9 +45,6 @@ async function prepare2027(teacher: APIRequestContext) {
   await readyTeacher(teacher);
   expect((await teacher.post(years, { headers, data: { revision: await revision(teacher), year: 2027, grade: 2, classCount: 3, maxNumber: 30 } })).status()).toBe(200);
   expect((await teacher.post(`${years}/active`, { headers, data: { revision: await revision(teacher), year: 2027 } })).status()).toBe(200);
-  // The dev server's pages keep their own memory of the operating year for a minute (as another server would), and a
-  // test before this one may have left 2026 there. A staff request reads the settings itself, so the lesson page follows now.
-  await teacher.get("/classroom/sequence-lab", { maxRedirects: 0 });
   await auth.createUser({ uid, email: "s-2027-20101@cs-class.invalid", password: initialPassword });
   await db.collection("csAccounts").doc(uid).set({ uid, role: "student", studentId, classId, classIds: [], year: 2027, mustChangePassword: true, temporaryPassword: { hash: passwordDigest(initialPassword), expiresAt: Date.now() + 30 * 60_000 }, disabled: false, authVersion: 0, authBusy: null, session: null });
   await db.collection("csClasses").doc(classId).update({ openedLessonIds: opened, currentLessonId: "conditionals", revision: 1 });
@@ -62,7 +56,6 @@ async function prepare2027(teacher: APIRequestContext) {
 }
 
 test("2027학년도 학생은 강좌 카드와 강좌별 수업 목록을 보고, 복습이던 수업을 정규 수업으로 배움", async ({ page, request }) => {
-  test.setTimeout(150_000);
   const programming = await prepare2027(request);
   expect(programming).toBeGreaterThan(50); expect(programming).toBeLessThan(100);
   expect((await loginStudent(page.request, initialPassword, studentId)).status()).toBe(200);
@@ -111,15 +104,25 @@ test("2027학년도 학생은 강좌 카드와 강좌별 수업 목록을 보고
   await expect(library.getByRole("article", { name: "문제 추상화" })).toHaveCount(0);
 
   // The practice of a review turned regular lesson speaks of a submission record, not of an ungraded review.
-  // Where an earlier run left the pages a memory of a later settings revision, they follow only when it runs out.
-  await expect.poll(async () => (await page.request.get("/classroom/review-sandwich", { maxRedirects: 0 })).status(), { timeout: 70_000, intervals: [500, 2_000, 5_000] }).toBe(200);
+  // The pages of the dev server keep their own memory of the operating year (as another server would), and a test
+  // before this one may have left 2026 there: the student of the year that operates is let in all the same.
   await page.goto("/classroom/review-sandwich?from=lessons");
   await page.getByRole("tab", { name: /실습/ }).click();
-  await expect(page.getByRole("heading", { name: "제출 기록 남기기" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "검증하고 제출해요" })).toBeVisible();
   await expect(page.getByText("이 활동은 성적에 반영하지 않아요.")).toHaveCount(0);
 });
 
-test("2027학년도 수행평가는 강좌별로 수업 평균 진도율을 내고 배점이 없으며, 2026학년도 반은 예전 구분 그대로", async ({ page }) => {
+test("2027학년도 수행평가는 강좌별로 수업 평균 진도율을 내고 배점이 없으며, 2026학년도 반은 예전 구분 그대로", async ({ page, playwright }) => {
+  const excuse = (target: string, lessonId: string, revisionNumber = 0) => page.request.post(`/api/classroom/assessment/${target}/excused`, { headers, data: { revision: revisionNumber, changes: [{ uid, lessonId, excused: true }], reason: "illness", memo: "" } });
+  // While 2026 operates its own classes can be written, and a review stays outside its grades. The class is settled
+  // before the lesson: someone signed out, or without the class, is not told which lessons the edition counts.
+  await readyTeacher(page.request);
+  const refused = await excuse("2-1", "review-abstraction");
+  expect(refused.status()).toBe(400); expect((await refused.json()).code).toBe("INVALID_LESSON");
+  const stranger = await playwright.request.newContext({ baseURL: "http://localhost:3000" });
+  expect((await stranger.post("/api/classroom/assessment/2-1/excused", { headers, data: { revision: 0, changes: [{ uid, lessonId: "review-abstraction", excused: true }], reason: null, memo: "" } })).status()).toBe(401);
+  await stranger.dispose();
+
   const programming = await prepare2027(page.request);
   const assessment = (query: string) => page.request.get(`/api/classroom/assessment?${query}`);
   const first = await (await assessment(`classId=${classId}`)).json();
@@ -134,7 +137,6 @@ test("2027학년도 수행평가는 강좌별로 수업 평균 진도율을 내�
   expect((await (await assessment(`classId=${classId}&lessons=review-flowchart`)).json()).report.rows[0].progress["review-flowchart"].practice).toMatchObject({ completed: 4, total: 4 });
   await db.collection("csWork").doc(`${uid}__review-flowchart`).delete();
   // A lesson that is regular in this class's school year can be excused; the optional review cannot.
-  const excuse = (target: string, lessonId: string, revisionNumber = 0) => page.request.post(`/api/classroom/assessment/${target}/excused`, { headers, data: { revision: revisionNumber, changes: [{ uid, lessonId, excused: true }], reason: "illness", memo: "" } });
   expect((await excuse(classId, "review-festival")).status()).toBe(400);
   expect((await excuse(classId, "review-sandwich")).status()).toBe(200);
   expect((await page.request.post(`/api/classroom/assessment/${classId}/excused`, { headers, data: { revision: 1, changes: [{ uid, lessonId: "review-sandwich", excused: false }], reason: null, memo: "" } })).status()).toBe(200);
@@ -145,8 +147,8 @@ test("2027학년도 수행평가는 강좌별로 수업 평균 진도율을 내�
   await expect(parts.getByRole("button")).toHaveText(["알고리즘2개 선택", "프로그래밍2개 선택", "피지컬 컴퓨팅0개 선택"]);
   await expect(parts.getByRole("button", { name: /프로그래밍/ })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText("지금 열린 수업 그대로예요. 인정결석이 없는 학생은 학생 화면의 강좌 진도율과 같아요.")).toBeVisible();
-  await page.getByRole("button", { name: "진행률 불러오기" }).click();
-  const table = page.getByRole("table", { name: "2학년 1반 수행평가 진행률" });
+  await page.getByRole("button", { name: "진도율 불러오기" }).click();
+  const table = page.getByRole("table", { name: "2학년 1반 수행평가 진도율" });
   await expect(table.getByRole("columnheader")).toHaveText(["학생", "강좌 진도율", "점수", "완료한 수업", "남은 활동"]);
   const row = table.getByRole("row").nth(1);
   await expect(row.getByRole("cell").nth(0)).toHaveText(`${programming}%`);
@@ -173,7 +175,7 @@ test("2027학년도 수행평가는 강좌별로 수업 평균 진도율을 내�
   expect(old.curriculum).toBe("2026");
   expect(old.lessons.map((lesson: { id: string }) => lesson.id)).toEqual(RELEASED_LESSONS.filter((lesson) => lesson.mode !== "review").map((lesson) => lesson.id));
   expect((await assessment("classId=2-1&lessons=review-abstraction")).status()).toBe(400);
-  expect((await excuse("2-1", "review-abstraction")).status()).toBe(400);
+  expect((await (await excuse("2-1", "review-abstraction")).json()).code).toBe("YEAR_READ_ONLY");
   const dashboard = await (await page.request.get("/api/classroom/teacher?classId=2-1")).json();
   expect(dashboard.curriculum).toBe("2026");
   expect(dashboard.lessons.map((lesson: { id: string; mode?: string }) => [lesson.id, lesson.mode])).toEqual(RELEASED_LESSONS.map((lesson) => [lesson.id, lesson.mode]));

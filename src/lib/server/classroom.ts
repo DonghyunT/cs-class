@@ -202,11 +202,12 @@ const excusedSchema = z.object({
 // One document per class, like csSchedules: the teacher takes a lesson out of one student's assessment or puts it back.
 export async function saveExcusedAbsences(classId: string, payload: unknown): Promise<ExcusedAbsences> {
   const input = excusedSchema.parse(payload);
-  const regular = regularIdsOf(curriculumOfClass(classId));
-  requireCondition(input.changes.every((change) => regular.includes(change.lessonId)), 400, "INVALID_LESSON", "평가할 정규 수업만 뺄 수 있어요.");
   requireCondition(new Set(input.changes.map((change) => `${change.uid}__${change.lessonId}`)).size === input.changes.length, 400, "INVALID", "같은 학생·수업을 두 번 바꿀 수 없어요.");
   return authorized(await identity(), async (tx, account) => {
     requireCondition(account.role !== "student" && account.classIds.includes(classId), 403, "FORBIDDEN", "담당 반만 바꿀 수 있어요.");
+    // Which lessons are regular depends on the class's edition, so the class is settled first.
+    const regular = regularIdsOf(curriculumOfClass(classId));
+    requireCondition(input.changes.every((change) => regular.includes(change.lessonId)), 400, "INVALID_LESSON", "평가할 정규 수업만 뺄 수 있어요.");
     const ref = admin().db.collection("csExcusedAbsences").doc(classId);
     const uids = [...new Set(input.changes.map((change) => change.uid))];
     const [snapshot, ...students] = await tx.getAll(ref, ...uids.map((uid) => admin().db.collection("csAccounts").doc(uid)));

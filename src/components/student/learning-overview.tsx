@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, BookOpen, ChartNoAxesColumn, LayoutGrid } from "lucide-react";
+import { ArrowRight, BookOpen, ChartNoAxesColumn, ChevronDown, LayoutGrid } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/loading-state";
 import { prioritizedLessons, resumeLabelFor } from "@/lib/classroom/lesson-navigation";
@@ -91,7 +91,7 @@ function StudentCourseProgress({ data, loading, courses }: { data: StudentDashbo
     {!loading && !data && <p className={styles.empty}>수업 기록을 확인하면 진도가 보여요.</p>}
     {data && !courses.length && <p className={styles.empty}>수업이 열리면 강좌별 진도가 보여요.</p>}
     {data && shown.map((item, index) => <CourseCard key={item.course.id} item={item} data={data} current={index === 0} />)}
-    {data && past.length > 0 && <details className={styles.pastCourses}><summary>지난 학기 강좌 {past.length}개</summary>{past.map(item => <CourseCard key={item.course.id} item={item} data={data} current={false} />)}</details>}
+    {data && past.length > 0 && <details className={styles.pastCourses}><summary>지난 학기 강좌 {past.length}개<ChevronDown size={18} aria-hidden="true" /></summary>{past.map(item => <CourseCard key={item.course.id} item={item} data={data} current={false} />)}</details>}
     {data?.lessons.some(lesson => lesson.mode === "review") && <Link className={styles.reviewLink} href="/student/lessons">선택 복습 수업 둘러보기<ArrowRight size={15} aria-hidden="true" /></Link>}
   </section>;
 }

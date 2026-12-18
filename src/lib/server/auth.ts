@@ -87,7 +87,11 @@ export async function authorized<T>(who: Identity, action: (transaction: Transac
     const snap = await transaction.get(db.collection("csAccounts").doc(who.uid));
     const stored = snap.exists ? snap.data() as Account : undefined;
     // Staff read the settings with their account; a signed-in student follows what this server remembers (SETTINGS_MEMORY_MS).
-    const settings = stored && stored.role !== "student" ? await schoolSettings(transaction) : await rememberedSettings();
+    let settings = stored && stored.role !== "student" ? await schoolSettings(transaction) : await rememberedSettings();
+    // The memory may predate a change of the operating year, and right after one the students arriving are the new
+    // year's. So a student it would turn away is checked against the database first: only that path pays the read,
+    // and a student of the year that just ended stays signed in until this server's memory runs out, as before.
+    if (stored?.role === "student" && studentYear(stored) !== settings.activeYear) settings = await schoolSettings(transaction);
     const account = member(validateSession(stored, who, settings.activeYear, allowPasswordChange), settings, !readOnly);
     if (readOnly || account.schoolYear >= account.activeYear) return action(transaction, account);
     // A teacher looking at a past year holds no class in a writing request, so every class-bound change is refused

@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
-import { findLesson } from "../classroom/catalog";
+import { findLesson, lessonIn } from "../classroom/catalog";
+import { curriculumOfClass } from "../classroom/curriculum";
 import type { HelpRequest, HelpSnapshot } from "../classroom/help";
 import { authorized, authorizedRead, identity } from "./auth";
 import { studentClass, toWork, workRef } from "./classroom";
@@ -84,7 +85,8 @@ export async function readHelpSnapshot(uid: string, id: string | null, latest: b
     const student = (await tx.get(admin().db.collection("csAccounts").doc(uid))).data();
     requireCondition(student?.role === "student" && !student.disabled && student.classId === request.classId, 403, "FORBIDDEN", "현재 담당 반에 있는 학생만 확인할 수 있어요.");
     requireCondition(request.status === "pending" && request.id === selectedId, 409, "REQUEST_CHANGED", "도움 요청이 바뀌었어요. 목록을 다시 확인해 주세요.");
-    const lesson = findLesson(request.lessonId); requireCondition(lesson, 404, "NOT_FOUND", "수업을 찾을 수 없어요.");
+    // As the class's edition lists it: a review that is regular there is not offered to the teacher as a review.
+    const lesson = lessonIn(curriculumOfClass(request.classId), request.lessonId); requireCondition(lesson, 404, "NOT_FOUND", "수업을 찾을 수 없어요.");
     if (latest) {
       const work = toWork((await tx.get(workRef(uid, lesson.id))).data() as Parameters<typeof toWork>[0], lesson.id);
       return { request, lesson, work, snapshotAt: work.updatedAt ?? request.requestedAt, latest: true };

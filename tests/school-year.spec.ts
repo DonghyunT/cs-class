@@ -7,7 +7,8 @@ import { expect, test, type APIRequestContext, type APIResponse } from "@playwri
 import { FieldValue } from "firebase-admin/firestore";
 import { testEnv } from "../scripts/local-test-env.mjs";
 import { RELEASED_LESSONS } from "../src/lib/classroom/catalog";
-import { auth, clearLoginLimit, db, headers, lessonId, localOnly, loginStudent, readyTeacher, resetStudent, studentPassword } from "./emulator";
+import { passwordDigest } from "../src/lib/server/temporary-password.mjs";
+import { auth, clearLoginLimit, db, headers, initialPassword, lessonId, localOnly, loginStudent, readyTeacher, resetStudent, studentPassword } from "./emulator";
 
 // Every other spec runs in the world without a settings document: 2026 with its old IDs. These tests prepare 2027
 // beside it and put that world back, through the API first so the server forgets the other year at once.
@@ -379,6 +380,31 @@ test("같은 학번의 2026·2027 계정은 비밀번호·작품·질문·일정
     if (!directory.startsWith(path.resolve("private") + path.sep) || !path.basename(directory).startsWith("school-year-test-")) throw Error("Unsafe cleanup path.");
     await rm(directory, { recursive: true, force: true });
   }
+});
+
+test("운영 학년도가 바뀐 것을 아직 모르는 서버도 지금 학년도 학생을 돌려보내지 않음", async ({ request, playwright }) => {
+  const [oldStudent, newStudent] = await Promise.all([1, 2].map(() => playwright.request.newContext({ baseURL: "http://localhost:3000" })));
+  try {
+    await readyTeacher(request);
+    await resetStudent(request, studentId);
+    expect((await loginStudent(oldStudent, undefined, studentId)).status()).toBe(200);
+    expect((await oldStudent.post("/api/auth/password", { headers, data: { password: studentPassword } })).status()).toBe(200);
+    await prepare(request); await activate(request, 2027);
+    await auth.createUser({ uid: newUid, email: "s-2027-20318@cs-class.invalid", password: initialPassword });
+    await db.collection("csAccounts").doc(newUid).set({ uid: newUid, role: "student", studentId, classId: newClass, classIds: [], year: 2027, mustChangePassword: true, temporaryPassword: { hash: passwordDigest(initialPassword), expiresAt: Date.now() + 30 * 60_000 }, disabled: false, authVersion: 0, authBusy: null, session: null });
+    expect((await loginStudent(newStudent, initialPassword, studentId)).status()).toBe(200);
+    expect((await newStudent.post("/api/auth/password", { headers, data: { password: newPassword } })).status()).toBe(200);
+    expect((await newStudent.get("/api/classroom/student")).status()).toBe(200);
+    expect(await code(await oldStudent.get("/api/classroom/student"))).toBe("SCHOOL_YEAR_CLOSED");
+
+    // Another server changes the operating year: this one still remembers 2027. The student of the year that now
+    // operates is checked against the database instead of being refused on that memory,
+    await settings.update({ activeYear: 2026, revision: FieldValue.increment(1) });
+    expect((await oldStudent.get("/api/classroom/student")).status()).toBe(200);
+    // and what that check read is what this server goes by from then on.
+    expect(await code(await newStudent.get("/api/classroom/student"))).toBe("SCHOOL_YEAR_CLOSED");
+    expect((await oldStudent.get("/api/classroom/student")).status()).toBe(200);
+  } finally { await Promise.all([oldStudent, newStudent].map((context) => context.dispose())); }
 });
 
 test("첫 입장 코드와 강사 계정도 운영 학년도만 따름", async ({ request, playwright }) => {
