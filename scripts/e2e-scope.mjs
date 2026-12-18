@@ -91,7 +91,7 @@ export const SMOKE_RELATED = [{
   patterns: [
     /^src\/lib\/classroom\/school-year\.mjs$/,
     /^src\/lib\/server\/(?:auth|school-years?)\.ts$/,
-    /^src\/components\/settings\/school-years\.tsx$/,
+    /^src\/components\/settings\/(?:school-years|instructor-classes)\.tsx$/,
     /^scripts\/(?:student-roster|recover-account)\.mjs$/,
     /^tests\/school-year\.spec\.ts$/
   ],

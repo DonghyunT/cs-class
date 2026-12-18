@@ -28,6 +28,8 @@ export interface SchoolYears {
   // Newest first. `locked` marks the year whose classes cannot be changed.
   years: { year: number; locked: boolean; grades: { grade: number; classCount: number; maxNumber: number }[] }[];
 }
+// The instructor's classes in the school year the teacher looks at. `exists` is false while there is no instructor account.
+export interface InstructorClasses { year: number; exists: boolean; classes: { id: string; name: string }[]; assigned: string[] }
 export interface ClassSettings {
   id: string;
   name: string;

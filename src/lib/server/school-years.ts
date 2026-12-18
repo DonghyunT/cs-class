@@ -1,9 +1,9 @@
 import "server-only";
 import { z } from "zod";
 import { FieldValue } from "firebase-admin/firestore";
-import { classIdFor, classIdsFor, classLabel, LEGACY_YEAR, SCHOOL_YEAR_COUNT_LIMIT, SCHOOL_YEAR_LIMITS, schoolYear, studentIdFor, studentYear, type SchoolSettings } from "../classroom/school-year.mjs";
-import type { ClassSettings, SchoolYears } from "../classroom/types";
-import { authorized, authorizedRead, identity, type Member } from "./auth";
+import { classIdFor, classIdsFor, classLabel, LEGACY_YEAR, SCHOOL_YEAR_COUNT_LIMIT, SCHOOL_YEAR_LIMITS, schoolYear, studentIdFor, studentYear, withYearClasses, type SchoolSettings } from "../classroom/school-year.mjs";
+import type { ClassSettings, InstructorClasses, SchoolYears } from "../classroom/types";
+import { authorized, authorizedRead, identity, requireWritableYear, type Account, type Member } from "./auth";
 import { admin } from "./firebase";
 import { requireCondition } from "./errors";
 import { revisionSchema } from "./learning";
@@ -16,8 +16,8 @@ const activateSchema = z.object({ revision: revisionSchema, year: yearSchema }).
 const viewSchema = z.object({ year: yearSchema }).strict();
 
 // Only the teacher manages school years; an instructor works in the operating year alone.
-function requireTeacher(account: Member) {
-  requireCondition(account.role === "teacher", 403, "TEACHER_ONLY", "학년도는 선생님 계정으로 관리해요.");
+function requireTeacher(account: Member, message = "학년도는 선생님 계정으로 관리해요.") {
+  requireCondition(account.role === "teacher", 403, "TEACHER_ONLY", message);
 }
 function listing(settings: SchoolSettings, account: Member): SchoolYears {
   return {
@@ -115,5 +115,45 @@ export async function viewSchoolYear(payload: unknown): Promise<SchoolYears> {
     requireCondition(schoolYear(settings, input.year), 404, "YEAR_NOT_FOUND", "준비되지 않은 학년도예요.");
     tx.update(admin().db.collection("csAccounts").doc(account.uid), { viewYear: input.year === settings.activeYear ? FieldValue.delete() : input.year });
     return listing(settings, { ...account, schoolYear: input.year });
+  });
+}
+
+// The one instructor account signs in with the staff password (see loginPassword).
+const INSTRUCTOR_UID = "instructor";
+const instructorOnly = "강사 담당 반은 선생님 계정으로 정해요.";
+const classList = z.array(z.string().max(20)).max(SCHOOL_YEAR_LIMITS.grade[1] * SCHOOL_YEAR_LIMITS.classCount[1]).refine((ids) => new Set(ids).size === ids.length);
+const instructorSchema = z.object({ year: yearSchema, expected: classList, classIds: classList }).strict();
+const instructorRef = () => admin().db.collection("csAccounts").doc(INSTRUCTOR_UID);
+// The classes of the year the teacher looks at, and which of them the instructor holds.
+function instructorClasses(settings: SchoolSettings, year: number, stored: Account | undefined): InstructorClasses {
+  const classes = classIdsFor(year, schoolYear(settings, year)!), exists = stored?.role === "instructor";
+  return { year, exists, classes: classes.map((id) => ({ id, name: classLabel(id) })), assigned: exists ? classes.filter((id) => stored.classIds.includes(id)) : [] };
+}
+export async function readInstructorClasses(): Promise<InstructorClasses> {
+  return authorizedRead(await identity(), async (tx, account) => {
+    requireTeacher(account, instructorOnly);
+    return instructorClasses(await schoolSettings(tx), account.schoolYear, (await tx.get(instructorRef())).data() as Account | undefined);
+  });
+}
+// Gives the instructor the chosen classes of the school year the teacher looks at; the instructor's classes of
+// other years stay as stored. The account has no revision, so `expected` (the assignment the screen showed) stands in
+// for one.
+export async function saveInstructorClasses(payload: unknown): Promise<InstructorClasses> {
+  const input = instructorSchema.parse(payload);
+  return authorized(await identity(), async (tx, account) => {
+    requireTeacher(account, instructorOnly);
+    requireWritableYear(account);
+    requireCondition(account.schoolYear === input.year, 409, "YEAR_CHANGED", "보는 학년도가 바뀌었어요. 화면을 새로 고친 뒤 다시 정해 주세요.");
+    const settings = await schoolSettings(tx), classes = classIdsFor(input.year, schoolYear(settings, input.year)!);
+    requireCondition(input.classIds.every((id) => classes.includes(id)), 400, "INVALID_CLASS", "이 학년도에 있는 반만 고를 수 있어요.");
+    const stored = (await tx.get(instructorRef())).data() as Account | undefined;
+    requireCondition(stored?.role === "instructor", 404, "INSTRUCTOR_NOT_FOUND", "강사 계정이 아직 없어요.");
+    const held = (ids: readonly string[]) => classes.filter((id) => ids.includes(id)).join();
+    // A lost acknowledgement can be retried: an assignment that already holds saves nothing.
+    if (held(stored.classIds) === held(input.classIds)) return instructorClasses(settings, input.year, stored);
+    requireCondition(held(stored.classIds) === held(input.expected), 409, "REVISION_CONFLICT", "다른 화면에서 강사 담당 반이 바뀌었어요. 최신 배정을 확인한 뒤 다시 정해 주세요.");
+    const classIds = withYearClasses(stored.classIds, input.year, classes.filter((id) => input.classIds.includes(id)));
+    tx.update(instructorRef(), { classIds });
+    return instructorClasses(settings, input.year, { ...stored, classIds });
   });
 }

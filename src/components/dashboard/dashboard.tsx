@@ -89,7 +89,7 @@ function Dashboard({ session, teacher, explicitClassId }: { session: Session; te
     </section>}
     <div className={styles.columns}><div className={styles.mainColumn}>{!teacher && <><StudentLessonProgress data={student} loading={loading && !error} /><StudentBadges data={student} loading={loading && !error} summary /></>}{teacher && <section className={`${styles.panel} ${styles.actionsPanel}`} aria-labelledby="actions-heading"><div className={styles.sectionHeading}><div className={styles.sectionTitle}><span className={`${styles.titleIcon} ${styles.actionIcon}`}><ListChecks size={19} aria-hidden="true" /></span><h2 id="actions-heading">교사가 확인할 일</h2></div><Link href={`/teacher/students${classId ? `?classId=${classId}` : ""}`}>학생 현황<ArrowRight size={15} aria-hidden="true" /></Link></div>
       {loading && !active && !error && <LoadingList label="담당 반의 기록을 불러오고 있어요." />}
-        {!session.classIds.length && <p className={styles.empty}>아직 담당 반이 없어요. 개인 할 일은 사용할 수 있어요.</p>}
+        {!session.classIds.length && <p className={styles.empty}>{session.role === "instructor" ? "아직 담당 반이 없어요. 선생님이 설정 화면에서 강사 담당 반을 정하면 보여요. 개인 할 일은 사용할 수 있어요." : "아직 담당 반이 없어요. 개인 할 일은 사용할 수 있어요."}</p>}
         {staff && staffLesson && <p className={styles.cardLesson}><BookOpen size={16} aria-hidden="true" />{staffLesson.title}</p>}
         {staff && staffLesson && <ClassProgress lesson={staffLesson} students={staff.students} checkedAt={updatedAt ?? 0} stagesOnly />}
         {staff && <>

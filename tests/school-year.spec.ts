@@ -32,6 +32,9 @@ async function activate(teacher: APIRequestContext, year: number) {
   return response.json();
 }
 const view = (teacher: APIRequestContext, year: number) => teacher.post(`${years}/view`, { headers, data: { year } });
+const assignment = "/api/classroom/instructor-classes";
+const instructorAccount = db.collection("csAccounts").doc("instructor");
+const assign = (staff: APIRequestContext, year: number, expected: string[], classIds: string[]) => staff.post(assignment, { headers, data: { year, expected, classIds } });
 // The teacher's account exists from the first Google sign-in on this emulator.
 async function clearViewYear() {
   const teacher = await auth.getUserByEmail(testEnv.CS_TEACHER_EMAILS).catch(() => null);
@@ -409,6 +412,202 @@ test("첫 입장 코드와 강사 계정도 운영 학년도만 따름", async (
   }
 });
 
+test("강사 담당 반 API는 교사만 쓰고, 보는 학년도의 반만 바꾸며 다른 학년도 배정을 지킴", async ({ request, playwright }) => {
+  const contexts = await Promise.all([1, 2, 3].map(() => playwright.request.newContext({ baseURL: "http://localhost:3000" })));
+  const [anonymous, instructor, student] = contexts;
+  const stored = async () => (await instructorAccount.get()).data()!.classIds as string[];
+  const seen = async () => (await (await instructor.get("/api/auth/session")).json()).session.classIds as string[];
+  try {
+    await readyTeacher(request);
+    expect((await anonymous.get(assignment)).status()).toBe(401);
+    expect((await instructor.post("/api/auth/login", { headers, data: { role: "instructor", studentId: "", password: testEnv.CS_TEST_INSTRUCTOR_PASSWORD } })).status()).toBe(200);
+    await resetStudent(request, studentId);
+    expect((await loginStudent(student, undefined, studentId)).status()).toBe(200);
+    expect((await student.post("/api/auth/password", { headers, data: { password: studentPassword } })).status()).toBe(200);
+    for (const other of [instructor, student]) {
+      expect(await code(await other.get(assignment))).toBe("TEACHER_ONLY");
+      const response = await assign(other, 2026, ["2-10", "2-11"], ["2-1"]);
+      expect(response.status()).toBe(403); expect(await code(response)).toBe("TEACHER_ONLY");
+    }
+
+    const first = await (await request.get(assignment)).json();
+    expect(first).toMatchObject({ year: 2026, exists: true, assigned: ["2-10", "2-11"] });
+    expect(first.classes).toHaveLength(11);
+    expect(first.classes[0]).toEqual({ id: "2-1", name: "2학년 1반" });
+
+    const valid = { year: 2026, expected: ["2-10", "2-11"], classIds: ["2-1"] };
+    expect((await request.post(assignment, { data: valid })).status()).toBe(403);
+    for (const wrong of [{ year: "2026" }, { year: 2025 }, { classIds: "2-1" }, { classIds: [1] }, { classIds: ["2".repeat(21)] }, { classIds: Array.from({ length: 61 }, (_, index) => `x-${index}`) }, { classIds: ["2-1", "2-1"] }, { expected: ["2-10", "2-10"] }, { expected: null }, { extra: 1 }]) {
+      expect((await request.post(assignment, { headers, data: { ...valid, ...wrong } })).status(), JSON.stringify(wrong)).toBe(400);
+    }
+    for (const classIds of [["2-12"], ["2027-2-1"], ["2-1", "3-1"], ["instructor"]]) expect(await code(await assign(request, 2026, valid.expected, classIds)), classIds.join()).toBe("INVALID_CLASS");
+    // The screen showed another assignment than the stored one.
+    const conflict = await assign(request, 2026, [], ["2-1"]);
+    expect(conflict.status()).toBe(409); expect(await code(conflict)).toBe("REVISION_CONFLICT");
+    // The year sent is not the one this teacher looks at.
+    const moved = await assign(request, 2027, [], []);
+    expect(moved.status()).toBe(409); expect(await code(moved)).toBe("YEAR_CHANGED");
+    expect(await stored()).toEqual(["2-10", "2-11"]);
+
+    // Saved in class order whatever order was sent, and the instructor's very next request follows.
+    expect(await seen()).toEqual(["2-10", "2-11"]);
+    const saved = await assign(request, 2026, ["2-11", "2-10"], ["2-3", "2-1"]);
+    expect(saved.status()).toBe(200);
+    expect((await saved.json()).assigned).toEqual(["2-1", "2-3"]);
+    expect(await stored()).toEqual(["2-1", "2-3"]);
+    expect(await seen()).toEqual(["2-1", "2-3"]);
+    expect((await instructor.get("/api/classroom/teacher?classId=2-10")).status()).toBe(403);
+    expect((await instructor.get("/api/classroom/teacher?classId=2-1")).status()).toBe(200);
+    // The same request again, as after a lost answer, changes nothing and is not a conflict.
+    expect((await assign(request, 2026, ["2-11", "2-10"], ["2-3", "2-1"])).status()).toBe(200);
+    expect(await stored()).toEqual(["2-1", "2-3"]);
+
+    // The next year is assigned before it operates, beside the operating year's classes.
+    await prepare(request);
+    expect((await view(request, 2027)).status()).toBe(200);
+    expect(await (await request.get(assignment)).json()).toEqual({ year: 2027, exists: true, classes: [1, 2, 3].map((classroom) => ({ id: `2027-2-${classroom}`, name: `2학년 ${classroom}반` })), assigned: [] });
+    expect(await code(await assign(request, 2026, ["2-1", "2-3"], []))).toBe("YEAR_CHANGED");
+    expect(await code(await assign(request, 2027, [], ["2-1"]))).toBe("INVALID_CLASS");
+    expect((await assign(request, 2027, [], ["2027-2-3", "2027-2-2"])).status()).toBe(200);
+    expect(await stored()).toEqual(["2-1", "2-3", "2027-2-2", "2027-2-3"]);
+    expect(await seen()).toEqual(["2-1", "2-3"]);
+    expect((await instructor.get("/api/classroom/teacher?classId=2027-2-2")).status()).toBe(403);
+    // A class the year loses is hidden at once. It comes back with the class, like a teacher's, until that year's
+    // assignment is saved again: a save keeps only what was chosen.
+    await prepare(request, 2);
+    expect((await (await request.get(assignment)).json()).assigned).toEqual(["2027-2-2"]);
+    await prepare(request, 3);
+    expect((await (await request.get(assignment)).json()).assigned).toEqual(["2027-2-2", "2027-2-3"]);
+    await prepare(request, 2);
+    // Two screens saving at once from the same assignment: one is told to look again.
+    const both = await Promise.all([assign(request, 2027, ["2027-2-2"], ["2027-2-1", "2027-2-2"]), assign(request, 2027, ["2027-2-2"], [])]);
+    expect(both.map((response) => response.status()).sort()).toEqual([200, 409]);
+    if (both[0].status() !== 200) expect((await assign(request, 2027, [], ["2027-2-1", "2027-2-2"])).status()).toBe(200);
+    expect(await stored()).toEqual(["2-1", "2-3", "2027-2-1", "2027-2-2"]);
+    await prepare(request, 3);
+    expect((await (await request.get(assignment)).json()).assigned).toEqual(["2027-2-1", "2027-2-2"]);
+    await prepare(request, 2);
+
+    // Once 2027 operates the instructor has its classes, and 2026 can only be read.
+    await activate(request, 2027);
+    expect(await seen()).toEqual(["2027-2-1", "2027-2-2"]);
+    expect((await instructor.get("/api/classroom/teacher?classId=2027-2-2")).status()).toBe(200);
+    expect((await instructor.get("/api/classroom/teacher?classId=2-1")).status()).toBe(403);
+    expect((await view(request, 2026)).status()).toBe(200);
+    expect(await (await request.get(assignment)).json()).toMatchObject({ year: 2026, assigned: ["2-1", "2-3"] });
+    const past = await assign(request, 2026, ["2-1", "2-3"], []);
+    expect(past.status()).toBe(403); expect(await code(past)).toBe("YEAR_READ_ONLY");
+    expect((await view(request, 2027)).status()).toBe(200);
+    expect((await assign(request, 2027, ["2027-2-1", "2027-2-2"], [])).status()).toBe(200);
+    expect(await stored()).toEqual(["2-1", "2-3"]);
+    expect(await seen()).toEqual([]);
+
+    // Without the instructor account there is nothing to assign, and none is created.
+    const account = (await instructorAccount.get()).data()!;
+    await instructorAccount.delete();
+    try {
+      expect(await (await request.get(assignment)).json()).toMatchObject({ year: 2027, exists: false, assigned: [] });
+      const missing = await assign(request, 2027, [], ["2027-2-1"]);
+      expect(missing.status()).toBe(404); expect(await code(missing)).toBe("INSTRUCTOR_NOT_FOUND");
+      expect((await instructorAccount.get()).exists).toBe(false);
+    } finally { await instructorAccount.set(account); }
+  } finally {
+    await instructorAccount.update({ classIds: ["2-10", "2-11"] });
+    await Promise.all(contexts.map((context) => context.dispose()));
+  }
+});
+
+test("설정 화면: 교사가 강사 담당 반을 학년도마다 정하고, 저장 전에는 학년도를 바꾸지 못하며 지난 학년도는 읽기만 함", async ({ page, playwright }) => {
+  const instructor = await playwright.request.newContext({ baseURL: "http://localhost:3000" });
+  try {
+    await readyTeacher(page.request);
+    await prepare(page.request);
+    expect((await instructor.post("/api/auth/login", { headers, data: { role: "instructor", studentId: "", password: testEnv.CS_TEST_INSTRUCTOR_PASSWORD } })).status()).toBe(200);
+    await page.goto("/teacher/settings");
+    await expect(page.getByRole("heading", { name: "내 계정과 학년도를 관리해요." })).toBeVisible();
+    const panel = page.getByRole("region", { name: "강사 담당 반", exact: true });
+    const years = page.getByRole("region", { name: "학년도", exact: true });
+    const group = panel.getByRole("group", { name: "2026학년도에서 강사가 맡을 반" });
+    await expect(group.getByRole("checkbox")).toHaveCount(11);
+    await expect(group.getByRole("checkbox", { checked: true })).toHaveCount(2);
+    await expect(group.getByRole("checkbox", { name: "2학년 10반" })).toBeChecked();
+    await expect(panel.getByText("저장하면 강사의 다음 조작부터 적용돼요.")).toBeVisible();
+    const save = panel.getByRole("button", { name: "담당 반 저장" });
+    await expect(save).toHaveAttribute("aria-disabled", "true");
+    await expect(panel.getByRole("button", { name: "되돌리기" })).toHaveCount(0);
+
+    // An unsaved choice holds the navigation and the year, and undoing lets both go.
+    await group.getByRole("checkbox", { name: "2학년 1반", exact: true }).check();
+    await expect(save).toHaveAttribute("aria-disabled", "false");
+    await page.getByRole("link", { name: "수행평가" }).click();
+    const guard = page.getByText("변경한 내용을 저장하거나 입력을 되돌린 뒤 이동해 주세요.");
+    await expect(guard).toBeVisible();
+    await years.getByRole("button", { name: "2027학년도 보기" }).click();
+    const hold = years.getByText("강사 담당 반에서 바꾼 내용을 저장하거나 되돌린 뒤 학년도를 바꿔 주세요.");
+    await expect(hold).toBeVisible();
+    await years.getByRole("button", { name: "2027학년도를 운영 학년도로 바꾸기" }).click();
+    await expect(page.getByRole("alertdialog")).toHaveCount(0);
+    await expect(page.getByRole("banner").getByText("2026학년도", { exact: true })).toBeVisible();
+    await panel.getByRole("button", { name: "되돌리기" }).click();
+    await expect(hold).toHaveCount(0);
+    await expect(guard).toHaveCount(0);
+    await expect(group.getByRole("checkbox", { name: "2학년 1반", exact: true })).not.toBeChecked();
+
+    await group.getByRole("checkbox", { name: "2학년 1반", exact: true }).check();
+    await group.getByRole("checkbox", { name: "2학년 10반" }).uncheck();
+    await save.click();
+    await expect(panel.getByRole("status")).toHaveText("2026학년도 강사 담당 반을 2학년 1반, 2학년 11반으로 정했어요.");
+    await expect(save).toHaveAttribute("aria-disabled", "true");
+    expect((await (await instructor.get("/api/auth/session")).json()).session.classIds).toEqual(["2-1", "2-11"]);
+
+    // Another screen changed the assignment meanwhile: the newest one is fetched before choosing again.
+    await instructorAccount.update({ classIds: ["2-5"] });
+    await group.getByRole("checkbox", { name: "2학년 2반", exact: true }).check();
+    await save.click();
+    await expect(panel.getByRole("alert")).toContainText("다른 화면에서 강사 담당 반이 바뀌었어요.");
+    await panel.getByRole("button", { name: "최신 배정 불러오기" }).click();
+    await expect(group.getByRole("checkbox", { checked: true })).toHaveCount(1);
+    await expect(group.getByRole("checkbox", { name: "2학년 5반" })).toBeChecked();
+    await expect(panel.getByRole("alert")).toHaveCount(0);
+    // Leaving the instructor with no class says so on the button and afterwards.
+    await group.getByRole("checkbox", { name: "2학년 5반" }).uncheck();
+    await panel.getByRole("button", { name: "담당 반 없이 저장" }).click();
+    await expect(panel.getByRole("status")).toHaveText("2026학년도 강사 담당 반을 모두 뺐어요.");
+    expect((await instructorAccount.get()).data()!.classIds).toEqual([]);
+    await group.getByRole("checkbox", { name: "2학년 10반" }).check();
+    await group.getByRole("checkbox", { name: "2학년 11반" }).check();
+    await save.click();
+    await expect(panel.getByRole("status")).toHaveText("2026학년도 강사 담당 반을 2학년 10반, 2학년 11반으로 정했어요.");
+
+    // The year being prepared gets its own classes, which the instructor sees once it operates.
+    await years.getByRole("button", { name: "2027학년도 보기" }).click();
+    const next = panel.getByRole("group", { name: "2027학년도에서 강사가 맡을 반" });
+    await expect(next.getByRole("checkbox")).toHaveCount(3);
+    await expect(next.getByRole("checkbox", { checked: true })).toHaveCount(0);
+    await expect(panel.getByText("운영 학년도를 2027학년도로 바꾸면 그때부터 강사가 이 반을 봐요.")).toBeVisible();
+    await next.getByRole("checkbox", { name: "2학년 2반" }).check();
+    await panel.getByRole("button", { name: "담당 반 저장" }).click();
+    await expect(panel.getByRole("status")).toHaveText("2027학년도 강사 담당 반을 2학년 2반으로 정했어요.");
+    expect((await instructorAccount.get()).data()!.classIds).toEqual(["2-10", "2-11", "2027-2-2"]);
+    expect((await (await instructor.get("/api/auth/session")).json()).session.classIds).toEqual(["2-10", "2-11"]);
+    await years.getByRole("button", { name: "2027학년도를 운영 학년도로 바꾸기" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "2027학년도로 바꾸기" }).click();
+    await expect(years.getByRole("status")).toHaveText("운영 학년도를 2027학년도로 바꿨어요.");
+    expect((await (await instructor.get("/api/auth/session")).json()).session.classIds).toEqual(["2027-2-2"]);
+    await expect(next.getByRole("checkbox", { name: "2학년 2반" })).toBeChecked();
+    await expect(panel.getByText("저장하면 강사의 다음 조작부터 적용돼요.")).toBeVisible();
+
+    // A past year shows what was assigned as a sentence, with nothing to change.
+    await years.getByRole("button", { name: "2026학년도 보기" }).click();
+    await expect(panel.getByText("2026학년도에 강사가 맡은 반은 2학년 10반, 2학년 11반이에요. 지난 학년도라서 보기만 할 수 있어요.")).toBeVisible();
+    await expect(panel.getByRole("checkbox")).toHaveCount(0);
+    await expect(panel.getByRole("button")).toHaveCount(0);
+  } finally {
+    await instructorAccount.update({ classIds: ["2-10", "2-11"] });
+    await instructor.dispose();
+  }
+});
+
 test("설정 화면: 교사만 학년도를 준비·전환하고, 다음 학년도는 미리 준비하되 로그인 수단은 못 만들고 지난 학년도는 보기만 함", async ({ page }) => {
   await readyTeacher(page.request);
   await page.goto("/teacher/settings");
@@ -521,13 +720,14 @@ test("설정 화면: 교사만 학년도를 준비·전환하고, 다음 학년�
   await expect(preparation.getByRole("link", { name: "2학년 1반 설정 열기" })).toBeVisible();
 });
 
-test("강사와 학생의 설정 화면에는 학년도가 없음", async ({ page }) => {
+test("강사와 학생의 설정 화면에는 학년도와 강사 담당 반이 없음", async ({ page }) => {
   await localOnly(page.request);
   expect((await page.request.post("/api/auth/login", { headers, data: { role: "instructor", studentId: "", password: testEnv.CS_TEST_INSTRUCTOR_PASSWORD } })).status()).toBe(200);
   await page.goto("/teacher/settings");
   await expect(page.getByRole("heading", { name: "내 계정을 관리해요." })).toBeVisible();
   await expect(page.getByRole("heading", { name: "닉네임" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "학년도" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "강사 담당 반" })).toHaveCount(0);
 });
 
 test("학생 로그인 화면은 서버와 같이 1~3학년 학번을 받음", async ({ page }) => {

@@ -15,6 +15,7 @@ test("shared progress, save and login files add the specs that pin them to autom
     ["src/lib/server/auth.ts", ["auth-security", "guest-login", "school-year"]],
     ["src/lib/classroom/school-year.mjs", ["school-year"]],
     ["src/lib/server/school-years.ts", ["school-year"]],
+    ["src/components/settings/instructor-classes.tsx", ["school-year"]],
     ["scripts/student-roster.mjs", ["school-year"]],
   ];
   for (const [file, specs] of groups) {

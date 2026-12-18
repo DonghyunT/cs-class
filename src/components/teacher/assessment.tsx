@@ -19,7 +19,7 @@ import styles from "./assessment.module.css";
 
 export function TeacherAssessmentView({ classId }: { classId?: string }) {
   const { session } = useSession();
-  return <AppShell title="수행평가 진행률" teacher>{session && session.role !== "student" && (session.classIds.length ? <Assessment key={`${session.uid}:${classId}`} classId={classId} /> : <div className={teacher.empty}><Users size={28} aria-hidden="true" /><h1>아직 담당 반이 없어요.</h1><p>담당 반이 연결되면 수행평가 진행률을 확인할 수 있어요.</p></div>)}</AppShell>;
+  return <AppShell title="수행평가 진행률" teacher>{session && session.role !== "student" && (session.classIds.length ? <Assessment key={`${session.uid}:${classId}`} classId={classId} /> : <div className={teacher.empty}><Users size={28} aria-hidden="true" /><h1>아직 담당 반이 없어요.</h1><p>{session.role === "instructor" ? "선생님이 설정 화면에서 강사 담당 반을 정하면 수행평가 진행률을 확인할 수 있어요." : "담당 반이 연결되면 수행평가 진행률을 확인할 수 있어요."}</p></div>)}</AppShell>;
 }
 
 function Assessment({ classId }: { classId?: string }) {
