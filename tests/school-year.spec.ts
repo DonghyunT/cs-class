@@ -773,3 +773,98 @@ test("학생 로그인 화면은 서버와 같이 1~3학년 학번을 받음", a
     expect(await input.evaluate((node: HTMLInputElement) => node.validity.valid), value).toBe(valid);
   }
 });
+
+// A class with one listed student and one open regular lesson, put back as it was afterwards.
+async function withListedStudent(classId: string, listedId: string, run: () => Promise<void>) {
+  const classRef = db.collection("csClasses").doc(classId), account = db.collection("csAccounts").doc(`stale-${listedId}`);
+  const original = await classRef.get();
+  await classRef.set({ id: classId, name: `2학년 ${classId.split("-")[1]}반`, revision: 0, currentLessonId: regular.id, openedLessonIds: [regular.id] });
+  await account.set({ uid: account.id, role: "student", studentId: listedId, classId, classIds: [], mustChangePassword: false, disabled: false, authVersion: 0, authBusy: null, session: null });
+  try { await run(); } finally {
+    await account.delete();
+    if (original.exists) await classRef.set(original.data()!); else await classRef.delete();
+  }
+}
+// The page asks the server who it is every three minutes; this is how a screen left open hears of a change made elsewhere.
+const SESSION_CHECK_MS = 3 * 60_000 + 1000;
+
+test("열어 둔 교사 화면: 다른 곳에서 학년도를 바꾸면 그 반의 기록을 비우고 지금 학년도의 반을 다시 읽음", async ({ page }) => {
+  test.slow();
+  await readyTeacher(page.request);
+  await prepare(page.request);
+  await withListedStudent(oldClass, "20330", async () => {
+    await page.clock.install({ time: new Date() });
+    // The menu always puts the class in the address, so that is the screen left open.
+    await page.goto(`/teacher/assessment?classId=${oldClass}`);
+    await expect(page.getByRole("heading", { level: 1, name: "수행평가 진행률" })).toBeVisible();
+    await page.getByRole("button", { name: "진행률 불러오기", exact: true }).click();
+    const table = page.getByRole("table", { name: "2학년 3반 수행평가 진행률" });
+    await page.getByRole("checkbox", { name: "학번·닉네임 보기" }).check();
+    await expect(table.getByRole("rowheader", { name: "20330" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "엑셀 내려받기" })).toBeEnabled();
+
+    // Another tab of this browser looks at 2027. This screen follows at its next session check: no 2026 row or
+    // download is left under the 2027 heading, and it reads that year's first class (the picker's list is that answer's).
+    expect((await view(page.request, 2027)).status()).toBe(200);
+    await page.clock.fastForward(SESSION_CHECK_MS);
+    await expect(page.getByText("2027학년도", { exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "수행평가 진도율" })).toBeVisible();
+    await expect(page.getByRole("combobox", { name: "담당 반" })).toHaveText("2학년 1반");
+    await expect(page.getByRole("table")).toHaveCount(0);
+    await expect(page.getByText("20330")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "엑셀 내려받기" })).toHaveCount(0);
+    await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
+    // The address follows as it does for a picked class, so a reload opens the same class.
+    await expect(page).toHaveURL(/\/teacher\/assessment\?classId=2027-2-1$/);
+
+    // Back in 2026 it moves the same way: to a class of that year, with nothing of the class before brought back.
+    expect((await view(page.request, 2026)).status()).toBe(200);
+    await page.clock.fastForward(SESSION_CHECK_MS);
+    await expect(page.getByText("2026학년도", { exact: true })).toBeVisible();
+    await expect(page.getByRole("combobox", { name: "담당 반" })).toHaveText("2학년 1반");
+    await expect(page).toHaveURL(/\/teacher\/assessment\?classId=2-1$/);
+    await expect(page.getByRole("heading", { level: 1, name: "수행평가 진행률" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "진행률 불러오기", exact: true })).toBeVisible();
+    await expect(page.getByRole("table")).toHaveCount(0);
+
+    // The student list shares the class choice, here across the change of the operating year.
+    await page.goto(`/teacher/students?classId=${oldClass}`);
+    await expect(page.getByText("20330").first()).toBeVisible();
+    await activate(page.request, 2027);
+    await page.clock.fastForward(SESSION_CHECK_MS);
+    await expect(page.getByText("2027학년도", { exact: true })).toBeVisible();
+    await expect(page.getByRole("combobox", { name: "담당 반" })).toHaveText("2학년 1반");
+    await expect(page.getByText("20330")).toHaveCount(0);
+  });
+});
+
+test("열어 둔 강사 화면: 보던 반이 담당에서 빠지면 그 반의 기록을 비우고 남은 담당 반을 보여 줌", async ({ page, playwright }) => {
+  test.slow();
+  const teacher = await playwright.request.newContext({ baseURL: "http://localhost:3000" });
+  try {
+    await readyTeacher(teacher);
+    await instructorAccount.update({ classIds: ["2-10", "2-11"] });
+    expect((await page.request.post("/api/auth/login", { headers, data: { role: "instructor", studentId: "", password: testEnv.CS_TEST_INSTRUCTOR_PASSWORD } })).status()).toBe(200);
+    await withListedStudent("2-11", "21130", async () => {
+      await page.clock.install({ time: new Date() });
+      await page.goto("/teacher/students?classId=2-11");
+      await expect(page.getByRole("combobox", { name: "담당 반" })).toHaveText("2학년 11반");
+      await expect(page.getByText("21130").first()).toBeVisible();
+
+      expect((await assign(teacher, 2026, ["2-10", "2-11"], ["2-10"])).status()).toBe(200);
+      await page.clock.fastForward(SESSION_CHECK_MS);
+      await expect(page.getByRole("combobox", { name: "담당 반" })).toHaveText("2학년 10반");
+      await expect(page).toHaveURL(/\/teacher\/students\?classId=2-10$/);
+      await expect(page.getByText("21130")).toHaveCount(0);
+      await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
+
+      // With no class left there is nothing to move to.
+      expect((await assign(teacher, 2026, ["2-10"], [])).status()).toBe(200);
+      await page.clock.fastForward(SESSION_CHECK_MS);
+      await expect(page.getByRole("heading", { name: "아직 담당 반이 없어요." })).toBeVisible();
+    });
+  } finally {
+    await instructorAccount.update({ classIds: ["2-10", "2-11"] });
+    await teacher.dispose();
+  }
+});
