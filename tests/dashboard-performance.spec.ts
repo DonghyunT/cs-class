@@ -3,7 +3,9 @@ import { writeFile } from "node:fs/promises";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { db, localOnly, readyStudent, readyTeacher } from "./emulator";
 import { LESSONS, RELEASED_LESSONS } from "../src/lib/classroom/catalog";
-import { emptyWork } from "../src/lib/classroom/progress";
+import { emptyWork, studentWorkSummary } from "../src/lib/classroom/progress";
+import { missionsFor } from "../src/lib/classroom/programming-entry";
+import { initialReviewProject } from "../src/lib/classroom/review/project";
 
 const lessonId = "programming-13";
 
@@ -75,8 +77,12 @@ test("대시보드 성능: 동일 빌드·11개 반·30명·첫 관찰과 반복
     const teacherValue = await (await teacher.request.get("/api/classroom/teacher?classId=2-1")).json();
     expect(teacherValue.students.map((item: { studentId: string }) => item.studentId)).toEqual(data.ids);
     expect(Object.keys(studentValue.work)).toEqual(RELEASED_LESSONS.map((lesson) => lesson.id));
-    expect(studentValue.work[lessonId]).toMatchObject({ revision: 2, draft: { stage: "quiz" } });
-    for (const lesson of RELEASED_LESSONS.filter((item) => item.id !== lessonId)) expect(studentValue.work[lesson.id]).toEqual(emptyWork(lesson));
+    expect(studentValue.work[lessonId]).toMatchObject({ revision: 2, stage: "quiz", validated: false, submission: null });
+    expect(studentValue.work[lessonId].draft).toBeUndefined();
+    expect(studentValue.work[lessonId].validation).toBeUndefined();
+    expect(studentValue.work[lessonId].conceptFeedback).toBeUndefined();
+    expect(studentValue.work[lessonId].quizFeedback).toBeUndefined();
+    for (const lesson of RELEASED_LESSONS.filter((item) => item.id !== lessonId)) expect(studentValue.work[lesson.id]).toEqual(studentWorkSummary(lesson));
     const report = {
       environment: process.env.CI ? "local-production-build" : "local-development",
       label: process.env.CS_PERF_LABEL ?? "verification",
@@ -122,4 +128,103 @@ test("일괄 조회 경계: 빈 반·열린 수업 없음·누락 작품·누락
     expect((await page.request.get("/api/classroom/teacher?classId=2-1")).status()).toBe(403);
     expect((await page.request.get("/api/classroom/schedule?classId=2-2")).status()).toBe(403);
   } finally { await teacher.close(); await data.restore(); }
+});
+
+test("학생 대시보드는 큰 엔트리 작품과 피드백을 빼고 배지·이어하기 요약만 돌려준다", async ({ page }) => {
+  await readyStudent(page.request);
+  const loops = LESSONS.find((lesson) => lesson.id === "loops")!;
+  const abstraction = LESSONS.find((lesson) => lesson.id === "review-abstraction")!;
+  const docIds = ["loops", "review-abstraction"];
+  const paths = ["csClasses/2-1", ...docIds.map((id) => `csWork/student-20101__${id}`)];
+  const previous = await db.getAll(...paths.map((path) => db.doc(path)));
+  try {
+    await db.doc("csClasses/2-1").update({ openedLessonIds: RELEASED_LESSONS.map((l) => l.id), currentLessonId: loops.id });
+    const hugeProject = JSON.stringify({ objects: [{ name: "dog", script: "A".repeat(40_000) }] });
+    const loopsWork = {
+      ...emptyWork(loops),
+      uid: "student-20101",
+      classId: "2-1",
+      revision: 4,
+      updatedAt: 1_700_000_000_000,
+      conceptSolved: loops.concepts.map((c) => c.id),
+      conceptFeedback: { [loops.concepts[0].id]: { correct: true, message: "ok" } },
+      quizSolved: loops.quiz.map((q) => q.id),
+      quizRound: 2,
+      quizFeedback: { [loops.quiz[0].id]: { correct: true, message: "ok" } },
+      draft: {
+        stage: "practice" as const,
+        conceptAnswers: {},
+        quizAnswers: {},
+        practiceOrder: [],
+        entryProject: hugeProject,
+        programming: {
+          mission: "safe",
+          projects: { square: hugeProject, safe: hugeProject },
+          reflection: "반복 조건을 잘 정리했어요",
+        },
+      },
+      validation: { passed: true, message: "ok", order: [], entryProject: hugeProject },
+      missions: Object.fromEntries(missionsFor("loops").map((m) => [m.id, { validation: { passed: true, message: "ok", order: [], entryProject: hugeProject }, submission: { id: `sub-${m.id}`, order: [], entryProject: hugeProject, submittedAt: 1_700_000_000_000 } }])),
+    };
+    const abstractionWork = {
+      ...emptyWork(abstraction),
+      uid: "student-20101",
+      classId: "2-1",
+      revision: 2,
+      updatedAt: 1_700_000_001_000,
+      draft: {
+        stage: "practice" as const,
+        conceptAnswers: {},
+        quizAnswers: {},
+        practiceOrder: [],
+        reviewProject: { ...initialReviewProject("abstraction"), current: "B".repeat(10_000) },
+      },
+      validation: { passed: true, message: "ok", order: [] },
+      submission: { id: "abs-sub", order: [], submittedAt: 1_700_000_001_000, reviewProject: { ...initialReviewProject("abstraction"), goal: "C".repeat(5_000) } },
+      review: { id: "rev-1", project: { ...initialReviewProject("abstraction"), goal: "D".repeat(5_000) }, status: "pending", message: "ok", requestedAt: 1_700_000_001_000 },
+      aiReview: { project: { ...initialReviewProject("abstraction"), goal: "E".repeat(5_000) }, verdict: "pass", message: "ok" },
+    };
+    await db.doc(`csWork/student-20101__${loops.id}`).set(loopsWork);
+    await db.doc(`csWork/student-20101__${abstraction.id}`).set(abstractionWork);
+
+    const response = await page.request.get("/api/classroom/student");
+    expect(response.status()).toBe(200);
+    const body = await response.text();
+    expect(body).not.toContain("A".repeat(200));
+    expect(body).not.toContain("B".repeat(200));
+    expect(body).not.toContain("C".repeat(200));
+    expect(body).not.toContain("D".repeat(200));
+    expect(body).not.toContain("E".repeat(200));
+    const payload = JSON.parse(body);
+    const workJson = JSON.stringify(payload.work);
+    expect(Buffer.byteLength(workJson)).toBeLessThan(10_000);
+    for (const forbidden of ["\"draft\"", "\"entryProject\"", "\"projects\"", "\"reviewProject\"", "\"conceptFeedback\"", "\"quizFeedback\"", "\"aiReview\"", "\"review\"", "\"validation\"", "\"submittedAt\""]) {
+      expect(workJson).not.toContain(forbidden);
+    }
+    expect(payload.work[loops.id]).toEqual({
+      lessonId: loops.id,
+      revision: 4,
+      conceptSolved: loopsWork.conceptSolved,
+      quizSolved: loopsWork.quizSolved,
+      quizRound: 2,
+      updatedAt: 1_700_000_000_000,
+      stage: "practice",
+      mission: "safe",
+      hasReflection: true,
+      validated: true,
+      submission: null,
+      missions: Object.fromEntries(missionsFor("loops").map((m) => [m.id, { submission: { id: `sub-${m.id}` } }])),
+    });
+    expect(payload.work[abstraction.id]).toMatchObject({
+      lessonId: abstraction.id,
+      revision: 2,
+      stage: "practice",
+      validated: true,
+      submission: { id: "abs-sub" },
+    });
+  } finally {
+    const restore = db.batch();
+    for (const snap of previous) { if (snap.exists) restore.set(snap.ref, snap.data()!); else restore.delete(snap.ref); }
+    await restore.commit();
+  }
 });

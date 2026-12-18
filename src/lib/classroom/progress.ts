@@ -1,6 +1,6 @@
 import { parseEntryProject } from "./entry-project";
-import { missionStarter, missionsFor, programmingProjectMatches, requiredMissionsFor } from "./programming-entry";
-import type { Lesson, Progress, Question, Stage, Submission, ValidationResult, Work, WorkDraft, WorkSummary } from "./types";
+import { isLessonMission, missionStarter, missionsFor, programmingProjectMatches, requiredMissionsFor } from "./programming-entry";
+import type { Lesson, Progress, Question, Stage, StudentWorkSummary, Submission, ValidationResult, Work, WorkDraft, WorkSummary } from "./types";
 import { validAssembly } from "./assemble";
 import { initialReviewProject, isReviewType, sameReviewProject, reviewMissionIds } from "./review/project";
 
@@ -26,7 +26,7 @@ export function stageIn(lesson: Lesson, stage: Stage): Stage {
   return stages.includes(stage) ? stage : stages[0] ?? stage;
 }
 export const STATUS_LABELS ={ "not-started": "시작 전", "in-progress": "진행 중", completed: "완료" };
-export function submissionCountFor(lesson: Lesson, work?: Work | WorkSummary | null): number {
+export function submissionCountFor(lesson: Lesson, work?: Work | WorkSummary | StudentWorkSummary | null): number {
   if (!hasPractice(lesson)) return 0;
   return lesson.practice.type === "flowchart" ? reviewMissionIds.filter(id => work?.missions?.[id]?.submission).length : lesson.practice.type === "programming" ? missionsFor(lesson.id).filter((mission) => work?.missions?.[mission.id]?.submission).length : work?.submission ? 1 : 0;
 }
@@ -39,6 +39,30 @@ export function latestSubmissionAtFor(lesson: Lesson, work?: Work | WorkSummary 
 // A retry round lists only the questions still wrong; once all are solved the whole quiz comes back to look over.
 export function shownQuizIds(lesson: Lesson, work: Pick<Work, "quizRoundIds" | "quizSolved">): string[] {
   return lesson.quiz.length && lesson.quiz.every((question) => work.quizSolved.includes(question.id)) ? lesson.quiz.map((question) => question.id) : work.quizRoundIds;
+}
+export function studentWorkSummary(lesson: Lesson, data?: Partial<Work> | null): StudentWorkSummary {
+  const programming = lesson.practice.type === "programming";
+  const rawMission = data?.draft?.programming?.mission;
+  const mission = programming ? (rawMission && isLessonMission(lesson.id, rawMission) ? rawMission : missionsFor(lesson.id)[0]?.id) : undefined;
+  const reflection = data?.draft?.programming?.reflection;
+  const hasReflection = programming && typeof reflection === "string" && Boolean(reflection.trim());
+  const missions = data?.missions
+    ? Object.fromEntries(Object.entries(data.missions).flatMap(([id, record]) => record?.submission?.id ? [[id, { submission: { id: record.submission.id } }]] : []))
+    : undefined;
+  return {
+    lessonId: lesson.id,
+    revision: typeof data?.revision === "number" ? data.revision : 0,
+    conceptSolved: Array.isArray(data?.conceptSolved) ? data.conceptSolved : [],
+    quizSolved: Array.isArray(data?.quizSolved) ? data.quizSolved : [],
+    quizRound: typeof data?.quizRound === "number" ? data.quizRound : 1,
+    updatedAt: typeof data?.updatedAt === "number" ? data.updatedAt : null,
+    stage: stageIn(lesson, data?.draft?.stage ?? (lesson.practice.type === "festival" ? "practice" : "concept")),
+    ...(mission ? { mission } : {}),
+    ...(hasReflection ? { hasReflection: true } : {}),
+    validated: Boolean(data?.validation?.passed),
+    submission: data?.submission?.id ? { id: data.submission.id } : null,
+    ...(missions && Object.keys(missions).length ? { missions } : {}),
+  };
 }
 export function emptyWork(lesson: Lesson): Work {
   return {

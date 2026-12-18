@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { LESSONS } from "../src/lib/classroom/catalog";
 import { badgeKey, badgesFor, lessonBadgesFor, remainingFor, seenKeys } from "../src/lib/classroom/achievements";
-import { emptyWork } from "../src/lib/classroom/progress";
+import { emptyWork, studentWorkSummary } from "../src/lib/classroom/progress";
 import { requiredMissionsFor } from "../src/lib/classroom/programming-entry";
 import type { Lesson, Work } from "../src/lib/classroom/types";
 
@@ -134,4 +134,6 @@ test("축제 복습 게임은 복습 완주 배지를 주지 않고 분모에서
   expect(review([...reviews, festival], finished)).toMatchObject({ count: 2, total: 2, lessons: reviews.map(item => item.title) });
   expect(review([festival], { [festival.id]: done(festival) })).toBeUndefined();
   expect(review([...reviews, festival], { [sandwich.id]: done(sandwich) })).toMatchObject({ count: 1, total: 2 });
+  const summaryWork = Object.fromEntries([...reviews, festival].map(item => [item.id, studentWorkSummary(item, finished[item.id])]));
+  expect(badgesFor([...reviews, festival], summaryWork)).toEqual(badgesFor([...reviews, festival], finished));
 });

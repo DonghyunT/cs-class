@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Award, BookCheck, Compass, Crown, Flame, Footprints, Lock, Palette, PenLine, Puzzle, Sprout, Stamp, Target, Trophy, Zap, type LucideIcon } from "lucide-react";
 import { Skeleton } from "@/components/ui/loading-state";
 import { badgeKey, badgesFor, badgeTitle, lessonBadgesFor, stampsOf, STAMPS, type Badge, type BadgeId } from "@/lib/classroom/achievements";
-import type { Lesson, StudentDashboard, Work } from "@/lib/classroom/types";
+import type { Lesson, StudentDashboard, StudentWorkSummary, Work } from "@/lib/classroom/types";
 import styles from "./badges.module.css";
 
 const ICONS: Record<BadgeId, LucideIcon> = { "first-step": Footprints, "first-work": Palette, concepts: Compass, "perfect-quiz": Target, missions: Puzzle, challenge: Flame, "lesson-complete": Trophy, "review-complete": BookCheck, stamps: Stamp, "all-clear": Crown, comeback: Sprout, reflection: PenLine, streak: Zap };
@@ -17,7 +17,7 @@ function Stars({ count }: { count: number }) {
   return <span className={styles.stars} role="img" aria-label={`별 5개 중 ${count}개`}>{[1, 2, 3, 4, 5].map(step => <span key={step} aria-hidden="true" data-on={step <= count}>★</span>)}</span>;
 }
 
-function StampRow({ lesson, work }: { lesson: Lesson; work: Work | undefined }) {
+function StampRow({ lesson, work }: { lesson: Lesson; work: Work | StudentWorkSummary | undefined }) {
   const earned = lessonBadgesFor(lesson, work);
   return <ul className={styles.stamps} aria-label={`${lesson.title} 도장`}>{stampsOf(lesson).map(id => {
     const Icon = ICONS[id], on = earned.includes(id);

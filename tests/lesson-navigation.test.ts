@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { RELEASED_LESSONS } from "../src/lib/classroom/catalog";
 import { prioritizedLessons, resumeLabelFor, resumeStageFor } from "../src/lib/classroom/lesson-navigation";
-import { emptyWork } from "../src/lib/classroom/progress";
+import { emptyWork, studentWorkSummary } from "../src/lib/classroom/progress";
 
 const ids = (currentLessonId: string | null) => prioritizedLessons(RELEASED_LESSONS, currentLessonId).map(lesson => lesson.id);
 
@@ -33,4 +33,7 @@ test("이어하기는 끝난 단계 대신 남은 첫 단계를 열고, 하던 �
   const reviewed = emptyWork(review);
   reviewed.conceptSolved = review.concepts.map(concept => concept.id);
   expect(resumeStageFor(review, reviewed)).toBe(reviewed.draft.stage);
+  const summary = studentWorkSummary(lesson, work);
+  expect(resumeStageFor(lesson, summary)).toBe(resumeStageFor(lesson, work));
+  expect(resumeLabelFor(lesson, summary)).toBe(resumeLabelFor(lesson, work));
 });

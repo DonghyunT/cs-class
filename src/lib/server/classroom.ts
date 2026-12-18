@@ -3,9 +3,9 @@ import { z } from "zod";
 import { FieldPath, type Transaction } from "firebase-admin/firestore";
 import { RELEASED_LESSONS, findLesson, lessonsFor } from "../classroom/catalog";
 import { curriculumOfClass, regularIdsOf, termOn, yearOfClass } from "../classroom/curriculum";
-import { dropStaleAnswers, emptyWork, practiceMatches, progressFor, submissionTimes } from "../classroom/progress";
+import { dropStaleAnswers, emptyWork, practiceMatches, progressFor, studentWorkSummary, submissionTimes } from "../classroom/progress";
 import { isLessonMission, missionsFor, programmingProjectMatches, requiredMissionsFor } from "../classroom/programming-entry";
-import type { ClassSettings, ExcusedAbsences, ExcusedLesson, ExcusedLogEntry, Lesson, StudentDashboard, TeacherAssessment, TeacherDashboard, Work, WorkSummary } from "../classroom/types";
+import type { ClassSettings, ExcusedAbsences, ExcusedLesson, ExcusedLogEntry, Lesson, StudentDashboard, StudentWorkSummary, TeacherAssessment, TeacherDashboard, Work, WorkSummary } from "../classroom/types";
 import { EXCUSED_LOG_LIMIT, EXCUSED_MEMO_LIMIT, EXCUSED_REASONS } from "../classroom/assessment";
 import { isTrialStudentId } from "../classroom/school-year.mjs";
 import { randomUUID } from "node:crypto";
@@ -50,9 +50,10 @@ export async function studentDashboard(): Promise<StudentDashboard> {
     const classroom = await studentClass(tx, account);
     const curriculum = curriculumOfClass(classroom.id);
     const lessons = lessonsFor(curriculum).filter((lesson) => classroom.openedLessonIds.includes(lesson.id));
-    const work: Record<string, Work> = {};
-    const snapshots = lessons.length ? await tx.getAll(...lessons.map((lesson) => workRef(account.uid, lesson.id))) : [];
-    lessons.forEach((lesson, index) => { work[lesson.id] = toWork(snapshots[index].data() as StoredWork | undefined, lesson.id); });
+    const work: Record<string, StudentWorkSummary> = {};
+    // Only what dashboard cards, badges and resume labels read: a work document's drafts alone can reach 160KB.
+    const snapshots = lessons.length ? await tx.getAll(...lessons.map((lesson) => workRef(account.uid, lesson.id)), { fieldMask: studentDashboardFieldPaths(lessons) }) : [];
+    lessons.forEach((lesson, index) => { work[lesson.id] = studentWorkSummary(lesson, snapshots[index].data() as Partial<StoredWork> | undefined); });
     // The term is told by this server's clock in Korean time, so a wrong clock on a student's device changes nothing.
     const today = new Date(Date.now() + 9 * 60 * 60_000).toISOString().slice(0, 10);
     return { classroom, lessons, work, curriculum: curriculum.id, term: termOn(yearOfClass(classroom.id), today) };
@@ -144,14 +145,36 @@ export async function teacherDashboard(classId?: string, lessonId?: string): Pro
     return { classrooms, lessons, classroom, selectedLessonId, students: records, offList, curriculum: curriculum.id };
   });
 }
+function addMissionSubmissionPaths(paths: Map<string, string | FieldPath>, lessons: readonly Lesson[], includeOptional: boolean) {
+  for (const lesson of lessons) {
+    const missionIds = lesson.practice.type === "programming"
+      ? (includeOptional ? missionsFor(lesson.id) : requiredMissionsFor(lesson.id)).map((mission) => mission.id)
+      : lesson.practice.type === "flowchart" ? reviewMissionIds : [];
+    for (const id of missionIds) paths.set(`missions/${id}`, new FieldPath("missions", id, "submission", "id"));
+  }
+}
+export function studentDashboardFieldPaths(lessons: readonly Lesson[]): (string | FieldPath)[] {
+  const paths = new Map<string, string | FieldPath>([
+    ["lessonId", "lessonId"],
+    ["revision", "revision"],
+    ["conceptSolved", "conceptSolved"],
+    ["quizSolved", "quizSolved"],
+    ["quizRound", "quizRound"],
+    ["updatedAt", "updatedAt"],
+    ["draft.stage", new FieldPath("draft", "stage")],
+    ["draft.programming.mission", new FieldPath("draft", "programming", "mission")],
+    ["draft.programming.reflection", new FieldPath("draft", "programming", "reflection")],
+    ["validation.passed", new FieldPath("validation", "passed")],
+    ["submission.id", new FieldPath("submission", "id")],
+  ]);
+  addMissionSubmissionPaths(paths, lessons, true);
+  return [...paths.values()];
+}
 // The fields of a work document that progressFor reads for these lessons: the answers solved, the one submission, and
 // the submission of each mission a programming or flowchart practice counts.
 export function progressFieldPaths(lessons: readonly Lesson[]): (string | FieldPath)[] {
   const paths = new Map<string, string | FieldPath>([["conceptSolved", "conceptSolved"], ["quizSolved", "quizSolved"], ["submission.id", "submission.id"]]);
-  for (const lesson of lessons) {
-    const missionIds = lesson.practice.type === "programming" ? requiredMissionsFor(lesson.id).map((mission) => mission.id) : lesson.practice.type === "flowchart" ? reviewMissionIds : [];
-    for (const id of missionIds) paths.set(`missions/${id}`, new FieldPath("missions", id, "submission", "id"));
-  }
+  addMissionSubmissionPaths(paths, lessons, false);
   return [...paths.values()];
 }
 export async function teacherAssessment(classId?: string, lessonsParam?: string): Promise<TeacherAssessment> {

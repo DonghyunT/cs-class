@@ -140,12 +140,20 @@ export interface StudentDashboard {
   classroom: ClassSettings;
   // The class's opened lessons as its school year's curriculum edition lists them (order, and which are optional reviews).
   lessons: Lesson[];
-  work: Record<string, Work>;
+  work: Record<string, StudentWorkSummary>;
   // The edition of the class's school year. Screens go by this, not by the session's year, which can lag.
   curriculum: CurriculumId;
   // The term of the school year on the server's day in Korea.
   term: 1 | 2;
 }
+export type StudentWorkSummary = Pick<Work, "lessonId" | "revision" | "conceptSolved" | "quizSolved" | "quizRound" | "updatedAt"> & {
+  stage: Stage;
+  mission?: string;
+  hasReflection?: boolean;
+  validated: boolean;
+  submission: Pick<Submission, "id"> | null;
+  missions?: Record<string, { submission: Pick<Submission, "id"> | null }>;
+};
 export interface StudentRow {
   uid: string;
   nickname?: string;

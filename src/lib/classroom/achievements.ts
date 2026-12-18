@@ -1,9 +1,9 @@
 import { missionsFor } from "./programming-entry";
 import { hasPractice, progressFor, stagesOf, submissionCountFor } from "./progress";
-import type { Lesson, Work } from "./types";
+import type { Lesson, StudentWorkSummary, Work } from "./types";
 
-// Needs the full Work: a WorkSummary has no quizRound, so a first-try full score could not be told apart.
-type AnyWork = Work | null | undefined;
+// Dashboard summaries carry quizRound and hasReflection as StudentWorkSummary; full Work is also accepted.
+type AnyWork = Work | StudentWorkSummary | null | undefined;
 
 // What is still left before a lesson counts as complete, in the words students see on the stage tabs.
 export function remainingFor(lesson: Lesson, work: AnyWork): string[] {
@@ -69,7 +69,8 @@ export function lessonBadgesFor(lesson: Lesson, work: AnyWork): BadgeId[] {
   if (all.some(mission => mission.optional && work?.missions?.[mission.id]?.submission)) earned.push("challenge");
   if (progress.status === "completed") earned.push("lesson-complete");
   if (comeback) earned.push("comeback");
-  if (lesson.practice.type === "programming" && work?.draft.programming?.reflection.trim()) earned.push("reflection");
+  const hasReflection = Boolean(work && ("draft" in work ? work.draft.programming?.reflection?.trim() : work.hasReflection));
+  if (lesson.practice.type === "programming" && hasReflection) earned.push("reflection");
   if (all.some(mission => mission.optional) && all.every(mission => work?.missions?.[mission.id]?.submission) && earned.includes("perfect-quiz") && earned.includes("lesson-complete")) earned.push("all-clear");
   return earned;
 }

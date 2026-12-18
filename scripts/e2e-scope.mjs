@@ -69,7 +69,7 @@ export const SMOKE_RELATED = [{
   // Badge and progress counts move whenever a lesson is added (catalog), which no lesson mapping sees.
   patterns: [
     /^src\/lib\/classroom\/(?:achievements|catalog|progress|lesson-navigation)\.ts$/,
-    /^src\/components\/student\/(?:badges|badges-view|lesson-complete|learning-overview)\.tsx$/,
+    /^src\/components\/student\/(?:badges|badges-view|lesson-complete|learning-overview|progress-summary)\.tsx$/,
     /^tests\/student-progress\.spec\.ts$/
   ],
   tests: ["tests/student-progress.spec.ts"]
