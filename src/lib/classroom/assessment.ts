@@ -67,15 +67,15 @@ export function assessmentResult(row: AssessmentRow, lessonIds: readonly string[
   return courseResult(row, lessonIds, excused, "stage-sum", legacyCourse(part).scale);
 }
 
-// One sheet per assessment: a title line, a two-row header (each lesson's title spans its three stages) and one row per student.
+// One sheet per assessment: a title line (it names the school year, since every year has a class of the same name), a two-row header (each lesson's title spans its three stages) and one row per student.
 // Counts read "3/5" as on the screen; unfinished ones and excused lessons are colored so missing work stands out.
-export function assessmentSheet(className: string, checkedAt: string, lessons: readonly AssessmentLesson[], rows: readonly AssessmentRow[], excused: readonly ExcusedLesson[], part: AssessmentPart): XlsxSheet {
-  return courseSheet(className, checkedAt, lessons, rows, excused, legacyCourse(part), "stage-sum");
+export function assessmentSheet(year: number, className: string, checkedAt: string, lessons: readonly AssessmentLesson[], rows: readonly AssessmentRow[], excused: readonly ExcusedLesson[], part: AssessmentPart): XlsxSheet {
+  return courseSheet(year, className, checkedAt, lessons, rows, excused, legacyCourse(part), "stage-sum");
 }
 // With "lesson-mean" the stage totals would not add up to the percent, so the sheet lists each lesson's own percent
 // in their place; without a scale the score column stays empty and the title says so.
-export function courseSheet(className: string, checkedAt: string, lessons: readonly AssessmentLesson[], rows: readonly AssessmentRow[], excused: readonly ExcusedLesson[], course: Pick<Course, "name" | "scale">, rule: ProgressRule): XlsxSheet {
-  if (rule === "lesson-mean") return lessonMeanSheet(className, checkedAt, lessons, rows, excused, course);
+export function courseSheet(year: number, className: string, checkedAt: string, lessons: readonly AssessmentLesson[], rows: readonly AssessmentRow[], excused: readonly ExcusedLesson[], course: Pick<Course, "name" | "scale">, rule: ProgressRule): XlsxSheet {
+  if (rule === "lesson-mean") return lessonMeanSheet(year, className, checkedAt, lessons, rows, excused, course);
   const label = course.name, max = course.scale?.max;
   const part = { rule, scale: course.scale };
   const ids = lessons.map((lesson) => lesson.id);
@@ -94,7 +94,7 @@ export function courseSheet(className: string, checkedAt: string, lessons: reado
   return {
     name: label,
     rows: [
-      [cell(`${className} · ${label} 수행평가(${max === undefined ? "배점 미정" : `${max}점 만점`}) · ${checkedAt} 기준`, "title")],
+      [cell(`${year}학년도 ${className} · ${label} 수행평가(${max === undefined ? "배점 미정" : `${max}점 만점`}) · ${checkedAt} 기준`, "title")],
       [...fixed, ...groups.flatMap((title) => [title, "", ""])].map((text) => cell(text, "head")),
       [...fixed.map(() => ""), ...groups.flatMap(() => ASSESSMENT_STAGES.map(({ label: stage }) => stage))].map((text) => cell(text, "head")),
       ...students,
@@ -107,7 +107,7 @@ export function courseSheet(className: string, checkedAt: string, lessons: reado
   };
 }
 
-function lessonMeanSheet(className: string, checkedAt: string, lessons: readonly AssessmentLesson[], rows: readonly AssessmentRow[], excused: readonly ExcusedLesson[], course: Pick<Course, "name" | "scale">): XlsxSheet {
+function lessonMeanSheet(year: number, className: string, checkedAt: string, lessons: readonly AssessmentLesson[], rows: readonly AssessmentRow[], excused: readonly ExcusedLesson[], course: Pick<Course, "name" | "scale">): XlsxSheet {
   const ids = lessons.map((lesson) => lesson.id);
   const fixed = ["반", "학번", "닉네임", "강좌 진도율(%)", "점수", `반영 수업 수(전체 ${lessons.length})`, "완료한 수업 수", "인정결석 제외 수업"];
   const cell = (value: XlsxCell["value"], style: XlsxCell["style"]): XlsxCell => ({ value, style });
@@ -126,7 +126,7 @@ function lessonMeanSheet(className: string, checkedAt: string, lessons: readonly
   return {
     name: course.name,
     rows: [
-      [cell(`${className} · ${course.name} 강좌 진도율(${course.scale ? `${course.scale.max}점 만점` : "배점 미정"}) · ${checkedAt} 기준`, "title")],
+      [cell(`${year}학년도 ${className} · ${course.name} 강좌 진도율(${course.scale ? `${course.scale.max}점 만점` : "배점 미정"}) · ${checkedAt} 기준`, "title")],
       [...fixed, ...lessons.flatMap((lesson) => [lesson.title, "", "", ""])].map((text) => cell(text, "head")),
       [...fixed.map(() => ""), ...lessons.flatMap(() => stages)].map((text) => cell(text, "head")),
       ...students,

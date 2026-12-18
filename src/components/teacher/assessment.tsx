@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CalendarCheck, CalendarX2, CheckCircle2, Download, Gauge, Users } from "lucide-react";
 import { Toast } from "@base-ui/react/toast";
 import { AppShell } from "@/components/app-shell";
@@ -8,7 +8,7 @@ import { useSession, useTeacherClass, useYearLock } from "@/components/session-p
 import { Button } from "@/components/ui/button";
 import { SuccessToasts } from "@/components/ui/toast";
 import { ASSESSMENT_STAGES, EXCUSED_REASON_LABELS, courseResult, courseSheet } from "@/lib/classroom/assessment";
-import { courseOf, coursesOf, curriculumById, curriculumOfClass } from "@/lib/classroom/curriculum";
+import { courseOf, coursesOf, curriculumById, curriculumOfClass, yearOfClass } from "@/lib/classroom/curriculum";
 import { classroomApi } from "@/lib/classroom/client";
 import { xlsx } from "@/lib/classroom/xlsx";
 import type { AssessmentRow, ExcusedAbsences, ExcusedChange, ExcusedLesson, ExcusedReason, TeacherAssessment } from "@/lib/classroom/types";
@@ -23,7 +23,7 @@ export function TeacherAssessmentView({ classId }: { classId?: string }) {
   // The loaded class names its edition. Until it arrives the class in the address does, or any class of the member:
   // they all belong to the school year in view.
   const [loaded, setLoaded] = useState<string>();
-  const word = (loaded ? curriculumById(loaded) : curriculumOfClass(classId ?? session?.classIds[0])).rule === "lesson-mean" ? "진도율" : "진행률";
+  const word = (loaded ? curriculumById(loaded) : curriculumOfClass(classId && session?.classIds.includes(classId) ? classId : session?.classIds[0])).rule === "lesson-mean" ? "진도율" : "진행률";
   return <AppShell title={`수행평가 ${word}`} teacher>{session && session.role !== "student" && (session.classIds.length ? <ProgressWord.Provider value={word}><Assessment key={`${session.uid}:${classId}`} classId={classId} onEdition={setLoaded} /></ProgressWord.Provider> : <div className={teacher.empty}><Users size={28} aria-hidden="true" /><h1>아직 담당 반이 없어요.</h1><p>{session.role === "instructor" ? "선생님이 설정 화면에서 강사 담당 반을 정하면 수행평가 진행률을 확인할 수 있어요." : "담당 반이 연결되면 수행평가 진행률을 확인할 수 있어요."}</p></div>)}</AppShell>;
 }
 
@@ -45,6 +45,12 @@ function Assessment({ classId, onEdition }: { classId?: string; onEdition: (edit
   const [toastManager] = useState(() => Toast.createToastManager());
   const bulkButton = useRef<HTMLButtonElement>(null);
   const request = useRef(0);
+  // The class changes from the picker and also when the session loses the class on screen (another school year, an
+  // instructor's class taken away): either way nothing read for the class before stays.
+  const [shownClassId, setShownClassId] = useState(selectedClassId);
+  if (shownClassId !== selectedClassId) { setShownClassId(selectedClassId); setData(null); setChosen(null); setPart(null); setError(""); setFetching(true); setBulkOpen(false); }
+  // An answer still on its way for the class before is dropped before that screen is painted, not a moment after.
+  useLayoutEffect(() => () => { request.current += 1; }, [selectedClassId]);
 
   // Callers mark the request as fetching; the effect below starts from the initial fetching state.
   const load = useCallback((lessonIds?: string[]) => {
@@ -67,7 +73,7 @@ function Assessment({ classId, onEdition }: { classId?: string; onEdition: (edit
 
   function selectClass(next: string) {
     if (!data?.classrooms.some((item) => item.id === next) || next === selectedClassId) return;
-    request.current += 1; setData(null); setChosen(null); setPart(null); setError(""); setFetching(true); setClassId(next);
+    setClassId(next);
   }
   function reload(lessonIds?: string[]) {
     setFetching(true); void load(lessonIds);
@@ -122,14 +128,16 @@ function Assessment({ classId, onEdition }: { classId?: string; onEdition: (edit
   function download() {
     if (!data || !report) return;
     const checkedAt = new Intl.DateTimeFormat("sv-SE", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Seoul" }).format(report.checkedAt);
+    // The class's own school year: the next year has a class of the same name, and a past year's file is saved later.
+    const year = yearOfClass(data.classroom.id);
     // One workbook holds every assessment, a sheet for each course that has loaded lessons.
     const sheets = courses.flatMap((course) => {
       const lessons = report.lessonIds.filter((id) => inPart(id, course)).map((id) => data.lessons.find((lesson) => lesson.id === id)!);
-      return lessons.length ? [courseSheet(data.classroom.name, checkedAt, lessons, report.rows, report.excused.items, course, curriculum.rule)] : [];
+      return lessons.length ? [courseSheet(year, data.classroom.name, checkedAt, lessons, report.rows, report.excused.items, course, curriculum.rule)] : [];
     });
     const url = URL.createObjectURL(new Blob([xlsx(sheets)], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
     const link = document.createElement("a");
-    link.href = url; link.download = `수행평가-${word}-${data.classroom.name}-${checkedAt.replace(/\D/g, "")}.xlsx`;
+    link.href = url; link.download = `${year}학년도-수행평가-${word}-${data.classroom.name}-${checkedAt.replace(/\D/g, "")}.xlsx`;
     // Attached for the click: some browsers (older Firefox) ignore clicks on a detached link.
     document.body.append(link);
     try { link.click(); } finally { link.remove(); URL.revokeObjectURL(url); }

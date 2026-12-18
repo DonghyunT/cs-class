@@ -87,10 +87,10 @@ const styles = (cells: XlsxSheet["rows"][number]) => cells.map((cell) => cell.st
 
 test("엑셀 시트: 제목 줄과 두 줄 머리글 아래 학생 줄을 두고, 개수는 '완료/전체'로 적어 덜 끝낸 칸을 표시", () => {
   const lessons = [{ id: "a", title: "변수", opened: true }, { id: "b", title: "조건 \"심화\"", opened: false }];
-  const sheet = assessmentSheet("2학년 10반", "2026-12-11 10:30", lessons, [row("=HYPERLINK(1)", [5, 5, 4], [5, 5, 0]), row(undefined, [0, 0, 0], [0, 0, 0])], [], "programming");
+  const sheet = assessmentSheet(2026, "2학년 10반", "2026-12-11 10:30", lessons, [row("=HYPERLINK(1)", [5, 5, 4], [5, 5, 0]), row(undefined, [0, 0, 0], [0, 0, 0])], [], "programming");
   expect(sheet.name).toBe("프로그래밍");
   const [title, head, stages, first, second] = values(sheet);
-  expect(title).toEqual(["2학년 10반 · 프로그래밍 수행평가(40점 만점) · 2026-12-11 10:30 기준"]);
+  expect(title).toEqual(["2026학년도 2학년 10반 · 프로그래밍 수행평가(40점 만점) · 2026-12-11 10:30 기준"]);
   expect(head).toEqual(["반", "학번", "닉네임", "전체 진행률(%)", "점수", "반영 수업 수(전체 2)", "인정결석 제외 수업", "단계별 합계", "", "", "변수", "", "", "조건 \"심화\"", "", ""]);
   expect(stages).toEqual(["", "", "", "", "", "", "", "개념", "퀴즈", "실습", "개념", "퀴즈", "실습", "개념", "퀴즈", "실습"]);
   // Progress and score stay numbers; the nickname is kept as typed because the writer stores text, never a formula.
@@ -106,10 +106,10 @@ test("엑셀 시트: 제목 줄과 두 줄 머리글 아래 학생 줄을 두고
 test("엑셀 시트: 인정결석 수업은 사유와 함께 적고 그 수업 칸은 '인정', 진행률·점수는 남은 수업으로 계산", () => {
   const lessons = [{ id: "a", title: "변수", opened: true }, { id: "b", title: "조건", opened: true }];
   const students = [row("가", [5, 5, 4], [0, 0, 0]), { ...row("나", [0, 0, 0], [0, 0, 0]), uid: "v", studentId: "21002" }];
-  const sheet = assessmentSheet("2학년 10반", "2026-12-11 10:30", lessons, students, [excuse("b", "field-trip"), excuse("a", null, "v"), excuse("b", "illness", "v")], "physical");
+  const sheet = assessmentSheet(2026, "2학년 10반", "2026-12-11 10:30", lessons, students, [excuse("b", "field-trip"), excuse("a", null, "v"), excuse("b", "illness", "v")], "physical");
   expect(sheet.name).toBe("피지컬 컴퓨팅");
   const [title, , , first, second] = values(sheet);
-  expect(title).toEqual(["2학년 10반 · 피지컬 컴퓨팅 수행평가(30점 만점) · 2026-12-11 10:30 기준"]);
+  expect(title).toEqual(["2026학년도 2학년 10반 · 피지컬 컴퓨팅 수행평가(30점 만점) · 2026-12-11 10:30 기준"]);
   expect(first).toEqual(["2학년 10반", 21001, "가", 100, 30, 1, "조건(체험학습)", "5/5", "5/5", "4/4", "5/5", "5/5", "4/4", "인정", "인정", "인정"]);
   expect(styles(sheet.rows[3]).slice(-3)).toEqual(["excused", "excused", "excused"]);
   // Every lesson excused: percent and score stay blank for the teacher to decide.

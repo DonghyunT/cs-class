@@ -138,8 +138,28 @@ export function useTeacherClass(explicitClassId?: string) {
   const { session, teacherClassId, selectTeacherClass } = useSession();
   const source = `${session?.uid ?? ""}:${explicitClassId ?? ""}`;
   const [override, setOverride] = useState<{ source: string; classId: string } | null>(null);
-  const classId = session?.role === "student" ? undefined : override?.source === source ? override.classId : explicitClassId ?? teacherClassId;
-  useEffect(() => { if (classId) selectTeacherClass(classId); }, [classId, selectTeacherClass]);
+  // The class this screen last showed while the session had it.
+  const [held, setHeld] = useState<{ source: string; classId: string } | null>(null);
+  const staff = session && session.role !== "student" ? session : null;
+  const wanted = override?.source === source ? override.classId : explicitClassId;
+  const has = !!staff && wanted !== undefined && staff.classIds.includes(wanted);
+  if (has && wanted !== undefined && !(held?.source === source && held.classId === wanted)) setHeld({ source, classId: wanted });
+  // When the session loses the class on screen (the school year or the instructor's classes changed elsewhere), the
+  // screen moves to a class the member has now, as if they had picked it, and does not keep the other one's records.
+  // An address naming a class the member never had here is still asked for, and the server refuses it.
+  const lost = !!staff && wanted !== undefined && !has && held?.source === source && held.classId === wanted;
+  if (lost && teacherClassId) setOverride({ source, classId: teacherClassId });
+  const classId = session?.role === "student" ? undefined : lost ? teacherClassId : wanted ?? teacherClassId;
+  useEffect(() => {
+    if (!classId) return;
+    selectTeacherClass(classId);
+    // A class the screen moved to on its own goes in the address as a picked one does, so a reload opens it again.
+    if (override?.source !== source || override.classId !== classId || !location.pathname.startsWith("/teacher")) return;
+    const url = new URL(location.href);
+    if (url.searchParams.get("classId") === classId) return;
+    url.searchParams.set("classId", classId); url.searchParams.delete("lessonId"); url.searchParams.delete("studentId"); url.searchParams.delete("review");
+    history.replaceState(history.state, "", url.pathname + url.search + url.hash);
+  }, [classId, selectTeacherClass, override, source]);
   const setClassId = useCallback((next: string) => {
     if (!session || session.role === "student" || !session.classIds.includes(next)) return;
     setOverride({ source, classId: next }); selectTeacherClass(next);

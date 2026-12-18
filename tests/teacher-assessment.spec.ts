@@ -115,13 +115,13 @@ test("수행평가: 고른 수업만 읽어 1/3 진행률·점수를 보이고 �
   const downloading = page.waitForEvent("download");
   await page.getByRole("button", { name: "엑셀 내려받기" }).click();
   const download = await downloading;
-  expect(download.suggestedFilename()).toMatch(/^수행평가-진행률-2학년 6반-\d{12}\.xlsx$/);
+  expect(download.suggestedFilename()).toMatch(/^2026학년도-수행평가-진행률-2학년 6반-\d{12}\.xlsx$/);
   const book = await workbook(download);
   // Only the assessment with loaded lessons gets a sheet.
   expect(book.names).toEqual(["프로그래밍"]);
   const lines = book.sheets[0];
   expect(lines).toHaveLength(6);
-  expect(lines[0][0]).toMatch(/^2학년 6반 · 프로그래밍 수행평가\(40점 만점\) · \d{4}-\d\d-\d\d \d\d:\d\d 기준$/);
+  expect(lines[0][0]).toMatch(/^2026학년도 2학년 6반 · 프로그래밍 수행평가\(40점 만점\) · \d{4}-\d\d-\d\d \d\d:\d\d 기준$/);
   expect(lines[3].slice(0, 5)).toEqual(["2학년 6반", "20601", "다해냄", "100", "40"]);
   // A nickname that looks like a formula is stored as text.
   expect(lines[4].slice(0, 5)).toEqual(["2학년 6반", "20602", "=SUM(1)", "66", "22"]);
