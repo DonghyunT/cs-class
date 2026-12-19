@@ -200,6 +200,58 @@ test("수정본 요청을 보내는 사이 선생님이 응답하면 재전송 �
   } finally { await teacher.dispose(); }
 });
 
+async function openPendingRequest(page: import("@playwright/test").Page) {
+  const work = await prepare(page.request);
+  const project = work.draft.reviewProject!;
+  Object.assign(project, { tutorialDone: true, view: "workbook", step: 4, current: "늦잠", goal: "기상", conditions: ["7시"], core: ["시간"], plans: ["알람"] });
+  const path = "/api/classroom/work/" + id;
+  const save = await page.request.post(path, { headers, data: { revision: work.revision, draft: { ...work.draft, stage: "practice" } } });
+  expect(save.status()).toBe(200);
+  await db.collection("csWork").doc("student-20101__" + id).update({
+    review: { id: randomUUID(), status: "pending", requestedAt: 1, message: "확인", project },
+    aiReview: { project, verdict: "uncertain", message: "확인" },
+  });
+  const reads: string[] = [];
+  page.on("request", request => { if (request.method() === "GET" && new URL(request.url()).pathname === path) reads.push(request.url()); });
+  await page.goto("/classroom/" + id);
+  const refresh = page.getByRole("button", { name: "확인 결과 조회" });
+  await expect(refresh).toBeEnabled();
+  return { path, refresh, reads, saved: await save.json() as Work };
+}
+
+test("저장이 실패한 동안 확인 결과 조회를 잠그고 다시 저장하면 푼다", async ({ page }) => {
+  const { path, refresh } = await openPendingRequest(page);
+  await page.getByText("실천 계획 한 번에 편집", { exact: true }).click();
+  const plan = page.getByLabel("해결 계획", { exact: true });
+  await plan.fill("알람 세 번");
+  await page.route("**" + path, route => route.request().method() === "POST" ? route.abort("failed") : route.fallback());
+  await page.getByRole("button", { name: "저장", exact: true }).click();
+  const failure = page.locator("#work-save-error");
+  await expect(failure).toContainText("요청을 완료하지 못했어요.");
+  // The lookup refuses to run while the save is unresolved, so the button must not look usable.
+  await expect(refresh).toBeDisabled();
+  await page.unroute("**" + path);
+  await failure.getByRole("button", { name: "저장 다시 확인" }).click();
+  await expect(failure).toHaveCount(0);
+  await expect(refresh).toBeEnabled();
+  await expect(plan).toHaveValue("알람 세 번");
+});
+
+test("결과 조회에서 다른 화면의 저장을 발견하면 요청 한 번으로 충돌 안내에 초점을 옮긴다", async ({ page }) => {
+  const { path, refresh, reads, saved } = await openPendingRequest(page);
+  const other = structuredClone(saved.draft);
+  if (other.reviewProject?.type !== "abstraction") throw new Error("wrong lesson");
+  other.reviewProject.plans = ["다른 탭의 계획"];
+  const write = await page.request.post(path, { headers, data: { revision: saved.revision, draft: other } });
+  expect(write.status()).toBe(200);
+  reads.length = 0;
+  await refresh.click();
+  const conflict = page.locator("#work-save-error");
+  await expect(conflict).toBeFocused();
+  await expect(conflict).toContainText("저장 기록이 서로 달라요.");
+  expect(reads).toHaveLength(1);
+});
+
 test("제공자 시간 초과·연결·JSON 오류도 현재 작품의 교사 확인을 허용한다", async ({ request }) => {
   let work = await prepare(request); await db.collection("csAiUsage").doc("student-20101").delete();
   if (work.draft.reviewProject?.type !== "abstraction") throw new Error("wrong lesson");
