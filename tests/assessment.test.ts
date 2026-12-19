@@ -39,7 +39,7 @@ test("2026 두 영역의 평가 항목 수와 1문항 차이의 점수", () => {
     const lessons = assessmentLessons(curriculum).filter(l => course.lessonIds.includes(l.id));
     const progress = Object.fromEntries(lessons.map(l => [l.id, progressForItems(l, {
       conceptSolved: [...l.concepts], quizSolved: [...l.quiz], updatedAt: 1, submission: null,
-      missions: Object.fromEntries(Array.from(l.practice).map(id => [id, { submission: true }])),
+      missions: Object.fromEntries((typeof l.practice === "string" ? [] : l.practice).map(id => [id, { submission: true }])),
     })]));
     const student = { uid: "sample", studentId: "20101", progress };
     const part = course.id === "programming" ? "programming" : "physical";

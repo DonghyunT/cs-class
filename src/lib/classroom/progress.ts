@@ -126,8 +126,8 @@ export function progressItems(lesson: Lesson): ProgressItems {
 }
 export function progressForItems(items: ProgressItems, work?: ProgressSource | null): Progress {
   const ratio = (completed: number, total: number) => ({ completed, total, percent: total ? Math.round(completed / total * 100) : 100 });
-  const concept = ratio(items.concepts.filter(id => work?.conceptSolved.includes(id)).length, items.concepts.length);
-  const quiz = ratio(items.quiz.filter(id => work?.quizSolved.includes(id)).length, items.quiz.length);
+  const concept = ratio(items.concepts.filter(id => work?.conceptSolved?.includes(id)).length, items.concepts.length);
+  const quiz = ratio(items.quiz.filter(id => work?.quizSolved?.includes(id)).length, items.quiz.length);
   const practice = items.practice === "none" ? ratio(0, 0) : items.practice === "single" ? ratio(work?.submission ? 1 : 0, 1) :
     ratio(items.practice.filter(id => work?.missions?.[id]?.submission).length, items.practice.length);
   // By counts: a rounded percent would call 199 of 200 done.
