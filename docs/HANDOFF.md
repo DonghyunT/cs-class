@@ -27,7 +27,7 @@
 - **개인정보 처리방침:** 업스테이지에 보낸 글과 Vercel 접속 로그의 보관 기간은 확인하지 않았습니다.
 - **전체 E2E:** GitHub 마지막 성공 12/19 #172 작업 브랜치 `690543c`(582 통과·13 건너뜀), `main`은 10/18 `7264de7`. Firebase 5xx·차단 응답 E2E 없음(#44).
 - **검사 불안정:** `main` CI `programming-classroom`·`conditionals` 10초 대기, 로컬 `programming-classroom`·`flowchart-auto-completion`·`review-flowchart` 빈 기호·`guest-login`·`student-ui` 첫 화면·`manual-save-entry`·`review-flowchart` 390px 버튼 높이 재실행 통과 이력, `read-polling`은 `main`에서도 가끔 실패(#167)(원인 미확정, 반복 시 [대기 기준](DEVELOPMENT.md#34-디버깅-및-flaky-방지-원칙) 점검). #145가 거짓 미저장 한 원인을 고쳤으나 `manual-save-entry` 동일 원인 여부는 미확인.
-- **로컬 `next dev`(12/19):** 한 PC에서 `npm run dev:emulator` 화면이 `.next/dev/logs` 기록과 함께 몇 초마다 다시 빌드·새로 고침돼 E2E가 로딩 화면에서 멈췄습니다(원인 미확정). 그때는 `npm run build` 뒤 `CI=1`을 두고 `npx firebase emulators:exec --only auth,firestore --project demo-cs-class "npx playwright test tests/<파일>.spec.ts"`로 돌리면 `next start`로 검사합니다.
+- **로컬 `next dev` 새로 고침 반복(12/19):** 같은 날 다시 해 봐도 재현되지 않아 계기는 미확정입니다. 원인 후보·확인 방법·우회는 [DEVELOPMENT §5.3](DEVELOPMENT.md#next-dev-새로-고침-반복)에 있습니다.
 - **로그인 제한(#117):** 한도 내 쓰기 비용·공용 IP 잠김 잔존(방화벽 미적용). `csRateLimits`·`csGoogleExchanges` 보관 기간·정리 작업 없음.
 - **의존성:** 12/10 `npm audit` 14건(critical 0). high 1건은 개발용 `firebase-tools`의 `tar`, 운영 2건은 `firebase-admin`이 끌어오는 `uuid`(moderate)이고 최신판에도 남아 있습니다.
 - **Firestore 무료 한도:** 10/21 두 반(엔트리) 읽기 약 3만·쓰기 약 1.4만(저장·채점만 반당 쓰기 약 1천)이라 일일 무료 읽기 5만 내 미보장. 12/9 코드로 센 읽기: 저장·채점 2(#158 전 3), 학생 홈·수업 목록·배지 각 2+열린 수업 수, 접속 유지 3분마다 1, 교사 현황 약 73. #164부터 교직원 요청마다 학년도 설정 1건, 학생 로그인마다 2건을 더 읽습니다(로그인한 학생의 요청은 서버마다 60초에 한 번꼴, #165부터 학년도가 다른 학생의 세션 요청은 거절 직전 1건). 결제 계정이 연결돼 있어 넘어도 수업은 멈추지 않고 넘은 만큼 과금되며([운영 환경 현황](FIREBASE_SETUP.md#운영-환경-현황)), 목표는 무료 한도 안 운영입니다(12/10 사용자). 운영 실측·예산 알림 설정은 미확인.
