@@ -153,12 +153,17 @@ for (const edited of [false, true]) {
     await expect(retry(page)).toBeVisible();
     const data = (await first).postDataJSON();
     if (edited) await field(page).fill("새 입력");
+    // Keep the route instead of `times: 1`: its expiry turns interception off just as the client's
+    // POST leaves (about 3 ms later), and that POST then stalls in the browser and never reaches the server.
+    let rechecked = false;
     await page.route(workPath, async route => {
+      if (rechecked) return route.fallback();
+      rechecked = true;
       expect(route.request().method()).toBe("GET");
       const response = await route.fetch();
       expect((await page.request.post(endpoint, { headers, data })).status()).toBe(200);
       await route.fulfill({ response });
-    }, { times: 1 });
+    });
     await retry(page).click();
     await expect(status(page)).toHaveText(edited ? "저장 기록 충돌" : "저장 완료");
     await expect(field(page)).toHaveValue(edited ? "새 입력" : "늦게 반영");
