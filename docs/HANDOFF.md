@@ -9,7 +9,7 @@
 
 ## 최근 반영
 
-- **#172 확인 결과 조회 안내 보완** (12/19) 저장이 실패한 동안 `확인 결과 조회`를 잠그고, 조회 중 다른 화면의 저장을 발견하면 초점을 충돌 안내로 옮깁니다. 서버 요청 수는 그대로입니다. 재현 E2E 2개(고치기 전 실패), 복습 관련 4파일 44개 중 43 통과(`review-flowchart` 버튼 높이 43.92px 1건은 단독 재실행 통과), `check` 통과.
+- **#172 확인 결과 조회 안내 보완** (12/19) 저장이 실패한 동안 `확인 결과 조회`를 잠그고, 조회 중 다른 화면의 저장을 발견하면 초점을 충돌 안내로 옮깁니다. 서버 요청 수는 그대로입니다. 재현 E2E 2개(고치기 전 실패), 복습 관련 4파일 44개 중 43 통과(`review-flowchart` 버튼 높이 43.92px 1건은 단독 재실행 통과), `check` 통과. GitHub 전체 E2E(`690543c`) 582 통과·13 건너뜀(첫 실행의 `manual-save` 1건은 실패 묶음만 다시 실행해 통과).
 - **#171 교사 답변 보존과 수동 조회** (12/19) [선생님 확인 요청](PRD.md#선생님-확인-요청)의 번호와 상태를 대조하고 재요청 중에도 최근 교사 답변 한 건을 유지합니다. 기존에 사라진 답변은 복원할 수 없습니다. 두 수업의 대기·수정 안내·승인 6건을 가상 기록으로 확인했고 `check`(범위 56·로직 197), 추상화·순서도 E2E 24개를 통과했습니다. GitHub 전체 E2E(`9562942`) 580 통과·13 건너뜀.
 - **#170 2026학년도 수행평가 보호** (12/19) [당시 평가 항목과 배점](PRD.md#수행평가-진행률)을 교사 화면과 엑셀에 적용합니다. 기존 확정본은 평가 당시 엑셀입니다. 가상 기록으로 두 영역의 문항 추가·변경·삭제 6건과 9개 수업의 미션 조회 범위를 확인했습니다. GitHub 전체 E2E 결과는 PR에 기록합니다.
 - **#169 저장 응답 유실 뒤 수동 재확인** (12/18) [11/6 검토](reference/2026-11-06-save-conflict.md)의 잘못된 충돌 안내와 원래 답으로 되돌릴 때의 거짓 저장 완료를 고쳤습니다. 늦게 도착한 첫 요청도 재확인한 답을 덮지 못합니다([저장 계약](DEVELOPMENT.md#학생-수업-수동-저장-아키텍처-및-계약)). 검증은 `check`(범위 56·로직 195), 선별 E2E 75 통과·1 건너뜀, 요청 순서 보완 뒤 36 통과·1 건너뜀(신규 12 통과), GitHub 전체 E2E 578 통과·13 건너뜀.
@@ -25,8 +25,8 @@
 ## 남은 한계와 다음 결정
 
 - **개인정보 처리방침:** 업스테이지에 보낸 글과 Vercel 접속 로그의 보관 기간은 확인하지 않았습니다.
-- **전체 E2E:** GitHub 마지막 성공 12/19 #171 작업 브랜치 `9562942`(580 통과·13 건너뜀), `main`은 10/18 `7264de7`. Firebase 5xx·차단 응답 E2E 없음(#44).
-- **검사 불안정:** `main` CI `programming-classroom`·`conditionals` 10초 대기, 로컬 `programming-classroom`·`flowchart-auto-completion`·`review-flowchart` 빈 기호·`guest-login`·`student-ui` 첫 화면·`manual-save-entry`·`review-flowchart` 390px 버튼 높이 재실행 통과 이력, `read-polling`은 `main`에서도 가끔 실패(#167)(원인 미확정, 반복 시 [대기 기준](DEVELOPMENT.md#34-디버깅-및-flaky-방지-원칙) 점검). #145가 거짓 미저장 한 원인을 고쳤으나 `manual-save-entry` 동일 원인 여부는 미확인.
+- **전체 E2E:** GitHub 마지막 성공 12/19 #172 작업 브랜치 `690543c`(582 통과·13 건너뜀), `main`은 10/18 `7264de7`. Firebase 5xx·차단 응답 E2E 없음(#44).
+- **검사 불안정:** `main` CI `programming-classroom`·`conditionals` 10초 대기, 로컬 `programming-classroom`·`flowchart-auto-completion`·`review-flowchart` 빈 기호·`guest-login`·`student-ui` 첫 화면·`manual-save-entry`·`review-flowchart` 390px 버튼 높이 재실행 통과 이력, `read-polling`은 `main`에서도 가끔 실패(#167)(원인 미확정, 반복 시 [대기 기준](DEVELOPMENT.md#34-디버깅-및-flaky-방지-원칙) 점검). #145가 거짓 미저장 한 원인을 고쳤으나 `manual-save-entry` 동일 원인 여부는 미확인. `manual-save` "재확인 직후 첫 저장이 도착하면 같은 입력을…"은 재확인 뒤 마지막 저장 요청이 서버 응답 없이 멈춰 `저장 중…`에 머뭅니다(#172 GitHub 전체 E2E 1회, 로컬 #172 브랜치 40회 중 1회, `main` 20회 모두 통과). 서버 지연인지 Playwright `route` 해제 직후 경합인지 미확인.
 - **로컬 `next dev`(12/19):** 한 PC에서 `npm run dev:emulator` 화면이 `.next/dev/logs` 기록과 함께 몇 초마다 다시 빌드·새로 고침돼 E2E가 로딩 화면에서 멈췄습니다(원인 미확정). 그때는 `npm run build` 뒤 `CI=1`을 두고 `npx firebase emulators:exec --only auth,firestore --project demo-cs-class "npx playwright test tests/<파일>.spec.ts"`로 돌리면 `next start`로 검사합니다.
 - **로그인 제한(#117):** 한도 내 쓰기 비용·공용 IP 잠김 잔존(방화벽 미적용). `csRateLimits`·`csGoogleExchanges` 보관 기간·정리 작업 없음.
 - **의존성:** 12/10 `npm audit` 14건(critical 0). high 1건은 개발용 `firebase-tools`의 `tar`, 운영 2건은 `firebase-admin`이 끌어오는 `uuid`(moderate)이고 최신판에도 남아 있습니다.
