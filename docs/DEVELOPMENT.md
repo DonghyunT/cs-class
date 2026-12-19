@@ -246,7 +246,7 @@ node --input-type=module -e "import { spawn } from 'node:child_process'; import 
 
 <a id="전체-e2e를-권하는-기준"></a>**전체 E2E를 권하는 기준:** 인증·권한(`src/lib/server/auth.ts`), 작업 저장 흐름(`useWork`·`work-recovery`), 공통 API 요청(`src/lib/classroom/client.ts`), `LessonShell`을 바꾸는 PR은 작업을 시작할 때 에이전트가 실행을 권하고 사용자에게 묻습니다. 그 밖에는 묻지 않고 돌리지 않습니다. 권하는 것은 승인이 아니므로 실행은 사용자가 정합니다.
 
-**로컬 전체 실행:** 변경 범위와 관계없이 전체를 돌리는 명령은 `npm run test:e2e`입니다(`--full`은 선별 결과가 `full`일 때 실행을 허용할 뿐입니다). 앱과 에뮬레이터를 끄고 3000·8080·9099를 비운 뒤 실행합니다. 로컬은 `next dev`, CI는 빌드한 `next start`로 돌기 때문에 결과는 GitHub 실행과 구분해 [기록](#검증-기록-위치)합니다.
+**로컬 전체 실행:** 변경 범위와 관계없이 전체를 돌리는 명령은 `npm run test:e2e`입니다(`--full`은 선별 결과가 `full`일 때 실행을 허용할 뿐입니다). 앱과 에뮬레이터를 끄고 3000·8080·9099를 [비운](#포트-충돌) 뒤 실행합니다. 로컬은 `next dev`, CI는 빌드한 `next start`로 돌기 때문에 결과는 GitHub 실행과 구분해 [기록](#검증-기록-위치)합니다.
 
 **축제 복습 게임:** 게임 원본(`teaching-materials/festival-romance/**`)과 번들(`public/festival-romance.html`)도 `review-festival` 수업으로 매핑되어 `review-festival`·`teacher-lesson-preview` 검사와 그 수업의 스모크를 돌립니다. 게임 단위 검사는 `test:review`로 `check`와 CI에서 돌고 브라우저 QA(`qa/*.cjs`)만 CI 밖이므로, 게임 파일을 바꾸면 [게임 README](../teaching-materials/festival-romance/README.md)의 명령으로 따로 돌립니다.
 
@@ -255,7 +255,7 @@ node --input-type=module -e "import { spawn } from 'node:child_process'; import 
 1. 바꾼 코드를 직접 쓰는 검사와, 바꾼 파일 이름·API 경로(예: `/api/classroom/classes`)를 `git grep -l "<이름>" -- tests`로 찾아 나온 검사를 모두 고릅니다(예: `src/lib/server/auth.ts` → `auth-security`·`settings`·`guest-login`·`first-entry`·`roster-off-list`·`school-year`, 수업 설정 → `classroom-api`·`teacher-class-management`).
 2. 에뮬레이터가 실행 중인 상태에서 `npm run test:e2e:running -- tests/<파일>.spec.ts tests/lesson-smoke.spec.ts`로 공통 스모크와 함께 돌립니다. **파일을 지정하지 않으면 전체 E2E가 실행되므로** 반드시 파일을 지정합니다.
 
-`:running` 명령은 3000번에 떠 있는 앱을 그대로 씁니다. 로컬에서는 `:running`이 아니어도 3000번에 무엇이든 떠 있으면 Playwright가 그 서버를 재사용하므로, 다른 프로그램이 3000번을 쓰고 있으면 검사가 전부 실패합니다(먼저 포트를 확인). `npm run dev:emulator`로 띄운 앱은 `CS_TIMETABLE_FIXTURE` 없이 가짜 시간표 서버를 켜지 않아 `timetable` 검사가 실패하고 실제 시간표 사이트로 요청이 갈 수 있습니다. 직접 고른 검사에 `timetable`이 있으면 앱과 에뮬레이터를 모두 끄고(3000·8080·9099 비움) `npx.cmd firebase emulators:exec --only auth,firestore --project demo-cs-class "npx playwright test tests/<파일>.spec.ts"`로 돌립니다(Playwright가 가짜 시간표 서버와 함께 앱을 띄웁니다).
+`:running` 명령은 3000번에 떠 있는 앱을 그대로 씁니다. 로컬에서는 `:running`이 아니어도 3000번에 무엇이든 떠 있으면 Playwright가 그 서버를 재사용하므로, 다른 프로그램이 3000번을 쓰고 있으면 검사가 전부 실패합니다(먼저 [포트를 확인](#포트-충돌)). `npm run dev:emulator`로 띄운 앱은 `CS_TIMETABLE_FIXTURE` 없이 가짜 시간표 서버를 켜지 않아 `timetable` 검사가 실패하고 실제 시간표 사이트로 요청이 갈 수 있습니다. 직접 고른 검사에 `timetable`이 있으면 앱과 에뮬레이터를 모두 끄고(3000·8080·9099 비움) `npx.cmd firebase emulators:exec --only auth,firestore --project demo-cs-class "npx playwright test tests/<파일>.spec.ts"`로 돌립니다(Playwright가 가짜 시간표 서버와 함께 앱을 띄웁니다).
 
 스모크 성공을 전체 회귀 검증 성공으로 해석하지 않습니다. PR 경로에서 GitHub 전체 검사를 돌리기로 정했으면([권하는 기준](#전체-e2e를-권하는-기준)) 병합 전에 PR 브랜치에서 `gh workflow run verify.yml --ref <브랜치>`로 실행합니다(`main`에서 돌리면 실패를 공개 뒤에 압니다). `main`에서 돌려야 하면 운영 반영을 확인한 뒤 실행합니다. `main` push의 `app` 성공은 Vercel 운영 반영의 조건이기도 하며, 그 규칙(`[skip ci]` 금지·검사 이름 변경 순서, 수동 실행이 배포 대기에 주는 영향 등)은 [서버 안내](FIREBASE_SETUP.md#ci와-운영-공개)가 단일 기준입니다.
 
@@ -275,6 +275,8 @@ npm run test:e2e:running -- tests/<대상>.spec.ts --headed
 # 브라우저에서 http://localhost:3000 접속 후 게스트 버튼으로 바로 조작
 ```
 
+E2E는 검사 계정(학생 `student-20101`·학급 `2-1`·교사)을 매번 초기화하고 계정당 세션이 하나라 그 계정의 다른 로그인을 끊습니다. 같은 에뮬레이터에서 손으로 확인하는 중이면 확인을 끝낸 뒤 E2E를 돌립니다.
+
 ### 3.4 디버깅 및 Flaky 방지 원칙
 - **임의 지연 금지:** `waitForTimeout`이나 임의의 `sleep`으로 타이밍 문제를 회피하지 않습니다.
 - **기대 상태 대기:** 저장 배지의 `toHaveText()` 또는 `await expect(locator).toBeVisible()`처럼 자동 재시도하는 단언으로 준비 상태를 확인합니다. 필요한 경우 특정 요청의 응답을 기다린 뒤 화면 상태도 단언합니다. `networkidle`이나 클릭 직후 한 번의 `isVisible()` 조회를 준비 완료 기준으로 쓰지 않습니다. [Playwright 공식 권고](https://playwright.dev/docs/best-practices#use-web-first-assertions)를 따릅니다.
@@ -283,6 +285,7 @@ npm run test:e2e:running -- tests/<대상>.spec.ts --headed
 - **새로 켠 서버의 첫 테스트:** 로컬 `next dev`는 화면을 처음 열 때 컴파일하느라 최대 약 20초가 더 걸립니다. 평소 25초를 넘는 테스트는 `test.slow()`로 기본 제한 45초를 늘립니다.
 - **한 번 쓰는 가로채기:** `page.route(..., { times: 1 })` 규칙이 끝나는 순간 Playwright는 가로채기를 끕니다. 앱이 그 응답을 받자마자 같은 주소로 다음 요청을 보내면 그 요청이 서버에 가지 않고 브라우저 안에서 멈출 수 있습니다(1.63, 로컬 약 2%). 이런 검사는 규칙을 남겨 두고 두 번째 요청부터 `route.fallback()`으로 넘깁니다(`manual-save.spec.ts`의 재확인 검사).
 - **원인 분석:** 실패 시 `test-results/` 폴더의 스크린샷과 Playwright 트레이스 zip을 열어 실제 렌더링 상태를 확인합니다.
+- **CI에서만 실패할 때:** 다시 돌리기 전에 `gh run view <실행> --job <작업> --log-failed`로 실패 로그를 읽습니다. 브라우저 설치 실패처럼 검사가 돌지 않은 실패는 `gh run rerun <실행> --failed`면 됩니다. 로컬에서 통과하는 검사가 CI에서만 실패하면 CPU를 느리게 해 재현합니다. 검사에서 CI와 같은 화면 크기를 정한 직후 `await (await page.context().newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: 6 })`를 임시로 넣고 `--repeat-each=5`로 돌립니다. 이때 엔트리 작업실은 켜지는 데 약 25초가 걸리므로 그 대기도 임시로 늘립니다. #145의 거짓 미저장([ENTRY §3](ENTRY.md#entry-팔레트))이 이렇게 6번 중 6번 재현됐습니다. 감속 코드는 원인을 찾은 뒤 지웁니다.
 
 ---
 
@@ -378,9 +381,9 @@ Firestore 컬렉션·필드와 서버가 쓰기 전에 하는 검사입니다. �
 <a id="stitch-연결"></a>
 <a id="stitch-상태"></a>
 
-- **포트 충돌 (9099, 8080, 3000):** 기존 에뮬레이터 프로세스가 비정상 종료된 경우, 해당 포트를 점유한 Node 프로세스를 식별하여 종료합니다:
+- <a id="포트-충돌"></a>**포트 충돌 (9099, 8080, 3000):** 아래 명령으로 포트를 차지한 프로세스와 그 명령줄을 확인합니다. 이 저장소의 에뮬레이터·앱이 비정상 종료해 남은 것이면 종료합니다. 다른 프로젝트의 에뮬레이터·서버이거나 주인을 알 수 없으면 끄지 않고 사용자에게 묻습니다. 그대로 두고 E2E를 돌리면 Playwright가 그 서버를 재사용하고 검사가 그쪽 에뮬레이터에 씁니다. 포트는 `firebase.json`·검사·서버 보호 코드(`guest-mode.ts` 등)에 고정돼 있어 E2E를 다른 포트로 옮길 수 없습니다.
   ```powershell
-  Get-NetTCPConnection -LocalPort 9099,8080,3000 -ErrorAction SilentlyContinue | Select-Object OwningProcess -Unique
+  Get-NetTCPConnection -LocalPort 9099,8080,3000 -State Listen -ErrorAction SilentlyContinue | Sort-Object OwningProcess -Unique | ForEach-Object { Get-CimInstance Win32_Process -Filter "ProcessId=$($_.OwningProcess)" } | Select-Object ProcessId, CommandLine
   ```
 - <a id="next-dev-새로-고침-반복"></a>**로컬 `next dev` 화면이 계속 다시 열릴 때:** 12/19 한 PC에서 화면이 초당 몇 번씩 새로 고침되어 로딩 화면("교실을 준비하고 있어요")을 넘지 못했고, 서버 로그에 `✓ Compiled in 1ms`가 끝없이 반복됐습니다. E2E도 그 화면에서 멈췄습니다. 같은 날 메인 폴더와 작업 트리, 캐시가 있을 때와 없을 때, 미리보기 창을 함께 열었을 때, 탭을 연 채 서버를 다시 켰을 때 모두 재현되지 않았고 `review-abstraction.spec.ts`는 `next dev`로 통과했습니다.
   - **원인 후보:** Next 16.4.6 개발 서버는 페이지가 HTML에서 받은 HMR(화면 부분 갱신) 버전으로 구독할 때 그사이 서버 버전이 올랐으면 그 탭에(`HMR hash mismatch`), 페이지의 변경 구독을 만들다 실패하면 연결된 모든 탭에(`error in … client subscription`) 새로 고침 신호 `reloadPage`를 보냅니다. 다시 연 탭이 같은 조건에 또 걸리면 앱이 뜨기 전에 다시 열리기를 되풀이합니다. 당시 기록에는 첫 화면 요청(2,559번)이 앱의 로그인 확인 요청(126번)보다 훨씬 많았고, E2E가 끝난 뒤에도 숨겨진 탭 하나가 `/`를 초당 약 9번 열었습니다. 둘 중 어느 쪽이었는지와 계기는 확인하지 못했습니다. `.next/dev/logs` 기록은 원인으로 보지 않습니다. 로그 파일에 줄을 덧붙여도 HMR 버전이 오르지 않았습니다(같은 조건에서 CSS 규칙을 바꾸면 오름).

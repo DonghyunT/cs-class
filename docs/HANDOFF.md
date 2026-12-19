@@ -26,7 +26,7 @@
 
 - **개인정보 처리방침:** 업스테이지에 보낸 글과 Vercel 접속 로그의 보관 기간은 확인하지 않았습니다.
 - **전체 E2E:** GitHub 마지막 성공 12/19 #172 작업 브랜치 `690543c`(582 통과·13 건너뜀), `main`은 10/18 `7264de7`. Firebase 5xx·차단 응답 E2E 없음(#44).
-- **검사 불안정:** `main` CI `programming-classroom`·`conditionals` 10초 대기, 로컬 `programming-classroom`·`flowchart-auto-completion`·`review-flowchart` 빈 기호·`guest-login`·`student-ui` 첫 화면·`manual-save-entry`·`review-flowchart` 390px 버튼 높이 재실행 통과 이력, `read-polling`은 `main`에서도 가끔 실패(#167)(원인 미확정, 반복 시 [대기 기준](DEVELOPMENT.md#34-디버깅-및-flaky-방지-원칙) 점검). #145가 거짓 미저장 한 원인을 고쳤으나 `manual-save-entry` 동일 원인 여부는 미확인.
+- **검사 불안정:** `main` CI `programming-classroom`·`conditionals` 10초 대기, 로컬 `programming-classroom`·`flowchart-auto-completion`·`review-flowchart` 빈 기호·`guest-login`·`student-ui` 첫 화면·`manual-save-entry`·`review-flowchart` 390px 버튼 높이 재실행 통과 이력, `read-polling`은 `main`에서도 가끔 실패(#167)(원인 미확정, 반복 시 [대기 기준·CI 전용 실패 재현법](DEVELOPMENT.md#34-디버깅-및-flaky-방지-원칙) 점검). #145가 거짓 미저장 한 원인을 고쳤으나 `manual-save-entry` 동일 원인 여부는 미확인.
 - **로컬 `next dev` 새로 고침 반복(12/19):** 같은 날 다시 해 봐도 재현되지 않아 계기는 미확정입니다. 원인 후보·확인 방법·우회는 [DEVELOPMENT §5.3](DEVELOPMENT.md#next-dev-새로-고침-반복)에 있습니다.
 - **로그인 제한(#117):** 한도 내 쓰기 비용·공용 IP 잠김 잔존(방화벽 미적용). `csRateLimits`·`csGoogleExchanges` 보관 기간·정리 작업 없음.
 - **의존성:** 12/10 `npm audit` 14건(critical 0). high 1건은 개발용 `firebase-tools`의 `tar`, 운영 2건은 `firebase-admin`이 끌어오는 `uuid`(moderate)이고 최신판에도 남아 있습니다.
