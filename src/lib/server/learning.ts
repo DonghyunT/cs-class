@@ -28,7 +28,10 @@ export const actionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("retry-quiz") }).strict(),
   z.object({ type: z.literal("validate-practice"), missionId: z.string().max(20).optional() }).strict(),
   z.object({ type: z.literal("submit-practice"), missionId: z.string().max(20).optional() }).strict(),
-  z.object({ type: z.literal("request-review"), missionId: z.string().max(20).optional() }).strict(),
+  z.object({
+    type: z.literal("request-review"), missionId: z.string().max(20).optional(),
+    expected: z.object({ id: z.string().uuid(), status: z.enum(["pending", "changes", "approved", "replaced"]) }).strict().optional(),
+  }).strict(),
 ]);
 
 export function sameOrder(a: string[], b: string[]) {
@@ -93,8 +96,22 @@ export function applyAction(work: Work, action: WorkAction, lesson: Lesson): Wor
       if (missionId) next.missions = { ...next.missions, [missionId]: { ...previous, validation, submission: previous.submission } };
       else next.validation = validation;
     } else if (action.type === "request-review") {
+      // Teacher decisions leave the draft revision untouched. Compare the request the student
+      // actually saw before the pre-action save, inside the same transaction as the replacement.
+      const current = next.review;
+      requireCondition(current?.id === action.expected?.id && current?.status === action.expected?.status,
+        409, "REVIEW_CHANGED", "선생님 확인 결과가 바뀌었어요. 새 요청을 보내기 전에 결과를 확인해 주세요.");
       requireCondition(checked.passed && review && review.verdict !== "pass" && review.missionId === missionId, 409, "REVIEW_NOT_AVAILABLE", "기본 검사를 통과하고 AI가 보완이나 확인을 안내한 작품을 요청해 주세요.");
       requireCondition(review && sameReviewProject(project, review.project, missionId), 409, "AI_REVIEW_REQUIRED", "현재 작품의 AI 리뷰를 먼저 받아 주세요.");
+      requireCondition(!previous.submission?.approvedByTeacher || !sameReviewProject(project, previous.submission.reviewProject, missionId),
+        409, "REVIEW_CHANGED", "선생님이 이미 승인한 작품이에요.");
+      if (current && current.missionId === missionId && sameReviewProject(project, current.project, missionId)) {
+        requireCondition(current.status !== "pending" && current.status !== "approved", 409, "REVIEW_CHANGED", "이미 요청했거나 승인된 작품이에요. 확인 결과를 확인해 주세요.");
+      }
+      if (current?.status === "changes" || current?.status === "approved") {
+        const { id, status, message, missionId: previousMission, decidedAt } = current;
+        next.lastReviewDecision = { id, status, message, ...(previousMission ? { missionId: previousMission } : {}), ...(decidedAt !== undefined ? { decidedAt } : {}) };
+      }
       next.review = { id: randomUUID(), ...(missionId ? { missionId } : {}), project: snapshot, status: "pending", message: review.message, requestedAt: Date.now() };
     } else {
       requireCondition(checked.passed && aiPassed && previous.validation?.passed && sameReviewProject(project, previous.validation.reviewProject, missionId), 409, "VALIDATION_REQUIRED", "현재 작품을 검증한 뒤 제출해 주세요.");

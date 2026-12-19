@@ -128,6 +128,8 @@ export interface Work {
   missions?: Record<string, { validation: ValidationResult | null; submission: Submission | null }>;
   updatedAt: number | null;
   review?: { id: string; missionId?: string; project: ReviewProject; status: "pending" | "approved" | "changes" | "replaced"; message: string; requestedAt: number; decidedAt?: number };
+  // Retain only the most recent teacher response while its successor awaits review.
+  lastReviewDecision?: { id: string; missionId?: string; status: "approved" | "changes"; message: string; decidedAt?: number };
   aiReview?: { project: ReviewProject; missionId?: string; verdict: "pass" | "needs-changes" | "uncertain"; message: string };
 }
 export interface Progress {
@@ -205,4 +207,4 @@ export type WorkAction =
   | { type: "retry-quiz" }
   | { type: "validate-practice"; missionId?: string }
   | { type: "submit-practice"; missionId?: string }
-  | { type: "request-review"; missionId?: string };
+  | { type: "request-review"; missionId?: string; expected?: Pick<NonNullable<Work["review"]>, "id" | "status"> };

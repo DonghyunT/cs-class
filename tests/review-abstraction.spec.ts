@@ -64,8 +64,22 @@ test("추상화의 보완 요청은 고정한 작품을 승인하며 재요청 �
   Object.assign(project, { current: "지각함", goal: "정시 등교함", conditions: ["7시 30분에 기상"], core: ["현재 시각"], plans: ["알람 설정"] });
   const saved = await request.post(`/api/classroom/work/${id}`, { headers, data: { revision: work.revision, draft: work.draft } }); expect(saved.status()).toBe(200); work = await saved.json();
   await db.collection("csWork").doc(`student-20101__${id}`).update({ aiReview: { project, verdict: "uncertain", message: "계획을 함께 확인해 주세요." } });
-  const ask = async () => { const response = await request.post(`/api/classroom/work/${id}/action`, { headers, data: { revision: work.revision, action: { type: "request-review" } } }); expect(response.status()).toBe(200); work = await response.json(); };
-  await ask(); const oldId = work.review!.id; await ask(); expect(work.review!.id).not.toBe(oldId);
+  const ask = (expected?: Pick<NonNullable<Work["review"]>, "id" | "status">) => request.post(`/api/classroom/work/${id}/action`, { headers, data: { revision: work.revision, action: { type: "request-review", expected } } });
+  const first = await ask(); expect(first.status()).toBe(200); work = await first.json();
+  const oldId = work.review!.id;
+  const expected = { id: oldId, status: "pending" } as const;
+  expect((await ask()).status()).toBe(409);
+  expect((await ask(expected)).status()).toBe(409);
+  // A replacement requires an edited work and the AI review of that version.
+  if (work.draft.reviewProject?.type !== "abstraction") throw new Error("wrong lesson");
+  work.draft.reviewProject.plans = ["바뀐 계획"];
+  const changed = await request.post(`/api/classroom/work/${id}`, { headers, data: { revision: work.revision, draft: work.draft } });
+  expect(changed.status()).toBe(200); work = await changed.json();
+  expect((await ask(expected)).status()).toBe(409);
+  await db.collection("csWork").doc(`student-20101__${id}`).update({ aiReview: { project: work.draft.reviewProject, verdict: "uncertain", message: "다시 확인해 주세요." } });
+  const second = await ask(expected); expect(second.status()).toBe(200); work = await second.json();
+  expect(work.review!.id).not.toBe(oldId);
+  expect((await ask(expected)).status()).toBe(409);
   const teacher = await playwright.request.newContext({ baseURL: "http://localhost:3000" }); await readyTeacher(teacher);
   const decide = (requestId: string) => teacher.post(`/api/classroom/students/student-20101/review/${id}`, { headers, data: { requestId, decision: "approve", message: "" } });
   expect((await decide(oldId)).status()).toBe(409);
@@ -74,15 +88,132 @@ test("추상화의 보완 요청은 고정한 작품을 승인하며 재요청 �
   const approved = await decide(work.review!.id); expect(approved.status()).toBe(200); const latest = await approved.json(); expect(latest.submission.reviewProject.goal).toBe("정시 등교함"); expect(latest.draft.reviewProject.goal).toBe("수정 중인 다른 목표"); await teacher.dispose();
 });
 
+test("선생님 결과 조회는 미저장 계획을 유지하고 재요청 중에는 최근 안내 한 건만 남긴다", async ({ page, playwright }) => {
+  const work = await prepare(page.request);
+  const project = work.draft.reviewProject!;
+  Object.assign(project, { tutorialDone: true, view: "workbook", step: 4, current: "늦잠", goal: "기상", conditions: ["7시"], core: ["시간"], plans: ["알람"] });
+  const path = "/api/classroom/work/" + id;
+  const ref = db.collection("csWork").doc("student-20101__" + id);
+  const save = await page.request.post(path, { headers, data: { revision: work.revision, draft: { ...work.draft, stage: "practice" } } });
+  expect(save.status()).toBe(200);
+  await ref.update({ aiReview: { project, verdict: "uncertain", message: "검토 필요" } });
+  const teacher = await playwright.request.newContext({ baseURL: "http://localhost:3000" });
+  await readyTeacher(teacher);
+  const latest = async (): Promise<Work> => (await page.request.get(path)).json();
+  const decide = async (requestId: string, decision: "changes" | "approve", message: string) => {
+    const result = await teacher.post("/api/classroom/students/student-20101/review/" + id, { headers, data: { requestId, decision, message } });
+    expect(result.status()).toBe(200);
+  };
+  const feedback = page.locator("#review-action-feedback");
+  const refresh = page.getByRole("button", { name: "확인 결과 조회" });
+  try {
+    await page.goto("/classroom/" + id);
+    await page.getByRole("button", { name: "선생님 확인 요청" }).click();
+    await expect(refresh).toBeVisible();
+    await expect(page.getByRole("button", { name: "선생님 확인 요청" })).toHaveCount(0);
+    const first = (await latest()).review!;
+    await page.getByText("실천 계획 한 번에 편집", { exact: true }).click();
+    const plan = page.getByLabel("해결 계획", { exact: true });
+    await plan.fill("알람 두 번");
+    await decide(first.id, "changes", "시각을 구체적으로 적어요.");
+    const changes = await latest();
+    const stale = await page.request.post(path + "/action", { headers, data: { revision: changes.revision,
+      action: { type: "request-review", expected: { id: first.id, status: "pending" } } } });
+    expect(stale.status()).toBe(409);
+    expect((await stale.json()).code).toBe("REVIEW_CHANGED");
+    await refresh.click();
+    await expect(feedback).toContainText("시각을 구체적으로 적어요.");
+    await expect(plan).toHaveValue("알람 두 번");
+    expect((await latest()).revision).toBe(changes.revision);
+    await saveDraft(page);
+    const edited = await latest();
+    await ref.update({ aiReview: { project: edited.draft.reviewProject, verdict: "uncertain", message: "검토 필요" } });
+    await page.reload();
+    // Commit the request but drop its response. Recovery must not issue a second POST.
+    let posts = 0;
+    await page.route("**" + path + "/action", async route => {
+      posts++;
+      await route.fetch();
+      await route.abort("failed");
+    });
+    await page.getByRole("button", { name: "선생님께 다시 확인 요청" }).click();
+    await page.getByRole("button", { name: "결과 다시 확인" }).click();
+    await expect(refresh).toBeVisible();
+    await expect(feedback).toContainText("이전 선생님 수정 안내");
+    await expect(feedback).toContainText("시각을 구체적으로 적어요.");
+    const pending = await latest();
+    expect(posts).toBe(1);
+    expect(pending.lastReviewDecision).toMatchObject({ id: first.id, status: "changes" });
+    expect(pending.lastReviewDecision).not.toHaveProperty("project");
+    await decide(pending.review!.id, "approve", "이제 좋아요.");
+    await refresh.click();
+    await expect(feedback).toContainText("이제 좋아요.");
+    await expect(feedback).not.toContainText("시각을 구체적으로 적어요.");
+    const approved = await latest();
+    expect(approved.lastReviewDecision).toBeUndefined();
+    expect(approved.submission?.approvedByTeacher).toBe(true);
+    const repeat = await page.request.post(path + "/action", { headers, data: { revision: approved.revision,
+      action: { type: "request-review", expected: { id: approved.review!.id, status: "approved" } } } });
+    expect(repeat.status()).toBe(409);
+    expect((await latest()).review).toEqual(approved.review);
+  } finally { await teacher.dispose(); }
+});
+
+test("수정본 요청을 보내는 사이 선생님이 응답하면 재전송 없이 그 결과를 보여 준다", async ({ page, playwright }) => {
+  const work = await prepare(page.request);
+  const project = work.draft.reviewProject!;
+  Object.assign(project, { tutorialDone: true, view: "workbook", step: 4, current: "늦잠", goal: "기상", conditions: ["7시"], core: ["시간"], plans: ["알람 두 번"] });
+  const path = "/api/classroom/work/" + id;
+  const save = await page.request.post(path, { headers, data: { revision: work.revision, draft: { ...work.draft, stage: "practice" } } });
+  expect(save.status()).toBe(200);
+  const requestId = randomUUID();
+  await db.collection("csWork").doc("student-20101__" + id).update({
+    review: { id: requestId, status: "pending", requestedAt: 1, message: "확인", project: { ...project, plans: ["알람"] } },
+    aiReview: { project, verdict: "uncertain", message: "확인" },
+  });
+  const teacher = await playwright.request.newContext({ baseURL: "http://localhost:3000" });
+  try {
+    await readyTeacher(teacher);
+    await page.goto("/classroom/" + id);
+    let posts = 0;
+    await page.route("**" + path + "/action", async route => {
+      posts++;
+      // Simulate a lost POST before commit. The earlier request is still pending.
+      await route.abort("failed");
+    });
+    await page.getByRole("button", { name: "수정한 작품으로 요청 변경" }).click();
+    const check = page.getByRole("button", { name: "결과 다시 확인" });
+    await check.click();
+    const resend = page.getByRole("button", { name: "저장된 요청 다시 보내기" });
+    await expect(resend).toBeVisible();
+    const result = await teacher.post("/api/classroom/students/student-20101/review/" + id, { headers, data: {
+      requestId, decision: "changes", message: "알람 간격을 정해 보세요.",
+    } });
+    expect(result.status()).toBe(200);
+    await resend.click();
+    await expect(page.locator("#review-action-feedback")).toContainText("알람 간격을 정해 보세요.");
+    await expect(resend).toHaveCount(0);
+    expect(posts).toBe(1);
+    const latest: Work = await (await page.request.get(path)).json();
+    expect(latest.review).toMatchObject({ id: requestId, status: "changes" });
+    expect(latest.draft.reviewProject).toMatchObject({ plans: ["알람 두 번"] });
+  } finally { await teacher.dispose(); }
+});
+
 test("제공자 시간 초과·연결·JSON 오류도 현재 작품의 교사 확인을 허용한다", async ({ request }) => {
   let work = await prepare(request); await db.collection("csAiUsage").doc("student-20101").delete();
   if (work.draft.reviewProject?.type !== "abstraction") throw new Error("wrong lesson");
   Object.assign(work.draft.reviewProject, { current: "지각함", goal: "등교함", conditions: ["시간 준수"], core: ["시각"], plans: ["알람 설정"] });
   work = await (await request.post(`/api/classroom/work/${id}`, { headers, data: { revision: work.revision, draft: work.draft } })).json();
   for (const input of ["fixture-timeout", "fixture-network", "fixture-json"]) {
+    if (work.draft.reviewProject?.type !== "abstraction") throw new Error("wrong lesson");
+    work.draft.reviewProject.plans = ["알람 설정 " + input];
+    const edit = await request.post(`/api/classroom/work/${id}`, { headers, data: { revision: work.revision, draft: work.draft } });
+    expect(edit.status()).toBe(200); work = await edit.json();
     const response = await request.post("/api/classroom/ai", { headers, data: { lessonId: id, task: "abstraction-review", requestId: randomUUID(), revision: work.revision, input } }); expect(response.status()).toBe(input === "fixture-timeout" ? 504 : 502);
     work = await (await request.get(`/api/classroom/work/${id}`)).json(); expect(work.aiReview?.verdict).toBe("uncertain");
-    const ask = await request.post(`/api/classroom/work/${id}/action`, { headers, data: { revision: work.revision, action: { type: "request-review" } } }); expect(ask.status()).toBe(200); work = await ask.json();
+    const ask = await request.post(`/api/classroom/work/${id}/action`, { headers, data: { revision: work.revision, action: { type: "request-review", ...(work.review ? { expected: { id: work.review.id, status: work.review.status } } : {}) } } });
+    expect(ask.status()).toBe(200); work = await ask.json();
   }
 });
 
