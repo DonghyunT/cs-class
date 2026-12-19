@@ -108,11 +108,28 @@ export function practiceMatches(draft: WorkDraft, saved: Pick<ValidationResult, 
 // The fields progress reads, so the assessment can pass work read through a field mask.
 type ProgressSource = Pick<WorkSummary, "conceptSolved" | "quizSolved" | "updatedAt"> & { submission: unknown; missions?: Record<string, { submission: unknown }> };
 export function progressFor(lesson: Lesson, work?: ProgressSource | null): Progress {
+  return progressForItems(progressItems(lesson), work);
+}
+
+export interface ProgressItems {
+  concepts: readonly string[];
+  quiz: readonly string[];
+  practice: "none" | "single" | readonly string[];
+}
+export function progressItems(lesson: Lesson): ProgressItems {
+  return {
+    concepts: lesson.concepts.map(c => c.id),
+    quiz: lesson.quiz.map(q => q.id),
+    practice: !hasPractice(lesson) ? "none" : lesson.practice.type === "flowchart" ? reviewMissionIds :
+      lesson.practice.type === "programming" ? requiredMissionsFor(lesson.id).map(m => m.id) : "single",
+  };
+}
+export function progressForItems(items: ProgressItems, work?: ProgressSource | null): Progress {
   const ratio = (completed: number, total: number) => ({ completed, total, percent: total ? Math.round(completed / total * 100) : 100 });
-  const concept = ratio(lesson.concepts.filter((c) => work?.conceptSolved.includes(c.id)).length, lesson.concepts.length);
-  const quiz = ratio(lesson.quiz.filter((q) => work?.quizSolved.includes(q.id)).length, lesson.quiz.length);
-  const required = requiredMissionsFor(lesson.id);
-  const practice = !hasPractice(lesson) ? ratio(0, 0) : lesson.practice.type === "flowchart" ? ratio(reviewMissionIds.filter(id => work?.missions?.[id]?.submission).length, reviewMissionIds.length) : lesson.practice.type === "programming" ? ratio(required.filter((m) => work?.missions?.[m.id]?.submission).length, required.length) : ratio(work?.submission ? 1 : 0, 1);
+  const concept = ratio(items.concepts.filter(id => work?.conceptSolved?.includes(id)).length, items.concepts.length);
+  const quiz = ratio(items.quiz.filter(id => work?.quizSolved?.includes(id)).length, items.quiz.length);
+  const practice = items.practice === "none" ? ratio(0, 0) : items.practice === "single" ? ratio(work?.submission ? 1 : 0, 1) :
+    ratio(items.practice.filter(id => work?.missions?.[id]?.submission).length, items.practice.length);
   // By counts: a rounded percent would call 199 of 200 done.
   const completed = [concept, quiz, practice].every((stage) => stage.completed === stage.total);
   return { concept, quiz, practice, status: completed ? "completed" : work?.updatedAt ? "in-progress" : "not-started" };

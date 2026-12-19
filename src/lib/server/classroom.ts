@@ -1,10 +1,11 @@
 import "server-only";
 import { z } from "zod";
 import { FieldPath, type Transaction } from "firebase-admin/firestore";
+import { assessmentLessons } from "../classroom/assessment-items";
 import { RELEASED_LESSONS, findLesson, lessonsFor } from "../classroom/catalog";
 import { curriculumOfClass, regularIdsOf, termOn, yearOfClass } from "../classroom/curriculum";
-import { dropStaleAnswers, emptyWork, practiceMatches, progressFor, studentWorkSummary, submissionTimes } from "../classroom/progress";
-import { isLessonMission, missionsFor, programmingProjectMatches, requiredMissionsFor } from "../classroom/programming-entry";
+import { dropStaleAnswers, emptyWork, practiceMatches, progressForItems, type ProgressItems, studentWorkSummary, submissionTimes } from "../classroom/progress";
+import { isLessonMission, missionsFor, programmingProjectMatches } from "../classroom/programming-entry";
 import type { ClassSettings, ExcusedAbsences, ExcusedLesson, ExcusedLogEntry, Lesson, StudentDashboard, StudentWorkSummary, TeacherAssessment, TeacherDashboard, Work, WorkSummary } from "../classroom/types";
 import { EXCUSED_LOG_LIMIT, EXCUSED_MEMO_LIMIT, EXCUSED_REASONS } from "../classroom/assessment";
 import { isTrialStudentId } from "../classroom/school-year.mjs";
@@ -142,10 +143,10 @@ export async function teacherDashboard(classId?: string, lessonId?: string): Pro
     return { classrooms, lessons, classroom, selectedLessonId, students: records, offList, curriculum: curriculum.id };
   });
 }
-function addMissionSubmissionPaths(paths: Map<string, string | FieldPath>, lessons: readonly Lesson[], includeOptional: boolean) {
+function addMissionSubmissionPaths(paths: Map<string, string | FieldPath>, lessons: readonly Lesson[]) {
   for (const lesson of lessons) {
     const missionIds = lesson.practice.type === "programming"
-      ? (includeOptional ? missionsFor(lesson.id) : requiredMissionsFor(lesson.id)).map((mission) => mission.id)
+      ? missionsFor(lesson.id).map((mission) => mission.id)
       : lesson.practice.type === "flowchart" ? reviewMissionIds : [];
     for (const id of missionIds) paths.set(`missions/${id}`, new FieldPath("missions", id, "submission", "id"));
   }
@@ -164,14 +165,17 @@ export function studentDashboardFieldPaths(lessons: readonly Lesson[]): (string 
     ["validation.passed", new FieldPath("validation", "passed")],
     ["submission.id", new FieldPath("submission", "id")],
   ]);
-  addMissionSubmissionPaths(paths, lessons, true);
+  addMissionSubmissionPaths(paths, lessons);
   return [...paths.values()];
 }
 // The fields of a work document that progressFor reads for these lessons: the answers solved, the one submission, and
 // the submission of each mission a programming or flowchart practice counts.
-export function progressFieldPaths(lessons: readonly Lesson[]): (string | FieldPath)[] {
+export function progressFieldPaths(lessons: readonly ProgressItems[]): (string | FieldPath)[] {
   const paths = new Map<string, string | FieldPath>([["conceptSolved", "conceptSolved"], ["quizSolved", "quizSolved"], ["submission.id", "submission.id"]]);
-  addMissionSubmissionPaths(paths, lessons, false);
+  for (const { practice } of lessons) {
+    if (typeof practice === "string") continue;
+    for (const id of practice) paths.set(`missions/${id}`, new FieldPath("missions", id, "submission", "id"));
+  }
   return [...paths.values()];
 }
 export async function teacherAssessment(classId?: string, lessonsParam?: string): Promise<TeacherAssessment> {
@@ -189,11 +193,12 @@ export async function teacherAssessment(classId?: string, lessonsParam?: string)
   // Which lessons are regular is the choice of the class's school year: a review of 2026 is a regular lesson of 2027.
   const curriculum = curriculumOfClass(classroom.id), regularIds = regularIdsOf(curriculum);
   requireCondition(!lessonIds || lessonIds.every((id) => regularIds.includes(id)), 400, "INVALID_LESSON", "평가할 정규 수업을 골라 주세요.");
-  const lessons = lessonsFor(curriculum).filter((lesson) => regularIds.includes(lesson.id)).map((lesson) => ({ id: lesson.id, title: lesson.title, opened: classroom.openedLessonIds.includes(lesson.id) }));
+  const criteria = assessmentLessons(curriculum);
+  const lessons = criteria.map((lesson) => ({ id: lesson.id, title: lesson.title, opened: classroom.openedLessonIds.includes(lesson.id) }));
   if (!lessonIds) return { classrooms, classroom, lessons, curriculum: curriculum.id, report: null };
   // Read after the session check, outside its transaction: a read-write transaction would lock every student's work while they save.
   const { db } = admin();
-  const chosen = lessonIds.map((id) => findLesson(id)!);
+  const chosen = lessonIds.map((id) => criteria.find(lesson => lesson.id === id)!);
   const roster = (await db.collection("csAccounts").where("classId", "==", classroom.id).get()).docs.map((doc) => doc.data() as Account)
     .filter((student): student is Account & { studentId: string } => student.role === "student" && !!student.studentId && !student.disabled && !isTrialStudentId(student.studentId))
     .sort((a, b) => a.studentId.localeCompare(b.studentId));
@@ -206,7 +211,7 @@ export async function teacherAssessment(classId?: string, lessonsParam?: string)
     uid: student.uid, studentId: student.studentId, ...(student.nickname ? { nickname: student.nickname } : {}),
     progress: Object.fromEntries(chosen.map((lesson, offset) => {
       const data = snapshots[index * chosen.length + offset].data() as Partial<StoredWork> | undefined;
-      const { concept, quiz, practice } = progressFor(lesson, data && { conceptSolved: data.conceptSolved ?? [], quizSolved: data.quizSolved ?? [], updatedAt: null, submission: data.submission ?? null, missions: data.missions });
+      const { concept, quiz, practice } = progressForItems(lesson, data && { conceptSolved: data.conceptSolved ?? [], quizSolved: data.quizSolved ?? [], updatedAt: null, submission: data.submission ?? null, missions: data.missions });
       return [lesson.id, { concept, quiz, practice }];
     })),
   }));

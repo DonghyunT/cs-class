@@ -36,8 +36,8 @@ const ARCHIVE_REVIEWS = ["review-abstraction", "review-sandwich", "review-flowch
 const EDITION_2026: Curriculum = {
   id: "2026", rule: "stage-sum", layout: "flat",
   courses: [
-    { id: "programming", name: "프로그래밍", term: 2, lessonIds: ENTRY, scale: { max: 40, step: 4, floor: 8 } },
-    { id: "physical", name: "피지컬 컴퓨팅", term: 2, lessonIds: HAMSTER, scale: { max: 30, step: 5, floor: 6 } },
+    { id: "programming", name: "프로그래밍", term: 2, lessonIds: ["programming-13", "conditionals", "loops", "functions", "brick-breaker"], scale: { max: 40, step: 4, floor: 8 } },
+    { id: "physical", name: "피지컬 컴퓨팅", term: 2, lessonIds: ["hamster-robot", "hamster-board", "hamster-line", "hamster-pet"], scale: { max: 30, step: 5, floor: 6 } },
   ],
   reviewIds: [...ARCHIVE_REVIEWS, "review-festival"],
 };
