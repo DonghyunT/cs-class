@@ -57,6 +57,7 @@ test("수업 관리: 이번 수업과 열린 수업 전체·미지정·빈 반·
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const refreshBox = await page.getByRole("button", { name: "수업 새로고침", exact: true }).boundingBox();
     expect(refreshBox?.width).toBe(44); expect(refreshBox?.height).toBe(44);
+    expect(await page.getByRole("combobox", { name: "담당 반", exact: true }).evaluate(trigger => { const value = trigger.firstElementChild!; return value.clientWidth > 0 && value.scrollWidth <= value.clientWidth; }), `담당 반 글자 ${width}px`).toBe(true);
     await expect(manage).toBeVisible();
     await expect(opened.getByRole("heading", { level: 3 })).toHaveCount(RELEASED_LESSONS.length);
     if (width === 1440 || width === 390) await page.screenshot({ path: testInfo.outputPath(`opened-lessons-${width}.png`), fullPage: true });

@@ -7,7 +7,8 @@
 .toolbar .tools > button { min-height: 44px; font-size: 14px; padding: 8px 14px; }
 @media (max-width: 600px) {
   .toolbar { gap: 8px 12px; }
-  .picker { flex: 1; gap: 8px; }
+  /* 기준 폭이 0이면 줄바꿈이 안 돼 반 선택 칸이 버튼에 밀려 26px까지 줄어듦: 모자라면 버튼이 아랫줄로 */
+  .picker { flex: 1 1 160px; gap: 8px; }
   .picker > span { flex-shrink: 0; font-size: 13px; }
   .toolbar .picker :global([data-slot="select-trigger"]) { width: 100%; min-width: 0; }
   .tools { flex-shrink: 0; }
