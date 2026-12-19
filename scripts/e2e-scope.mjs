@@ -22,6 +22,11 @@ const ENTRY_SHARED = [
 // The concept-screen pictures; conditionals, loops and brick-breaker have entries, and the teacher preview shows them too.
 const CONCEPT_VISUAL = /^src\/components\/student\/concept-visual(?:\.tsx|\.module\.css)$/;
 
+// Files only the review lessons share: the check-and-submit panel and concept scenes (all three) and the studio frame
+// (abstraction, sandwich). `review.module.css` stays unmapped because the lesson editor uses it for every lesson.
+const REVIEW_SHARED = /^src\/components\/student\/review\/(?:shared\.tsx|concepts(?:\.tsx|\.module\.css))$/;
+const REVIEW_STUDIO = /^src\/components\/student\/review\/studio\.module\.css$/;
+
 // Shared session and polling files stay unmapped, so local runs still need the full suite; automatic CI's smoke
 // fallback adds the specs that pin their timing.
 export const SMOKE_RELATED = [{
@@ -120,7 +125,9 @@ export const LESSON_MAPPINGS = {
     lessonId: "review-sandwich",
     patterns: [
       /^src\/components\/student\/review\/sandwich(?:\.tsx|\.module\.css|-stage\.tsx)$/,
-      /^src\/lib\/classroom\/review\/sandwich-engine\.mjs$/
+      /^src\/lib\/classroom\/review\/sandwich-engine\.mjs$/,
+      REVIEW_SHARED,
+      REVIEW_STUDIO
     ],
     tests: [
       "tests/review-sandwich.spec.ts",
@@ -135,7 +142,8 @@ export const LESSON_MAPPINGS = {
       /^src\/components\/student\/review\/flowchart(?:\.tsx|\.module\.css|-studio\.tsx|-concepts\.tsx|-concepts\.module\.css|-dialogs\.module\.css|-export\.ts|-presets\.ts)$/,
       /^src\/components\/student\/review\/flow-(?:diagram\.tsx|diagram\.module\.css|execution\.tsx)$/,
       /^src\/lib\/classroom\/review\/flow-(?:experience\.ts|expressions\.mjs|graph\.mjs|runner\.mjs)$/,
-      /^src\/lib\/classroom\/review\/flowchart-data\.mjs$/
+      /^src\/lib\/classroom\/review\/flowchart-data\.mjs$/,
+      REVIEW_SHARED
     ],
     tests: [
       "tests/review-flowchart.spec.ts",
@@ -154,7 +162,9 @@ export const LESSON_MAPPINGS = {
     lessonId: "review-abstraction",
     patterns: [
       /^src\/components\/student\/review\/abstraction(?:\.tsx|\.module\.css|-concepts\.tsx|-concepts\.module\.css)$/,
-      /^src\/lib\/classroom\/review\/abstraction-data\.mjs$/
+      /^src\/lib\/classroom\/review\/abstraction-data\.mjs$/,
+      REVIEW_SHARED,
+      REVIEW_STUDIO
     ],
     tests: [
       "tests/review-abstraction.spec.ts",

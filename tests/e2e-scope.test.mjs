@@ -141,6 +141,22 @@ test("selectE2E classifies documentation-only changes as docs", () => {
   assert.deepEqual(result.testFiles, []);
 });
 
+test("files only the review lessons share select each review lesson that uses them", () => {
+  const all = ["review-abstraction", "review-flowchart", "review-sandwich"];
+  for (const name of ["shared.tsx", "concepts.tsx", "concepts.module.css"]) {
+    assert.deepEqual(matchLessons(`src/components/student/review/${name}`).sort(), all, name);
+  }
+  assert.deepEqual(matchLessons("src/components/student/review/studio.module.css").sort(), ["review-abstraction", "review-sandwich"]);
+  // The lesson editor uses this one for every lesson, so it keeps the full/smoke fallback.
+  assert.deepEqual(matchLessons("src/components/student/review/review.module.css"), []);
+  const shared = selectE2E(["src/components/student/review/shared.tsx"]);
+  assert.equal(shared.mode, "affected");
+  assert.deepEqual(shared.lessonIds, all);
+  for (const spec of ["review-abstraction", "review-flowchart", "review-sandwich"]) {
+    assert.ok(shared.testFiles.includes(`tests/${spec}.spec.ts`), spec);
+  }
+});
+
 test("selectE2E classifies single lesson changes as affected", () => {
   const sandwich = selectE2E(["src/components/student/review/sandwich.tsx"]);
   assert.equal(sandwich.mode, "affected");
