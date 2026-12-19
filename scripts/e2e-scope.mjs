@@ -133,7 +133,8 @@ export const LESSON_MAPPINGS = {
       "tests/review-sandwich.spec.ts",
       "tests/sandwich-conversation.spec.ts",
       "tests/review-practice-ui.spec.ts",
-      "tests/lesson-feedback-workspace.spec.ts"
+      "tests/lesson-feedback-workspace.spec.ts",
+      "tests/teacher-lesson-preview.spec.ts"
     ]
   },
   "review-flowchart": {
@@ -155,7 +156,10 @@ export const LESSON_MAPPINGS = {
       "tests/flowchart-auto-completion.spec.ts",
       "tests/review-practice-ui.spec.ts",
       "tests/practice-focus.spec.ts",
-      "tests/lesson-feedback-workspace.spec.ts"
+      "tests/lesson-feedback-workspace.spec.ts",
+      "tests/teacher-lesson-preview.spec.ts",
+      // It submits the mission answers from flowchart-data.mjs through the preview API.
+      "tests/teacher-preview-api.spec.ts"
     ]
   },
   "review-abstraction": {
@@ -171,7 +175,8 @@ export const LESSON_MAPPINGS = {
       "tests/review-abstraction-v1-ux.spec.ts",
       "tests/review-practice-ui.spec.ts",
       "tests/practice-focus.spec.ts",
-      "tests/lesson-feedback-workspace.spec.ts"
+      "tests/lesson-feedback-workspace.spec.ts",
+      "tests/teacher-lesson-preview.spec.ts"
     ]
   },
   "review-festival": {
