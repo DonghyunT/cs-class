@@ -2,9 +2,54 @@ import { expect, test } from "@playwright/test";
 import { crc32 } from "node:zlib";
 import { ASSESSMENT_PARTS, assessmentPart, assessmentResult, assessmentScore, assessmentSheet, rowPercent } from "../src/lib/classroom/assessment";
 import { RELEASED_LESSONS } from "../src/lib/classroom/catalog";
-import { overallPercent } from "../src/lib/classroom/progress";
+import { assessmentLessons } from "../src/lib/classroom/assessment-items";
+import { curriculumFor } from "../src/lib/classroom/curriculum";
+import { overallPercent, progressForItems } from "../src/lib/classroom/progress";
 import type { AssessmentRow, ExcusedLesson } from "../src/lib/classroom/types";
 import { type XlsxSheet, xlsx } from "../src/lib/classroom/xlsx";
+
+test("2026 수행평가는 최신 수업에서 문항과 필수 미션이 달라져도 당시 항목만 센다", () => {
+  const curriculum = curriculumFor(2026);
+  const criteria = assessmentLessons(curriculum);
+  expect(criteria).toHaveLength(9);
+  const live = RELEASED_LESSONS.find(lesson => lesson.id === "programming-13")!;
+  const { concepts, quiz, practice } = live;
+  try {
+    live.concepts = [];
+    live.quiz = [{ ...quiz[0], id: "renamed" }, ...quiz.slice(1), { ...quiz[0], id: "added" }];
+    live.practice = { type: "none", title: "", description: "", blocks: [] };
+    const old = assessmentLessons(curriculum);
+    expect(old).toEqual(criteria);
+    const first = old.find(lesson => lesson.id === live.id)!;
+    const work = { conceptSolved: ["pc0"], quizSolved: ["language", "added"], submission: null, updatedAt: 1,
+      missions: { name: { submission: true }, optional: { submission: true } } };
+    expect(progressForItems(first, work)).toMatchObject({
+      concept: { completed: 1, total: 5 }, quiz: { completed: 1, total: 5 }, practice: { completed: 1, total: 4 },
+    });
+    const next = assessmentLessons(curriculumFor(2027)).find(lesson => lesson.id === live.id)!;
+    expect(progressForItems(next, work)).toMatchObject({ concept: { total: 0 }, quiz: { completed: 1, total: 6 }, practice: { total: 0 } });
+  } finally {
+    Object.assign(live, { concepts, quiz, practice });
+  }
+});
+
+test("2026 두 영역의 평가 항목 수와 1문항 차이의 점수", () => {
+  const curriculum = curriculumFor(2026);
+  for (const course of curriculum.courses) {
+    const lessons = assessmentLessons(curriculum).filter(l => course.lessonIds.includes(l.id));
+    const progress = Object.fromEntries(lessons.map(l => [l.id, progressForItems(l, {
+      conceptSolved: [...l.concepts], quizSolved: [...l.quiz], updatedAt: 1, submission: null,
+      missions: Object.fromEntries(Array.from(l.practice).map(id => [id, { submission: true }])),
+    })]));
+    const student = { uid: "sample", studentId: "20101", progress };
+    const part = course.id === "programming" ? "programming" : "physical";
+    const full = assessmentResult(student, course.lessonIds, [], part);
+    expect([full.totals.concept.total, full.totals.quiz.total, full.totals.practice.total, full.score])
+      .toEqual(part === "programming" ? [24, 25, 16, 40] : [20, 20, 12, 30]);
+    progress[lessons[0].id].quiz.completed--;
+    expect(assessmentResult(student, course.lessonIds, [], part)).toMatchObject({ percent: 98, score: full.score! - 2 });
+  }
+});
 
 const stage = (completed: number, total: number) => ({ completed, total, percent: 0 });
 const row = (nickname: string | undefined, a: [number, number, number], b: [number, number, number]): AssessmentRow => ({

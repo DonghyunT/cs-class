@@ -145,7 +145,8 @@ function Assessment({ classId, onEdition }: { classId?: string; onEdition: (edit
 
   return <div className={teacher.page}>
     <div className={teacher.heading}>
-      <div><p className={teacher.kicker}>선생님 공간</p><h1>수행평가 {word}</h1><p>{meanRule ? "고른 수업마다 같은 비중으로 낸 강좌 진도율이에요." : "개념·퀴즈·실습을 1/3씩 반영한 전체 진행률로 점수를 계산해요."} {courses.some((course) => course.scale) ? `${courses.flatMap((course) => course.scale ? [`${course.name}은 ${course.scale.max}점 만점에 ${course.scale.step}%가 모자랄 때마다`] : []).join(", ")} 2점씩 내려가요(최저 ${courses.flatMap((course) => course.scale ? [`${course.scale.floor}점`] : []).join("·")}).` : "배점은 아직 정하지 않아서 점수는 비워 두었어요."} 인정결석으로 뺀 수업은 그 학생의 계산에서 빠져요.</p></div>
+      <div><p className={teacher.kicker}>선생님 공간</p><h1>수행평가 {word}</h1><p>{meanRule ? "고른 수업마다 같은 비중으로 낸 강좌 진도율이에요." : "개념·퀴즈·실습을 1/3씩 반영한 전체 진행률로 점수를 계산해요."} {courses.some((course) => course.scale) ? `${courses.flatMap((course) => course.scale ? [`${course.name}은 ${course.scale.max}점 만점에 ${course.scale.step}%가 모자랄 때마다`] : []).join(", ")} 2점씩 내려가요(최저 ${courses.flatMap((course) => course.scale ? [`${course.scale.floor}점`] : []).join("·")}).` : "배점은 아직 정하지 않아서 점수는 비워 두었어요."} 인정결석으로 뺀 수업은 그 학생의 계산에서 빠져요.</p>
+        {data?.curriculum === "2026" && <p>2026학년도 평가 항목과 배점으로 계산합니다. 확정 성적은 평가 당시 내려받은 엑셀 파일을 확인해 주세요.</p>}</div>
     </div>
     <TeacherToolbar classId={selectedClassId ?? data?.classroom.id} classrooms={data?.classrooms ?? []} onClassChange={selectClass} onRefresh={() => reload(report?.lessonIds)} refreshing={fetching} updatedAt={report?.checkedAt ?? null} />
     {error && <div className={teacher.error} role="alert"><p>{error}</p><Button variant="outline" disabled={fetching} onClick={() => reload(report?.lessonIds)}>다시 불러오기</Button></div>}

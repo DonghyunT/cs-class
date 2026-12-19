@@ -73,6 +73,7 @@ test("수행평가: 고른 수업만 읽어 1/3 진행률·점수를 보이고 �
   await readyTeacher(page.request);
   const opening = page.waitForResponse((response) => response.url().includes("/api/classroom/assessment"));
   await page.goto("/teacher/assessment?classId=2-6");
+  await expect(page.getByText(/2026학년도 평가 항목과 배점/)).toBeVisible();
   // Opening the page reads no student work.
   expect((await (await opening).json()).report).toBeNull();
   await expect(page.getByRole("heading", { level: 1, name: "수행평가 진행률" })).toBeVisible();
