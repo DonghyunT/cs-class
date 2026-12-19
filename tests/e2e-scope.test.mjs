@@ -157,6 +157,16 @@ test("files only the review lessons share select each review lesson that uses th
   }
 });
 
+test("review lesson changes also run the teacher preview checks that open those lessons", () => {
+  // teacher-lesson-preview opens every lesson; teacher-preview-api submits the flowchart mission answers.
+  for (const [file, api] of [["sandwich.tsx", false], ["abstraction.tsx", false], ["flowchart.tsx", true]]) {
+    const plan = selectE2E([`src/components/student/review/${file}`]);
+    assert.ok(plan.testFiles.includes("tests/teacher-lesson-preview.spec.ts"), file);
+    assert.equal(plan.testFiles.includes("tests/teacher-preview-api.spec.ts"), api, file);
+  }
+  assert.ok(selectE2E(["src/lib/classroom/review/flowchart-data.mjs"]).testFiles.includes("tests/teacher-preview-api.spec.ts"));
+});
+
 test("selectE2E classifies single lesson changes as affected", () => {
   const sandwich = selectE2E(["src/components/student/review/sandwich.tsx"]);
   assert.equal(sandwich.mode, "affected");
