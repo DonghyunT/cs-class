@@ -164,7 +164,7 @@ node --input-type=module -e "import { spawn } from 'node:child_process'; import 
     tests: ["tests/<수업ID>.spec.ts", "tests/teacher-lesson-preview.spec.ts"]
   }
   ```
-- 수업 전용 컴포넌트·보조 파일·고정 파일(예: `functions`의 `function-concepts.tsx`·`function-editing.ts`, `tests/fixtures/entry-function-export.json`)도 `patterns`에 넣습니다. 빠뜨리면 그 파일만 바꿔도 미분류로 보아 `full`이 나옵니다. 몇 수업만 함께 쓰는 파일(예: 복습 세 수업의 `review/shared.tsx`)은 그 수업들의 `patterns`에 모두 넣고, 모든 수업이 쓰는 파일(예: `review/review.module.css`를 쓰는 `lesson-editor.tsx`)은 넣지 않고 미분류로 둡니다.
+- 수업 전용 컴포넌트·보조 파일·고정 파일(예: `functions`의 `function-concepts.tsx`·`function-editing.ts`, `tests/fixtures/entry-function-export.json`)도 `patterns`에 넣습니다. 빠뜨리면 그 파일만 바꿔도 미분류로 보아 `full`이 나옵니다. 몇 수업만 함께 쓰는 파일(예: 복습 세 수업의 `review/shared.tsx`)은 그 수업들의 `patterns`에 모두 넣고, 모든 수업이 쓰는 파일(예: `lesson-editor.tsx`가 쓰는 `review/review.module.css`)은 넣지 않고 미분류로 둡니다.
 - [`tests/lesson-smoke.spec.ts`](../tests/lesson-smoke.spec.ts)의 `ALL_LESSON_IDS`에 수업 ID를 넣고, 같은 파일에 그 수업의 저장·새로고침 복원 검사 블록을 추가합니다.
 - `tests/lesson-ui-consistency.spec.ts`는 `RELEASED_LESSONS`를 읽으므로 수업을 따로 넣지 않습니다. 오답 문구 검사의 정답 표도 `lesson-answers.ts`에서 읽으므로 따로 더하지 않습니다.
 - **로컬 E2E:** 새 수업은 매핑 없는 `catalog.ts`·`seed-emulator.mjs`를 바꾸므로 로컬 선별 도구가 늘 `full`을 냅니다. [미분류 파일 절차](#미분류-파일-로컬-검사)의 1단계 목록으로 새 수업의 `tests/<수업ID>.spec.ts`와 `lesson-smoke`·`student-progress`·`teacher-lesson-preview`·`lesson-ui-consistency`를 지정하고, 엔트리 공통 파일(`ENTRY_SHARED`: 미션·팔레트·채점기·정답 파일 등)을 바꿨으면 `programming-learning`을 더합니다. 다른 엔트리 수업의 검사는 PR CI가 돌립니다.
