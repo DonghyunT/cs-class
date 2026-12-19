@@ -375,6 +375,7 @@ test("[4차-5-결정후저장] 요청 뒤 열어 둔 학생 화면은 교사 결
     await student.getByRole("tab", { name: /실습/ }).click();
     const submitPanel = student.getByRole("region", { name: "작품 검증과 제출", exact: true });
     await expect(submitPanel).toContainText("선생님 확인 대기 중이에요.");
+    await expect(submitPanel).toContainText("선생님께는 이전 요청본만 전달됐어요.");
     await student.getByLabel("실천 계획 1", { exact: true }).fill("요청 뒤 화면에서 고친 계획");
     const message = "조건을 하나 더 적어 보세요.";
     expect((await page.request.post(`/api/classroom/students/student-20101/review/${review.id}`, { headers, data: { requestId: requested.review!.id, decision: "changes", message } })).status()).toBe(200);

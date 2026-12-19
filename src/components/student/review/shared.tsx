@@ -66,7 +66,7 @@ export function ReviewSubmit({ controller, missionId, mode = "student" }: { cont
       {saved?.validation && sameReviewProject(project, saved.validation.reviewProject, missionId) && <p className={styles.feedback}>{saved.validation.message}</p>}
       {submitted && <p>{mode === "preview" ? "체험 제출을 확인했어요. 학생 기록에는 반영되지 않아요." : regular ? "작품을 제출했어요." : "복습 작품을 제출했어요."}</p>}
       {saved?.submission && !submitted && <p className={styles.muted}>이전 제출본은 보존되어 있어요. 현재 작품을 다시 검증해 제출할 수 있어요.</p>}
-      {pending && <p className={styles.muted}>{sameRequest ? "선생님 확인 대기 중이에요. 요청본을 유지하며 수정본을 계속 편집할 수 있어요." : "선생님이 확인할 작품은 이전 요청본이에요. 수정한 작품은 아직 전달되지 않았어요."}</p>}
+      {pending && <p className={styles.muted}>선생님 확인 대기 중이에요. {sameRequest ? "요청본을 유지하며 수정본을 계속 편집할 수 있어요." : "선생님께는 이전 요청본만 전달됐어요."}</p>}
       {review?.status === "replaced" && <p>직접 제출해서 확인 요청이 끝났어요.</p>}
       {review && (review.status === "changes" || review.status === "approved") && <p className={styles.feedback}>
         <strong>{sameRequest ? "이 작품" : "이전 요청본"}에 대한 선생님의 {review.status === "approved" ? "승인" : "수정 안내"}</strong><br />{review.message}
