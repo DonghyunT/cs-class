@@ -469,6 +469,7 @@ test("맨 아래 개인정보 처리방침 링크가 로그인 없이 방침 전
   ).toBe(false);
   await link.click();
   await expect(page).toHaveURL(/\/privacy$/);
+  await expect(page.getByText(/확인 요청과 최근 교사 답변 한 건/)).toBeVisible();
   await expect(
     page.getByRole("heading", { level: 1, name: "개인정보 처리방침" }),
   ).toBeVisible();

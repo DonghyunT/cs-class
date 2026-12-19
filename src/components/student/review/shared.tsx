@@ -27,7 +27,52 @@ export function ReviewSubmit({ controller, missionId, mode = "student" }: { cont
   const [focus, setFocus] = useState(0), feedback = useRef<HTMLDivElement>(null);
   const failed = useRef(false), regular = useRegularLesson();
   useEffect(() => { if (focus) { if (failed.current) document.getElementById("work-action-error")?.focus(); else feedback.current?.focus(); } }, [focus]);
-  async function action(type: "validate-practice" | "submit-practice" | "request-review") { failed.current = !await controller.perform({ type, ...(missionId ? { missionId } : {}) }); setFocus(value => value + 1); }
-  const canRequest = basicReviewCheck(project, missionId).passed && work.aiReview && sameReviewProject(project, work.aiReview.project, missionId) && work.aiReview.verdict !== "pass";
-  return <section className={styles.panel} aria-label="작품 검증과 제출"><h3>{mode === "preview" ? "검증과 제출 체험" : regular ? "검증하고 제출해요" : "복습 기록 남기기"}</h3><p className={styles.muted}>{mode === "preview" ? "이 창에서 기본 검증과 제출을 체험해요. AI·선생님 확인 요청은 사용하지 않으며 학생 기록에 반영되지 않아요." : regular ? "제출본과 현재 수정본은 따로 유지돼요." : "이 활동은 성적에 반영하지 않아요. 제출본과 현재 수정본은 따로 유지돼요."}</p><div className={styles.actions}><Button disabled={controller.busy || controller.aiBusy || controller.actionBlocked} onClick={() => void action("validate-practice")}>작품 검증</Button><Button variant="outline" disabled={controller.busy || controller.aiBusy || controller.actionBlocked || !valid || submitted} onClick={() => void action("submit-practice")}>{submitted ? mode === "preview" ? "체험 제출 확인" : "이 작품 제출 완료" : mode === "preview" ? "체험 제출" : saved?.submission ? "수정한 작품 제출" : "작품 제출"}</Button>{mode === "student" && canRequest && <Button variant="outline" disabled={controller.busy || controller.aiBusy || controller.actionBlocked} onClick={() => void action("request-review")}>선생님 확인 요청</Button>}</div><div id="review-action-feedback" ref={feedback} tabIndex={-1} role="status">{saved?.validation && sameReviewProject(project, saved.validation.reviewProject, missionId) && <p className={styles.feedback}>{saved.validation.message}</p>}{submitted && <p>{mode === "preview" ? "체험 제출을 확인했어요. 학생 기록에는 반영되지 않아요." : regular ? "작품을 제출했어요." : "복습 작품을 제출했어요."}</p>}{saved?.submission && !submitted && <p className={styles.muted}>이전 제출본은 보존되어 있어요. 현재 작품을 다시 검증해 제출할 수 있어요.</p>}{work.review && <p className={styles.muted}>{work.review.status === "pending" ? "선생님 확인 대기 중이에요. 요청본을 유지하며 수정본을 계속 편집할 수 있어요." : work.review.message}</p>}</div></section>;
+  const [lookupError, setLookupError] = useState("");
+  const review = work.review?.missionId === missionId ? work.review : undefined;
+  const previous = work.lastReviewDecision?.missionId === missionId ? work.lastReviewDecision : undefined;
+  const sameRequest = !!review && sameReviewProject(project, review.project, missionId);
+  const pending = review?.status === "pending";
+  const unavailable = controller.busy || controller.aiBusy || controller.actionBlocked;
+  const canRequest = mode === "student" && !(sameRequest && (pending || review?.status === "approved")) &&
+    !(submitted && saved?.submission?.approvedByTeacher) && basicReviewCheck(project, missionId).passed &&
+    work.aiReview && work.aiReview.missionId === missionId && sameReviewProject(project, work.aiReview.project, missionId) && work.aiReview.verdict !== "pass";
+
+  async function action(type: "validate-practice" | "submit-practice" | "request-review") {
+    setLookupError("");
+    const mission = missionId ? { missionId } : {};
+    failed.current = !await controller.perform(type === "request-review"
+      ? { type, ...mission, ...(review ? { expected: { id: review.id, status: review.status } } : {}) }
+      : { type, ...mission });
+    setFocus(value => value + 1);
+  }
+  async function refresh() {
+    failed.current = false;
+    setLookupError("");
+    try { await controller.refreshReview(); }
+    catch { setLookupError("확인 결과를 불러오지 못했어요. 잠시 후 다시 조회해 주세요."); }
+    setFocus(value => value + 1);
+  }
+
+  return <section className={styles.panel} aria-label="작품 검증과 제출">
+    <h3>{mode === "preview" ? "검증과 제출 체험" : regular ? "검증하고 제출해요" : "복습 기록 남기기"}</h3>
+    <p className={styles.muted}>{mode === "preview" ? "이 창에서 기본 검증과 제출을 체험해요. AI·선생님 확인 요청은 사용하지 않으며 학생 기록에 반영되지 않아요." : regular ? "제출본과 현재 수정본은 따로 유지돼요." : "이 활동은 성적에 반영하지 않아요. 제출본과 현재 수정본은 따로 유지돼요."}</p>
+    <div className={styles.actions}>
+      <Button disabled={unavailable} onClick={() => void action("validate-practice")}>작품 검증</Button>
+      <Button variant="outline" disabled={unavailable || !valid || submitted} onClick={() => void action("submit-practice")}>{submitted ? mode === "preview" ? "체험 제출 확인" : "이 작품 제출 완료" : mode === "preview" ? "체험 제출" : saved?.submission ? "수정한 작품 제출" : "작품 제출"}</Button>
+      {mode === "student" && pending && <Button variant="outline" disabled={unavailable || controller.saveState === "saving" || controller.conflict} onClick={() => void refresh()}>확인 결과 조회</Button>}
+      {canRequest && <Button variant="outline" disabled={unavailable} onClick={() => void action("request-review")}>{pending ? "수정한 작품으로 요청 변경" : review ? "선생님께 다시 확인 요청" : "선생님 확인 요청"}</Button>}
+    </div>
+    <div id="review-action-feedback" ref={feedback} tabIndex={-1} role="status">
+      {saved?.validation && sameReviewProject(project, saved.validation.reviewProject, missionId) && <p className={styles.feedback}>{saved.validation.message}</p>}
+      {submitted && <p>{mode === "preview" ? "체험 제출을 확인했어요. 학생 기록에는 반영되지 않아요." : regular ? "작품을 제출했어요." : "복습 작품을 제출했어요."}</p>}
+      {saved?.submission && !submitted && <p className={styles.muted}>이전 제출본은 보존되어 있어요. 현재 작품을 다시 검증해 제출할 수 있어요.</p>}
+      {pending && <p className={styles.muted}>선생님 확인 대기 중이에요. {sameRequest ? "요청본을 유지하며 수정본을 계속 편집할 수 있어요." : "선생님께는 이전 요청본만 전달됐어요."}</p>}
+      {review?.status === "replaced" && <p>직접 제출해서 확인 요청이 끝났어요.</p>}
+      {review && (review.status === "changes" || review.status === "approved") && <p className={styles.feedback}>
+        <strong>{sameRequest ? "이 작품" : "이전 요청본"}에 대한 선생님의 {review.status === "approved" ? "승인" : "수정 안내"}</strong><br />{review.message}
+      </p>}
+      {previous && <p className={styles.muted}><strong>이전 선생님 {previous.status === "approved" ? "승인" : "수정 안내"}</strong><br />{previous.message}</p>}
+      {lookupError && <p role="alert">{lookupError}</p>}
+    </div>
+  </section>;
 }

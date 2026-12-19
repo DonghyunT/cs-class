@@ -27,7 +27,7 @@ export function toWork(data: StoredWork | undefined, lessonId: string): Work {
   // A mission that left the lesson opens as the first current one; its saved project stays.
   const programming = data.draft.programming;
   const draft = programming && !isLessonMission(lessonId, programming.mission) ? { ...data.draft, programming: { ...programming, mission: missionsFor(lessonId)[0].id } } : data.draft;
-  return dropStaleAnswers(lesson, { lessonId: data.lessonId, revision: data.revision, draft, conceptSolved: data.conceptSolved, conceptFeedback: data.conceptFeedback, quizSolved: data.quizSolved, quizRound: data.quizRound, quizRoundIds: data.quizRoundIds, quizRoundGraded: data.quizRoundGraded, quizFeedback: data.quizFeedback, validation: data.validation, submission: data.submission, updatedAt: data.updatedAt, ...(data.missions ? { missions: data.missions } : {}), ...(data.review ? { review: data.review } : {}), ...(data.aiReview ? { aiReview: data.aiReview } : {}) });
+  return dropStaleAnswers(lesson, { lessonId: data.lessonId, revision: data.revision, draft, conceptSolved: data.conceptSolved, conceptFeedback: data.conceptFeedback, quizSolved: data.quizSolved, quizRound: data.quizRound, quizRoundIds: data.quizRoundIds, quizRoundGraded: data.quizRoundGraded, quizFeedback: data.quizFeedback, validation: data.validation, submission: data.submission, updatedAt: data.updatedAt, ...(data.missions ? { missions: data.missions } : {}), ...(data.review ? { review: data.review } : {}), ...(data.lastReviewDecision ? { lastReviewDecision: data.lastReviewDecision } : {}), ...(data.aiReview ? { aiReview: data.aiReview } : {}) });
 }
 export async function studentClass(tx: Transaction, account: Account) {
   requireCondition(account.role === "student" && account.classId, 403, "FORBIDDEN", "학생 계정으로 입장해 주세요.");
@@ -284,6 +284,7 @@ export async function decideReview(uid: string, lessonId: string, payload: unkno
     requireCondition(request?.id === input.requestId && request.status === "pending", 409, "REVIEW_REPLACED", "학생이 요청을 바꾸거나 제출했어요. 최신 요청을 다시 확인해 주세요.");
     requireCondition(input.decision !== "changes" || input.message.trim(), 400, "MESSAGE_REQUIRED", "학생에게 수정할 내용을 알려 주세요.");
     requireCondition(basicReviewCheck(request.project, request.missionId).passed, 409, "BASIC_CHECK_REQUIRED", "요청본의 필수 내용을 확인해 주세요.");
+    delete work.lastReviewDecision;
     work.review = { ...request, status: input.decision === "approve" ? "approved" : "changes", message: input.message.trim() || "선생님이 요청한 작품을 확인하고 승인했어요.", decidedAt: Date.now() };
     if (input.decision === "approve") {
       const submission = { id: randomUUID(), order: [], reviewProject: request.project, ...submissionTimes(request.missionId ? work.missions?.[request.missionId]?.submission : work.submission), approvedByTeacher: true };

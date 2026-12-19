@@ -35,7 +35,10 @@ export function hasRecoveryFields(value: Work): boolean {
     practice(value.validation) && practice(value.submission) &&
     (!value.missions || typeof value.missions === "object" && !Array.isArray(value.missions) &&
       Object.values(value.missions).every(item => item && practice(item.validation) && practice(item.submission))) &&
-    (!value.review || !!value.review.project && project(value.review.project)) &&
+    (!value.review || typeof value.review.id === "string" && ["pending", "approved", "changes", "replaced"].includes(value.review.status) &&
+      typeof value.review.message === "string" && !!value.review.project && project(value.review.project)) &&
+    (!value.lastReviewDecision || typeof value.lastReviewDecision.id === "string" && ["approved", "changes"].includes(value.lastReviewDecision.status) &&
+      typeof value.lastReviewDecision.message === "string") &&
     (!value.aiReview || !!value.aiReview.project && project(value.aiReview.project)) &&
     !!draft && ["concept", "quiz", "practice"].includes(draft.stage) &&
     stringRecord(draft.conceptAnswers) && stringRecord(draft.quizAnswers) && ids(draft.practiceOrder) &&
@@ -56,7 +59,7 @@ export function hasActionResult(before: Work, action: WorkAction, next: Work): b
       JSON.stringify(next.quizRoundIds) === JSON.stringify(remaining) &&
       JSON.stringify(next.quizSolved) === JSON.stringify(before.quizSolved) && remaining.every(id => !next.quizFeedback[id]);
   }
-  if (!sameDraft(expected, next.draft)) return false;
+  if (!sameSavedDraft(expected, next.draft)) return false;
   if (action.type === "grade-quiz") return next.revision === before.revision + 1 && next.quizRound === before.quizRound && next.quizRoundGraded &&
     JSON.stringify(next.quizRoundIds) === JSON.stringify(before.quizRoundIds) && before.quizRoundIds.every(id => next.quizFeedback[id]);
   if (action.type === "check-concept") return next.revision === before.revision + 1 && !!next.conceptFeedback[action.conceptId];

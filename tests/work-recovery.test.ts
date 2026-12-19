@@ -130,6 +130,11 @@ test("교사 요청은 새 요청 ID·같은 미션·요청 당시 작품으로 
   expect(hasActionResult(before, action, next)).toBe(true);
   expect(hasActionResult(before, action, { ...next, review: { ...next.review, id: "old" } })).toBe(false);
   expect(hasActionResult(before, action, { ...next, review: { ...next.review, missionId: "other" } })).toBe(false);
+  const decided = structuredClone(next);
+  decided.review!.status = "changes";
+  decided.review!.message = "다시 확인해 주세요.";
+  decided.draft = Object.fromEntries(Object.entries(decided.draft).reverse()) as Work["draft"];
+  expect(hasActionResult(before, action, decided)).toBe(true);
   const changed = structuredClone(next);
   if (changed.review!.project.type === "abstraction") changed.review!.project.goal = "다른 작품";
   expect(hasActionResult(before, action, changed)).toBe(false);

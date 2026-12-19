@@ -17,7 +17,7 @@ export function PrivacyPolicy() {
       </header>
       <main id="main-content" tabIndex={-1} className={`${styles.container} ${styles.main}`}>
         <h1>개인정보 처리방침</h1>
-        <p className={styles.effective}>시행일자: 2026년 12월 18일</p>
+        <p className={styles.effective}>시행일자: 2026년 12월 19일</p>
 
         <section aria-labelledby="privacy-1">
           <h2 id="privacy-1">제1조 (총칙)</h2>
@@ -47,7 +47,7 @@ export function PrivacyPolicy() {
                 </tr>
                 <tr>
                   <th scope="row">수업 기록</th>
-                  <td>작품, 퀴즈 풀이 결과, 제출 기록, 진도</td>
+                  <td>작품, 퀴즈 풀이 결과, 제출 기록, 진도, 확인 요청과 최근 교사 답변 한 건</td>
                   <td>수업 진행, 수행평가 근거</td>
                 </tr>
                 <tr>

@@ -67,6 +67,7 @@ export function usePreviewWork(lesson: Lesson, classId: string, uid: string, rea
     captureDraft, save, discardDraft: () => false, prepareLeave: save,
     retry: () => flush(true), compare: async () => {}, resolve: async () => {},
     recoverAction: async () => actionFailure ? perform(actionFailure.action) : false,
+    refreshReview: async () => {},
     requestAi: async () => null,
   };
 }

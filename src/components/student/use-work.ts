@@ -181,6 +181,31 @@ export function useWork(initial: Work, uid: string, readEditorDraft?: (draft: Wo
     if ((!blocked.current || failedAction.current?.uncertain) && !saving.current) setSaveState(sameWorkContent(next, server.current.draft) ? "saved" : "dirty");
   }, [key]);
 
+  // A teacher can decide without touching revision. Only adopt results for the same
+  // saved work. Keep unsaved edits in place.
+  const readReview = useCallback(async () => {
+    const before = server.current;
+    const latest = await classroomApi.work(initial.lessonId, uid);
+    if (!active.current) return;
+    if (latest.lessonId !== initial.lessonId || !hasRecoveryFields(latest)) throw new Error("확인 결과를 불러오지 못했어요.");
+    if (latest.revision !== before.revision || !sameSavedDraft(latest.draft, before.draft)) {
+      fail(new ApiError("REVISION_CONFLICT", "다른 화면에서 작품이 바뀌었어요. 현재 입력과 최신 기록을 비교해 주세요.", 409));
+      setRemote(latest);
+      return;
+    }
+    adopt(latest, before.draft);
+    clearActionFailure();
+  }, [adopt, clearActionFailure, fail, initial.lessonId, uid]);
+
+  const refreshReview = useCallback(async () => {
+    if (actionPending.current || saving.current || pendingAi.current || preparingAi.current || blocked.current || !active.current) return;
+    actionPending.current = true; setBusy(true);
+    const lookup = readReview();
+    pendingAction.current = lookup.then(() => true, () => false);
+    try { await lookup; }
+    finally { pendingAction.current = null; actionPending.current = false; if (active.current) setBusy(false); }
+  }, [readReview]);
+
   const perform = useCallback((action: WorkAction): Promise<boolean> => {
     if (actionPending.current || pendingAi.current || preparingAi.current || blocked.current || !active.current) return Promise.resolve(false);
     actionPending.current = true; setBusy(true);
@@ -197,6 +222,10 @@ export function useWork(initial: Work, uid: string, readEditorDraft?: (draft: Wo
         return true;
       } catch (problem) {
         if (!active.current) return false;
+        if (action.type === "request-review" && problem instanceof ApiError && problem.code === "REVIEW_CHANGED") {
+          try { await readReview(); return true; }
+          catch { if (!active.current) return false; }
+        }
         if (!before || problem instanceof ApiError && problem.code === "REVISION_CONFLICT") fail(problem);
         else {
           const uncertain = uncertainResult(problem);
@@ -211,7 +240,7 @@ export function useWork(initial: Work, uid: string, readEditorDraft?: (draft: Wo
     })();
     pendingAction.current = operation;
     return operation;
-  }, [adopt, clearActionFailure, fail, flush, hasUnsavedContent, initial.lessonId, uid]);
+  }, [adopt, clearActionFailure, fail, flush, hasUnsavedContent, initial.lessonId, readReview, uid]);
 
   const recoverAction = useCallback(async (resend = false): Promise<boolean> => {
     const failure = failedAction.current;
@@ -231,22 +260,29 @@ export function useWork(initial: Work, uid: string, readEditorDraft?: (draft: Wo
         setSaveState(hasUnsavedContent() ? "dirty" : "saved");
         return "confirmed";
       }
-      if (latest.revision !== failure.before.revision || !sameDraft(latest.draft, failure.before.draft)) {
+      if (latest.revision !== failure.before.revision || !sameSavedDraft(latest.draft, failure.before.draft)) {
         fail(new ApiError("REVISION_CONFLICT", "서버 기록이 달라졌어요. 현재 입력과 확인한 기록을 비교해 주세요.", 409));
         setRemote(latest);
         return "conflict";
+      }
+      if (failure.action.type === "request-review" &&
+          (failure.action.expected?.id !== latest.review?.id || failure.action.expected?.status !== latest.review?.status)) {
+        // The teacher answered the prior request. A resend must not replace that decision.
+        adopt(latest, failure.before.draft); clearActionFailure(); blocked.current = false;
+        setSaveState(hasUnsavedContent() ? "dirty" : "saved");
+        return "confirmed";
       }
       setActionFailure({ ...failure, canResend: true });
       return "unknown";
     };
     try {
-      const state = inspect(await classroomApi.work(initial.lessonId));
+      const state = inspect(await classroomApi.work(initial.lessonId, uid));
       if (state === "confirmed") return true;
       if (state !== "unknown" || !resend) return false;
       // Manual resends stay bound to the original revision. A late original request can win, but not both.
       try { return inspect(await classroomApi.act(initial.lessonId, failure.before.revision, failure.action, uid)) === "confirmed"; }
       catch (problem) {
-        if (problem instanceof ApiError && problem.code === "REVISION_CONFLICT") return inspect(await classroomApi.work(initial.lessonId)) === "confirmed";
+        if (problem instanceof ApiError && (problem.code === "REVISION_CONFLICT" || problem.code === "REVIEW_CHANGED")) return inspect(await classroomApi.work(initial.lessonId, uid)) === "confirmed";
         throw problem;
       }
     } catch (problem) {
@@ -381,5 +417,5 @@ export function useWork(initial: Work, uid: string, readEditorDraft?: (draft: Wo
     return () => window.removeEventListener("keydown", shortcut, true);
   }, [save]);
 
-  return { work, draft, saveState, error, conflict, remote, busy, aiBusy, capturing, actionFailure, actionBlocked: !!actionFailure?.uncertain, checkingResult, recoverAction, requestAi, update, perform, retry, compare, resolve, switchStage, flush, captureDraft, save, discardDraft, prepareLeave, getDraft: () => local.current };
+  return { work, draft, saveState, error, conflict, remote, busy, aiBusy, capturing, actionFailure, actionBlocked: !!actionFailure?.uncertain, checkingResult, recoverAction, refreshReview, requestAi, update, perform, retry, compare, resolve, switchStage, flush, captureDraft, save, discardDraft, prepareLeave, getDraft: () => local.current };
 }

@@ -461,6 +461,15 @@ test("자유 캔버스·공방·키보드·추상화 복사·교사 승인은 �
   await expect.poll(async () => (await (await page.request.get(`/api/classroom/work/${id}`)).json()).draft.reviewProject.goal).toBe("수정 중인 별도 목표");
   const teacher = await playwright.request.newContext({ baseURL: "http://localhost:3000" }); await readyTeacher(teacher);
   const approve = await teacher.post(`/api/classroom/students/${uid}/review/${id}`, { headers, data: { requestId: work.review.id, decision: "approve", message: "" } }); expect(approve.status()).toBe(200); const latest = await approve.json(); expect(latest.missions.free.submission.reviewProject.goal).toBe("정시에 등교함"); expect(latest.draft.reviewProject.goal).toBe("수정 중인 별도 목표"); await teacher.dispose();
+  const duplicate = await page.request.post(`/api/classroom/work/${id}/action`, { headers, data: {
+    revision: latest.revision, action: { type: "request-review", missionId: "free", expected: { id: work.review.id, status: "pending" } },
+  } });
+  expect(duplicate.status()).toBe(409);
+  expect((await duplicate.json()).code).toBe("REVIEW_CHANGED");
+  await page.getByRole("button", { name: "AI 설계 점검 열기", exact: true }).click();
+  await page.getByRole("button", { name: "확인 결과 조회", exact: true }).click();
+  await expect(page.locator("#review-action-feedback")).toContainText("이전 요청본에 대한 선생님의 승인");
+  await page.getByRole("dialog", { name: /Solar AI 설계 점검/ }).press("Escape");
   await page.reload(); const restoredRecipe = await recipe(page); await expect(restoredRecipe.getByLabel("목표 상태", { exact: true })).toHaveValue("수정 중인 별도 목표"); await restoredRecipe.getByRole("button", { name: "처방전 닫기", exact: true }).click();
   await page.setViewportSize({ width: 390, height: 844 }); await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); await page.screenshot({ path: "scratch/review-lessons/flowchart-mobile.png", fullPage: true });
   expect((await page.getByRole("button", { name: "계획 카드 추가" }).boundingBox())?.height).toBeGreaterThanOrEqual(44);
