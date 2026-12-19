@@ -26,7 +26,7 @@ export function ReviewSubmit({ controller, missionId, mode = "student" }: { cont
   const valid = saved?.validation?.passed && sameReviewProject(project, saved.validation.reviewProject, missionId), submitted = sameReviewProject(project, saved?.submission?.reviewProject, missionId);
   const [focus, setFocus] = useState(0), feedback = useRef<HTMLDivElement>(null);
   const failed = useRef(false), regular = useRegularLesson();
-  useEffect(() => { if (focus) { if (failed.current) document.getElementById("work-action-error")?.focus(); else feedback.current?.focus(); } }, [focus]);
+  useEffect(() => { if (focus) { if (failed.current) (document.getElementById("work-action-error") ?? document.getElementById("work-save-error"))?.focus(); else feedback.current?.focus(); } }, [focus]);
   const [lookupError, setLookupError] = useState("");
   const review = work.review?.missionId === missionId ? work.review : undefined;
   const previous = work.lastReviewDecision?.missionId === missionId ? work.lastReviewDecision : undefined;
@@ -46,10 +46,9 @@ export function ReviewSubmit({ controller, missionId, mode = "student" }: { cont
     setFocus(value => value + 1);
   }
   async function refresh() {
-    failed.current = false;
     setLookupError("");
-    try { await controller.refreshReview(); }
-    catch { setLookupError("확인 결과를 불러오지 못했어요. 잠시 후 다시 조회해 주세요."); }
+    try { failed.current = !await controller.refreshReview(); }
+    catch { failed.current = false; setLookupError("확인 결과를 불러오지 못했어요. 잠시 후 다시 조회해 주세요."); }
     setFocus(value => value + 1);
   }
 
@@ -59,7 +58,7 @@ export function ReviewSubmit({ controller, missionId, mode = "student" }: { cont
     <div className={styles.actions}>
       <Button disabled={unavailable} onClick={() => void action("validate-practice")}>작품 검증</Button>
       <Button variant="outline" disabled={unavailable || !valid || submitted} onClick={() => void action("submit-practice")}>{submitted ? mode === "preview" ? "체험 제출 확인" : "이 작품 제출 완료" : mode === "preview" ? "체험 제출" : saved?.submission ? "수정한 작품 제출" : "작품 제출"}</Button>
-      {mode === "student" && pending && <Button variant="outline" disabled={unavailable || controller.saveState === "saving" || controller.conflict} onClick={() => void refresh()}>확인 결과 조회</Button>}
+      {mode === "student" && pending && <Button variant="outline" disabled={unavailable || controller.saveState === "saving" || controller.saveState === "failed"} onClick={() => void refresh()}>확인 결과 조회</Button>}
       {canRequest && <Button variant="outline" disabled={unavailable} onClick={() => void action("request-review")}>{pending ? "수정한 작품으로 요청 변경" : review ? "선생님께 다시 확인 요청" : "선생님 확인 요청"}</Button>}
     </div>
     <div id="review-action-feedback" ref={feedback} tabIndex={-1} role="status">

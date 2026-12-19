@@ -182,27 +182,28 @@ export function useWork(initial: Work, uid: string, readEditorDraft?: (draft: Wo
   }, [key]);
 
   // A teacher can decide without touching revision. Only adopt results for the same
-  // saved work. Keep unsaved edits in place.
-  const readReview = useCallback(async () => {
+  // saved work. Keep unsaved edits in place. False means a newer save elsewhere: the conflict panel takes over.
+  const readReview = useCallback(async (): Promise<boolean> => {
     const before = server.current;
     const latest = await classroomApi.work(initial.lessonId, uid);
-    if (!active.current) return;
+    if (!active.current) return false;
     if (latest.lessonId !== initial.lessonId || !hasRecoveryFields(latest)) throw new Error("확인 결과를 불러오지 못했어요.");
     if (latest.revision !== before.revision || !sameSavedDraft(latest.draft, before.draft)) {
       fail(new ApiError("REVISION_CONFLICT", "다른 화면에서 작품이 바뀌었어요. 현재 입력과 최신 기록을 비교해 주세요.", 409));
       setRemote(latest);
-      return;
+      return false;
     }
     adopt(latest, before.draft);
     clearActionFailure();
+    return true;
   }, [adopt, clearActionFailure, fail, initial.lessonId, uid]);
 
-  const refreshReview = useCallback(async () => {
-    if (actionPending.current || saving.current || pendingAi.current || preparingAi.current || blocked.current || !active.current) return;
+  const refreshReview = useCallback(async (): Promise<boolean> => {
+    if (actionPending.current || saving.current || pendingAi.current || preparingAi.current || blocked.current || !active.current) return false;
     actionPending.current = true; setBusy(true);
     const lookup = readReview();
-    pendingAction.current = lookup.then(() => true, () => false);
-    try { await lookup; }
+    pendingAction.current = lookup.catch(() => false);
+    try { return await lookup; }
     finally { pendingAction.current = null; actionPending.current = false; if (active.current) setBusy(false); }
   }, [readReview]);
 
@@ -223,7 +224,7 @@ export function useWork(initial: Work, uid: string, readEditorDraft?: (draft: Wo
       } catch (problem) {
         if (!active.current) return false;
         if (action.type === "request-review" && problem instanceof ApiError && problem.code === "REVIEW_CHANGED") {
-          try { await readReview(); return true; }
+          try { return await readReview(); }
           catch { if (!active.current) return false; }
         }
         if (!before || problem instanceof ApiError && problem.code === "REVISION_CONFLICT") fail(problem);
