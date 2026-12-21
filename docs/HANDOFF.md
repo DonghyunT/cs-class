@@ -9,11 +9,11 @@
 
 ## 최근 반영
 
+- **#179 CI가 놓치던 검사 2곳** (12/21) 브라우저 없이 도는 실패 기록 검사 6개가 `.spec.ts` 이름이라 `check`와 자동 CI에서 돌지 않아 `server-failure-logging.test.ts`로 바꿨습니다. 자동 CI의 `smoke` 계획은 바꾼 검사 파일(`tests/*.spec.ts`) 자체를 돌리지 않았는데(#178 PR CI에서 `first-entry`·`classroom-connected-ui` 빠짐) 이제 넣습니다([DEVELOPMENT §3.2](DEVELOPMENT.md#검증)). 검증: 재현 단위 검사(고치기 전 실패), `check`(범위 60·로직 205·문서 22). 선택 규칙과 검사 이름만 바뀌어 E2E는 실행하지 않았습니다.
 - **#178 교사 화면의 PC 시계 의존 제거** (12/21) 교사 PC 시계가 어긋나면 첫 입장 코드가 만들자마자 만료로 보여 Esc로 닫혔고(10분 넘게 빠를 때), `최근 4분 활동` 인원과 임시 비밀번호 일괄 발급의 기본 제외(최근 접속·발급됨)가 틀렸습니다. 서버가 첫 입장의 남은 시간(`remainingMs`)과 교사 현황의 조회 시각(`checkedAt`)을 내려 주고 화면은 그 값으로만 셉니다. 검증: PC 시계를 10분·1시간 빠르게 한 재현 E2E 3개(고치기 전 실패), `first-entry`·`classroom-connected-ui`·`ui-teacher-refinement` 19 통과, `check`(범위 58·로직 199·문서 22). GitHub 전체 E2E 결과는 PR에 기록합니다.
 - **2027 강좌별 배점 설정과 포트폴리오·시험 탭 분리** (12/21) 2027학년도부터의 `/teacher/assessment`에 `포트폴리오 (강좌별)`·`온라인 시험 (회차별)` 탭(온라인 시험은 3단계 전까지 준비 안내)과 강좌별 배점(`만점·감점 구간·구간당 감점·최저점`, `csAssessmentScales/{year}`) 설정을 넣었습니다. 2026학년도와 지난 학년도는 읽기 전용·고정이며, 강사는 배점을 읽기 전용으로 봅니다. 검증: `check`(범위 58·로직 199·문서 22)·`next build`, 선별 E2E 4파일(`curriculum`·`teacher-assessment`·`school-year`·`lesson-smoke`) 36 통과(320·390·768·1280px 포함). GitHub 전체 E2E 결과는 PR에 기록합니다.
 - **#176 좁은 교사 화면의 담당 반 칸** (12/20) 600px 이하에서 담당 반 칸의 기준 폭이 0이라 도구 막대가 줄바꿈되지 않아, `/teacher/classes` 390px에서 칸이 가로 26px로 눌려 반 이름이 안 보였습니다. 기준 폭 160px로 모자라면 버튼이 아랫줄로 내려가고, 버튼이 적은 교사 화면은 한 줄 그대로입니다. 검증: 320·390·768·1280px와 키보드 포커스 확인, `teacher-class-management`에 글자 잘림 검사 추가(고치기 전 390px 실패), 도구 막대 관련 E2E 21파일 169 통과·5 건너뜀. 전체 E2E는 실행하지 않았습니다.
 - **#173·#175 복습 수업 선별 검사 보완** (12/19) #173은 복습 세 수업이 함께 쓰는 `review/shared.tsx`·`concepts.tsx`·`concepts.module.css`와 추상화·샌드위치의 `studio.module.css`를 [선별 규칙](DEVELOPMENT.md#신규-수업-추가-및-선별-검증-연동-체크리스트)에 연결했습니다. 전에는 미분류로 보아 PR 검사가 그 수업 검사를 돌리지 않았습니다(#172의 새 검사도 PR에서 빠짐). 모든 수업이 쓰는 `review.module.css`는 그대로 미분류입니다. 검증: `check`(범위 57·로직 197), 선택 결과 재현(공용 파일만 바꾸면 복습 검사 14파일, `use-work.ts`와 섞이면 스모크 20파일). 선택 규칙만 바뀌어 E2E·전체 E2E는 실행하지 않았습니다. #175는 세 수업 선별에 빠져 있던 `teacher-lesson-preview`(모든 수업을 미리보기로 엶)를 넣고, 순서도에는 미션 정답을 제출하는 `teacher-preview-api`도 넣었습니다. 검증: 범위·CI 정책 단위 검사 40개, 두 검사 파일 로컬 실행 9개 통과. 전체 E2E는 실행하지 않았습니다.
-- **#172 확인 결과 조회 안내 보완** (12/19) 저장이 실패한 동안 `확인 결과 조회`를 잠그고, 조회 중 다른 화면의 저장을 발견하면 초점을 충돌 안내로 옮깁니다. 서버 요청 수는 그대로입니다. 재현 E2E 2개(고치기 전 실패), 복습 관련 4파일 44개 중 43 통과(`review-flowchart` 버튼 높이 43.92px 1건은 단독 재실행 통과), `check` 통과. GitHub 전체 E2E(`690543c`) 582 통과·13 건너뜀(첫 실행의 `manual-save` 1건은 실패 묶음만 다시 실행해 통과).
 
 ## 다음에 이어갈 작업
 
@@ -25,7 +25,7 @@
 ## 남은 한계와 다음 결정
 
 - **개인정보 처리방침:** 업스테이지에 보낸 글과 Vercel 접속 로그의 보관 기간은 확인하지 않았습니다.
-- **전체 E2E:** GitHub 마지막 성공 12/19 #172 작업 브랜치 `690543c`(582 통과·13 건너뜀), `main`은 10/18 `7264de7`. Firebase 5xx·차단 응답 E2E 없음(#44).
+- **전체 E2E:** GitHub 마지막 성공 12/21 #178 작업 브랜치 `7afe682`(583 통과·13 건너뜀), `main`은 10/18 `7264de7`. Firebase 5xx·차단 응답 E2E 없음(#44).
 - **검사 불안정:** `main` CI `programming-classroom`·`conditionals` 10초 대기, 로컬 `programming-classroom`·`flowchart-auto-completion`·`review-flowchart` 빈 기호·`guest-login`·`student-ui` 첫 화면·`manual-save-entry`·`review-flowchart` 390px 버튼 높이 재실행 통과 이력, `read-polling`은 `main`에서도 가끔 실패(#167)(원인 미확정, 반복 시 [대기 기준·CI 전용 실패 재현법](DEVELOPMENT.md#34-디버깅-및-flaky-방지-원칙) 점검). #145가 거짓 미저장 한 원인을 고쳤으나 `manual-save-entry` 동일 원인 여부는 미확인.
 - **로컬 `next dev` 새로 고침 반복(12/19):** 같은 날 다시 해 봐도 재현되지 않아 계기는 미확정입니다. 원인 후보·확인 방법·우회는 [DEVELOPMENT §5.3](DEVELOPMENT.md#next-dev-새로-고침-반복)에 있습니다.
 - **로그인 제한(#117):** 한도 내 쓰기 비용·공용 IP 잠김 잔존(방화벽 미적용). `csRateLimits`·`csGoogleExchanges` 보관 기간·정리 작업 없음.

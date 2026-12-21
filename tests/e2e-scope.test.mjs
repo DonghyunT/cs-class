@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { selectE2E, matchLesson, matchLessons, smokeRelatedTests } from "../scripts/e2e-scope.mjs";
@@ -231,6 +231,14 @@ test("selectE2E elevates to full if unmapped or shared code is modified", () => 
 
   const server = selectE2E(["src/lib/server/classroom.ts"]);
   assert.equal(server.mode, "full");
+});
+
+test("a spec mapped to a lesson is among that lesson's tests, so changing it runs it", () => {
+  // Automatic CI adds changed specs only to the smoke fallback (scripts/ci-policy.mjs); a mapped one must come from here.
+  for (const name of readdirSync("tests").filter(name => name.endsWith(".spec.ts"))) {
+    const plan = selectE2E([`tests/${name}`]);
+    if (plan.mode === "affected") assert.ok(plan.testFiles.includes(`tests/${name}`), name);
+  }
 });
 
 test("selectE2E maps concept pictures, Entry specs and logic-only tests", () => {

@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { matchLesson, selectE2E, smokeRelatedTests } from "./e2e-scope.mjs";
 
@@ -145,9 +145,11 @@ export function codeToRecord(env, plan, fingerprint = codeFingerprint) {
 
 function smokeScope(reason, base = null, files = []) {
   const related = selectE2E(files.filter(file => matchLesson(file)));
+  // A spec this change wrote or edited runs here even when no mapping names it. A removed or renamed one is gone.
+  const changedSpecs = files.filter(file => /^tests\/[^/]+\.spec\.ts$/.test(file) && existsSync(file));
   return { mode: "smoke", reason: `${reason}; full E2E requires workflow_dispatch`, base,
     lessonIds: related.mode === "affected" ? related.lessonIds : [],
-    testFiles: [...new Set([...(related.mode === "affected" ? related.testFiles : []), ...smokeRelatedTests(files), "tests/lesson-smoke.spec.ts"])] };
+    testFiles: [...new Set([...(related.mode === "affected" ? related.testFiles : []), ...smokeRelatedTests(files), ...changedSpecs, "tests/lesson-smoke.spec.ts"])] };
 }
 
 export async function selectScope(env, baseline = findBaseline, diff = changedFiles, verified = findVerifiedRun, tested = findTestedRun) {
