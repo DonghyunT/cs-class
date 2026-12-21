@@ -231,6 +231,7 @@ export function FirstEntry({ classroomId, classroomName, students, onRefresh, on
 }) {
   const { session } = useSession();
   const [code, setCode] = useState<string | null>(null);
+  // On this PC's clock: the moment the reply came plus the time the server said is left, so a wrong clock still counts down right.
   const [expiresAt, setExpiresAt] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [busy, setBusy] = useState(false);
@@ -254,7 +255,8 @@ export function FirstEntry({ classroomId, classroomName, students, onRefresh, on
     try {
       const result = await classroomApi.firstEntry(classroomId, action, session?.uid);
       if (action === "open") { opened.current = true; setCode(result.code); setWaiting(previous => [...new Set([...previous, ...pending])]); }
-      setExpiresAt(result.expiresAt); setNow(Date.now());
+      const received = Date.now();
+      setExpiresAt(result.remainingMs === null ? null : received + result.remainingMs); setNow(received);
     } catch (problem) {
       setError(problemMessage(problem));
       // 틀린 코드가 많이 쌓여 서버가 닫았으면, 남은 시간 대신 새 코드로 다시 열기를 보여 줘요.

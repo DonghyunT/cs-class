@@ -69,6 +69,8 @@ test("교사는 첫 입장 창에서 코드를 띄우고 이번에 입장한 학
   try {
     for (const id of ["20771", "20772", "20773"]) await resetStudent(page.request, id);
     await readyTeacher(page.request);
+    // 교사 PC 시계가 한 시간 빨라도 남은 시간과 닫힘 방지는 서버가 알려 준 남은 시간을 따라요.
+    await page.clock.setFixedTime(Date.now() + 60 * 60_000);
     await page.goto(`/teacher/students?classId=${classId}`);
     await page.getByRole("button", { name: "첫 입장 열기", exact: true }).click();
     const dialog = page.getByRole("dialog");

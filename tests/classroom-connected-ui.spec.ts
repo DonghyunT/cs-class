@@ -8,6 +8,9 @@ const lesson = LESSONS.find(item => item.id === "programming-13")!;
 const requiredMissions = ["name", "multiply", "move", "keys"];
 const todoText = "다음 수업 준비물 확인하기";
 
+// The server's clock at the moment it answered; the screen counts recent activity from this, never from the PC clock.
+let serverNow = 0;
+
 function classroomRows(checkedAt: number): StudentRow[] {
   // These students exist only in an HTTP response; no accounts or DB rows are created.
   return Array.from({ length: 27 }, (_, index) => {
@@ -37,11 +40,12 @@ async function teacherFixture(page: Page) {
   // Fixed Date preserves real timers while making the recent-activity boundary exact.
   await page.clock.setFixedTime(checkedAt);
   const students = classroomRows(checkedAt);
+  serverNow = checkedAt;
   await page.route("**/api/classroom/teacher?**", async route => {
     const response = await route.fetch();
     expect(response.status()).toBe(200);
     const data = await response.json() as TeacherDashboard;
-    await route.fulfill({ response, json: { ...data, selectedLessonId: lesson.id, lessons: LESSONS, classroom: { ...data.classroom, currentLessonId: lesson.id, openedLessonIds: [lesson.id] }, students } });
+    await route.fulfill({ response, json: { ...data, checkedAt: serverNow, selectedLessonId: lesson.id, lessons: LESSONS, classroom: { ...data.classroom, currentLessonId: lesson.id, openedLessonIds: [lesson.id] }, students } });
   });
   await page.route("**/api/classroom/help?**", route => route.fulfill({ status: 200, json: { requests: [] } }));
   await page.route("**/api/classroom/todos", route => route.fulfill({ status: 200, json: { revision: 0, items: [{ id: "connected-readonly-todo", text: todoText, completed: false }] } }));
@@ -51,6 +55,8 @@ async function teacherFixture(page: Page) {
 
 test("반 전체 진도는 필수 활동 합산이며 선택 도전·최근 활동과 출석을 구분", async ({ page }) => {
   const checkedAt = await teacherFixture(page);
+  // A teacher PC whose clock runs ten minutes fast still counts the same students.
+  await page.clock.setFixedTime(checkedAt + 10 * 60_000);
   await page.goto("/teacher?classId=2-1");
   const current = page.locator('section[aria-labelledby="current-heading"]');
   const overall = current.getByRole("progressbar", { name: "반 전체 필수 활동 완료율", exact: true });
@@ -77,7 +83,7 @@ test("반 전체 진도는 필수 활동 합산이며 선택 도전·최근 활�
   const waiting = new Promise<void>(resolve => { release = resolve; });
   await page.route("**/api/classroom/teacher?**", async route => { await waiting; await route.fallback(); });
   try {
-    await page.clock.setFixedTime(checkedAt + RECENT_ACTIVITY_MS + 1);
+    serverNow = checkedAt + RECENT_ACTIVITY_MS + 1;
     await page.getByRole("button", { name: "수업 새로고침", exact: true }).click();
     await expect(page.getByRole("status").filter({ hasText: "확인 중…" })).toBeVisible();
     await expect(current.getByText("등록 27명 · 최근 4분 활동 3명", { exact: true })).toBeVisible();
