@@ -104,6 +104,18 @@ test("automatic smoke runs the specs that pin session and polling timing", async
   assert.equal((await selectScope({}, undefined, () => ["src/components/session-provider.tsx"])).mode, "full");
 });
 
+test("automatic CI runs every changed spec file that still exists", async () => {
+  for (const event of [env, prEnv]) {
+    // No mapping or smoke group names first-entry; a removed or renamed spec has nothing left to run.
+    const plan = await selectScope(event, async () => sha,
+      () => ["tests/first-entry.spec.ts", "tests/removed-long-ago.spec.ts", "tests/client.test.ts"], unverified, unverified);
+    assert.equal(plan.mode, "smoke");
+    assert.deepEqual(plan.testFiles, ["tests/first-entry.spec.ts", "tests/lesson-smoke.spec.ts"]);
+  }
+  // Locally an unmapped spec still stops at the user's full-suite decision.
+  assert.equal((await selectScope({}, undefined, () => ["tests/first-entry.spec.ts"])).mode, "full");
+});
+
 test("local common changes still require a full-suite decision by the user", async () => {
   assert.equal((await selectScope({}, undefined, () => ["src/components/student/use-work.ts"])).mode, "full");
 });
