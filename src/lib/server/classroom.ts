@@ -140,7 +140,7 @@ export async function teacherDashboard(classId?: string, lessonId?: string): Pro
     const workSnapshots = selectedLessonId && students.length ? await tx.getAll(...students.map((student) => workRef(student.uid, selectedLessonId))) : [];
     const records = students.map((student, index) => ({ uid: student.uid, studentId: student.studentId, ...(student.nickname ? { nickname: student.nickname } : {}), lastActiveAt: student.session?.lastActivityAt ?? null, mustChangePassword: student.mustChangePassword, ...(student.mustChangePassword && student.temporaryPassword ? { temporaryExpiresAt: student.temporaryPassword.expiresAt } : {}), work: selectedLessonId ? workSummary(toWork(workSnapshots[index].data() as StoredWork | undefined, selectedLessonId)) : null }));
     records.sort((a, b) => a.studentId.localeCompare(b.studentId));
-    return { classrooms, lessons, classroom, selectedLessonId, students: records, offList, curriculum: curriculum.id };
+    return { classrooms, lessons, classroom, selectedLessonId, students: records, checkedAt: Date.now(), offList, curriculum: curriculum.id };
   });
 }
 function addMissionSubmissionPaths(paths: Map<string, string | FieldPath>, lessons: readonly Lesson[]) {

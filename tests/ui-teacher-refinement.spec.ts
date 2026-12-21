@@ -371,6 +371,8 @@ test("제출 작품 창에서 다른 열린 수업을 고르면 그 학생의 �
 test("임시 비밀번호 일괄 발급은 미설정 학생만 고르고 최근 접속 학생은 기본 제외하며 값은 숨김으로 보여 줌", async ({ page }) => {
   const students = rows.map((row, index) => ({ ...row, mustChangePassword: index < 3, lastActiveAt: index === 1 ? Date.now() : null }));
   const bodies: { uid: string; body: unknown }[] = [];
+  // 교사 PC 시계가 한 시간 빨라도 최근 접속·발급됨 판단은 서버가 조회한 시각을 따라요.
+  await page.clock.setFixedTime(Date.now() + 60 * 60_000);
   await page.route("**/api/classroom/students/*/reset", async route => {
     const uid = new URL(route.request().url()).pathname.split("/")[4];
     bodies.push({ uid, body: route.request().postDataJSON() });

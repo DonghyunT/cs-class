@@ -179,6 +179,9 @@ export interface TeacherDashboard {
   curriculum: CurriculumId;
   selectedLessonId: string | null;
   students: StudentRow[];
+  // The server's clock when it read the class. Ages of `lastActiveAt` and `temporaryExpiresAt` are told against this, so a
+  // wrong clock on the teacher's PC changes nothing.
+  checkedAt: number;
   // Accounts kept out of the class list and its counts: approved trial accounts, and students the teacher took off the list.
   offList: OffListAccount[];
 }

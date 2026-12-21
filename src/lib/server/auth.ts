@@ -241,16 +241,17 @@ export async function updateFirstEntry(classId: string, input: unknown) {
     requireCondition(staff.role !== "student" && staff.classIds.includes(classId), 403, "FORBIDDEN", "담당 반만 관리할 수 있어요.");
     requireOperatingYear(staff);
     const ref = firstEntryRef(classId); const now = Date.now(); const expiresAt = now + FIRST_ENTRY_MS;
-    if (action === "close") { tx.delete(ref); return { code: null, expiresAt: null }; }
+    // The reply tells how long the code stays open, not when it ends: the teacher's PC counts down by its own clock.
+    if (action === "close") { tx.delete(ref); return { code: null, remainingMs: null }; }
     if (action === "extend") {
       const current = (await tx.get(ref)).data() as FirstEntry | undefined;
       requireCondition(current && current.expiresAt > now, 409, "FIRST_ENTRY_CLOSED", "첫 입장이 이미 닫혔어요. 다시 열어 주세요.");
-      tx.update(ref, { expiresAt }); return { code: null, expiresAt };
+      tx.update(ref, { expiresAt }); return { code: null, remainingMs: FIRST_ENTRY_MS };
     }
     // 다시 열면 새 코드로 바뀌어 이전 코드는 쓸 수 없습니다. 코드 원문은 저장하지 않습니다.
     const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
     tx.set(ref, { hash: passwordDigest(code), expiresAt, openedBy: staff.uid } satisfies FirstEntry);
-    return { code, expiresAt };
+    return { code, remainingMs: FIRST_ENTRY_MS };
   });
 }
 async function signInWithPassword(email: string, password: string): Promise<{ idToken: string } | null> {
