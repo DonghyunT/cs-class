@@ -1,4 +1,14 @@
 .lessons { margin-top: 28px; }
+.areaTabs { display: flex; flex-wrap: wrap; gap: 4px; width: fit-content; max-width: 100%; margin: 20px 0 0; padding: 4px; border: 1px solid #e3e8ef; border-radius: 14px; background: #f6f8fb; }
+.areaTabs button[role="tab"] { min-height: 44px; padding: 8px 16px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: #526173; font-size: 14px; font-weight: 600; cursor: pointer; }
+.areaTabs button[role="tab"][aria-selected="true"] { border-color: #dce5f2; background: white; color: #1f4f9c; font-weight: 700; box-shadow: 0 1px 3px rgb(30 45 70 / 8%); }
+.areaTabs button[role="tab"]:focus-visible { outline: 3px solid #376fc8; outline-offset: 2px; }
+.examPanel { margin-top: 24px; }
+.scaleBar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; margin-bottom: 16px; padding: 12px 14px; border: 1px solid #e3e8ef; border-radius: 14px; background: #fafbfd; }
+.scaleSummary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; font-size: 14px; color: #202b3a; font-variant-numeric: tabular-nums; }
+.scaleSummary strong { font-weight: 650; }
+.scaleSummary span { color: #526173; }
+.scaleRoleNote { color: #526173; font-size: 13px; }
 .lessonChoices { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 18px; padding: 0; border: none; }
 /* The assessment switch: one row of two pills above the lesson choices. */
 .parts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
@@ -91,11 +101,36 @@ div.summary { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .bulkDialog .doneToggle { min-height: 36px; margin-top: 6px; padding: 6px 4px; border: 0; background: none; color: #2f5fae; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .doneToggle:focus-visible { outline: 3px solid #376fc8; outline-offset: 2px; border-radius: 6px; }
 .bulkFooter > span { margin-right: auto; color: #526173; font-size: 14px; }
+/* Scale editor dialog. */
+.scaleDialog[data-slot] { width: min(520px, calc(100vw - 32px)) !important; max-width: min(520px, calc(100vw - 32px)) !important; }
+.scaleForm { display: grid; gap: 16px; }
+.scaleGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.scaleField { display: grid; gap: 6px; min-width: 0; }
+.scaleField label { font-size: 14px; font-weight: 650; color: #202b3a; }
+.scaleField small { color: #526173; font-weight: 450; }
+.scaleField input { width: 100%; min-width: 0; min-height: 44px; padding: 8px 12px; border: 1px solid #cbd6e5; border-radius: 10px; font: inherit; font-size: 15px; font-variant-numeric: tabular-nums; color: #202b3a; background: white; }
+.scaleField input:focus-visible { outline: 3px solid #376fc8; outline-offset: 2px; }
+.scaleValidation { margin: 0; padding: 10px 12px; border-radius: 10px; background: #fff6f4; color: #8e3333; font-size: 13px; line-height: 1.6; }
+.scalePreview { display: grid; gap: 10px; padding: 12px 14px; border: 1px solid #e3e8ef; border-radius: 12px; background: #f6f8fb; }
+.scalePreviewHead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; font-size: 13px; color: #526173; }
+.scalePreviewHead strong { color: #202b3a; font-weight: 650; }
+.scalePreviewList { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; font-variant-numeric: tabular-nums; }
+.scalePreviewList > div { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 10px; border: 1px solid #e3e8ef; border-radius: 8px; background: white; font-size: 13px; }
+.scalePreviewList dt { color: #526173; }
+.scalePreviewList dd { margin: 0; font-weight: 650; color: #202b3a; }
+.scaleError { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 10px; background: #fff6f4; color: #8e3333; font-size: 14px; line-height: 1.6; }
+.scaleError p { flex: 1 1 200px; margin: 0; }
+.scaleClear { margin-right: auto; }
 @media (max-width: 900px) {
   div.summary { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 18px; }
   .summary > div:nth-child(3) { border-left: none; }
 }
 @media (max-width: 600px) {
+  .areaTabs { width: 100%; }
+  .areaTabs button[role="tab"] { flex: 1 1 auto; padding: 8px 12px; }
+  .scaleGrid { grid-template-columns: minmax(0, 1fr); }
+  .scalePreviewList { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .scaleClear { margin-right: 0; }
   .legend { align-items: flex-start; }
   .studentList label { grid-template-columns: 20px 1fr auto; }
   .studentList label > span { grid-column: 2 / -1; grid-row: 2; }

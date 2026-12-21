@@ -1,18 +1,19 @@
 "use client";
 
-import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { CalendarCheck, CalendarX2, CheckCircle2, Download, Gauge, Users } from "lucide-react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { CalendarCheck, CalendarX2, CheckCircle2, ClipboardCheck, Download, Gauge, SlidersHorizontal, Users } from "lucide-react";
 import { Toast } from "@base-ui/react/toast";
 import { AppShell } from "@/components/app-shell";
 import { useSession, useTeacherClass, useYearLock } from "@/components/session-provider";
 import { Button } from "@/components/ui/button";
 import { SuccessToasts } from "@/components/ui/toast";
-import { ASSESSMENT_STAGES, EXCUSED_REASON_LABELS, courseResult, courseSheet } from "@/lib/classroom/assessment";
-import { courseOf, coursesOf, curriculumById, curriculumOfClass, yearOfClass } from "@/lib/classroom/curriculum";
-import { classroomApi } from "@/lib/classroom/client";
+import { ASSESSMENT_STAGES, EXCUSED_REASON_LABELS, courseResult, courseSheet, formatScale } from "@/lib/classroom/assessment";
+import { courseOf, coursesOf, curriculumById, curriculumOfClass, yearOfClass, type Course, type Scale } from "@/lib/classroom/curriculum";
+import { ApiError, classroomApi } from "@/lib/classroom/client";
 import { xlsx } from "@/lib/classroom/xlsx";
-import type { AssessmentRow, ExcusedAbsences, ExcusedChange, ExcusedLesson, ExcusedReason, TeacherAssessment } from "@/lib/classroom/types";
+import type { AssessmentRow, ExcusedAbsences, ExcusedChange, ExcusedLesson, ExcusedReason, StoredScale, TeacherAssessment } from "@/lib/classroom/types";
 import { ExcusedBulkDialog, ExcusedEditor, ProgressWord, lessonProgressText } from "./assessment-excused";
+import { ScaleEditorDialog } from "./assessment-scale";
 import { problemMessage } from "./presentation";
 import { TeacherToolbar } from "./teacher-toolbar";
 import teacher from "./teacher.module.css";
@@ -28,7 +29,7 @@ export function TeacherAssessmentView({ classId }: { classId?: string }) {
 }
 
 function Assessment({ classId, onEdition }: { classId?: string; onEdition: (edition: string | undefined) => void }) {
-  const { session } = useSession(), word = useContext(ProgressWord);
+  const { session, refresh } = useSession(), word = useContext(ProgressWord);
   const { classId: selectedClassId, setClassId } = useTeacherClass(classId);
   const lock = useYearLock();
   const [data, setData] = useState<TeacherAssessment | null>(null);
@@ -36,19 +37,23 @@ function Assessment({ classId, onEdition }: { classId?: string; onEdition: (edit
   const [chosen, setChosen] = useState<string[] | null>(null);
   // Which course's assessment the lesson choices and table show; starts on the one the class's current lesson belongs to.
   const [part, setPart] = useState<string | null>(null);
+  const [area, setArea] = useState<"portfolio" | "exam">("portfolio");
   const [fetching, setFetching] = useState(true);
   const [error, setError] = useState("");
   // Names start hidden so the table can be opened in front of a class.
   const [showNames, setShowNames] = useState(false);
   const [unfinishedOnly, setUnfinishedOnly] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(false);
+  const [scaleOpen, setScaleOpen] = useState(false);
   const [toastManager] = useState(() => Toast.createToastManager());
   const bulkButton = useRef<HTMLButtonElement>(null);
+  const scaleButton = useRef<HTMLButtonElement>(null);
+  const tabRefs = useRef<{ portfolio: HTMLButtonElement | null; exam: HTMLButtonElement | null }>({ portfolio: null, exam: null });
   const request = useRef(0);
   // The class changes from the picker and also when the session loses the class on screen (another school year, an
   // instructor's class taken away): either way nothing read for the class before stays.
   const [shownClassId, setShownClassId] = useState(selectedClassId);
-  if (shownClassId !== selectedClassId) { setShownClassId(selectedClassId); setData(null); setChosen(null); setPart(null); setError(""); setFetching(true); setBulkOpen(false); }
+  if (shownClassId !== selectedClassId) { setShownClassId(selectedClassId); setData(null); setChosen(null); setPart(null); setArea("portfolio"); setError(""); setFetching(true); setBulkOpen(false); setScaleOpen(false); }
   // An answer still on its way for the class before is dropped before that screen is painted, not a moment after.
   useLayoutEffect(() => () => { request.current += 1; }, [selectedClassId]);
 
@@ -57,8 +62,14 @@ function Assessment({ classId, onEdition }: { classId?: string; onEdition: (edit
     const version = ++request.current;
     return classroomApi.assessment(selectedClassId, lessonIds).then((result) => {
       if (version !== request.current) return;
-      // A save that finished while this read was on its way is newer than the excusals the read carries.
-      setData((previous) => previous?.report && result.report && previous.classroom.id === result.classroom.id && previous.report.excused.revision > result.report.excused.revision ? { ...result, report: { ...result.report, excused: previous.report.excused } } : result);
+      // Saves that finished while this read was on its way are newer than the scales or excusals the read carries.
+      setData((previous) => {
+        if (!previous || previous.classroom.id !== result.classroom.id) return result;
+        const scales = previous.scales.revision > result.scales.revision ? previous.scales : result.scales;
+        const report = previous.report && result.report && previous.report.excused.revision > result.report.excused.revision
+          ? { ...result.report, excused: previous.report.excused } : result.report;
+        return { ...result, scales, report };
+      });
       setError("");
       setChosen((previous) => previous ?? result.lessons.filter((lesson) => lesson.opened).map((lesson) => lesson.id));
     }, (problem: unknown) => {
@@ -88,7 +99,11 @@ function Assessment({ classId, onEdition }: { classId?: string; onEdition: (edit
   // editions), otherwise the latest course the class has an open lesson in.
   const fallback = curriculum.layout === "courses" ? [...courses].reverse().find((course) => data?.lessons.some((lesson) => lesson.opened && course.lessonIds.includes(lesson.id))) : undefined;
   const activeCourse = courses.find((course) => course.id === part) ?? courseOf(curriculum, data?.classroom.currentLessonId) ?? fallback ?? courses[0];
-  const activePart = activeCourse.id, partLabel = activeCourse.name, scale = activeCourse.scale;
+  const activePart = activeCourse.id, partLabel = activeCourse.name;
+  const scaleFor = (course: Course): Scale | undefined => data?.curriculum === "2026" ? course.scale : data?.scales.courses[course.id];
+  const scale = scaleFor(activeCourse);
+  const anyScale = courses.some((course) => !!scaleFor(course));
+  const hasTabs = !!data && curriculum.id !== "2026";
   const inPart = (id: string, course = activeCourse) => course.lessonIds.includes(id);
   const result = (row: AssessmentRow, ids: readonly string[], excusedItems: readonly ExcusedLesson[]) => courseResult(row, ids, excusedItems, curriculum.rule, scale);
   const partChoices = data?.lessons.filter((lesson) => inPart(lesson.id)) ?? [];
@@ -125,6 +140,34 @@ function Assessment({ classId, onEdition }: { classId?: string; onEdition: (edit
     } catch (problem) { return problemMessage(problem); }
   }
 
+  async function saveScale(nextScale: StoredScale | null): Promise<{ error: string | null; stale?: boolean }> {
+    if (!data) return { error: "반 정보를 먼저 불러와 주세요." };
+    try {
+      const saved = await classroomApi.saveAssessmentScale(yearOfClass(data.classroom.id), data.scales.revision, activePart, nextScale, session?.uid);
+      setData((previous) => previous && yearOfClass(previous.classroom.id) === yearOfClass(data.classroom.id) ? { ...previous, scales: saved } : previous);
+      toastManager.close();
+      toastManager.add({
+        id: "scale",
+        title: nextScale ? `${partLabel} 강좌 배점을 저장했어요.` : `${partLabel} 강좌 배점을 비웠어요.`,
+        priority: "low",
+      });
+      return { error: null };
+    } catch (problem) {
+      return { error: problemMessage(problem), stale: problem instanceof ApiError && problem.status === 409 };
+    }
+  }
+
+  function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
+    let next: "portfolio" | "exam" | null = null;
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") next = area === "portfolio" ? "exam" : "portfolio";
+    else if (event.key === "Home") next = "portfolio";
+    else if (event.key === "End") next = "exam";
+    if (!next) return;
+    event.preventDefault();
+    setArea(next);
+    tabRefs.current[next]?.focus();
+  }
+
   function download() {
     if (!data || !report) return;
     const checkedAt = new Intl.DateTimeFormat("sv-SE", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Seoul" }).format(report.checkedAt);
@@ -133,7 +176,7 @@ function Assessment({ classId, onEdition }: { classId?: string; onEdition: (edit
     // One workbook holds every assessment, a sheet for each course that has loaded lessons.
     const sheets = courses.flatMap((course) => {
       const lessons = report.lessonIds.filter((id) => inPart(id, course)).map((id) => data.lessons.find((lesson) => lesson.id === id)!);
-      return lessons.length ? [courseSheet(year, data.classroom.name, checkedAt, lessons, report.rows, report.excused.items, course, curriculum.rule)] : [];
+      return lessons.length ? [courseSheet(year, data.classroom.name, checkedAt, lessons, report.rows, report.excused.items, { name: course.name, scale: scaleFor(course) }, curriculum.rule)] : [];
     });
     const url = URL.createObjectURL(new Blob([xlsx(sheets)], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
     const link = document.createElement("a");
@@ -143,17 +186,26 @@ function Assessment({ classId, onEdition }: { classId?: string; onEdition: (edit
     try { link.click(); } finally { link.remove(); URL.revokeObjectURL(url); }
   }
 
-  return <div className={teacher.page}>
-    <div className={teacher.heading}>
-      <div><p className={teacher.kicker}>선생님 공간</p><h1>수행평가 {word}</h1><p>{meanRule ? "고른 수업마다 같은 비중으로 낸 강좌 진도율이에요." : "개념·퀴즈·실습을 1/3씩 반영한 전체 진행률로 점수를 계산해요."} {courses.some((course) => course.scale) ? `${courses.flatMap((course) => course.scale ? [`${course.name}은 ${course.scale.max}점 만점에 ${course.scale.step}%가 모자랄 때마다`] : []).join(", ")} 2점씩 내려가요(최저 ${courses.flatMap((course) => course.scale ? [`${course.scale.floor}점`] : []).join("·")}).` : "배점은 아직 정하지 않아서 점수는 비워 두었어요."} 인정결석으로 뺀 수업은 그 학생의 계산에서 빠져요.</p>
-        {data?.curriculum === "2026" && <p>2026학년도 평가 항목과 배점으로 계산합니다. 확정 성적은 평가 당시 내려받은 엑셀 파일을 확인해 주세요.</p>}</div>
-    </div>
-    <TeacherToolbar classId={selectedClassId ?? data?.classroom.id} classrooms={data?.classrooms ?? []} onClassChange={selectClass} onRefresh={() => reload(report?.lessonIds)} refreshing={fetching} updatedAt={report?.checkedAt ?? null} />
-    {error && <div className={teacher.error} role="alert"><p>{error}</p><Button variant="outline" disabled={fetching} onClick={() => reload(report?.lessonIds)}>다시 불러오기</Button></div>}
-    {!data && !error && <div className={teacher.loading} role="status"><span className={teacher.loadingBar} /><p>반 정보를 불러오고 있어요.</p></div>}
+  const portfolioBody = <>
     {data && chosen && <section className={styles.lessons} aria-labelledby="assessment-lessons-title">
       <div className={teacher.sectionHeading}><div><h2 id="assessment-lessons-title">평가할 수업</h2><p>{meanRule ? "처음에는 지금 열린 수업을 골라 두었어요. 선택 복습은 넣지 않아요." : "처음에는 지금 열린 정규 수업을 골라 두었어요. 복습 수업은 성적에 넣지 않아요."}</p></div></div>
       <div className={styles.parts} role="group" aria-label="수행평가 구분">{courses.map((item) => <button key={item.id} type="button" aria-pressed={item.id === activePart} onClick={() => setPart(item.id)}>{item.name}<small>{chosen.filter((id) => inPart(id, item)).length}개 선택</small></button>)}</div>
+      {data.curriculum !== "2026" && (
+        <div className={styles.scaleBar}>
+          <p className={styles.scaleSummary}>
+            <strong>{partLabel} 배점</strong>
+            <span>{scale ? formatScale(scale) : "미정 · 점수는 비워 두어요."}</span>
+          </p>
+          {session?.role === "teacher" ? (
+            <Button ref={scaleButton} type="button" variant="outline" disabled={lock.locked} aria-describedby={lock.describedBy} onClick={() => setScaleOpen(true)}>
+              <SlidersHorizontal size={15} aria-hidden="true" />
+              {scale ? "배점 수정" : "배점 설정"}
+            </Button>
+          ) : (
+            <span className={styles.scaleRoleNote}>배점은 선생님 계정에서 정해요.</span>
+          )}
+        </div>
+      )}
       {partChoices.length ? <fieldset className={styles.lessonChoices}><legend className="sr-only">{partLabel} 수행평가에 넣을 수업</legend>{partChoices.map((lesson) => <label key={lesson.id} className={teacher.pendingFilter}>
         <input type="checkbox" checked={chosen.includes(lesson.id)} onChange={(event) => setChosen(event.target.checked ? [...chosen, lesson.id] : chosen.filter((id) => id !== lesson.id))} />
         <span>{lesson.title}</span><small>{lesson.opened ? "열림" : "닫힘"}</small>
@@ -165,7 +217,7 @@ function Assessment({ classId, onEdition }: { classId?: string; onEdition: (edit
       </div>
     </section>}
     {data && report && <section className={teacher.students} aria-labelledby="assessment-table-title">
-      <div className={teacher.sectionHeading}><div><h2 id="assessment-table-title">{scale ? "학생별 진행률과 점수" : "학생별 강좌 진도율"}</h2><p>{reportLessons.length ? `${reportLessons.map((lesson) => lesson.title).join(" · ")} 기준이에요.` : `${partLabel} 수행평가로 불러온 수업이 없어요. 위에서 수업을 고르고 ${word}을 다시 불러와 주세요.`}</p></div></div>
+      <div className={teacher.sectionHeading}><div><h2 id="assessment-table-title">{scale ? (meanRule ? "학생별 강좌 진도율과 점수" : "학생별 진행률과 점수") : "학생별 강좌 진도율"}</h2><p>{reportLessons.length ? `${reportLessons.map((lesson) => lesson.title).join(" · ")} 기준이에요.` : `${partLabel} 수행평가로 불러온 수업이 없어요. 위에서 수업을 고르고 ${word}을 다시 불러와 주세요.`}</p></div></div>
       {reportLessons.length > 0 && <>
       <div className={`${teacher.summary} ${styles.summary}`}>
         <div><Users size={19} aria-hidden="true" /><span>등록 학생</span><strong>{scored.length}<small>명</small></strong></div>
@@ -211,9 +263,71 @@ function Assessment({ classId, onEdition }: { classId?: string; onEdition: (edit
       </div>}
       </>}
     </section>}
+  </>;
+
+  return <div className={teacher.page}>
+    <div className={teacher.heading}>
+      <div><p className={teacher.kicker}>선생님 공간</p><h1>수행평가 {word}</h1><p>{meanRule ? (anyScale ? "고른 수업마다 같은 비중으로 낸 강좌 진도율이에요. 배점을 정한 강좌는 100%일 때만 만점이고, 모자란 구간마다 정한 점수만큼 내려가요." : "고른 수업마다 같은 비중으로 낸 강좌 진도율이에요. 배점은 아직 정하지 않아서 점수는 비워 두었어요.") : `개념·퀴즈·실습을 1/3씩 반영한 전체 진행률로 점수를 계산해요. ${courses.flatMap((course) => course.scale ? [`${course.name}은 ${course.scale.max}점 만점에 ${course.scale.step}%가 모자랄 때마다`] : []).join(", ")} 2점씩 내려가요(최저 ${courses.flatMap((course) => course.scale ? [`${course.scale.floor}점`] : []).join("·")}).`} 인정결석으로 뺀 수업은 그 학생의 계산에서 빠져요.</p>
+        {data?.curriculum === "2026" && <p>2026학년도 평가 항목과 배점으로 계산합니다. 확정 성적은 평가 당시 내려받은 엑셀 파일을 확인해 주세요.</p>}</div>
+    </div>
+    <TeacherToolbar classId={selectedClassId ?? data?.classroom.id} classrooms={data?.classrooms ?? []} onClassChange={selectClass} onRefresh={() => reload(report?.lessonIds)} refreshing={fetching} updatedAt={report?.checkedAt ?? null} />
+    {hasTabs && (
+      <div className={styles.areaTabs} role="tablist" aria-label="수행평가 영역">
+        <button
+          ref={(node) => { tabRefs.current.portfolio = node; }}
+          type="button"
+          role="tab"
+          id="assessment-tab-portfolio"
+          aria-controls="assessment-panel-portfolio"
+          aria-selected={area === "portfolio"}
+          tabIndex={area === "portfolio" ? 0 : -1}
+          onClick={() => setArea("portfolio")}
+          onKeyDown={handleTabKeyDown}
+        >포트폴리오 (강좌별)</button>
+        <button
+          ref={(node) => { tabRefs.current.exam = node; }}
+          type="button"
+          role="tab"
+          id="assessment-tab-exam"
+          aria-controls="assessment-panel-exam"
+          aria-selected={area === "exam"}
+          tabIndex={area === "exam" ? 0 : -1}
+          onClick={() => setArea("exam")}
+          onKeyDown={handleTabKeyDown}
+        >온라인 시험 (회차별)</button>
+      </div>
+    )}
+    {error && <div className={teacher.error} role="alert"><p>{error}</p><Button variant="outline" disabled={fetching} onClick={() => reload(report?.lessonIds)}>다시 불러오기</Button></div>}
+    {!data && !error && <div className={teacher.loading} role="status"><span className={teacher.loadingBar} /><p>반 정보를 불러오고 있어요.</p></div>}
+    {hasTabs ? (
+      area === "exam" ? (
+        <div role="tabpanel" id="assessment-panel-exam" aria-labelledby="assessment-tab-exam" className={styles.examPanel}>
+          <div className={teacher.empty}>
+            <ClipboardCheck size={28} aria-hidden="true" />
+            <h2>온라인 시험(회차별) 기능은 준비 중이에요.</h2>
+            <p>시험 회차 관리, 감독·채점, 회차별 엑셀 내려받기 기능은 다음 단계에서 추가할 예정이에요.</p>
+          </div>
+        </div>
+      ) : (
+        <div role="tabpanel" id="assessment-panel-portfolio" aria-labelledby="assessment-tab-portfolio">
+          {portfolioBody}
+        </div>
+      )
+    ) : portfolioBody}
     {bulkOpen && data && report && reportLessons.length > 0 && <ExcusedBulkDialog lessons={reportLessons} rows={report.rows} labelFor={labelFor} excused={excused} log={report.excused.log}
       initialLessonId={reportLessons.some((lesson) => lesson.id === data.classroom.currentLessonId) ? data.classroom.currentLessonId! : reportLessons[0].id}
       returnFocus={bulkButton} onSave={saveExcused} onClose={() => setBulkOpen(false)} />}
+    {scaleOpen && data && data.curriculum !== "2026" && session?.role === "teacher" && (
+      <ScaleEditorDialog
+        year={yearOfClass(data.classroom.id)}
+        course={activeCourse}
+        current={data.scales.courses[activePart] ?? null}
+        returnFocus={scaleButton}
+        onSave={saveScale}
+        onReload={() => { void refresh(); reload(report?.lessonIds); }}
+        onClose={() => setScaleOpen(false)}
+      />
+    )}
     <SuccessToasts manager={toastManager} />
   </div>;
 }

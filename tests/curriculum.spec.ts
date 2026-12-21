@@ -1,6 +1,8 @@
-import { expect, test, type APIRequestContext } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Download } from "@playwright/test";
+import { readFile } from "node:fs/promises";
 import { FieldValue } from "firebase-admin/firestore";
 import { testEnv } from "../scripts/local-test-env.mjs";
+import { scoreOn } from "../src/lib/classroom/assessment";
 import { RELEASED_LESSONS, findLesson } from "../src/lib/classroom/catalog";
 import { lessonMeanPercent } from "../src/lib/classroom/curriculum";
 import { requiredMissionsFor } from "../src/lib/classroom/programming-entry";
@@ -31,7 +33,20 @@ async function restore(request: APIRequestContext) {
   await clearLoginLimit(uid);
   for (let classroom = 1; classroom <= 3; classroom++) for (const name of ["csClasses", "csExcusedAbsences", "csFirstEntry", "csSchedules"]) await db.collection(name).doc(`2027-2-${classroom}`).delete();
   await db.collection("csExcusedAbsences").doc("2-1").delete();
+  await db.collection("csAssessmentScales").doc("2027").delete();
+  await clearLoginLimit("instructor");
   for (const id of ["sample-no-quiz", "sample-no-practice"]) await db.collection("csWork").doc(`student-20101__${id}`).delete();
+}
+
+async function workbook(download: Download): Promise<{ names: string[]; sheets: string[][][] }> {
+  const text = (await readFile((await download.path())!)).toString("utf8");
+  expect(text.startsWith("PK")).toBe(true);
+  const plain = (value = "") => value.replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&quot;", '"').replaceAll("&amp;", "&");
+  return {
+    names: [...text.matchAll(/<sheet name="([^"]*)"/g)].map((match) => plain(match[1])),
+    sheets: [...text.matchAll(/<sheetData>(.*?)<\/sheetData>/g)].map((sheet) => [...sheet[1].matchAll(/<row [^>]*>(.*?)<\/row>/g)]
+      .map((row) => [...row[1].matchAll(/<c [^>]*?(?:\/>|>(?:<v>(.*?)<\/v>|<is><t[^>]*>(.*?)<\/t><\/is>)<\/c>)/g)].map((cell) => plain(cell[1] ?? cell[2])))),
+  };
 }
 test.beforeEach(async ({ request }) => { await restore(request); });
 test.afterEach(async ({ request }) => { await restore(request); });
@@ -180,8 +195,151 @@ test("2027학년도 수행평가는 강좌별로 수업 평균 진도율을 내�
   expect(dashboard.curriculum).toBe("2026");
   expect(dashboard.lessons.map((lesson: { id: string; mode?: string }) => [lesson.id, lesson.mode])).toEqual(RELEASED_LESSONS.map((lesson) => [lesson.id, lesson.mode]));
   await page.goto("/teacher/assessment?classId=2-1");
+  await expect(page.getByRole("tablist", { name: "수행평가 영역" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /배점/ })).toHaveCount(0);
   await expect(page.getByRole("group", { name: "수행평가 구분" }).getByRole("button")).toHaveText([/^프로그래밍/, /^피지컬 컴퓨팅/]);
   await expect(page.getByText("개념·퀴즈·실습을 1/3씩 반영한 전체 진행률로 점수를 계산해요. 프로그래밍은 40점 만점에 4%가 모자랄 때마다, 피지컬 컴퓨팅은 30점 만점에 5%가 모자랄 때마다 2점씩 내려가요(최저 8점·6점). 인정결석으로 뺀 수업은 그 학생의 계산에서 빠져요.")).toBeVisible();
+});
+
+test("2027학년도 수행평가는 포트폴리오·온라인 시험 탭을 나누고, 강좌별 배점을 저장·반영·삭제할 수 있음", async ({ page, browser, playwright }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
+
+  const scaleEndpoint = "/api/classroom/assessment/scales";
+  const scalePayload = { year: 2027, revision: 0, courseId: "programming", scale: { max: 30, step: 5, deduct: 3, floor: 6 } };
+
+  // 2026 operating year rejects scale edits with YEAR_LOCKED.
+  await readyTeacher(page.request);
+  const locked2026 = await page.request.post(scaleEndpoint, { headers, data: { year: 2026, revision: 0, courseId: "programming", scale: { max: 40, step: 4, deduct: 2, floor: 8 } } });
+  expect(locked2026.status()).toBe(400); expect((await locked2026.json()).code).toBe("YEAR_LOCKED");
+
+  const programming = await prepare2027(page.request);
+
+  // Unauthenticated and instructor writes must be rejected.
+  const stranger = await playwright.request.newContext({ baseURL: "http://localhost:3000" });
+  expect((await stranger.post(scaleEndpoint, { headers, data: scalePayload })).status()).toBe(401);
+  await stranger.dispose();
+
+  const instructorContext = await browser.newContext({ baseURL: "http://localhost:3000" });
+  try {
+    expect((await instructorContext.request.post("/api/auth/login", { headers, data: { role: "instructor", studentId: "", password: testEnv.CS_TEST_INSTRUCTOR_PASSWORD } })).status()).toBe(200);
+    const forbidden = await instructorContext.request.post(scaleEndpoint, { headers, data: scalePayload });
+    expect(forbidden.status()).toBe(403); expect((await forbidden.json()).code).toBe("TEACHER_ONLY");
+    expect((await page.request.post("/api/classroom/instructor-classes", { headers, data: { year: 2027, expected: [], classIds: [classId] } })).status()).toBe(200);
+
+    // Invalid payloads return 400.
+    for (const bad of [
+      { year: 2027, revision: 0, courseId: "programming", scale: { max: 30, step: 5, deduct: 3, floor: 31 } },
+      { year: 2027, revision: 0, courseId: "programming", scale: { max: 30, step: 5, deduct: 31, floor: 6 } },
+      { year: 2027, revision: 0, courseId: "programming", scale: { max: 101, step: 5, deduct: 2, floor: 0 } },
+      { year: 2027, revision: 0, courseId: "unknown-course", scale: { max: 30, step: 5, deduct: 2, floor: 6 } },
+      { ...scalePayload, extra: true },
+    ]) {
+      expect((await page.request.post(scaleEndpoint, { headers, data: bad })).status()).toBe(400);
+    }
+
+    // Past year (2026) is locked and read-only.
+    expect((await page.request.post(`${years}/view`, { headers, data: { year: 2026 } })).status()).toBe(200);
+    const pastYear = await page.request.post(scaleEndpoint, { headers, data: { year: 2026, revision: 0, courseId: "programming", scale: { max: 40, step: 4, deduct: 2, floor: 8 } } });
+    expect(pastYear.status()).toBe(403); expect((await pastYear.json()).code).toBe("YEAR_READ_ONLY");
+    // Even if passed 2027 while viewing 2026, YEAR_READ_ONLY blocks writing.
+    expect((await page.request.post(scaleEndpoint, { headers, data: scalePayload })).status()).toBe(403);
+    expect((await page.request.post(`${years}/view`, { headers, data: { year: 2027 } })).status()).toBe(200);
+
+    // Open 2027 assessment page and verify tabs & portfolio state preservation.
+    await page.goto(`/teacher/assessment?classId=${classId}`);
+    const tabs = page.getByRole("tablist", { name: "수행평가 영역" });
+    const portfolioTab = tabs.getByRole("tab", { name: "포트폴리오 (강좌별)" });
+    const examTab = tabs.getByRole("tab", { name: "온라인 시험 (회차별)" });
+    await expect(portfolioTab).toHaveAttribute("aria-selected", "true");
+    await expect(examTab).toHaveAttribute("aria-selected", "false");
+
+    await page.getByRole("button", { name: "진도율 불러오기" }).click();
+    const table = page.getByRole("table", { name: "2학년 1반 수행평가 진도율" });
+    await expect(table.getByRole("row").nth(1).getByRole("cell").nth(1)).toHaveText("—");
+
+    await portfolioTab.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(examTab).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("heading", { name: "온라인 시험(회차별) 기능은 준비 중이에요." })).toBeVisible();
+    await page.keyboard.press("ArrowLeft");
+    await expect(portfolioTab).toHaveAttribute("aria-selected", "true");
+    await expect(table).toBeVisible();
+
+    // Configure scale via UI dialog and check live preview & in-place recalculation.
+    await page.getByRole("button", { name: "배점 설정" }).click();
+    const dialog = page.getByRole("dialog", { name: "프로그래밍 배점 설정" });
+    await dialog.getByLabel(/만점/).fill("30");
+    await dialog.getByLabel(/감점 기준 구간/).fill("5");
+    await dialog.getByLabel(/구간당 감점/).fill("3");
+    await dialog.getByLabel(/최저점/).fill("6");
+    await expect(dialog.getByText("100%", { exact: true }).locator("..")).toContainText("30점");
+    await expect(dialog.getByText("99%", { exact: true }).locator("..")).toContainText("27점");
+    await expect(dialog.getByText("0%", { exact: true }).locator("..")).toContainText("6점");
+    await dialog.getByRole("button", { name: "배점 저장" }).click();
+    await expect(dialog).toHaveCount(0);
+
+    const expectedScore = scoreOn(programming, { max: 30, step: 5, deduct: 3, floor: 6 });
+    await expect(page.getByText("30점 만점 · 5% 모자랄 때마다 3점 감점 · 최저 6점")).toBeVisible();
+    await expect(page.getByText("100% (30점)")).toBeVisible();
+    await expect(table.getByRole("row").nth(1).getByRole("cell").nth(1)).toHaveText(`${expectedScore}점`);
+
+    // Excel export reflects configured scale.
+    const downloading = page.waitForEvent("download");
+    await page.getByRole("button", { name: "엑셀 내려받기" }).click();
+    const book = await workbook(await downloading);
+    const progSheetIndex = book.names.indexOf("프로그래밍");
+    expect(progSheetIndex).toBeGreaterThan(-1);
+    expect(book.sheets[progSheetIndex][0][0]).toContain("30점 만점");
+    expect(book.sheets[progSheetIndex][3][4]).toBe(String(expectedScore));
+
+    // Reload preserves saved scale, and API checks revision conflict & idempotency.
+    await page.reload();
+    await expect(page.getByText("30점 만점 · 5% 모자랄 때마다 3점 감점 · 최저 6점")).toBeVisible();
+    await expect(page.getByRole("button", { name: "배점 수정" })).toBeVisible();
+    await page.getByRole("button", { name: "진도율 불러오기" }).click();
+    await expect(table.getByRole("row").nth(1).getByRole("cell").nth(1)).toHaveText(`${expectedScore}점`);
+    // Idempotent retry keeps revision 1, while a different value with stale revision returns 409.
+    const idempotent = await page.request.post(scaleEndpoint, { headers, data: scalePayload });
+    expect(idempotent.status()).toBe(200);
+    expect((await idempotent.json()).revision).toBe(1);
+    const conflict = await page.request.post(scaleEndpoint, { headers, data: { year: 2027, revision: 0, courseId: "programming", scale: { max: 40, step: 4, deduct: 2, floor: 8 } } });
+    expect(conflict.status()).toBe(409); expect((await conflict.json()).code).toBe("REVISION_CONFLICT");
+
+    // Instructor sees saved scale & score in read-only mode.
+    const instructorPage = await instructorContext.newPage();
+    await instructorPage.goto(`/teacher/assessment?classId=${classId}`);
+    await expect(instructorPage.getByText("30점 만점 · 5% 모자랄 때마다 3점 감점 · 최저 6점")).toBeVisible();
+    await expect(instructorPage.getByText("배점은 선생님 계정에서 정해요.")).toBeVisible();
+    await expect(instructorPage.getByRole("button", { name: /배점/ })).toHaveCount(0);
+    await instructorPage.getByRole("button", { name: "진도율 불러오기" }).click();
+    await expect(instructorPage.getByRole("table", { name: "2학년 1반 수행평가 진도율" }).getByRole("row").nth(1).getByRole("cell").nth(1)).toHaveText(`${expectedScore}점`);
+    await instructorPage.close();
+
+    // Responsive check across 320, 390, 768, 1280px including dialog and exam tab.
+    for (const width of [320, 390, 768, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `portfolio ${width}px`).toBe(true);
+    }
+    await page.getByRole("button", { name: "배점 수정" }).click();
+    for (const width of [320, 390, 768, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `scale dialog ${width}px`).toBe(true);
+    }
+    // Clear scale via UI button and verify in-place table update without reloading student works.
+    await page.getByRole("button", { name: "배점 비우기" }).click();
+    await expect(page.getByText("미정 · 점수는 비워 두어요.")).toBeVisible();
+    await expect(table.getByRole("row").nth(1).getByRole("cell").nth(1)).toHaveText("—");
+    await examTab.click();
+    for (const width of [320, 390, 768, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `exam tab ${width}px`).toBe(true);
+    }
+  } finally {
+    await instructorContext.close();
+  }
+  expect(errors).toEqual([]);
 });
 
 test("두 단계 수업은 있는 단계만 보여 주고, 없는 단계의 저장과 실습 요청을 바로잡거나 거절", async ({ page }) => {

@@ -36,6 +36,8 @@ test("teacher smoke groups cover management, previews, assessment and work revie
     ["use-preview-work.ts", ["teacher-lesson-preview", "teacher-preview-api"]],
     ["assessment.tsx", ["teacher-assessment"]],
     ["assessment.module.css", ["teacher-assessment"]],
+    ["assessment-scale.tsx", ["teacher-assessment", "curriculum"]],
+    ["assessment-excused.tsx", ["teacher-assessment", "curriculum"]],
     ["work-details.tsx", ["teacher-review-workflow", "ui-teacher-refinement"]],
   ];
   for (const [name, specs] of groups) {

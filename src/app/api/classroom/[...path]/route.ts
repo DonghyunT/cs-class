@@ -1,5 +1,5 @@
 import { body, failure, failureResponse, json } from "@/lib/server/http";
-import { decideReview, getWork, mutateWork, saveExcusedAbsences, studentClassroom, studentDashboard, teacherAssessment, teacherDashboard, teacherWork, updateClass } from "@/lib/server/classroom";
+import { decideReview, getWork, mutateWork, saveAssessmentScale, saveExcusedAbsences, studentClassroom, studentDashboard, teacherAssessment, teacherDashboard, teacherWork, updateClass } from "@/lib/server/classroom";
 import { classroomAi } from "@/lib/server/review-ai";
 import { resetStudentPassword, setStudentListed, updateFirstEntry } from "@/lib/server/auth";
 import { readTodos, saveTodos, readSchedule, saveSchedule, refreshScheduleTimetable } from "@/lib/server/planner";
@@ -57,6 +57,7 @@ export async function POST(request: Request, context: Context) {
     if (path.length === 2 && path[0] === "schedule" && isClassId(path[1])) { operation = "classroom.schedule.save"; return json(await saveSchedule(path[1], input)); }
     if (path.length === 2 && path[0] === "timetable" && isClassId(path[1])) { operation = "classroom.timetable.refresh"; return json(await refreshScheduleTimetable(path[1], input)); }
     if (path.length === 3 && path[0] === "assessment" && path[2] === "excused" && /^[a-zA-Z0-9_-]{1,128}$/.test(path[1])) { operation = "classroom.teacher.excused.save"; return json(await saveExcusedAbsences(path[1], input)); }
+    if (path.length === 2 && path[0] === "assessment" && path[1] === "scales") { operation = "classroom.teacher.scales.save"; return json(await saveAssessmentScale(input)); }
     if (path.length === 1 && path[0] === "school-years") { operation = "classroom.school-years.save"; return json(await saveSchoolYear(input)); }
     if (path.length === 2 && path[0] === "school-years" && path[1] === "active") { operation = "classroom.school-years.activate"; return json(await activateSchoolYear(input)); }
     if (path.length === 2 && path[0] === "school-years" && path[1] === "view") { operation = "classroom.school-years.view"; return json(await viewSchoolYear(input)); }

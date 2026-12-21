@@ -1,7 +1,7 @@
 import { type Course, type ProgressRule, type Scale, coursesOf, curriculumFor, lessonDone, lessonMeanPercent } from "./curriculum";
 import { overallPercent } from "./progress";
 import { LEGACY_YEAR } from "./school-year.mjs";
-import type { AssessmentLesson, AssessmentRow, ExcusedLesson, ExcusedReason, Stage } from "./types";
+import type { AssessmentLesson, AssessmentRow, ExcusedLesson, ExcusedReason, Stage, StoredScale } from "./types";
 import type { XlsxCell, XlsxSheet } from "./xlsx";
 
 export const ASSESSMENT_STAGES: readonly { stage: Stage; label: string }[] = [{ stage: "concept", label: "개념" }, { stage: "quiz", label: "퀴즈" }, { stage: "practice", label: "실습" }];
@@ -10,15 +10,33 @@ export const ASSESSMENT_STAGES: readonly { stage: Stage; label: string }[] = [{ 
 // worked out and, once the teacher has decided it, its scale.
 // The names below are the 2026 edition's two assessments as they were before editions: Hamster-S lessons are graded as
 // physical computing, every other regular lesson as programming. Each has its own scale (2026-12-08 teacher decision):
-// full marks `max`, 2 points off per `step`% short, never below `floor`.
-export const ASSESSMENT_PARTS = [{ id: "programming", label: "프로그래밍", max: 40, step: 4, floor: 8 }, { id: "physical", label: "피지컬 컴퓨팅", max: 30, step: 5, floor: 6 }] as const;
+// full marks `max`, `deduct` points (default 2) off per `step`% short, never below `floor`.
+export const ASSESSMENT_PARTS = [{ id: "programming", label: "프로그래밍", max: 40, step: 4, deduct: 2, floor: 8 }, { id: "physical", label: "피지컬 컴퓨팅", max: 30, step: 5, deduct: 2, floor: 6 }] as const;
 export type AssessmentPart = (typeof ASSESSMENT_PARTS)[number]["id"];
 export const assessmentPart = (lessonId: string): AssessmentPart => lessonId.startsWith("hamster-") ? "physical" : "programming";
 const legacyCourse = (part: AssessmentPart) => coursesOf(curriculumFor(LEGACY_YEAR)).find((course) => course.id === part)!;
 
+export const SCALE_LIMITS = { max: [1, 100], step: [1, 100], deduct: [1, 100], floor: [0, 100] } as const;
+const within = (value: unknown, [low, high]: readonly [number, number]): value is number =>
+  typeof value === "number" && Number.isInteger(value) && value >= low && value <= high;
+
+export function validateScale(value: Partial<StoredScale>): string | null {
+  if (!within(value.max, SCALE_LIMITS.max)) return `만점은 ${SCALE_LIMITS.max[0]}~${SCALE_LIMITS.max[1]} 사이의 정수로 입력해 주세요.`;
+  if (!within(value.step, SCALE_LIMITS.step)) return `감점 기준 구간은 ${SCALE_LIMITS.step[0]}~${SCALE_LIMITS.step[1]}% 사이의 정수로 입력해 주세요.`;
+  if (!within(value.deduct, SCALE_LIMITS.deduct)) return `구간당 감점은 ${SCALE_LIMITS.deduct[0]}~${SCALE_LIMITS.deduct[1]} 사이의 정수로 입력해 주세요.`;
+  if (!within(value.floor, SCALE_LIMITS.floor)) return `최저점은 ${SCALE_LIMITS.floor[0]}~${SCALE_LIMITS.floor[1]} 사이의 정수로 입력해 주세요.`;
+  if (value.floor > value.max) return `최저점은 만점(${value.max}점)보다 클 수 없어요.`;
+  if (value.deduct > value.max) return `구간당 감점은 만점(${value.max}점)보다 클 수 없어요.`;
+  return null;
+}
+
+export function formatScale(scale: Scale): string {
+  return `${scale.max}점 만점 · ${scale.step}% 모자랄 때마다 ${scale.deduct ?? 2}점 감점 · 최저 ${scale.floor}점`;
+}
+
 // Full marks only at 100%.
-export function scoreOn(percent: number, { max, step, floor }: Scale): number {
-  return Math.max(floor, max - 2 * Math.ceil((100 - percent) / step));
+export function scoreOn(percent: number, { max, step, deduct = 2, floor }: Scale): number {
+  return Math.max(floor, max - deduct * Math.ceil((100 - percent) / step));
 }
 export function assessmentScore(percent: number, part: AssessmentPart): number {
   return scoreOn(percent, ASSESSMENT_PARTS.find((item) => item.id === part)!);

@@ -57,6 +57,9 @@ export const SMOKE_RELATED = [{
   ],
   tests: ["tests/teacher-assessment.spec.ts"]
 }, {
+  patterns: [/^src\/components\/teacher\/assessment-(?:scale|excused)\.tsx$/],
+  tests: ["tests/teacher-assessment.spec.ts", "tests/curriculum.spec.ts"]
+}, {
   patterns: [
     /^src\/components\/teacher\/(?:dashboard|dialogs|work-details)\.tsx$/,
     /^src\/components\/teacher\/(?:presentation\.ts|teacher\.module\.css)$/
