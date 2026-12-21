@@ -1,6 +1,6 @@
 # 개발 환경 및 엔지니어링 가이드 (Development Guide)
 
-갱신: 2026-12-19(Asia/Seoul). 빠른 실행과 저장소 소개는 [README](../README.md), 에이전트 핵심 행동 지침은 [AGENTS](../AGENTS.md), 기능 요구사항은 [PRD](PRD.md), 엔트리 실습 구현은 [ENTRY](ENTRY.md), 화면 디자인 시스템은 [DESIGN](DESIGN.md), 인계 상태는 [HANDOFF](HANDOFF.md)를 따릅니다. 모든 명령어는 저장소 루트에서 실행합니다.
+갱신: 2026-12-21(Asia/Seoul). 빠른 실행과 저장소 소개는 [README](../README.md), 에이전트 핵심 행동 지침은 [AGENTS](../AGENTS.md), 기능 요구사항은 [PRD](PRD.md), 엔트리 실습 구현은 [ENTRY](ENTRY.md), 화면 디자인 시스템은 [DESIGN](DESIGN.md), 인계 상태는 [HANDOFF](HANDOFF.md)를 따릅니다. 모든 명령어는 저장소 루트에서 실행합니다.
 
 ---
 
@@ -352,6 +352,7 @@ Firestore 컬렉션·필드와 서버가 쓰기 전에 하는 검사입니다. �
 - `csWork`: 학생별 초안·풀이 결과·검증·최근 제출본·revision. 프로그래밍 수업의 초안은 `draft.programming`, 미션별 검증·제출은 `missions`에 함께 보존합니다. 완료는 서버가 판정합니다. [선생님 확인 요청](PRD.md#선생님-확인-요청)은 학생 화면에서 누른 시점의 요청 번호와 상태(`expected`, 첫 요청만 생략)를 저장 트랜잭션에서 대조합니다. 교사 결정은 초안 revision을 올리지 않습니다. `review`에 있는 최근 결정을 재요청 때 `lastReviewDecision`으로 옮기되 작품은 복제하지 않습니다. 새 결정이 오면 이 필드를 지웁니다. 결과 조회와 응답 유실 복구는 같은 초안에서 바뀐 교사 결정을 수신하면 재전송을 멈춥니다.
 - `csTodos/{uid}`: 본인 개인 할 일의 `revision`과 `items`(항목 ID·텍스트·완료 의도). 서버 세션 UID만 사용하고 교사도 다른 사용자의 목록을 조회하지 않습니다.
 - `csExcusedAbsences/{classId}`: 수행평가에서 뺀 수업의 `revision`, `items`(학생 UID·수업 ID·사유·메모·처리 시각·처리한 역할), `log`(처리·되돌림, 최신순 200건). `csSchedules`처럼 반마다 문서 하나이며, 담당 교사·강사만 서버 트랜잭션에서 학생이 그 반인지·그 반의 교육과정 판에서 정규 수업인지·revision을 확인해 씁니다. 이미 반영된 변경을 다시 보내면 revision을 올리지 않고 그대로 돌려줍니다.
+- `csAssessmentScales/{year}`: 학년도별 강좌 배점 설정의 `revision`과 `courses[courseId]`(`max`·`step`·`deduct`·`floor`). 선생님 계정만 `/api/classroom/assessment/scales`로 씁니다(`2026`학년도·지난 학년도 수정 거절, `revision` 대조, 같은 값 재전송은 revision을 올리지 않음). `2026` 판 반의 조회는 코드 고정 배점을 내려주어 이 문서를 읽지 않습니다.
 - `csSchedules/{classId}`: 반 일정의 `revision`과 `items`(항목 ID·제목·한국 날짜·선택 수업 ID). 학생은 본인 반 조회만, 교사·강사는 담당 반 조회·수정만 허용합니다. 계정·반 권한·열린 수업을 같은 서버 트랜잭션에서 확인합니다.
 - `csTimetables/<학교코드>`: 정규화한 학교 정보 수업의 날짜·반(주가 속한 학년도의 반 ID)·교시·시작 시각·변경 표시·원본 수정 시각·확인 시각과 비공개 갱신 lease/시도 시각/예약 성공 날짜. 서버 조회에서 반을 제한하고 lease 인증값은 응답하지 않습니다. 직접 일정과 저장소를 분리해 갱신 실패나 수업 교체가 수동 기록을 덮어쓰지 않습니다.
 - 쓰기는 Origin·세션 UID·revision을 검사합니다. 재시도·동시 변경의 제품 의미는 [PRD §3.2](PRD.md#작업-저장과-통신-비용), 일정 한도는 [PRD §5.3](PRD.md#작은-버전의-경계와-저장-동작)을 기준으로 합니다.

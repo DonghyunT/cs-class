@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { crc32 } from "node:zlib";
-import { ASSESSMENT_PARTS, assessmentPart, assessmentResult, assessmentScore, assessmentSheet, rowPercent } from "../src/lib/classroom/assessment";
+import { ASSESSMENT_PARTS, assessmentPart, assessmentResult, assessmentScore, assessmentSheet, courseResult, courseSheet, formatScale, rowPercent, scoreOn, validateScale } from "../src/lib/classroom/assessment";
 import { RELEASED_LESSONS } from "../src/lib/classroom/catalog";
 import { assessmentLessons } from "../src/lib/classroom/assessment-items";
 import { curriculumFor } from "../src/lib/classroom/curriculum";
@@ -206,4 +206,47 @@ test("xlsx: 체크섬이 맞는 ZIP에 시트를 나눠 담고, 글자는 수식
   expect(xml).toContain('</mergeCells><pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>');
   // Each of the eight styles the sheets use has its format.
   expect(files.get("xl/styles.xml")!.match(/<xf [^>]*xfId="0"/g)).toHaveLength(8);
+});
+
+test("강좌별 배점은 구간당 감점 점수를 바꿔 계산할 수 있고 입력 범위를 검사함", () => {
+  expect(scoreOn(100, { max: 30, step: 5, deduct: 3, floor: 6 })).toBe(30);
+  expect(scoreOn(99, { max: 30, step: 5, deduct: 3, floor: 6 })).toBe(27);
+  expect(scoreOn(95, { max: 30, step: 5, deduct: 3, floor: 6 })).toBe(27);
+  expect(scoreOn(94, { max: 30, step: 5, deduct: 3, floor: 6 })).toBe(24);
+  expect(scoreOn(50, { max: 30, step: 5, deduct: 1, floor: 0 })).toBe(20);
+  expect(scoreOn(0, { max: 30, step: 5, deduct: 5, floor: 6 })).toBe(6);
+  expect(scoreOn(90, { max: 25, step: 10, floor: 5 })).toBe(23);
+  expect(scoreOn(0, { max: 10, step: 10, deduct: 1, floor: 10 })).toBe(10);
+
+  expect(validateScale({ max: 30, step: 5, deduct: 3, floor: 6 })).toBeNull();
+  expect(validateScale({ max: 100, step: 1, deduct: 1, floor: 0 })).toBeNull();
+  expect(validateScale({ max: 10, step: 10, deduct: 10, floor: 10 })).toBeNull();
+  expect(validateScale({ max: 0, step: 5, deduct: 2, floor: 0 })).toContain("만점");
+  expect(validateScale({ max: 101, step: 5, deduct: 2, floor: 0 })).toContain("만점");
+  expect(validateScale({ max: 30, step: 0, deduct: 2, floor: 0 })).toContain("감점 기준 구간");
+  expect(validateScale({ max: 30, step: 5, deduct: 0, floor: 0 })).toContain("구간당 감점");
+  expect(validateScale({ max: 30, step: 5, deduct: 31, floor: 0 })).toContain("만점(30점)보다 클 수 없어요");
+  expect(validateScale({ max: 30, step: 5, deduct: 2, floor: -1 })).toContain("최저점");
+  expect(validateScale({ max: 30, step: 5, deduct: 2, floor: 31 })).toContain("만점(30점)보다 클 수 없어요");
+  expect(validateScale({ max: 30.5, step: 5, deduct: 2, floor: 6 })).toContain("만점");
+  expect(formatScale({ max: 30, step: 5, deduct: 3, floor: 6 })).toBe("30점 만점 · 5% 모자랄 때마다 3점 감점 · 최저 6점");
+});
+
+test("수업 평균 강좌도 정한 배점으로 점수와 엑셀 시트를 계산하고 배점이 없으면 비움", () => {
+  const lessons = [{ id: "a", title: "추상화", opened: true }, { id: "b", title: "알고리즘", opened: true }];
+  const students = [row("가", [5, 5, 4], [5, 5, 0]), { ...row("나", [0, 0, 0], [0, 0, 0]), uid: "v", studentId: "21002" }];
+  const scale = { max: 30, step: 5, deduct: 3, floor: 6 };
+  // a is 100%, b is (1 + 1 + 0)/3 = 2/3 -> mean 5/6 = 83% -> 17% short -> ceil(17/5) = 4 cuts -> 30 - 12 = 18점.
+  expect(courseResult(students[0], ["a", "b"], [], "lesson-mean", scale)).toMatchObject({ percent: 83, score: 18, done: 1 });
+  expect(courseResult(students[0], ["a", "b"], [], "lesson-mean", undefined)).toMatchObject({ percent: 83, score: null, done: 1 });
+
+  const withScale = courseSheet(2027, "2학년 1반", "2027-04-01 10:00", lessons, students, [excuse("a", "illness", "v"), excuse("b", "illness", "v")], { name: "알고리즘", scale }, "lesson-mean");
+  const [title, , , first, second] = values(withScale);
+  expect(title).toEqual(["2027학년도 2학년 1반 · 알고리즘 강좌 진도율(30점 만점) · 2027-04-01 10:00 기준"]);
+  expect(first.slice(0, 8)).toEqual(["2학년 1반", 21001, "가", 83, 18, 2, 1, ""]);
+  expect(second.slice(0, 8)).toEqual(["2학년 1반", 21002, "나", null, null, 0, 0, "추상화(질병) · 알고리즘(질병)"]);
+
+  const withoutScale = courseSheet(2027, "2학년 1반", "2027-04-01 10:00", lessons, students, [], { name: "알고리즘" }, "lesson-mean");
+  expect(values(withoutScale)[0]).toEqual(["2027학년도 2학년 1반 · 알고리즘 강좌 진도율(배점 미정) · 2027-04-01 10:00 기준"]);
+  expect(values(withoutScale)[3].slice(3, 5)).toEqual([83, null]);
 });

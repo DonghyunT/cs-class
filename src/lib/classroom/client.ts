@@ -1,5 +1,5 @@
 "use client";
-import type { ClassSettings, ExcusedAbsences, ExcusedChange, ExcusedReason, InstructorClasses, SchoolYears, Session, StudentDashboard, TeacherAssessment, TeacherDashboard, Work, WorkAction, WorkDraft } from "./types";
+import type { AssessmentScales, ClassSettings, ExcusedAbsences, ExcusedChange, ExcusedReason, InstructorClasses, SchoolYears, Session, StoredScale, StudentDashboard, TeacherAssessment, TeacherDashboard, Work, WorkAction, WorkDraft } from "./types";
 import type { AiReply, AiTask, FlowPlanning } from "./review/ai";
 
 export class ApiError extends Error {
@@ -41,6 +41,7 @@ export const classroomApi = {
   teacher: (classId?: string, lessonId?: string) => api<TeacherDashboard>(`classroom/teacher?${new URLSearchParams({ ...(classId ? { classId } : {}), ...(lessonId ? { lessonId } : {}) })}`),
   assessment: (classId?: string, lessonIds?: string[]) => api<TeacherAssessment>(`classroom/assessment?${new URLSearchParams({ ...(classId ? { classId } : {}), ...(lessonIds ? { lessons: lessonIds.join(",") } : {}) })}`),
   saveExcused: (classId: string, revision: number, changes: ExcusedChange[], reason: ExcusedReason | null, memo: string, expectedUid?: string) => api<ExcusedAbsences>(`classroom/assessment/${encodeURIComponent(classId)}/excused`, { revision, changes, reason, memo }, "POST", expectedUid),
+  saveAssessmentScale: (year: number, revision: number, courseId: string, scale: StoredScale | null, expectedUid?: string) => api<AssessmentScales>("classroom/assessment/scales", { year, revision, courseId, scale }, "POST", expectedUid),
   updateClass: (classId: string, revision: number, currentLessonId: string | null, openedLessonIds: string[], expectedUid?: string) => api<ClassSettings>(`classroom/classes/${encodeURIComponent(classId)}`, { revision, currentLessonId, openedLessonIds }, "POST", expectedUid),
   firstEntry: (classId: string, action: "open" | "extend" | "close", expectedUid?: string) => api<{ code: string | null; expiresAt: number | null }>(`classroom/first-entry/${encodeURIComponent(classId)}`, { action }, "POST", expectedUid),
   setListed: (uid: string, listed: boolean, expectedUid?: string) => api<{ listed: boolean }>(`classroom/students/${encodeURIComponent(uid)}/roster`, { listed }, "POST", expectedUid),

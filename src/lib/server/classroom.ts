@@ -3,17 +3,17 @@ import { z } from "zod";
 import { FieldPath, type Transaction } from "firebase-admin/firestore";
 import { assessmentLessons } from "../classroom/assessment-items";
 import { RELEASED_LESSONS, findLesson, lessonsFor } from "../classroom/catalog";
-import { curriculumOfClass, regularIdsOf, termOn, yearOfClass } from "../classroom/curriculum";
+import { curriculumFor, curriculumOfClass, regularIdsOf, termOn, yearOfClass, type Curriculum } from "../classroom/curriculum";
 import { dropStaleAnswers, emptyWork, practiceMatches, progressForItems, type ProgressItems, studentWorkSummary, submissionTimes } from "../classroom/progress";
 import { isLessonMission, missionsFor, programmingProjectMatches } from "../classroom/programming-entry";
-import type { ClassSettings, ExcusedAbsences, ExcusedLesson, ExcusedLogEntry, Lesson, StudentDashboard, StudentWorkSummary, TeacherAssessment, TeacherDashboard, Work, WorkSummary } from "../classroom/types";
-import { EXCUSED_LOG_LIMIT, EXCUSED_MEMO_LIMIT, EXCUSED_REASONS } from "../classroom/assessment";
-import { isTrialStudentId } from "../classroom/school-year.mjs";
+import type { AssessmentScales, ClassSettings, ExcusedAbsences, ExcusedLesson, ExcusedLogEntry, Lesson, StudentDashboard, StudentWorkSummary, TeacherAssessment, TeacherDashboard, Work, WorkSummary } from "../classroom/types";
+import { EXCUSED_LOG_LIMIT, EXCUSED_MEMO_LIMIT, EXCUSED_REASONS, SCALE_LIMITS } from "../classroom/assessment";
+import { isTrialStudentId, LEGACY_YEAR, SCHOOL_YEAR_LIMITS } from "../classroom/school-year.mjs";
 import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { basicReviewCheck } from "../classroom/review/project";
 import { admin } from "./firebase";
-import { authorized, authorizedRead, identity, type Account } from "./auth";
+import { authorized, authorizedRead, identity, requireWritableYear, type Account } from "./auth";
 import { requireCondition } from "./errors";
 import { actionSchema, applyAction, draftSchema, revisionSchema, validateDraft } from "./learning";
 import { reviewMissionIds, sameReviewProject } from "../classroom/review/project";
@@ -178,24 +178,31 @@ export function progressFieldPaths(lessons: readonly ProgressItems[]): (string |
   }
   return [...paths.values()];
 }
+const EMPTY_SCALES: AssessmentScales = { revision: 0, courses: {} };
+function scalesRef(year: number) { return admin().db.collection("csAssessmentScales").doc(String(year)); }
+function fixedScales(curriculum: Curriculum): AssessmentScales {
+  return { revision: 0, courses: Object.fromEntries(curriculum.courses.flatMap((course) => course.scale ? [[course.id, { max: course.scale.max, step: course.scale.step, deduct: course.scale.deduct ?? 2, floor: course.scale.floor }]] : [])) };
+}
 export async function teacherAssessment(classId?: string, lessonsParam?: string): Promise<TeacherAssessment> {
   const lessonIds = lessonsParam === undefined ? null : [...new Set(lessonsParam.split(","))];
   requireCondition(!lessonIds || lessonIds.length <= 60, 400, "INVALID_LESSON", "평가할 정규 수업을 골라 주세요.");
-  const { classrooms, classroom } = await authorizedRead(await identity(), async (tx, account) => {
+  const { classrooms, classroom, scales } = await authorizedRead(await identity(), async (tx, account) => {
     requireCondition(account.role !== "student", 403, "FORBIDDEN", "선생님 계정으로 입장해 주세요.");
     const selectedClassId = classId ?? account.classIds[0];
     requireCondition(account.classIds.includes(selectedClassId), 403, "FORBIDDEN", "담당 반만 확인할 수 있어요.");
     const classrooms = (await tx.getAll(...account.classIds.map((id) => admin().db.collection("csClasses").doc(id)))).map((snap) => snap.data() as ClassSettings | undefined).filter((value): value is ClassSettings => !!value);
     const classroom = classrooms.find((c) => c.id === selectedClassId);
     requireCondition(classroom, 404, "CLASS_NOT_FOUND", "아직 준비되지 않은 반이에요.");
-    return { classrooms, classroom };
+    const year = yearOfClass(classroom.id), curriculum = curriculumFor(year);
+    const scales = curriculum.id === "2026" ? fixedScales(curriculum) : ((await tx.get(scalesRef(year))).data() as AssessmentScales | undefined ?? EMPTY_SCALES);
+    return { classrooms, classroom, scales };
   });
   // Which lessons are regular is the choice of the class's school year: a review of 2026 is a regular lesson of 2027.
   const curriculum = curriculumOfClass(classroom.id), regularIds = regularIdsOf(curriculum);
   requireCondition(!lessonIds || lessonIds.every((id) => regularIds.includes(id)), 400, "INVALID_LESSON", "평가할 정규 수업을 골라 주세요.");
   const criteria = assessmentLessons(curriculum);
   const lessons = criteria.map((lesson) => ({ id: lesson.id, title: lesson.title, opened: classroom.openedLessonIds.includes(lesson.id) }));
-  if (!lessonIds) return { classrooms, classroom, lessons, curriculum: curriculum.id, report: null };
+  if (!lessonIds) return { classrooms, classroom, lessons, curriculum: curriculum.id, scales, report: null };
   // Read after the session check, outside its transaction: a read-write transaction would lock every student's work while they save.
   const { db } = admin();
   const chosen = lessonIds.map((id) => criteria.find(lesson => lesson.id === id)!);
@@ -215,7 +222,41 @@ export async function teacherAssessment(classId?: string, lessonsParam?: string)
       return [lesson.id, { concept, quiz, practice }];
     })),
   }));
-  return { classrooms, classroom, lessons, curriculum: curriculum.id, report: { lessonIds, rows, checkedAt: Date.now(), excused: (excused.data() as ExcusedAbsences | undefined) ?? EMPTY_EXCUSED } };
+  return { classrooms, classroom, lessons, curriculum: curriculum.id, scales, report: { lessonIds, rows, checkedAt: Date.now(), excused: (excused.data() as ExcusedAbsences | undefined) ?? EMPTY_EXCUSED } };
+}
+const range = ([low, high]: readonly [number, number]) => z.number().int().min(low).max(high);
+const scaleValueSchema = z.object({
+  max: range(SCALE_LIMITS.max),
+  step: range(SCALE_LIMITS.step),
+  deduct: range(SCALE_LIMITS.deduct),
+  floor: range(SCALE_LIMITS.floor),
+}).strict().refine((value) => value.floor <= value.max && value.deduct <= value.max);
+const scaleSchema = z.object({
+  year: z.number().int().min(SCHOOL_YEAR_LIMITS.year[0]).max(SCHOOL_YEAR_LIMITS.year[1]),
+  revision: revisionSchema,
+  courseId: z.string().min(1).max(60),
+  scale: scaleValueSchema.nullable(),
+}).strict();
+export async function saveAssessmentScale(payload: unknown): Promise<AssessmentScales> {
+  const input = scaleSchema.parse(payload);
+  return authorized(await identity(), async (tx, account) => {
+    requireCondition(account.role === "teacher", 403, "TEACHER_ONLY", "배점은 선생님 계정으로 정해요.");
+    requireWritableYear(account);
+    requireCondition(account.schoolYear === input.year, 409, "YEAR_CHANGED", "보는 학년도가 바뀌었어요. 최신 배점을 불러온 뒤 다시 정해 주세요.");
+    requireCondition(input.year !== LEGACY_YEAR, 400, "YEAR_LOCKED", "2026학년도 배점은 바꿀 수 없어요.");
+    const curriculum = curriculumFor(input.year);
+    requireCondition(curriculum.courses.some((course) => course.id === input.courseId), 400, "INVALID_COURSE", "이 학년도에 없는 강좌예요.");
+    const ref = scalesRef(input.year);
+    const previous = ((await tx.get(ref)).data() as AssessmentScales | undefined) ?? EMPTY_SCALES;
+    if (isDeepStrictEqual(previous.courses[input.courseId] ?? null, input.scale)) return previous;
+    requireCondition(previous.revision === input.revision, 409, "REVISION_CONFLICT", "다른 화면에서 배점이 바뀌었어요. 최신 배점을 불러온 뒤 다시 정해 주세요.");
+    const courses = { ...previous.courses };
+    if (input.scale) courses[input.courseId] = input.scale;
+    else delete courses[input.courseId];
+    const saved: AssessmentScales = { revision: previous.revision + 1, courses };
+    tx.set(ref, saved);
+    return saved;
+  });
 }
 const EMPTY_EXCUSED: ExcusedAbsences = { revision: 0, items: [], log: [] };
 const excusedSchema = z.object({

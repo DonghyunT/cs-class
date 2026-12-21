@@ -9,7 +9,7 @@ export const failureOperations = [
   "classroom.help.list", "classroom.help.snapshot", "classroom.help.raise", "classroom.help.cancel",
   "classroom.help.resolve", "classroom.todos.read", "classroom.todos.save", "classroom.schedule.read",
   "classroom.schedule.save", "classroom.student.dashboard", "classroom.teacher.dashboard", "classroom.teacher.assessment",
-  "classroom.teacher.excused.save", "classroom.work.read", "classroom.teacher.work.read", "classroom.ai", "classroom.review.decide",
+  "classroom.teacher.excused.save", "classroom.teacher.scales.save", "classroom.work.read", "classroom.teacher.work.read", "classroom.ai", "classroom.review.decide",
   "classroom.timetable.refresh", "classroom.classes.update", "classroom.student.password.reset", "classroom.student.roster", "classroom.first-entry.update",
   "classroom.work.save", "classroom.work.action", "classroom.school-years.read", "classroom.school-years.save",
   "classroom.school-years.activate", "classroom.school-years.view", "classroom.instructor-classes.read", "classroom.instructor-classes.save",

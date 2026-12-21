@@ -192,12 +192,16 @@ export interface ExcusedLogEntry { id: string; at: number; uid: string; studentI
 // csExcusedAbsences/{classId}: the class's excused lessons and the newest changes first.
 export interface ExcusedAbsences { revision: number; items: ExcusedLesson[]; log: ExcusedLogEntry[] }
 export interface ExcusedChange { uid: string; lessonId: string; excused: boolean }
+export interface StoredScale { max: number; step: number; deduct: number; floor: number }
+// csAssessmentScales/{year}: teacher-defined course scales for one school year.
+export interface AssessmentScales { revision: number; courses: Record<string, StoredScale> }
 export interface TeacherAssessment {
   classrooms: ClassSettings[];
   classroom: ClassSettings;
   curriculum: CurriculumId;
   // The regular lessons of the class's school year; its review lessons are left out of grades.
   lessons: AssessmentLesson[];
+  scales: AssessmentScales;
   // Read only when the teacher asks for chosen lessons, so opening the page reads no student work.
   report: { lessonIds: string[]; rows: AssessmentRow[]; checkedAt: number; excused: ExcusedAbsences } | null;
 }
