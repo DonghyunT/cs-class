@@ -1,8 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { Toast } from "@base-ui/react/toast";
 import { Check, MessageCircle, Minus, Plus, RefreshCw, Send, Trash2 } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
+import { dateLabel } from "@/components/teacher/presentation";
 import { TeacherToolbar } from "@/components/teacher/teacher-toolbar";
 import { useNavigationGuard } from "@/components/navigation-provider";
 import { useSession, useTeacherClass, useYearLock } from "@/components/session-provider";
@@ -10,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { LoadingState } from "@/components/ui/loading-state";
+import { SuccessToasts } from "@/components/ui/toast";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { api, ApiError } from "@/lib/classroom/client";
 import { QUESTION_ANSWER_LIMIT, questionAuthorName, type CommunityData, type CommunityQuestion, type QuestionAuthor, type QuestionReplyResult, type QuestionSummary } from "@/lib/classroom/community";
@@ -20,7 +23,6 @@ type AnswerDraft = { id: string; body: string };
 type Drafts = { question: QuestionDraft; answers: Record<string, AnswerDraft> };
 const emptyQuestion = (): QuestionDraft => ({ id: crypto.randomUUID(), title: "", body: "", lessonId: null });
 const hasContent = (drafts: Drafts) => Boolean(drafts.question.title || drafts.question.body || Object.values(drafts.answers).some(item => item.body));
-const dateLabel = (value: number) => new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit", hour12: false }).format(value);
 function restoreDrafts(key: string): Drafts {
   if (typeof window !== "undefined") try {
     const saved = JSON.parse(sessionStorage.getItem(key) ?? "null") as Drafts | null;
@@ -41,7 +43,7 @@ export function CommunityScreen({ teacher = false, classId }: { teacher?: boolea
   const { session } = useSession();
   const selection = useTeacherClass(classId);
   const selected = teacher ? selection.classId : session?.classId;
-  return <AppShell teacher={teacher} title="우리 반 Q&A">{session && selected ? <CommunityBoard key={`${session.uid}:${selected}`} uid={session.uid} classId={selected} teacher={teacher} onClassChange={selection.setClassId} /> : <p>반이 연결되면 질문을 확인할 수 있어요.</p>}</AppShell>;
+  return <AppShell teacher={teacher} title="우리 반 질문">{session && selected ? <CommunityBoard key={`${session.uid}:${selected}`} uid={session.uid} classId={selected} teacher={teacher} onClassChange={selection.setClassId} /> : <p>반이 연결되면 질문을 확인할 수 있어요.</p>}</AppShell>;
 }
 
 function CommunityBoard({ uid, classId, teacher, onClassChange }: { uid: string; classId: string; teacher: boolean; onClassChange: (id: string) => void }) {
@@ -54,11 +56,16 @@ function CommunityBoard({ uid, classId, teacher, onClassChange }: { uid: string;
   const [threadLoading, setThreadLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
+  const [updatedAt, setUpdatedAt] = useState<number | null>(null);
+  // A line at the top of the page is off screen on a phone once the thread is scrolled to.
+  const [toasts] = useState(() => Toast.createToastManager());
+  const announce = (title: string) => { toasts.close(); toasts.add({ id: "community", title, priority: "low" }); };
   const [drafts, setDrafts] = useState<Drafts>(() => restoreDrafts(storageKey));
   const [composerOpen, setComposerOpen] = useState(() => Boolean(drafts.question.title || drafts.question.body));
   const [filter, setFilter] = useState<"all" | "unanswered" | "resolved">("all");
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null);
+  // The target stays while the dialog fades out, so its text does not lose the title.
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteError, setDeleteError] = useState("");
   const [focus, setFocus] = useState<{ target: "title" | "answer" | "thread" | null; key: number }>({ target: null, key: 0 });
   const title = useRef<HTMLInputElement>(null);
@@ -112,6 +119,8 @@ function CommunityBoard({ uid, classId, teacher, onClassChange }: { uid: string;
       const next = await api<CommunityData>(`${path}${after ? `&after=${encodeURIComponent(after)}` : ""}`, undefined, "GET", uid);
       if (!active.current || generation !== request.current) return;
       setData(previous => after && previous ? { ...next, questions: [...previous.questions, ...next.questions.filter(item => !previous.questions.some(old => old.id === item.id))] } : next);
+      // Loading older questions does not check for new ones.
+      if (!after) setUpdatedAt(Date.now());
       setError("");
     } catch (problem) { if (active.current && generation === request.current) setError(problem instanceof Error ? problem.message : "질문을 불러오지 못했어요."); }
     finally { if (active.current && generation === request.current) setLoading(false); }
@@ -137,7 +146,7 @@ function CommunityBoard({ uid, classId, teacher, onClassChange }: { uid: string;
   }
   function perform(operation: () => Promise<void>, onError = setError) {
     if (pending.current) return pending.current;
-    setSaving(true); setError(""); setMessage("");
+    setSaving(true); setError("");
     const job = (async () => {
       try { await operation(); return true; }
       catch (problem) { if (active.current) onError(problem instanceof Error ? problem.message : "처리하지 못했어요. 작성 내용은 남아 있어요."); return false; }
@@ -156,7 +165,7 @@ function CommunityBoard({ uid, classId, teacher, onClassChange }: { uid: string;
       changeDrafts(previous => ({ ...previous, question: emptyQuestion() }));
       // The posted question opens beside the list, so the writer folds away and focus goes to it.
       setComposerOpen(false);
-      setMessage("질문을 등록했어요."); setFocus(previous => ({ target: "thread", key: previous.key + 1 }));
+      announce("질문을 등록했어요."); setFocus(previous => ({ target: "thread", key: previous.key + 1 }));
     });
   }
   function reply() {
@@ -168,7 +177,7 @@ function CommunityBoard({ uid, classId, teacher, onClassChange }: { uid: string;
       updateSummary(result.question);
       setQuestion(previous => previous?.id === id ? { ...previous, ...result.question, answers: previous.answers.some(item => item.id === result.answer.id) ? previous.answers : [...previous.answers, result.answer] } : previous);
       changeDrafts(previous => ({ ...previous, answers: { ...previous.answers, [id]: { id: crypto.randomUUID(), body: "" } } }));
-      setMessage("답변을 등록했어요."); setFocus(previous => ({ target: "answer", key: previous.key + 1 }));
+      announce("답변을 등록했어요."); setFocus(previous => ({ target: "answer", key: previous.key + 1 }));
     });
   }
   function resolve() {
@@ -178,11 +187,11 @@ function CommunityBoard({ uid, classId, teacher, onClassChange }: { uid: string;
       const next = await api<QuestionSummary>(`classroom/community/${encodeURIComponent(id)}/resolve`, { resolved: !question.resolved }, "POST", uid);
       if (!active.current) return;
       updateSummary(next); setQuestion(previous => previous?.id === id ? { ...previous, ...next } : previous);
-      setMessage(next.resolved ? "해결됨으로 표시했어요." : "질문을 다시 열었어요.");
+      announce(next.resolved ? "해결됨으로 표시했어요." : "질문을 다시 열었어요.");
     });
   }
   function removeQuestion() {
-    if (!deleteTarget) return;
+    if (!deleteTarget || !deleteOpen) return;
     const { id } = deleteTarget;
     setDeleteError("");
     void perform(async () => {
@@ -209,17 +218,17 @@ function CommunityBoard({ uid, classId, teacher, onClassChange }: { uid: string;
       // The cursor moved to the question before it; reload only when none is left to continue from.
       if (data?.nextCursor === id && data.questions.every(item => item.id === id)) await refresh();
       if (!active.current) return;
-      setDeleteTarget(null);
-      setMessage("질문과 답변을 삭제했어요.");
+      setDeleteOpen(false);
+      announce("질문과 답변을 삭제했어요.");
     }, setDeleteError);
   }
   const shown = data?.questions.filter(item => filter === "all" || (filter === "resolved" ? item.resolved : item.answerCount === 0 && !item.resolved)) ?? [];
   const draft = drafts.question;
   return <div className={styles.page}>
-    <header className={styles.heading}><div><span className={styles.eyebrow}><MessageCircle size={18} aria-hidden="true" />우리 반 질문</span><h1>함께 묻고, 함께 설명해요.</h1><p>같은 반 친구와 선생님이 질문·답변을 볼 수 있어요.</p></div>{!teacher && <div className={styles.tools}><Button variant="ghost" aria-label="질문 새로고침" aria-disabled={loading || saving} onClick={() => { if (!loading && !saving) { void refresh(); if (question) void openQuestion(question.id); } }}><RefreshCw size={16} aria-hidden="true" />새로고침</Button></div>}</header>
-    {teacher && <TeacherToolbar classId={classId} classrooms={data?.classrooms} refreshing={loading || saving || threadLoading} onClassChange={async id => { if (await beforeLeave()) onClassChange(id); }} onRefresh={() => { void refresh(); if (question) void openQuestion(question.id); }} />}
+    <header className={styles.heading}><div><span className={styles.eyebrow}><MessageCircle size={18} aria-hidden="true" />우리 반 질문</span><h1>함께 묻고, 함께 설명해요.</h1><p>{teacher ? "우리 반 학생과 선생님이 질문·답변을 볼 수 있어요." : "같은 반 친구와 선생님이 질문·답변을 볼 수 있어요."}</p></div>{!teacher && <div className={styles.tools}><Button variant="ghost" aria-label="질문 새로고침" aria-disabled={loading || saving} onClick={() => { if (!loading && !saving) { void refresh(); if (question) void openQuestion(question.id); } }}><RefreshCw size={16} aria-hidden="true" />새로고침</Button></div>}</header>
+    {teacher && <TeacherToolbar classId={classId} classrooms={data?.classrooms} refreshing={loading || saving || threadLoading} updatedAt={updatedAt} onClassChange={async id => { if (await beforeLeave()) onClassChange(id); }} onRefresh={() => { void refresh(); if (question) void openQuestion(question.id); }} />}
     {error && <div className={styles.error} role="alert"><p>{error} {data && "마지막으로 확인한 질문을 보여드리고 있어요."}</p>{!data && <Button variant="outline" onClick={() => void refresh()}>질문 다시 불러오기</Button>}</div>}
-    <p className={styles.status} role="status" aria-live="polite">{saving ? deleteTarget ? "질문과 답변을 삭제하고 있어요." : "등록하고 있어요. 작성 내용은 보관 중이에요." : message}</p>
+    <p className={styles.status} role="status" aria-live="polite">{saving && (deleteOpen ? "질문과 답변을 삭제하고 있어요." : "등록하고 있어요. 작성 내용은 보관 중이에요.")}</p>
     {!data && loading && <LoadingState>우리 반 질문을 불러오고 있어요.</LoadingState>}
     {data && <>
       {lock.locked ? <p className={styles.note}>지난 학년도라서 질문과 답변을 보기만 할 수 있어요.</p> : <details className={styles.composer} open={composerOpen} onToggle={event => setComposerOpen(event.currentTarget.open)}><summary>{composerOpen ? <Minus size={17} aria-hidden="true" /> : <Plus size={17} aria-hidden="true" />}질문 쓰기</summary><form onSubmit={event => { event.preventDefault(); create(); }}>
@@ -230,7 +239,7 @@ function CommunityBoard({ uid, classId, teacher, onClassChange }: { uid: string;
       </form></details>}
       <div className={styles.filters} role="group" aria-label="질문 필터">{([['all', '전체'], ['unanswered', '답변 대기'], ['resolved', '해결됨']] as const).map(([value, label]) => <button key={value} ref={value === "all" ? allFilter : undefined} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</button>)}{data.nextCursor && <span className={styles.filterScope}>불러온 질문 {data.questions.length}개 기준</span>}</div>
       <div className={styles.layout}><section className={styles.list} aria-label="우리 반 질문 목록">
-        {!shown.length && <p className={styles.empty}>{data.questions.length ? "불러온 질문 중 조건에 맞는 질문이 없어요." : lock.locked ? "아직 질문이 없어요." : "아직 질문이 없어요. 궁금한 점을 먼저 나눠 보세요."}</p>}
+        {!shown.length && <p className={styles.empty}>{data.questions.length ? data.nextCursor ? "불러온 질문 중 조건에 맞는 질문이 없어요." : filter === "resolved" ? "아직 해결된 질문이 없어요." : "답변을 기다리는 질문이 없어요." : lock.locked ? "아직 질문이 없어요." : "아직 질문이 없어요. 궁금한 점을 먼저 나눠 보세요."}</p>}
         {shown.map(item => <article key={item.id}><button type="button" className={styles.questionButton} aria-expanded={question?.id === item.id} aria-controls="question-thread" onClick={event => { if (!saving) void openQuestion(item.id, event.currentTarget); }}><span className={styles.questionMeta}>{item.resolved ? <span className={styles.resolved}><Check size={13} aria-hidden="true" />해결됨</span> : "질문"}{item.lessonId && <span>{data.lessons.find(lesson => lesson.id === item.lessonId)?.title ?? "수업 질문"}</span>}</span><strong>{item.title}</strong><span className={styles.questionMeta}><Author author={item.author} /><span>답변 {item.answerCount}개</span></span></button></article>)}
         {data.nextCursor && <Button variant="ghost" aria-disabled={loading} onClick={() => { if (!loading) void refresh(data.nextCursor!); }}>이전 질문 더 보기</Button>}
       </section><section id="question-thread" className={styles.thread} aria-label="질문과 답변" aria-busy={threadLoading}>
@@ -241,7 +250,7 @@ function CommunityBoard({ uid, classId, teacher, onClassChange }: { uid: string;
             <div className={styles.threadActions}>
               {(teacher || question.author.uid === uid) && <Button variant="ghost" disabled={lock.locked} aria-describedby={lock.describedBy} aria-disabled={saving || threadLoading} onClick={resolve}>{question.resolved ? "질문 다시 열기" : "해결됨으로 표시"}</Button>}
               {(teacher || question.author.uid === uid) && <Button ref={deleteButton} variant="ghost" disabled={lock.locked} aria-describedby={lock.describedBy} aria-disabled={saving || threadLoading} onClick={() => {
-                if (!saving && !threadLoading) { setDeleteError(""); setDeleteTarget({ id: question.id, title: question.title }); }
+                if (!saving && !threadLoading) { setDeleteError(""); setDeleteTarget({ id: question.id, title: question.title }); setDeleteOpen(true); }
               }}><Trash2 size={15} aria-hidden="true" />질문 삭제</Button>}
             </div>
           </header>
@@ -255,7 +264,7 @@ function CommunityBoard({ uid, classId, teacher, onClassChange }: { uid: string;
         </>}
       </section></div>
     </>}
-    <AlertDialog open={deleteTarget !== null} onOpenChange={open => { if (!open && !pending.current) setDeleteTarget(null); }}>
+    <AlertDialog open={deleteOpen} onOpenChange={open => { if (!open && !pending.current) setDeleteOpen(false); }}>
       <AlertDialogContent className={styles.deleteDialog} initialFocus={deleteCancel} finalFocus={() => deleteButton.current?.isConnected ? deleteButton.current : allFilter.current}>
         <AlertDialogHeader>
           <AlertDialogTitle>질문을 삭제할까요?</AlertDialogTitle>
@@ -268,5 +277,6 @@ function CommunityBoard({ uid, classId, teacher, onClassChange }: { uid: string;
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
+    <SuccessToasts manager={toasts} label="질문 알림" />
   </div>;
 }

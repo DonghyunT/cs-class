@@ -320,6 +320,8 @@ test("질문·답변 실패의 초안을 보관하고 재시도·키보드·좁�
   // Posting folds the writer away and moves focus to the posted question.
   await expect(title).toBeHidden();
   await expect(thread.getByRole("heading", { name: "키보드로 묻는 입력 순서", exact: true })).toBeFocused();
+  // The page has moved to the thread, so the result is told where the student is looking.
+  await expect(page.getByText("질문을 등록했어요.", { exact: true })).toBeInViewport();
   let answerFailure = true;
   const answerIds: string[] = [];
   await page.route("**/api/classroom/community/*/answers", async route => {

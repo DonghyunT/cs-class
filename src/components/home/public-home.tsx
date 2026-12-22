@@ -97,21 +97,29 @@ export function PublicHome() {
             </h2>
             <p>배우는 학생도, 수업을 여는 선생님도.</p>
             <div className="finale-entries">
-              <div>
-                <Link className="landing-button" href="/login/student">
-                  학생으로 입장 <ArrowRight size={20} />
+              {entryHref ? (
+                <Link className="landing-button" href={entryHref}>
+                  내 교실로 가기 <ArrowRight size={20} />
                 </Link>
-                <span>학번과 비밀번호로 내 교실에</span>
-              </div>
-              <div>
-                <Link
-                  className="landing-button teacher-entry"
-                  href="/login/teacher"
-                >
-                  선생님으로 입장 <ArrowRight size={20} />
-                </Link>
-                <span>교사 계정으로 수업 준비를</span>
-              </div>
+              ) : (
+                <>
+                  <div>
+                    <Link className="landing-button" href="/login/student">
+                      학생으로 입장 <ArrowRight size={20} />
+                    </Link>
+                    <span>학번과 비밀번호로 내 교실에</span>
+                  </div>
+                  <div>
+                    <Link
+                      className="landing-button teacher-entry"
+                      href="/login/teacher"
+                    >
+                      선생님으로 입장 <ArrowRight size={20} />
+                    </Link>
+                    <span>교사 계정으로 수업 준비를</span>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </section>

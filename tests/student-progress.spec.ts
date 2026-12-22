@@ -384,6 +384,8 @@ test("수업 목록·격자 전환에서 필터·현재 수업 순서·복습 �
   await grid.press("Enter");
   await expect(grid).toBeFocused();
   await expect(grid).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await expect(grid).toHaveAttribute("aria-pressed", "true");
   const programRing = programCard.getByRole("progressbar", { name: `${programming.title} 필수 활동 완료율`, exact: true });
   await expect(programRing).toHaveAttribute("aria-valuenow", "28");
   await expect(programRing).toHaveAttribute("aria-valuetext", "필수 활동 4/14개 완료");

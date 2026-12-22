@@ -1,4 +1,4 @@
-.appError { margin: 12px 24px; padding: 14px 18px; border-radius: 12px; color: #992d2d; background: #fff0ef; }
+.appError { margin: 0 0 20px; padding: 14px 18px; border-radius: 12px; color: #992d2d; background: #fff0ef; }
 
 .layout {
   --primary: #376fc8;

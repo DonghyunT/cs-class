@@ -35,6 +35,8 @@ for (const role of ["student", "teacher", "instructor"] as const) {
     await page.goto("/");
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 900 });
+      await expect(page.locator(".landing-finale").getByRole("link")).toHaveCount(1);
+      await expect(page.locator(".landing-finale").getByRole("link", { name: "내 교실로 가기" })).toHaveAttribute("href", destination);
       const entry = page.getByRole("link", { name: "교실 입장", exact: true });
       await expect(entry).toHaveAttribute("href", destination);
       await entry.focus();

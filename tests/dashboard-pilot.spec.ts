@@ -213,8 +213,14 @@ test("내 할 일: 빠른 Enter·IME·인라인 수정·Space·삭제·재로그
     await input.press("Enter"); await saved(page);
     await input.press("Enter");
     expect((await readTodos(page.request)).items).toHaveLength(3);
+    // Editing one line leaves the other lines as they are; only their buttons wait.
+    const others = todos(page).getByRole("listitem").filter({ hasText: /궁금한 점 정리하기|블록 실행 결과 메모하기/ }), before = await others.evaluateAll(rows => rows.map(row => row.getBoundingClientRect().height));
+    expect(before).toHaveLength(2);
     await todos(page).getByRole("button", { name: "한국어 조합 수정", exact: true }).click();
     await expect(page.getByLabel("할 일 수정", { exact: true })).toBeFocused();
+    expect(await others.evaluateAll(rows => rows.map(row => row.getBoundingClientRect().height))).toEqual(before);
+    await expect(others.first().getByRole("button")).toHaveCount(2);
+    await expect(others.first().getByRole("button").first()).toBeDisabled();
     await page.getByLabel("할 일 수정", { exact: true }).fill("취소할 입력");
     await page.getByLabel("할 일 수정", { exact: true }).press("Escape");
     await expect(todos(page).getByRole("button", { name: "한국어 조합 수정", exact: true })).toBeFocused();
