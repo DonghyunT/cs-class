@@ -461,6 +461,20 @@
       "origin": "completed-plan-archived-20261218",
       "baseCommit": "5c173d2a6c06eee411ac066d49a1915490f14800",
       "sha256": "000f5d4581b92f4a40fc5d675bcf598b2722c747ed08bce9f6969631da44dfb9"
+    },
+    {
+      "source": "docs/reference/2026-11-06-save-conflict.md",
+      "archive": "docs/archive/cs-class/2026-12-23-completed-plans/2026-11-06-save-conflict.md",
+      "origin": "completed-plan-archived-20261223",
+      "baseCommit": "c546b28b01382fe85de7a9b67368f104fb8f9030",
+      "sha256": "d4d2ecb857a29122106bf22574e6123f311ea700cee0f80d3ca72cd5bd6d59b3"
+    },
+    {
+      "source": "docs/reference/2026-11-08-concept-key-point.md",
+      "archive": "docs/archive/cs-class/2026-12-23-completed-plans/2026-11-08-concept-key-point.md",
+      "origin": "completed-plan-archived-20261223",
+      "baseCommit": "c546b28b01382fe85de7a9b67368f104fb8f9030",
+      "sha256": "981b80e0ed10a0e6c7db25559a289c8fb1033068f026d6bc704deb9c908db220"
     }
   ]
 }
