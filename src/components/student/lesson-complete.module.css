@@ -24,5 +24,8 @@
 @media (max-width: 600px) { .card { top: auto; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); padding: 14px 16px; animation-name: rise-up; } .burst { display: none; } .card h2 { margin: 0; padding-right: 40px; font-size: 17px; } .stages { margin-top: 8px; } .badges { margin-top: 10px; } .actions { margin-top: 12px; } .actions > * { flex: 1 1 auto; }
   /* Room to scroll whatever the card covers out from under it. */
   :global(html):has(.card) { scroll-padding-bottom: 300px; } :global(main):has(.card) { padding-bottom: 300px; } }
+/* A phone on its side has room for one low bar only: the title and new badges left, the buttons right. */
+@media (max-height: 500px) and (min-width: 500px) { .card { inset: auto 16px max(8px, env(safe-area-inset-bottom)); width: auto; max-width: 720px; margin-inline: auto; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 10px 60px 10px 14px; animation-name: rise-up; } .burst, .stages, .badges h3 { display: none; } .card h2 { margin: 0; padding: 0; font-size: 17px; } .badges { grid-column: 1; margin: 0; } .actions { grid-area: 1 / 2 / span 2; flex-wrap: nowrap; margin: 0; }
+  :global(html):has(.card) { scroll-padding-block: 8px 170px; } :global(main):has(.card) { padding-bottom: 170px; } }
 @keyframes rise-up { from { opacity: 0; transform: translateY(16px); } }
 @media (prefers-reduced-motion: reduce) { .card, .burst { animation: none; } }

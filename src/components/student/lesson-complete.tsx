@@ -31,7 +31,7 @@ export function CompletionCelebration({ lesson, work, badges, mode, onClose }: {
   }, [onClose]);
   useEffect(() => {
     // On a phone the card comes up over the button that was just given focus; wait for that focus, then lift it clear.
-    if (!matchMedia("(max-width: 600px)").matches) return;
+    if (!matchMedia("(max-width: 600px), (max-height: 500px)").matches) return;
     const frame = requestAnimationFrame(() => document.activeElement?.scrollIntoView({ block: "nearest" }));
     return () => cancelAnimationFrame(frame);
   }, []);

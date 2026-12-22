@@ -206,6 +206,8 @@ test("수행평가 인정결석: 칩에서 빼면 그 학생만 다시 계산하
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
+  // One unbroken run of letters, which only wraps when the log lets it.
+  const memo = "진단서받음".repeat(20);
   // c skipped the first lesson and finished the second: (5/10 + 5/10 + 3/7) / 3 = 47% until the first is excused.
   await db.collection("csWork").doc(`assessment-c__${second.id}`).set({ ...work(second, { practice: true }), uid: "assessment-c", classId: "2-6" });
   await readyTeacher(page.request);
@@ -223,7 +225,7 @@ test("수행평가 인정결석: 칩에서 빼면 그 학생만 다시 계산하
   await expect(editor.getByRole("button", { name: "저장" })).toBeDisabled();
   await editor.getByText("인정결석으로 빼기", { exact: true }).click();
   await editor.getByRole("button", { name: "질병", exact: true }).click();
-  await editor.getByRole("textbox", { name: "메모 (선택)" }).fill("진단서 받음");
+  await editor.getByRole("textbox", { name: "메모 (선택)" }).fill(memo);
   await expect(editor.locator("p").filter({ hasText: "저장하면" })).toHaveText("저장하면47% · 12점 → 100% · 40점");
   await editor.getByRole("button", { name: "저장" }).click();
   await expect(editor).toBeHidden();
@@ -237,7 +239,7 @@ test("수행평가 인정결석: 칩에서 빼면 그 학생만 다시 계산하
   await page.getByRole("checkbox", { name: "학번·닉네임 보기" }).check();
   await expect(row("20603").getByRole("button", { name: `인정 ${first.title} · 질병`, exact: true })).toBeVisible();
   let stored = (await db.collection("csExcusedAbsences").doc("2-6").get()).data()!;
-  expect(stored).toMatchObject({ revision: 1, items: [{ uid: "assessment-c", lessonId: first.id, reason: "illness", memo: "진단서 받음", byRole: "teacher" }], log: [{ uid: "assessment-c", studentId: "20603", lessonId: first.id, action: "excuse", reason: "illness", memo: "진단서 받음" }] });
+  expect(stored).toMatchObject({ revision: 1, items: [{ uid: "assessment-c", lessonId: first.id, reason: "illness", memo, byRole: "teacher" }], log: [{ uid: "assessment-c", studentId: "20603", lessonId: first.id, action: "excuse", reason: "illness", memo }] });
 
   // The dialog opens on the class's current lesson; finished students stay folded away.
   await page.getByRole("button", { name: "인정결석 처리" }).click();
@@ -253,6 +255,8 @@ test("수행평가 인정결석: 칩에서 빼면 그 학생만 다시 계산하
   await expect(dialog.getByRole("status")).toHaveText("새로 뺄 학생 1명 · 되돌릴 학생 1명");
   await dialog.getByText("처리 기록 1건").click();
   await expect(dialog.getByRole("listitem")).toHaveCount(1);
+  await expect(dialog.getByRole("listitem")).toContainText(memo);
+  expect(await dialog.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
   await dialog.getByRole("button", { name: "저장" }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByRole("button", { name: "인정결석 처리" })).toBeFocused();

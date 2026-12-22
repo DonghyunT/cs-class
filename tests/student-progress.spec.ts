@@ -3,7 +3,7 @@ import { LESSONS } from "../src/lib/classroom/catalog";
 import { emptyWork, studentWorkSummary } from "../src/lib/classroom/progress";
 import { buildProgrammingProject, missionsFor } from "../src/lib/classroom/programming-entry";
 import type { StudentDashboard, Work, WorkAction } from "../src/lib/classroom/types";
-import { auth, clearLoginLimit, db, headers, initialPassword, localOnly, loginStudent, resetStudent, studentPassword } from "./emulator";
+import { auth, clearLoginLimit, correctOrder, db, headers, initialPassword, localOnly, loginStudent, resetStudent, studentPassword } from "./emulator";
 
 const studentId = "20190", uid = `student-${studentId}`, classId = "2-1";
 const programming = LESSONS.find(lesson => lesson.id === "programming-13")!;
@@ -703,6 +703,37 @@ test("첫 조회는 초점을 유지하며 대기·실패의 가짜 0%와 재조
   } finally { release(); }
 });
 
+test("완료 카드는 휴대폰을 세우거나 눕혀도 방금 초점을 받은 곳을 가리지 않는다", async ({ page }) => {
+  const conditionals = LESSONS.find(lesson => lesson.id === "conditionals")!, sequence = LESSONS.find(lesson => lesson.id === "sequence-lab")!;
+  await openLessons([conditionals.id, sequence.id], conditionals.id);
+  const beforeConcept = emptyWork(conditionals), beforeSubmit = emptyWork(sequence);
+  beforeConcept.conceptSolved = conditionals.concepts.slice(1).map(concept => concept.id);
+  beforeConcept.quizSolved = conditionals.quiz.map(question => question.id);
+  beforeConcept.missions = Object.fromEntries(["average", "pass", "freethrow"].map(id => [id, { validation: null, submission: submission(`${id}-submitted`) }]));
+  beforeSubmit.conceptSolved = sequence.concepts.map(concept => concept.id);
+  beforeSubmit.quizSolved = sequence.quiz.map(question => question.id);
+  Object.assign(beforeSubmit.draft, { stage: "practice", practiceOrder: correctOrder });
+  const card = page.locator("[data-lesson-complete]");
+  for (const [width, height] of [[390, 844], [320, 568], [568, 320], [667, 375], [844, 390]]) for (const work of [beforeConcept, beforeSubmit]) {
+    await page.goto("about:blank");
+    await saveWork({ ...work, updatedAt: Date.now() });
+    await page.setViewportSize({ width, height });
+    await page.goto(`/classroom/${work.lessonId}`);
+    if (work === beforeConcept) await page.locator("#panel-concept input[type=radio]").first().check();
+    else await page.getByRole("button", { name: "순서 검증", exact: true }).click();
+    const last = page.getByRole("button", { name: work === beforeConcept ? "정답 확인" : /제출/, exact: true });
+    await expect(last).toBeEnabled();
+    await last.evaluate(element => element.scrollIntoView({ block: "end", behavior: "instant" }));
+    await last.click();
+    await expect(card).toBeVisible();
+    await expect.poll(() => page.evaluate(() => {
+      const focused = document.activeElement!, box = focused.getBoundingClientRect(), over = document.querySelector("[data-lesson-complete]")!.getBoundingClientRect();
+      return focused !== document.body && box.top >= 0 && (box.bottom <= over.top || box.right <= over.left);
+    }), `${work.lessonId} ${width}x${height}`).toBe(true);
+    await expect(card.getByRole("button", { name: "계속 둘러보기", exact: true })).toBeInViewport({ ratio: 1 });
+  }
+});
+
 test("완료 알림·배지: 마지막 활동을 마치면 완료 카드와 받은 배지를 보여 주고 다시 들어오면 완료 띠만 남긴다", async ({ page }) => {
   const conditionals = LESSONS.find(lesson => lesson.id === "conditionals")!;
   await openLessons([conditionals.id], conditionals.id);
@@ -717,17 +748,8 @@ test("완료 알림·배지: 마지막 활동을 마치면 완료 카드와 받�
   await expect(page.locator("#panel-concept")).toBeVisible();
   await expect(banner).toHaveCount(0);
   await page.locator("#panel-concept input[type=radio]").first().check();
-  // On a phone the card sits at the bottom, and may not cover the control that just took focus.
-  await page.setViewportSize({ width: 390, height: 844 });
-  const check = page.getByRole("button", { name: "정답 확인", exact: true });
-  await check.evaluate(element => element.scrollIntoView({ block: "end", behavior: "instant" }));
-  await check.click();
+  await page.getByRole("button", { name: "정답 확인", exact: true }).click();
   await expect(card.getByRole("heading", { name: "이 수업을 모두 마쳤어요!", exact: true })).toBeVisible();
-  await expect.poll(() => page.evaluate(() => {
-    const focused = document.activeElement!;
-    return focused !== document.body && focused.getBoundingClientRect().bottom <= document.querySelector("[data-lesson-complete]")!.getBoundingClientRect().top;
-  })).toBe(true);
-  await page.setViewportSize({ width: 1280, height: 720 });
   await expect(card.getByRole("list", { name: "단계별 완료", exact: true })).toHaveText(/개념 5\/5.*퀴즈 5\/5.*실습 3\/3/);
   // Only the badges this completion raised: the quiz and missions were already done before.
   for (const title of ["개념 탐험가", "수업 완주"]) await expect(card.getByText(title, { exact: true })).toBeVisible();

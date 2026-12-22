@@ -350,6 +350,20 @@ test("질문·답변 실패의 초안을 보관하고 재시도·키보드·좁�
     const opened = thread.getByRole("heading", { name: "키보드로 묻는 입력 순서", exact: true });
     await expect(opened).toBeFocused();
     await expect(opened).toBeInViewport();
+    // A slow reply may not pull the cursor out of what the student has started writing meanwhile.
+    let release!: () => void;
+    const held = new Promise<void>(resolve => { release = resolve; });
+    const detail = (url: URL) => /\/community\/[0-9a-f]{8}-[^/]+$/.test(url.pathname);
+    await page.route(detail, async route => { await held; await route.continue(); });
+    await page.getByRole("region", { name: "우리 반 질문 목록", exact: true }).getByRole("button", { name: /키보드로 묻는 입력 순서/ }).click();
+    await expect(thread).toHaveAttribute("aria-busy", "true");
+    if (!await title.isVisible()) await writer.click();
+    await title.focus();
+    release();
+    await expect(thread).toHaveAttribute("aria-busy", "false");
+    await expect(title).toBeFocused();
+    await writer.click();
+    await page.unroute(detail);
   }
   await page.screenshot({ path: testInfo.outputPath("community-320.png"), fullPage: true });
   expect(errors).toEqual([]);

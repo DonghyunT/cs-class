@@ -309,6 +309,13 @@ test("2027학년도 수행평가는 포트폴리오·온라인 시험 탭을 나
 
     // Instructor sees saved scale & score in read-only mode.
     const instructorPage = await instructorContext.newPage();
+    // Before anything has loaded, a 2027 class may not be told the 2026 score rule.
+    await instructorPage.route("**/api/classroom/assessment?*", route => route.fulfill({ status: 503, json: { message: "합성 조회 실패" } }));
+    await instructorPage.goto(`/teacher/assessment?classId=${classId}`);
+    await expect(instructorPage.getByRole("alert").filter({ hasText: "합성 조회 실패" })).toBeVisible();
+    await expect(instructorPage.locator("h1 + p")).toContainText("강좌 진도율이에요.");
+    await expect(instructorPage.locator("h1 + p")).not.toContainText("점 만점");
+    await instructorPage.unroute("**/api/classroom/assessment?*");
     await instructorPage.goto(`/teacher/assessment?classId=${classId}`);
     await expect(instructorPage.getByText("30점 만점 · 5% 모자랄 때마다 3점 감점 · 최저 6점")).toBeVisible();
     await expect(instructorPage.getByText("배점은 선생님 계정에서 정해요.")).toBeVisible();

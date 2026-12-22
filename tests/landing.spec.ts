@@ -108,6 +108,8 @@ test("클릭·방향키로 단계 이동, 퀴즈·비트 상태 유지, 교사 �
   await page.goto("/");
   await expect(page.locator(".landing-story")).toHaveAttribute("data-pinned", "true");
   await page.getByRole("tab", { name: "퀴즈", exact: true }).click();
+  // The line break alone does not separate the words where the title is read or copied as one line.
+  await expect(page.locator(".story-copy h2")).toHaveText("배운 내용을 확인해요.");
   const quiz = page.getByRole("tabpanel", { name: "퀴즈", exact: true });
   await quiz.getByRole("button", { name: "1 2가지", exact: true }).click();
   await expect(quiz.getByRole("status")).toContainText("다시 생각해 볼까요");
