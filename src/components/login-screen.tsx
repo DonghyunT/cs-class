@@ -14,7 +14,7 @@ import { googleLogin, prepareGoogleLogin } from "@/lib/classroom/google-login";
 import styles from "./login-screen.module.css";
 
 export function LoginScreen({ role }: { role: "student" | "teacher" }) {
-  const { session, acceptSession, loading, configured, error: sessionError } = useSession();
+  const { session, acceptSession, logout, loading, configured, error: sessionError } = useSession();
   const router = useRouter();
   const [studentId, setStudentId] = useState(""); const [password, setPassword] = useState(""); const [confirm, setConfirm] = useState("");
   const [error, setError] = useState(""); const [busy, setBusy] = useState(false); const [visible, setVisible] = useState(false); const [instructor, setInstructor] = useState(false);
@@ -61,6 +61,12 @@ export function LoginScreen({ role }: { role: "student" | "teacher" }) {
     } catch (problem) { setError(problem instanceof Error ? problem.message : "게스트로 입장하지 못했어요. 다시 시도해 주세요."); }
     finally { setBusy(false); setGuestRole(null); }
   }
+  async function leave() {
+    if (busy) return; setError(""); setBusy(true);
+    try { await logout(); setPassword(""); setConfirm(""); setVisible(false); }
+    catch (problem) { setError(problem instanceof Error ? problem.message : "로그아웃하지 못했어요. 다시 시도해 주세요."); }
+    finally { setBusy(false); }
+  }
   const message = error || sessionError;
   return <div className={styles.page}>
     <header className={styles.header}><Brand /><Link href="/" className={styles.back}><ArrowLeft size={16} /> 홈으로</Link></header>
@@ -83,6 +89,7 @@ export function LoginScreen({ role }: { role: "student" | "teacher" }) {
           {changing && <div className={styles.field}><Label htmlFor="confirm-password">새 비밀번호 확인</Label><Input id="confirm-password" name="confirmPassword" type={visible ? "text" : "password"} autoComplete="new-password" placeholder="한 번 더 입력해 주세요" required maxLength={128} value={confirm} onChange={(event) => setConfirm(event.target.value)} /></div>}
           <Button type="submit" size="lg" className={styles.primary} disabled={busy || loading || !configured}>{busy && <LoaderCircle size={18} className={styles.spinner} />}{busy ? "확인하고 있어요" : changing ? "비밀번호 저장하고 입장" : "교실 입장"}{!busy && <ArrowRight size={17} />}</Button>
           <p className={styles.helper}>{changing ? "처음 받은 비밀번호는 다시 사용할 수 없어요." : `${role === "student" ? "처음이라면 선생님 화면의 입장 코드 6자리를 비밀번호 칸에 넣어 주세요. " : ""}비밀번호를 잊었다면 선생님께 초기화를 요청해 주세요.`}</p>
+          {changing && <button className={styles.textButton} type="button" disabled={busy} onClick={() => void leave()}>내 학번이 아니에요 · 로그아웃</button>}
           {instructor && <button className={styles.textButton} type="button" disabled={busy} onClick={() => { setInstructor(false); setError(""); setPassword(""); }}>교사 Google 로그인으로 돌아가기</button>}
         </form>}
         {guestEnabled && !changing && <section className={styles.guest} aria-label="로컬 게스트 입장">
@@ -93,7 +100,7 @@ export function LoginScreen({ role }: { role: "student" | "teacher" }) {
           </div><p>테스트 기록은 로컬 서버를 종료하면 사라져요.</p>
         </section>}
       </section>
-      <Link className={styles.switchRole} href={`/login/${role === "student" ? "teacher" : "student"}`}>{role === "student" ? "선생님으로 입장하기" : "학생으로 입장하기"} <ArrowRight size={14} /></Link>
+      {!changing && <Link className={styles.switchRole} href={`/login/${role === "student" ? "teacher" : "student"}`}>{role === "student" ? "선생님으로 입장하기" : "학생으로 입장하기"} <ArrowRight size={14} /></Link>}
     </main><footer className={styles.footer}>CS Class · 즐거운 정보 교실</footer>
   </div>;
 }

@@ -178,6 +178,7 @@ test("긴 닥터 대화는 내부에서 읽고 과거를 읽는 중 새 요청�
   const doctor = page.getByRole("complementary", { name: "추상화 닥터", exact: true });
   const chat = doctor.getByRole("region", { name: "닥터 대화", exact: true });
   const input = page.getByLabel("처방전 상담 질문", { exact: true });
+  await page.setViewportSize({ width: 1366, height: 657 });
   const initialHeight = (await doctor.boundingBox())!.height;
   for (let i = 0; i < 4; i++) {
     await input.fill(`상담 ${i}: ${"현재 계획을 어떻게 실행할까요? ".repeat(30)}`);
@@ -186,6 +187,8 @@ test("긴 닥터 대화는 내부에서 읽고 과거를 읽는 중 새 요청�
   }
   await expect.poll(() => chat.evaluate(element => element.scrollHeight > element.clientHeight)).toBe(true);
   expect((await doctor.boundingBox())!.height).toBe(initialHeight);
+  // On a low window the card once ended above its last lines, such as the count of AI requests left.
+  expect(await doctor.evaluate(element => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1);
   await chat.focus();
   await chat.press("Home");
   await expect.poll(() => chat.evaluate(element => element.scrollTop)).toBe(0);

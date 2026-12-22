@@ -152,7 +152,8 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
       const anchor = (event.target as Element)?.closest?.("a[href]") as HTMLAnchorElement | null;
       if (!anchor || anchor.target || anchor.hasAttribute("download")) return;
       const url = new URL(anchor.href); if (url.origin !== location.origin || (url.pathname === location.pathname && url.search === location.search)) return;
-      event.preventDefault(); event.stopPropagation(); if (moving.current) return;
+      // Next's link skips a prevented click; the event still reaches the link's own handlers, such as the one that closes the phone menu.
+      event.preventDefault(); if (moving.current) return;
       moving.current = true;
       try { if (await beforeLeave()) router.push(url.pathname + url.search + url.hash); } finally { moving.current = false; }
     };

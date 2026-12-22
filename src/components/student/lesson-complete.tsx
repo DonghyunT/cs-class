@@ -29,6 +29,12 @@ export function CompletionCelebration({ lesson, work, badges, mode, onClose }: {
     document.addEventListener("keydown", close);
     return () => document.removeEventListener("keydown", close);
   }, [onClose]);
+  useEffect(() => {
+    // On a phone the card comes up over the button that was just given focus; wait for that focus, then lift it clear.
+    if (!matchMedia("(max-width: 600px), (max-height: 500px)").matches) return;
+    const frame = requestAnimationFrame(() => document.activeElement?.scrollIntoView({ block: "nearest" }));
+    return () => cancelAnimationFrame(frame);
+  }, []);
   return <section className={styles.card} aria-labelledby="lesson-complete-heading" data-lesson-complete>
     <button type="button" className={styles.close} aria-label="완료 안내 닫기" onClick={() => onClose(true)}><X size={18} aria-hidden="true" /></button>
     <span className={styles.burst} aria-hidden="true"><PartyPopper size={28} /></span>

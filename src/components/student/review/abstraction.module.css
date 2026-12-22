@@ -25,9 +25,9 @@
 .stateSummary [data-tone=rose] strong { color:#be123c; }
 .stateSummary [data-tone=amber] strong { color:#b45309; }
 .stateSummary [data-tone=violet] strong { color:#376fc8; }
-.root[data-practice=abstraction] .doctor { min-width:0; height:clamp(620px,calc(100dvh - 100px),760px); gap:12px; }
+.root[data-practice=abstraction] .doctor { min-width:0; min-height:clamp(700px,calc(100dvh - 100px),760px); gap:12px; }
 .doctor > * { flex-shrink:0; }
-.root .doctor .conversation { display:grid; align-content:start; gap:14px; flex:1 1 auto; min-height:180px; overflow-y:auto; overscroll-behavior:contain; padding:4px; min-width:0; border-block:1px solid #e2e8f0; }
+.root .doctor .conversation { display:grid; align-content:start; gap:14px; flex:1 1 180px; min-height:180px; overflow-y:auto; overscroll-behavior:contain; padding:4px; min-width:0; border-block:1px solid #e2e8f0; }
 .turn { display:grid; gap:12px; min-width:0; }
 .turn ul { list-style:none; padding:0; margin:0; }
 .doctorReply { display:grid; gap:12px; padding:14px; margin-right:16px; border:1px solid #e2e8f0; border-radius:14px 14px 14px 3px; background:#f8fafc; overflow-wrap:anywhere; }

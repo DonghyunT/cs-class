@@ -113,6 +113,14 @@ test("다른 이번 수업 링크는 나가기 옆에서 헤더 높이를 늘리
     if (width >= 1280) expect((await page.getByRole("banner").boundingBox())!.height).toBeLessThanOrEqual(72);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
   }
+  // A long lesson title wraps; its badge once slid under the save button just above 820px.
+  await page.getByRole("banner").getByRole("heading", { level: 1 }).evaluate(element => { element.textContent = "햄스터S와 만나는 피지컬 컴퓨팅"; });
+  for (const width of [821, 900, 1000]) {
+    await page.setViewportSize({ width, height: 712 });
+    const [exit, title, save] = [await link.boundingBox(), await page.getByRole("banner").getByRole("heading", { level: 1 }).locator("..").evaluate(element => { const boxes = [...element.children].map(child => child.getBoundingClientRect()); return { left: Math.min(...boxes.map(box => box.left)), right: Math.max(...boxes.map(box => box.right)) }; }), await page.locator("[data-work-save]").boundingBox()];
+    expect(exit!.x + exit!.width, `${width}px`).toBeLessThanOrEqual(title.left);
+    expect(title.right, `${width}px`).toBeLessThanOrEqual(save!.x);
+  }
   await page.getByRole("tab", { name: /^실습/ }).click();
   await page.route("**/api/classroom/work/review-sandwich", route => route.request().method() === "POST" ? route.fulfill({ status: 503, json: { message: "합성 저장 실패" } }) : route.continue());
   await page.getByRole("textbox", { name: "자연어 명령" }).fill("빵 봉지를 열어");

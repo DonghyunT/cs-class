@@ -163,7 +163,7 @@ export function AppShell({
               className={path === home ? styles.active : ""}
               aria-current={path === home ? "page" : undefined}
               href={classLink(home)}
-              onClick={() => setMobileNav(false)}
+              onClick={closeNav}
             >
               <Home size={19} />
               대시보드
@@ -172,20 +172,20 @@ export function AppShell({
               className={path === `${home}/${teacher ? "students" : "lessons"}` ? styles.active : ""}
               aria-current={path === `${home}/${teacher ? "students" : "lessons"}` ? "page" : undefined}
               href={classLink(`${home}/${teacher ? "students" : "lessons"}`)}
-              onClick={() => setMobileNav(false)}
+              onClick={closeNav}
             >
               {teacher ? <Users size={19} /> : <BookOpen size={19} />}
               {teacher ? "학생 현황·계정" : "열린 수업"}
             </Link>
-            {!teacher && <Link className={path === "/student/badges" ? styles.active : ""} aria-current={path === "/student/badges" ? "page" : undefined} href="/student/badges" onClick={() => setMobileNav(false)}><Award size={19} />내 배지</Link>}
-            {teacher && <Link className={path === "/teacher/classes" ? styles.active : ""} aria-current={path === "/teacher/classes" ? "page" : undefined} href={classLink("/teacher/classes")} onClick={() => setMobileNav(false)}><BookOpen size={19} />수업 관리</Link>}
-            {teacher && <Link className={path === "/teacher/assessment" ? styles.active : ""} aria-current={path === "/teacher/assessment" ? "page" : undefined} href={classLink("/teacher/assessment")} onClick={() => setMobileNav(false)}><ClipboardList size={19} />수행평가</Link>}
-            <Link className={path === `${home}/community` ? styles.active : ""} aria-current={path === `${home}/community` ? "page" : undefined} href={classLink(`${home}/community`)} onClick={() => setMobileNav(false)}><MessageCircle size={19} />우리 반 질문</Link>
-            <Link className={path === `${home}/settings` ? styles.active : ""} aria-current={path === `${home}/settings` ? "page" : undefined} href={classLink(`${home}/settings`)} onClick={() => setMobileNav(false)}><Settings size={19} />설정</Link>
+            {!teacher && <Link className={path === "/student/badges" ? styles.active : ""} aria-current={path === "/student/badges" ? "page" : undefined} href="/student/badges" onClick={closeNav}><Award size={19} />내 배지</Link>}
+            {teacher && <Link className={path === "/teacher/classes" ? styles.active : ""} aria-current={path === "/teacher/classes" ? "page" : undefined} href={classLink("/teacher/classes")} onClick={closeNav}><BookOpen size={19} />수업 관리</Link>}
+            {teacher && <Link className={path === "/teacher/assessment" ? styles.active : ""} aria-current={path === "/teacher/assessment" ? "page" : undefined} href={classLink("/teacher/assessment")} onClick={closeNav}><ClipboardList size={19} />수행평가</Link>}
+            <Link className={path === `${home}/community` ? styles.active : ""} aria-current={path === `${home}/community` ? "page" : undefined} href={classLink(`${home}/community`)} onClick={closeNav}><MessageCircle size={19} />우리 반 질문</Link>
+            <Link className={path === `${home}/settings` ? styles.active : ""} aria-current={path === `${home}/settings` ? "page" : undefined} href={classLink(`${home}/settings`)} onClick={closeNav}><Settings size={19} />설정</Link>
           </nav>
           <div className={styles.sidebarBottom}>
-            <Link href={classLink(`${home}/settings`)} className={styles.sidebarProfile} onClick={() => setMobileNav(false)}><span className={styles.profileAvatar}>{session?.nickname?.slice(0, 1) || (teacher ? "T" : session?.studentId?.slice(-2))}</span><span><strong>{session?.nickname || (teacher ? session?.role === "instructor" ? "강사님" : "선생님" : `${session?.studentId} 학생`)}</strong><small>{teacher ? "나의 프로필" : `${session?.studentId} · ${classLabel(session?.classId ?? "")}`}</small></span><Settings size={15} aria-hidden="true" /></Link>
-            <Link href="/" className={styles.sidebarHome}>
+            <Link href={classLink(`${home}/settings`)} className={styles.sidebarProfile} onClick={closeNav}><span className={styles.profileAvatar}>{session?.nickname?.slice(0, 1) || (teacher ? "T" : session?.studentId?.slice(-2))}</span><span><strong>{session?.nickname || (teacher ? session?.role === "instructor" ? "강사님" : "선생님" : `${session?.studentId} 학생`)}</strong><small>{teacher ? "나의 프로필" : `${session?.studentId} · ${classLabel(session?.classId ?? "")}`}</small></span><Settings size={15} aria-hidden="true" /></Link>
+            <Link href="/" className={styles.sidebarHome} onClick={closeNav}>
               <PanelLeftClose size={16} /> 공개 홈 둘러보기
             </Link>
           </div>
