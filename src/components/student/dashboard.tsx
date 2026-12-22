@@ -19,6 +19,8 @@ import { LearningStatus, ProgressSummary } from "./progress-summary";
 import { ActivityProgressRing } from "./activity-progress-ring";
 import styles from "./student.module.css";
 
+const LAYOUT_KEY = "cs-class:lesson-layout";
+
 export function StudentLessonsScreen() {
   const { session } = useSession();
   return <AppShell title="열린 수업">{session?.role === "student" && !session.mustChangePassword && <StudentDashboardView key={session.uid} />}</AppShell>;
@@ -31,7 +33,12 @@ function StudentDashboardView() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState<"all" | "unfinished" | "completed">("all");
-  const [layout, setLayout] = useState<"list" | "grid">("list");
+  // Kept for this tab, so coming back from a lesson shows the same view.
+  const [layout, setLayout] = useState<"list" | "grid">(() => { try { return sessionStorage.getItem(LAYOUT_KEY) === "grid" ? "grid" : "list"; } catch { return "list"; } });
+  function chooseLayout(value: "list" | "grid") {
+    setLayout(value);
+    try { sessionStorage.setItem(LAYOUT_KEY, value); } catch { /* storage blocked: the choice lasts until the page closes */ }
+  }
   const alive = useRef(true);
   const fetching = useRef(false);
   const fetchedAt = useRef(0);
@@ -58,8 +65,8 @@ function StudentDashboardView() {
   if (loading) return <div className={styles.dashboard} aria-busy="true">
     <div className={styles.lessonLoadingHeader} aria-hidden="true"><Skeleton /><Skeleton /></div>
     <LoadingState>열린 수업을 불러오고 있어요.</LoadingState>
-    <div className={`${styles.lessonList} ${styles.lessonLoadingList}`} aria-hidden="true">{[0, 1, 2].map((row) => <div key={row} className={styles.lessonCard}>
-      <Skeleton className={styles.lessonLoadingTitle} /><Skeleton className={styles.lessonLoadingDescription} /><Skeleton className={styles.lessonLoadingProgress} /><Skeleton className={styles.lessonLoadingAction} />
+    <div className={`${styles.lessonCollection} ${layout === "list" ? styles.lessonRows : styles.lessonTiles} ${styles.lessonLoadingList}`} aria-hidden="true">{[0, 1, 2].map((row) => <div key={row} className={styles.lessonRecord}>
+      <div className={styles.lessonIdentity}><Skeleton className={styles.lessonLoadingTitle} /><Skeleton className={styles.lessonLoadingDescription} /></div><div className={styles.lessonMetrics}><Skeleton className={styles.lessonLoadingProgress} /></div><div className={styles.lessonEntry}><Skeleton className={styles.lessonLoadingAction} /></div>
     </div>)}</div>
   </div>;
   if (!data) return <div className={styles.empty} role="alert"><BookOpen size={32} /><h1>수업을 불러오지 못했어요.</h1><p>{error}</p>{refreshing && <LoadingState>수업 기록을 확인하고 있어요.</LoadingState>}<Button aria-disabled={refreshing} onClick={() => void refresh(true)}>다시 불러오기</Button></div>;
@@ -84,7 +91,7 @@ function StudentDashboardView() {
     {error && <div className={styles.notice} role="alert">{error} 마지막으로 확인한 수업을 보여드리고 있어요.</div>}
     <section className={styles.library} aria-labelledby="lessons-heading">
       <div className={styles.sectionHeading}><div><h2 id="lessons-heading">열린 수업 <span>{data.lessons.length}</span></h2><p>단계별 진행을 확인하고 하던 곳에서 이어가세요.</p></div>
-        <div className={styles.libraryTools}><div className={styles.filters} role="group" aria-label="열린 수업 필터">{([['all', '전체'], ['unfinished', '미완료'], ['completed', '완료']] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</button>)}</div><div className={styles.layoutPicker} role="group" aria-label="열린 수업 보기 방식"><button type="button" aria-label="목록 보기" aria-pressed={layout === "list"} aria-controls="opened-lessons" onClick={() => setLayout("list")}><List size={16} aria-hidden="true" />목록</button><button type="button" aria-label="격자 보기" aria-pressed={layout === "grid"} aria-controls="opened-lessons" onClick={() => setLayout("grid")}><LayoutGrid size={16} aria-hidden="true" />격자</button></div></div>
+        <div className={styles.libraryTools}><div className={styles.filters} role="group" aria-label="열린 수업 필터">{([['all', '전체'], ['unfinished', '미완료'], ['completed', '완료']] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</button>)}</div><div className={styles.layoutPicker} role="group" aria-label="열린 수업 보기 방식"><button type="button" aria-label="목록 보기" aria-pressed={layout === "list"} aria-controls="opened-lessons" onClick={() => chooseLayout("list")}><List size={16} aria-hidden="true" />목록</button><button type="button" aria-label="격자 보기" aria-pressed={layout === "grid"} aria-controls="opened-lessons" onClick={() => chooseLayout("grid")}><LayoutGrid size={16} aria-hidden="true" />격자</button></div></div>
       </div>
       <div id="opened-lessons" className={`${styles.lessonCollection} ${layout === "list" ? styles.lessonRows : styles.lessonTiles}`} data-layout={layout}>{shown.map((lesson, index) => {
         const work = data.work[lesson.id], progress = progressFor(lesson, work);
@@ -94,11 +101,11 @@ function StudentDashboardView() {
         const group = courseOfLesson(lesson), groupStart = group && group !== courseOfLesson(shown[index - 1]);
         return <Fragment key={lesson.id}>{groupStart && <h3 className={styles.courseGroup}>{group.course.name}<span>수업 {group.done}/{group.lessons.length}개 완료 · {group.percent}%</span></h3>}{index === reviewStart && <h3 className={styles.reviewGroup}>선택 복습</h3>}<article className={styles.lessonRecord} data-status={progress.status} aria-labelledby={`lesson-card-${lesson.id}`}>
           <div className={styles.lessonIdentity}><div className={styles.inline}>{current?.id === lesson.id && <span className={styles.tag}>이번 수업</span>}<LearningStatus lesson={lesson} work={work} /></div><LessonTitle id={`lesson-card-${lesson.id}`}>{lesson.title}</LessonTitle>{lesson.mode !== "review" && work?.updatedAt && progress.status !== "completed" && <><p className={styles.lessonResume}>이어갈 곳: {resumeLabelFor(lesson, work)}</p><p className={styles.lessonResume}>남은 활동: {remainingFor(lesson, work).join(" · ")}</p></>}</div>
-          <div className={styles.lessonMetrics}>{lesson.mode !== "review" ? layout === "list" ? <ProgressSummary lesson={lesson} work={work} /> : <div className={styles.lessonTileVisual}><ActivityProgressRing parts={parts} label={`${lesson.title} 필수 활동 완료율`} size="compact" interactive={false} /><p className={styles.lessonDescription} title={lesson.description}>{lesson.description}</p></div> : <div className={styles.lessonReview}>{layout === "grid" && <p className={styles.lessonDescription} title={lesson.description}>{lesson.description}</p>}<span>선택 복습 · 성적에 반영하지 않아요</span></div>}</div>
+          <div className={styles.lessonMetrics}>{lesson.mode !== "review" ? layout === "list" ? <ProgressSummary lesson={lesson} work={work} /> : <div className={styles.lessonTileVisual}><ActivityProgressRing parts={parts} label={`${lesson.title} 필수 활동 완료율`} size="compact" interactive={false} /><p className={styles.lessonDescription}>{lesson.description}</p></div> : <div className={styles.lessonReview}>{layout === "grid" && <p className={styles.lessonDescription}>{lesson.description}</p>}<span>선택 복습 · 성적에 반영하지 않아요</span></div>}</div>
           <div className={styles.lessonEntry}><Button variant="outline" nativeButton={false} aria-label={`${entryLabel} · ${lesson.title}`} title={`${lesson.title} · ${entryLabel}`} render={<Link href={`/classroom/${lesson.id}?from=lessons`} />}>{entryLabel}<ArrowRight size={16} aria-hidden="true" /></Button></div>
         </article></Fragment>;
       })}</div>
-      {!shown.length && <div className={styles.empty}><BookOpen size={32} /><h3>{data.lessons.length ? "해당하는 수업이 없어요." : "아직 열린 수업이 없어요."}</h3><p>{data.lessons.length ? "전체 수업에서 학습할 수업을 확인하세요." : "선생님이 수업을 열면 이곳에서 시작할 수 있어요."}</p>{data.lessons.length > 0 && <Button variant="outline" onClick={() => setFilter("all")}>전체 수업 보기</Button>}</div>}
+      {!shown.length && <div className={styles.empty}><BookOpen size={32} /><h3>{!data.lessons.length ? "아직 열린 수업이 없어요." : filter === "completed" ? "아직 완료한 수업이 없어요." : "열린 수업을 모두 완료했어요."}</h3><p>{!data.lessons.length ? "선생님이 수업을 열면 이곳에서 시작할 수 있어요." : filter === "completed" ? "수업의 활동을 모두 마치면 이곳에 모여요." : "완료한 수업은 전체 수업에서 다시 볼 수 있어요."}</p>{data.lessons.length > 0 && <Button variant="outline" onClick={() => setFilter("all")}>전체 수업 보기</Button>}</div>}
     </section>
   </div>;
 }
