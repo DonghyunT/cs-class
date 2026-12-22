@@ -94,7 +94,9 @@ test('학생 이번 수업 우선·구체적 이어갈 곳과 다음 일정 5개
   await expect(lessonProgress.getByRole('article')).toHaveCount(3);
   const firstLesson = lessonProgress.getByRole('article').first();
   await expect(firstLesson).toContainText(programming.title);
-  await expect(firstLesson.getByRole('link', { name: `${programming.title} · 실습 · 곱셈 계산기`, exact: true })).toHaveAttribute('href', `/classroom/${programming.id}?from=dashboard`);
+  const resume = firstLesson.getByRole('link', { name: `이어하기 · ${programming.title}`, exact: true });
+  await expect(resume).toHaveAttribute('href', `/classroom/${programming.id}?from=dashboard`);
+  await expect(resume).toHaveAccessibleDescription('실습 · 곱셈 계산기');
   await page.getByRole('link', { name: '열린 수업', exact: true }).click();
   const cards = page.locator('article');
   await expect(cards.first()).toContainText(programming.title);
