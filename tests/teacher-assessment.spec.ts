@@ -178,6 +178,14 @@ test("수행평가 구분: 한 번 읽은 기록으로 프로그래밍과 피지
   expect(book.names).toEqual(["프로그래밍", "피지컬 컴퓨팅"]);
   expect(book.sheets[0][3].slice(3, 5)).toEqual(["100", "40"]);
   expect(book.sheets[1][3].slice(3, 5)).toEqual(["0", "6"]);
+  await expect(page.getByText(/수행평가 엑셀 파일을 내려받기 시작했어요/)).toBeVisible();
+  // A file made after changing the lessons would still hold the earlier choice, so it waits for the next read.
+  const download = page.getByRole("button", { name: "엑셀 내려받기" }), robotChoice = page.getByRole("checkbox", { name: `${robot.title} 열림` });
+  await robotChoice.uncheck();
+  await expect(download).toBeDisabled();
+  await expect(download).toHaveAccessibleDescription(/고른 수업이 바뀌기 전에 불러온 결과예요/);
+  await robotChoice.check();
+  await expect(download).toBeEnabled();
   expect(book.sheets[1][1]).toContain(robot.title);
   // Switching the assessment reads nothing again.
   expect(reads).toBe(0);

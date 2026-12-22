@@ -20,6 +20,7 @@
 .loadRow { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 14px; color: #526173; }
 /* The stage columns would squeeze a phone-width page; the table scrolls inside its frame instead. */
 .tableScroll { border: 1px solid #e3e8ef; border-radius: 22px; background: white; overflow-x: auto; }
+.tableScroll thead th { white-space: nowrap; }
 .tableScroll th[scope="row"] { white-space: nowrap; font-weight: 650; }
 /* The student stays in view while the rest scrolls sideways, so an absence is not excused on the wrong row. */
 .tableScroll th:first-child { position: sticky; left: 0; z-index: 1; background: white; box-shadow: inset -1px 0 #e3e8ef; }
@@ -56,20 +57,20 @@ div.summary { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .editorTitle { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.45; }
 .editorNote { margin: 4px 0 14px; color: #526173; font-size: 13px; line-height: 1.6; }
 .segment { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0 0 14px; padding: 4px; border: 0; border-radius: 12px; background: #f0f3f7; }
-.segment label { display: flex; align-items: center; justify-content: center; min-height: 40px; padding: 6px; border-radius: 9px; color: #526173; font-size: 14px; font-weight: 600; text-align: center; cursor: pointer; }
+.segment label { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 6px; border-radius: 9px; color: #526173; font-size: 14px; font-weight: 600; text-align: center; cursor: pointer; }
 .segment input { position: absolute; opacity: 0; pointer-events: none; }
 .segment label:has(input:checked) { background: white; color: #202b3a; box-shadow: 0 1px 3px rgb(0 0 0 / 8%); }
 .segment label:has(input:checked:nth-of-type(1)) { color: #2f5fae; }
 .segment label:last-child:has(input:checked) { color: #5a4d80; }
 .segment label:has(input:focus-visible) { outline: 3px solid #376fc8; outline-offset: 1px; }
 .fieldLabel { margin: 0 0 6px; padding: 0; color: #3b4757; font-size: 13px; font-weight: 650; }
-.fieldLabel small, .memo small { color: #667182; font-weight: 450; }
+.fieldLabel small, .memo small { color: #667182; font-size: 12px; font-weight: 450; }
 .reasons { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-.editor .reasons button, .bulkDialog .reasons button { min-height: 36px; padding: 5px 12px; border: 1px solid #e3e8ef; border-radius: 999px; background: white; color: #3b4757; font-size: 13px; cursor: pointer; }
+.editor .reasons button, .bulkDialog .reasons button { min-height: 44px; padding: 5px 14px; border: 1px solid #e3e8ef; border-radius: 999px; background: white; color: #3b4757; font-size: 13px; cursor: pointer; }
 .reasons button[aria-pressed="true"] { border-color: #cfc4e8; background: #f4f0fb; color: #5a4d80; font-weight: 650; }
 .reasons button:focus-visible { outline: 3px solid #376fc8; outline-offset: 2px; }
 .memo { display: grid; gap: 6px; margin-bottom: 14px; color: #3b4757; font-size: 13px; font-weight: 650; }
-.memo input { min-height: 40px; padding: 8px 11px; border: 1px solid #dce3ed; border-radius: 10px; font: inherit; font-size: 14px; font-weight: 450; color: #202b3a; }
+.memo input { min-height: 44px; padding: 8px 11px; border: 1px solid #dce3ed; border-radius: 10px; font: inherit; font-size: 14px; font-weight: 450; color: #202b3a; }
 .memo input::placeholder { color: #8a95a5; }
 .memo input:focus-visible { outline: 3px solid #376fc8; outline-offset: 2px; }
 .preview { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; margin: 0 0 14px; padding: 10px 12px; border-radius: 12px; background: #f6f8fb; color: #3b4757; font-size: 13px; font-variant-numeric: tabular-nums; }
@@ -93,7 +94,7 @@ div.summary { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .studentList .savedTag { padding: 2px 7px; border-radius: 6px; background: #ebe5f7; color: #5a4d80; font-weight: 600; }
 .bulkReason { display: grid; }
 .log { border-top: 1px solid #eef1f5; padding-top: 12px; }
-.log summary { align-content: center; min-height: 40px; color: #3b4757; font-size: 14px; font-weight: 650; cursor: pointer; }
+.log summary { align-content: center; min-height: 44px; color: #3b4757; font-size: 14px; font-weight: 650; cursor: pointer; }
 .log summary:focus-visible { outline: 3px solid #376fc8; outline-offset: 2px; border-radius: 6px; }
 .log ul { display: grid; max-height: 220px; overflow-y: auto; margin: 4px 0 0; padding: 0; list-style: none; }
 .log li { display: grid; grid-template-columns: 128px minmax(64px, auto) 1fr auto; gap: 2px 10px; padding: 7px 0; color: #526173; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
@@ -103,7 +104,7 @@ div.summary { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .bulkDialog .bulkFooter { position: sticky; bottom: -24px; z-index: 1; background: #f8fafc; }
 @media (min-width: 640px) { .bulkDialog .bulkFooter { align-items: center; } }
 .listEmpty { margin: 0; padding: 14px; color: #526173; font-size: 14px; }
-.bulkDialog .doneToggle { min-height: 36px; margin-top: 6px; padding: 6px 4px; border: 0; background: none; color: #2f5fae; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.bulkDialog .doneToggle { min-height: 44px; margin-top: 6px; padding: 6px 4px; border: 0; background: none; color: #2f5fae; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .doneToggle:focus-visible { outline: 3px solid #376fc8; outline-offset: 2px; border-radius: 6px; }
 .bulkFooter > span { margin-right: auto; color: #526173; font-size: 14px; }
 /* Scale editor dialog. */
