@@ -73,14 +73,14 @@
 .table thead th { font-weight: 550; padding-block: 12px; }
 .table tbody tr:last-child th, .table tbody tr:last-child td { border-bottom: none; }
 .studentIdentity { position: relative; width: 220px; padding-right: 54px !important; }
-.identityCopy { display: flex; align-items: center; gap: 9px; min-width: 0; }
+/* A table cell ignores its own width when space runs short, so the name keeps its room here and the stage column gives way. */
+.identityCopy { display: flex; align-items: center; gap: 9px; min-width: 150px; }
 .identityCopy > span:last-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .studentIdentity strong { font-size: 15px; font-weight: 650; overflow-wrap: anywhere; }
 .studentIdentity small { font-size: 12px; color: #526173; font-weight: 450; overflow-wrap: anywhere; }
 .avatar { display: inline-flex; flex-shrink: 0; width: 32px; height: 32px; border-radius: 10px; align-items: center; justify-content: center; background: #eaf2ff; font-size: 13px; color: #2e5fab; }
 .page .detailToggle { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; padding: 0; border-radius: 10px; color: #526173; }
 .studentRow[data-expanded="true"] .detailToggle svg { transform: rotate(180deg); }
-.stageCell { width: 38%; }
 .stageGroup { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .progress { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 5px 4px; min-width: 0; font-variant-numeric: tabular-nums; }
 .progress strong { grid-column: 2; grid-row: 1; font-size: 12px; font-weight: 650; }
@@ -206,10 +206,8 @@
 .entryBranches { display: grid; gap: 6px; margin-left: 10px; padding-left: 10px; border-left: 3px solid #93c5fd; min-width: 0; }
 .entryBranch { min-width: 0; }
 .entryElseDivider { font-size: 12px; font-weight: 700; color: #0c4a6e; padding: 2px 6px; border-radius: 6px; background: #e0f2fe; width: fit-content; }
-@media (max-width: 1180px) {
-  .heroArt { width: 180px; }
-  .currentLesson { padding: 30px; }
-  .summary > div { padding-inline: 20px; }
+/* The list becomes stacked rows while its three stage columns still fit; TeacherStudentRow listens for the same width. */
+@media (max-width: 1260px) {
   .table[data-layout="list"] thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .table[data-layout="list"], .table[data-layout="list"] tbody { display: block; }
   .table[data-layout="list"] .studentRow { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 12px 16px; gap: 10px 12px; border-bottom: 1px solid #e3e8ef; }
@@ -221,6 +219,11 @@
   .table[data-layout="list"] .studentRow[data-expanded="false"] .rowActions:not(:focus-within) { display: none !important; }
   .table[data-layout="list"] .rowActions { display: flex; gap: 4px; justify-content: end; }
   .rowActions button + button { margin-left: 0; }
+}
+@media (max-width: 1180px) {
+  .heroArt { width: 180px; }
+  .currentLesson { padding: 30px; }
+  .summary > div { padding-inline: 20px; }
   .table[data-layout="grid"] tbody { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 900px) {

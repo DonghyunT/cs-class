@@ -328,7 +328,14 @@ test("2027학년도 수행평가는 포트폴리오·온라인 시험 탭을 나
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `scale dialog ${width}px`).toBe(true);
     }
     // Clear scale via UI button and verify in-place table update without reloading student works.
+    const clearing = page.getByRole("alertdialog", { name: "프로그래밍 배점을 비울까요?" });
     await page.getByRole("button", { name: "배점 비우기" }).click();
+    await expect(clearing.getByRole("button", { name: "취소" })).toBeFocused();
+    await clearing.getByRole("button", { name: "취소" }).click();
+    await expect(clearing).toHaveCount(0);
+    await expect(page.getByText("30점 만점 · 5% 모자랄 때마다 3점 감점 · 최저 6점")).toBeVisible();
+    await page.getByRole("button", { name: "배점 비우기" }).click();
+    await clearing.getByRole("button", { name: "모든 반에서 비우기" }).click();
     await expect(page.getByText("미정 · 점수는 비워 두어요.")).toBeVisible();
     await expect(table.getByRole("row").nth(1).getByRole("cell").nth(1)).toHaveText("—");
     await examTab.click();

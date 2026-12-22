@@ -41,7 +41,8 @@
 .previewToolbar label{display:flex;align-items:center;gap:8px;min-width:0}
 .previewToolbar select{max-width:min(440px,100%);min-height:44px;border:1px solid #dce3ed;border-radius:8px;background:#fff;padding:6px 10px}
 /* Wide screens: exit left, lesson title centered, save and account right. */
-@media(min-width:821px){.headerInner{display:grid;grid-template-columns:1fr auto 1fr}.title{text-align:center}.titleLine{justify-content:center}.tools{justify-self:end}.tools>.account{padding-left:12px;border-left:1px solid #d9e2ec}}
+/* The side columns keep room for their buttons, so just above 820px a long title wraps instead of sliding its badge under them. */
+@media(min-width:821px){.headerInner{display:grid;grid-template-columns:minmax(min-content,1fr) minmax(0,auto) minmax(min-content,1fr)}.headerInner:has(.currentLesson){grid-template-columns:minmax(220px,1fr) minmax(0,auto) minmax(min-content,1fr)}.title{text-align:center}.titleLine{justify-content:center}.tools{justify-self:end}.tools>.account{padding-left:12px;border-left:1px solid #d9e2ec}}
 @media(min-width:821px) and (min-height:801px){.header{position:sticky;top:0}}
 @media print{
   .shell:has([id=panel-practice]:not([hidden]) [data-practice=abstraction]){background:#fff;min-height:0}

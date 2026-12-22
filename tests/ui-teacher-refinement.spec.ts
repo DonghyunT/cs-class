@@ -324,6 +324,16 @@ test("27명 기본 목록은 작은 행과 3색 막대를 유지하며 두 보�
   expect(Math.max(...heights)).toBeLessThanOrEqual(88);
   await testInfo.attach("student-list-row-density", { body: JSON.stringify({ count: heights.length, minimum: Math.min(...heights), maximum: Math.max(...heights), average: heights.reduce((sum, height) => sum + height, 0) / heights.length }), contentType: "application/json" });
   await page.screenshot({ path: testInfo.outputPath("teacher-students-list-27.png"), fullPage: true });
+  // Between the phone layout and a wide desktop the names once wrapped a letter per line and the stage labels ran into their numbers.
+  for (const width of [1366, 1261, 1260, 1181]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect.poll(() => studentRows.evaluateAll(elements => Math.max(...elements.map(element => element.getBoundingClientRect().height))), `${width}px`).toBeLessThanOrEqual(125);
+    expect(await page.locator("tbody").getByRole("progressbar").evaluateAll(bars => bars.filter(bar => {
+      const [label, value] = [bar.parentElement!.querySelector("span")!, bar.parentElement!.querySelector("strong")!], text = document.createRange();
+      text.selectNodeContents(label);
+      return text.getBoundingClientRect().right > value.getBoundingClientRect().left + 0.5;
+    }).length), `${width}px`).toBe(0);
+  }
   const view = page.getByRole("group", { name: "학생 현황 보기", exact: true });
   for (const layout of ["목록 보기", "격자 보기"]) {
     await view.getByRole("button", { name: layout, exact: true }).click();

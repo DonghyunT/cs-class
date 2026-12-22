@@ -93,7 +93,7 @@ function Assessment({ classId, onEdition }: { classId?: string; onEdition: (edit
   const report = data?.report ?? null;
   // The assessments are the courses of the class's curriculum edition, which the response names: the session's
   // school year can lag behind a class picked in another tab.
-  const curriculum = curriculumById(data?.curriculum), courses = coursesOf(curriculum), meanRule = curriculum.rule === "lesson-mean";
+  const curriculum = data ? curriculumById(data.curriculum) : curriculumOfClass(selectedClassId), courses = coursesOf(curriculum), meanRule = curriculum.rule === "lesson-mean";
   useEffect(() => onEdition(data?.curriculum), [data?.curriculum, onEdition]);
   // Without a current lesson of a course: the first course where courses are fixed assessments (2026, as before
   // editions), otherwise the latest course the class has an open lesson in.
@@ -267,7 +267,7 @@ function Assessment({ classId, onEdition }: { classId?: string; onEdition: (edit
 
   return <div className={teacher.page}>
     <div className={teacher.heading}>
-      <div><p className={teacher.kicker}>선생님 공간</p><h1>수행평가 {word}</h1><p>{meanRule ? (anyScale ? "고른 수업마다 같은 비중으로 낸 강좌 진도율이에요. 배점을 정한 강좌는 100%일 때만 만점이고, 모자란 구간마다 정한 점수만큼 내려가요." : "고른 수업마다 같은 비중으로 낸 강좌 진도율이에요. 배점은 아직 정하지 않아서 점수는 비워 두었어요.") : `개념·퀴즈·실습을 1/3씩 반영한 전체 진행률로 점수를 계산해요. ${courses.flatMap((course) => course.scale ? [`${course.name}은 ${course.scale.max}점 만점에 ${course.scale.step}%가 모자랄 때마다`] : []).join(", ")} 2점씩 내려가요(최저 ${courses.flatMap((course) => course.scale ? [`${course.scale.floor}점`] : []).join("·")}).`} 인정결석으로 뺀 수업은 그 학생의 계산에서 빠져요.</p>
+      <div><p className={teacher.kicker}>선생님 공간</p><h1>수행평가 {word}</h1><p>{meanRule ? `고른 수업마다 같은 비중으로 낸 강좌 진도율이에요.${!data ? "" : anyScale ? " 배점을 정한 강좌는 100%일 때만 만점이고, 모자란 구간마다 정한 점수만큼 내려가요." : " 배점은 아직 정하지 않아서 점수는 비워 두었어요."}` : `개념·퀴즈·실습을 1/3씩 반영한 전체 진행률로 점수를 계산해요. ${courses.flatMap((course) => course.scale ? [`${course.name}은 ${course.scale.max}점 만점에 ${course.scale.step}%가 모자랄 때마다`] : []).join(", ")} 2점씩 내려가요(최저 ${courses.flatMap((course) => course.scale ? [`${course.scale.floor}점`] : []).join("·")}).`} 인정결석으로 뺀 수업은 그 학생의 계산에서 빠져요.</p>
         {data?.curriculum === "2026" && <p>2026학년도 평가 항목과 배점으로 계산합니다. 확정 성적은 평가 당시 내려받은 엑셀 파일을 확인해 주세요.</p>}</div>
     </div>
     <TeacherToolbar classId={selectedClassId ?? data?.classroom.id} classrooms={data?.classrooms ?? []} onClassChange={selectClass} onRefresh={() => reload(report?.lessonIds)} refreshing={fetching} updatedAt={report?.checkedAt ?? null} />

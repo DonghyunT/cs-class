@@ -100,7 +100,11 @@ function CommunityBoard({ uid, classId, teacher, onClassChange }: { uid: string;
     else setError("작성 내용을 보관하지 못했어요. 등록하거나 입력을 지운 뒤 이동해 주세요.");
     return saved;
   } }), [register, preserveDraft]);
-  useEffect(() => { if (focus.target === "title") title.current?.focus(); else if (focus.target === "answer") (answer.current ?? threadTitle.current)?.focus(); else if (focus.target === "thread") threadTitle.current?.focus(); }, [focus]);
+  useEffect(() => { if (focus.target === "title") title.current?.focus(); else if (focus.target === "answer") (answer.current ?? threadTitle.current)?.focus(); else if (focus.target === "thread") {
+    threadTitle.current?.focus();
+    // In one column the thread opens below the list, out of sight.
+    if (matchMedia("(max-width: 1000px)").matches) threadTitle.current?.scrollIntoView();
+  } }, [focus]);
 
   const refresh = useCallback(async (after?: string) => {
     const generation = ++request.current;
@@ -116,12 +120,14 @@ function CommunityBoard({ uid, classId, teacher, onClassChange }: { uid: string;
   const invalidate = useCallback(() => { request.current++; }, []);
   useEffect(() => { active.current = true; queueMicrotask(() => { if (active.current) void refresh(); }); return () => { active.current = false; invalidate(); }; }, [refresh, invalidate]);
   const threadRequest = useRef(0);
-  async function openQuestion(id: string) {
+  async function openQuestion(id: string, reveal = false) {
     const generation = ++threadRequest.current;
     setThreadLoading(true); setError("");
     try {
       const next = await api<CommunityQuestion>(`classroom/community/${encodeURIComponent(id)}`, undefined, "GET", uid);
-      if (active.current && generation === threadRequest.current) setQuestion(next);
+      if (!active.current || generation !== threadRequest.current) return;
+      setQuestion(next);
+      if (reveal) setFocus(previous => ({ target: "thread", key: previous.key + 1 }));
     } catch (problem) { if (active.current && generation === threadRequest.current) setError(problem instanceof Error ? problem.message : "질문 내용을 불러오지 못했어요."); }
     finally { if (active.current && generation === threadRequest.current) setThreadLoading(false); }
   }
@@ -225,7 +231,7 @@ function CommunityBoard({ uid, classId, teacher, onClassChange }: { uid: string;
       <div className={styles.filters} role="group" aria-label="질문 필터">{([['all', '전체'], ['unanswered', '답변 대기'], ['resolved', '해결됨']] as const).map(([value, label]) => <button key={value} ref={value === "all" ? allFilter : undefined} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</button>)}{data.nextCursor && <span className={styles.filterScope}>불러온 질문 {data.questions.length}개 기준</span>}</div>
       <div className={styles.layout}><section className={styles.list} aria-label="우리 반 질문 목록">
         {!shown.length && <p className={styles.empty}>{data.questions.length ? "불러온 질문 중 조건에 맞는 질문이 없어요." : lock.locked ? "아직 질문이 없어요." : "아직 질문이 없어요. 궁금한 점을 먼저 나눠 보세요."}</p>}
-        {shown.map(item => <article key={item.id}><button type="button" className={styles.questionButton} aria-expanded={question?.id === item.id} aria-controls="question-thread" onClick={() => { if (!saving) void openQuestion(item.id); }}><span className={styles.questionMeta}>{item.resolved ? <span className={styles.resolved}><Check size={13} aria-hidden="true" />해결됨</span> : "질문"}{item.lessonId && <span>{data.lessons.find(lesson => lesson.id === item.lessonId)?.title ?? "수업 질문"}</span>}</span><strong>{item.title}</strong><span className={styles.questionMeta}><Author author={item.author} /><span>답변 {item.answerCount}개</span></span></button></article>)}
+        {shown.map(item => <article key={item.id}><button type="button" className={styles.questionButton} aria-expanded={question?.id === item.id} aria-controls="question-thread" onClick={() => { if (!saving) void openQuestion(item.id, true); }}><span className={styles.questionMeta}>{item.resolved ? <span className={styles.resolved}><Check size={13} aria-hidden="true" />해결됨</span> : "질문"}{item.lessonId && <span>{data.lessons.find(lesson => lesson.id === item.lessonId)?.title ?? "수업 질문"}</span>}</span><strong>{item.title}</strong><span className={styles.questionMeta}><Author author={item.author} /><span>답변 {item.answerCount}개</span></span></button></article>)}
         {data.nextCursor && <Button variant="ghost" aria-disabled={loading} onClick={() => { if (!loading) void refresh(data.nextCursor!); }}>이전 질문 더 보기</Button>}
       </section><section id="question-thread" className={styles.thread} aria-label="질문과 답변" aria-busy={threadLoading}>
         {threadLoading && <LoadingState>질문과 답변을 확인하고 있어요.</LoadingState>}

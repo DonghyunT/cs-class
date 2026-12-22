@@ -227,7 +227,7 @@ function TeacherStudentRow({ student, lesson, layout, onOpen }: { student: Stude
   // Work from a mission that left the lesson is not counted but can still be opened.
   const available = !!lesson && (submissionCountFor(lesson, student.work) > 0 || Object.values(student.work?.missions ?? {}).some((record) => record.submission)) || student.work?.review?.status === "pending";
   useEffect(() => {
-    const media = window.matchMedia("(max-width: 1180px)");
+    const media = window.matchMedia("(max-width: 1260px)");
     const onResize = () => {
       if (media.matches && row.current?.querySelector('[data-row-detail]:focus-within')) setExpanded(true);
     };

@@ -110,6 +110,13 @@ test("수행평가: 고른 수업만 읽어 1/3 진행률·점수를 보이고 �
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width}px에서 가로 넘침 없음`).toBe(true);
+    // Scrolled sideways on a phone, each row still says whose it is.
+    if (width === 390) expect(await table.evaluate(element => {
+      const frame = element.parentElement!; frame.scrollLeft = 200;
+      const moved = frame.scrollLeft, gap = element.querySelector("tbody th")!.getBoundingClientRect().left - frame.getBoundingClientRect().left;
+      frame.scrollLeft = 0;
+      return moved > 0 && Math.abs(gap) <= 2;
+    })).toBe(true);
     await page.screenshot({ path: testInfo.outputPath(`assessment-${width}.png`), fullPage: true });
   }
 

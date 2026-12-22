@@ -344,6 +344,12 @@ test("질문·답변 실패의 초안을 보관하고 재시도·키보드·좁�
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 844 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    // One column puts the thread below the list, so choosing a question has to bring it into view.
+    await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+    await page.getByRole("region", { name: "우리 반 질문 목록", exact: true }).getByRole("button", { name: /키보드로 묻는 입력 순서/ }).click();
+    const opened = thread.getByRole("heading", { name: "키보드로 묻는 입력 순서", exact: true });
+    await expect(opened).toBeFocused();
+    await expect(opened).toBeInViewport();
   }
   await page.screenshot({ path: testInfo.outputPath("community-320.png"), fullPage: true });
   expect(errors).toEqual([]);

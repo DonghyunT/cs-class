@@ -153,6 +153,8 @@ test.describe("순서도 연구소 V1 작업실", () => {
       })).toBe(true);
       expect(await diagram.evaluate(element => element.clientHeight)).toBeGreaterThanOrEqual(220);
       await expect(page.getByRole("toolbar", { name: "순서도 실행 제어", exact: true }).getByRole("button", { name: "자동 실행", exact: true })).toBeInViewport();
+      // The step cards scroll as a list; none may be squeezed until its own text is cut off.
+      if (name.includes("예시 공방")) expect(await page.locator("[class*=guideCard]").evaluateAll(cards => cards.map(card => card.scrollHeight > card.clientHeight + 1))).toEqual([false, false, false, false]);
     }
   });
 

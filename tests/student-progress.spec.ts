@@ -717,8 +717,17 @@ test("완료 알림·배지: 마지막 활동을 마치면 완료 카드와 받�
   await expect(page.locator("#panel-concept")).toBeVisible();
   await expect(banner).toHaveCount(0);
   await page.locator("#panel-concept input[type=radio]").first().check();
-  await page.getByRole("button", { name: "정답 확인", exact: true }).click();
+  // On a phone the card sits at the bottom, and may not cover the control that just took focus.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const check = page.getByRole("button", { name: "정답 확인", exact: true });
+  await check.evaluate(element => element.scrollIntoView({ block: "end", behavior: "instant" }));
+  await check.click();
   await expect(card.getByRole("heading", { name: "이 수업을 모두 마쳤어요!", exact: true })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => {
+    const focused = document.activeElement!;
+    return focused !== document.body && focused.getBoundingClientRect().bottom <= document.querySelector("[data-lesson-complete]")!.getBoundingClientRect().top;
+  })).toBe(true);
+  await page.setViewportSize({ width: 1280, height: 720 });
   await expect(card.getByRole("list", { name: "단계별 완료", exact: true })).toHaveText(/개념 5\/5.*퀴즈 5\/5.*실습 3\/3/);
   // Only the badges this completion raised: the quiz and missions were already done before.
   for (const title of ["개념 탐험가", "수업 완주"]) await expect(card.getByText(title, { exact: true })).toBeVisible();

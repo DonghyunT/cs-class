@@ -2,6 +2,7 @@
 
 import { useRef, useState, type FormEvent, type RefObject } from "react";
 import { Button } from "@/components/ui/button";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SCALE_LIMITS, scoreOn, validateScale } from "@/lib/classroom/assessment";
 import type { Course } from "@/lib/classroom/curriculum";
@@ -39,8 +40,10 @@ export function ScaleEditorDialog({ year, course, current, returnFocus, onSave, 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [stale, setStale] = useState(false);
+  const [clearing, setClearing] = useState(false);
   const pending = useRef(false);
   const maxInput = useRef<HTMLInputElement>(null);
+  const clearCancel = useRef<HTMLButtonElement>(null);
 
   const parsed: Partial<StoredScale> = {
     max: parseInteger(fields.max),
@@ -142,7 +145,7 @@ export function ScaleEditorDialog({ year, course, current, returnFocus, onSave, 
           )}
           <DialogFooter className={styles.scaleFooter}>
             {current && (
-              <Button type="button" variant="outline" className={styles.scaleClear} disabled={busy} onClick={() => void submit(null)}>
+              <Button type="button" variant="outline" className={styles.scaleClear} disabled={busy} onClick={() => setClearing(true)}>
                 배점 비우기
               </Button>
             )}
@@ -152,6 +155,18 @@ export function ScaleEditorDialog({ year, course, current, returnFocus, onSave, 
             </Button>
           </DialogFooter>
         </form>
+        <AlertDialog open={clearing} onOpenChange={setClearing}>
+          <AlertDialogContent className={`${teacher.dialog} ${styles.scaleDialog}`} initialFocus={clearCancel}>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{course.name} 배점을 비울까요?</AlertDialogTitle>
+              <AlertDialogDescription>{year}학년도 모든 반의 {course.name} 점수가 비워져요. 학생 진도와 인정결석 기록은 그대로 남아요.</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel ref={clearCancel}>취소</AlertDialogCancel>
+              <AlertDialogAction variant="destructive" onClick={() => { setClearing(false); void submit(null); }}>모든 반에서 비우기</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </DialogContent>
     </Dialog>
   );

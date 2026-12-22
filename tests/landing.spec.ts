@@ -450,6 +450,19 @@ test("픽셀 캔버스는 포인터·키보드·터치와 움직임 줄이기에
   }
 });
 
+test("없는 주소는 한국어 안내와 돌아갈 길을 보여 줌", async ({ page }) => {
+  expect((await page.goto("/no-such-page"))!.status()).toBe(404);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "페이지를 찾을 수 없어요." }),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "공개 홈으로" })).toHaveAttribute(
+    "href",
+    "/",
+  );
+  await page.getByRole("button", { name: "내 교실로 가기" }).click();
+  await expect(page).toHaveURL(/\/login\/student$/);
+});
+
 test("맨 아래 개인정보 처리방침 링크가 로그인 없이 방침 전문을 엶", async ({
   page,
 }) => {

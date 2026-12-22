@@ -121,6 +121,15 @@ test("닉네임 저장 실패·이동 보호·재시도와 좁은 창", async ({
   await page.getByRole("navigation", { name: "교실 메뉴", exact: true }).getByRole("link", { name: "대시보드", exact: true }).click();
   await expect(page).toHaveURL(/\/student\/settings$/);
   await expect(page.getByRole("alert").filter({ hasText: "저장하거나" })).toBeVisible();
+  // On a phone the menu must close, or it covers the reason the move was stopped.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "메뉴 열기", exact: true }).click();
+  const drawer = page.getByRole("dialog");
+  await drawer.getByRole("link", { name: "대시보드", exact: true }).click();
+  await expect(drawer).toHaveCount(0);
+  await expect(page).toHaveURL(/\/student\/settings$/);
+  await expect(page.getByRole("alert").filter({ hasText: "저장하거나" })).toBeInViewport();
+  await expect(page.getByRole("button", { name: "메뉴 열기", exact: true })).toBeFocused();
   await page.unroute(profilePath);
   await save.click();
   await expect(panel.getByRole("status")).toContainText("저장했어요");

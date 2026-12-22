@@ -96,6 +96,14 @@ test("첫 로그인 비밀번호 변경 · 새로고침 유지 · 세션 쿠키 
   await page.getByLabel("비밀번호", { exact: true }).fill(initialPassword);
   await page.getByRole("button", { name: "교실 입장", exact: true }).click();
   await expect(page.getByRole("heading", { name: "나만의 비밀번호를 만들어요" })).toBeVisible();
+  // Someone who typed another student's number can back out instead of setting that student's password.
+  await page.getByRole("button", { name: "내 학번이 아니에요 · 로그아웃", exact: true }).click();
+  await expect(page.getByLabel("학번", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("비밀번호", { exact: true })).toHaveValue("");
+  expect((await (await page.request.get("/api/auth/session")).json()).session).toBeNull();
+  await page.getByLabel("학번", { exact: true }).fill("20101");
+  await page.getByLabel("비밀번호", { exact: true }).fill(initialPassword);
+  await page.getByRole("button", { name: "교실 입장", exact: true }).click();
   await page.getByLabel("새 비밀번호", { exact: true }).fill("letters");
   await page.getByLabel("새 비밀번호 확인", { exact: true }).fill("letters");
   await page.getByRole("button", { name: "비밀번호 저장하고 입장" }).click();
