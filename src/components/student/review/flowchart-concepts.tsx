@@ -113,36 +113,36 @@ function PathExperience({ loop }: { loop: boolean }) {
 function FlowScene({ loop, run, inputLabel }: { loop: boolean; run: Run; inputLabel: string }) {
   const marker = useId().replace(/:/g, ""), active = run.history.at(-1);
   const nodes: { id: string; shape: Shape; x: number; y: number; width: number; height: number; text: string[] }[] = loop ? [
-    { id: "start", shape: "terminal", x: 160, y: 10, width: 120, height: 50, text: ["시작"] },
-    { id: "input", shape: "io", x: 100, y: 100, width: 240, height: 70, text: [inputLabel] },
-    { id: "decision", shape: "decision", x: 90, y: 210, width: 260, height: 120, text: ["예시 입력이", "맞는가?"] },
-    { id: "fail", shape: "io", x: 440, y: 235, width: 180, height: 70, text: ["불일치 안내"] },
-    { id: "success", shape: "io", x: 100, y: 375, width: 240, height: 70, text: ["로그인 성공 안내"] },
-    { id: "end", shape: "terminal", x: 160, y: 485, width: 120, height: 50, text: ["종료"] },
+    { id: "start", shape: "terminal", x: 75, y: 10, width: 120, height: 50, text: ["시작"] },
+    { id: "input", shape: "io", x: 25, y: 100, width: 220, height: 70, text: [inputLabel] },
+    { id: "decision", shape: "decision", x: 5, y: 210, width: 260, height: 120, text: ["예시 입력이", "맞는가?"] },
+    { id: "fail", shape: "io", x: 310, y: 245, width: 155, height: 50, text: ["불일치 안내"] },
+    { id: "success", shape: "io", x: 25, y: 375, width: 220, height: 70, text: ["로그인 성공 안내"] },
+    { id: "end", shape: "terminal", x: 75, y: 485, width: 120, height: 50, text: ["종료"] },
   ] : [
-    { id: "start", shape: "terminal", x: 260, y: 10, width: 120, height: 50, text: ["시작"] },
-    { id: "input", shape: "io", x: 200, y: 90, width: 240, height: 70, text: [inputLabel] },
-    { id: "decision", shape: "decision", x: 190, y: 185, width: 260, height: 110, text: ["키가 150", "이상인가?"] },
-    { id: "yes", shape: "io", x: 10, y: 325, width: 230, height: 65, text: ["탑승 가능 안내"] },
-    { id: "no", shape: "io", x: 400, y: 325, width: 230, height: 65, text: ["대기 안내"] },
-    { id: "end", shape: "terminal", x: 260, y: 440, width: 120, height: 50, text: ["종료"] },
+    { id: "start", shape: "terminal", x: 175, y: 10, width: 120, height: 50, text: ["시작"] },
+    { id: "input", shape: "io", x: 115, y: 90, width: 240, height: 70, text: [inputLabel] },
+    { id: "decision", shape: "decision", x: 105, y: 185, width: 260, height: 110, text: ["키가 150", "이상인가?"] },
+    { id: "yes", shape: "io", x: 5, y: 325, width: 215, height: 65, text: ["탑승 가능 안내"] },
+    { id: "no", shape: "io", x: 250, y: 325, width: 215, height: 65, text: ["대기 안내"] },
+    { id: "end", shape: "terminal", x: 175, y: 440, width: 120, height: 50, text: ["종료"] },
   ];
   const edges = loop ? [
-    { id: "start", from: "start", to: "input", path: "M220 60V100" },
-    { id: "input", from: "input", to: "decision", path: "M220 170V210" },
-    { id: "yes", from: "decision", to: "success", path: "M220 330V375", label: "예", x: 245, y: 355 },
-    { id: "no", from: "decision", to: "fail", path: "M350 270H452", label: "아니오", x: 395, y: 250 },
-    { id: "return", from: "fail", to: "input", path: "M608 270H650V135H328", label: "다시 입력", x: 515, y: 114 },
-    { id: "end", from: "success", to: "end", path: "M220 445V485" },
+    { id: "start", from: "start", to: "input", path: "M135 60V100" },
+    { id: "input", from: "input", to: "decision", path: "M135 170V210" },
+    { id: "yes", from: "decision", to: "success", path: "M135 330V375", label: "예", x: 158, y: 359 },
+    { id: "no", from: "decision", to: "fail", path: "M265 270H322", label: "아니오", x: 290, y: 239 },
+    { id: "return", from: "fail", to: "input", path: "M385 245V135H233", label: "다시 입력", x: 320, y: 122 },
+    { id: "end", from: "success", to: "end", path: "M135 445V485" },
   ] : [
-    { id: "start", from: "start", to: "input", path: "M320 60V90" },
-    { id: "input", from: "input", to: "decision", path: "M320 160V185" },
-    { id: "yes", from: "decision", to: "yes", path: "M190 240H125V325", label: "예", x: 150, y: 275 },
-    { id: "no", from: "decision", to: "no", path: "M450 240H515V325", label: "아니오", x: 487, y: 275 },
-    { id: "yes-end", from: "yes", to: "end", path: "M125 390V420H320V440" },
-    { id: "no-end", from: "no", to: "end", path: "M515 390V420H320V440" },
+    { id: "start", from: "start", to: "input", path: "M235 60V90" },
+    { id: "input", from: "input", to: "decision", path: "M235 160V185" },
+    { id: "yes", from: "decision", to: "yes", path: "M105 240H60V325", label: "예", x: 82, y: 285 },
+    { id: "no", from: "decision", to: "no", path: "M365 240H410V325", label: "아니오", x: 370, y: 285 },
+    { id: "yes-end", from: "yes", to: "end", path: "M112 390V418H235V440" },
+    { id: "no-end", from: "no", to: "end", path: "M358 390V418H235V440" },
   ];
-  return <div className={styles.diagram} tabIndex={0} role="group" aria-label="체험 순서도 스크롤 영역"><svg viewBox={`0 0 670 ${loop ? 550 : 505}`} role="img" aria-label={loop ? "틀린 입력은 돌아가고 맞는 입력은 종료하는 순서도" : "키가 150 이상인지 판단하는 순서도"}>
+  return <div className={styles.diagram} tabIndex={0} role="group" aria-label="체험 순서도 스크롤 영역"><svg viewBox={`0 0 470 ${loop ? 545 : 500}`} role="img" aria-label={loop ? "틀린 입력은 돌아가고 맞는 입력은 종료하는 순서도" : "키가 150 이상인지 판단하는 순서도"}>
     <defs><marker id={marker} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="context-stroke" /></marker></defs>
     {edges.map(edge => {
       const visited = run.history.some((node, index) => node === edge.to && run.history[index - 1] === edge.from);
@@ -150,7 +150,7 @@ function FlowScene({ loop, run, inputLabel }: { loop: boolean; run: Run; inputLa
     })}
     {nodes.map(node => <g key={node.id} transform={`translate(${node.x},${node.y})`} data-shape={node.shape} data-active={active === node.id} data-node={node.id}>
       <SymbolShape shape={node.shape} width={node.width} height={node.height} />
-      {node.text.map((line, index) => <text key={line} x={node.width / 2} y={node.height / 2 + 6 + (index - (node.text.length - 1) / 2) * 23} textAnchor="middle">{line}</text>)}
+      {node.text.map((line, index) => <text key={line} x={node.width / 2} y={node.height / 2 + 6 + (index - (node.text.length - 1) / 2) * 26} textAnchor="middle">{line}</text>)}
     </g>)}
   </svg></div>;
 }

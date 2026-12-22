@@ -2,7 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 type Guard = { flush: () => Promise<boolean>; isDirty: () => boolean; prepareLeave?: () => Promise<boolean>; save?: () => Promise<boolean>; discard?: () => boolean };
 type HistoryPosition = { owner: string; index: number };
 const POSITION_KEY = "__csClassHistory";
@@ -43,6 +43,13 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
   const beforeLeave = useCallback(() => guard.current ? checkLeave(guard.current) : Promise.resolve(true), [checkLeave]);
   const saveCurrent = useCallback(() => guard.current?.flush() ?? Promise.resolve(true), []);
   useEffect(() => () => { resolver.current?.(false); resolver.current = null; }, []);
+  // The followed link leaves with its screen, so keyboard focus starts again at the new screen's content.
+  const path = usePathname(), shownPath = useRef(path);
+  useEffect(() => {
+    if (shownPath.current === path) return;
+    shownPath.current = path;
+    if (!document.activeElement || document.activeElement === document.body) document.getElementById("main-content")?.focus({ preventScroll: true });
+  }, [path]);
   const chooseLeave = async (choice: "save" | "discard" | "cancel") => {
     if (!confirmation || confirmBusy) return;
     if (choice === "cancel") { resolveLeave(false); return; }

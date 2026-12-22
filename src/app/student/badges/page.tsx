@@ -1,8 +1,4 @@
-"use client";
-import { AppShell } from "@/components/app-shell";
-import { useSession } from "@/components/session-provider";
-import { StudentBadgesView } from "@/components/student/badges-view";
-export default function BadgesPage() {
-  const { session } = useSession();
-  return <AppShell title="내 배지">{session?.role === "student" && !session.mustChangePassword && <StudentBadgesView key={session.uid} />}</AppShell>;
-}
+import type { Metadata } from "next";
+import { StudentBadgesScreen } from "@/components/student/badges-view";
+export const metadata: Metadata = { title: "내 배지" };
+export default function BadgesPage() { return <StudentBadgesScreen />; }

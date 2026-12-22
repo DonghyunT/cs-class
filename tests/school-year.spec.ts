@@ -584,6 +584,7 @@ test("설정 화면: 교사가 강사 담당 반을 학년도마다 정하고, �
     await expect(page.getByRole("alertdialog")).toHaveCount(0);
     await expect(page.getByRole("banner").getByText("2026학년도", { exact: true })).toBeVisible();
     await panel.getByRole("button", { name: "되돌리기" }).click();
+    await expect(group.getByRole("checkbox").first()).toBeFocused();
     await expect(hold).toHaveCount(0);
     await expect(guard).toHaveCount(0);
     await expect(group.getByRole("checkbox", { name: "2학년 1반", exact: true })).not.toBeChecked();
@@ -656,6 +657,9 @@ test("설정 화면: 교사만 학년도를 준비·전환하고, 다음 학년�
   await panel.getByRole("textbox", { name: "반 수", exact: true }).fill("21");
   await panel.getByRole("button", { name: "학년도 준비" }).click();
   await expect(panel.getByRole("alert")).toHaveText("반 수는 1부터 20까지 넣을 수 있어요.");
+  await expect(panel.getByRole("textbox", { name: "반 수", exact: true })).toBeFocused();
+  await expect(panel.getByRole("textbox", { name: "반 수", exact: true })).toHaveAttribute("aria-invalid", "true");
+  await expect(panel.getByRole("textbox", { name: "반 수", exact: true })).toHaveAccessibleDescription(/^반 수는 1부터 20까지 넣을 수 있어요\./);
   await page.getByRole("link", { name: "수행평가" }).click();
   const guard = page.getByText("변경한 내용을 저장하거나 입력을 되돌린 뒤 이동해 주세요.");
   await expect(guard).toBeVisible();
@@ -673,7 +677,10 @@ test("설정 화면: 교사만 학년도를 준비·전환하고, 다음 학년�
   await expect(list.getByRole("listitem")).toHaveCount(2);
   await expect(list.getByRole("listitem").first()).toContainText("2학년 3개 반 · 번호 30번까지");
 
-  // Changing the class count of a prepared year.
+  // Changing the class count of a prepared year. Cancelling returns to the button that opened the form.
+  await panel.getByRole("button", { name: "2027학년도 2학년 반 수 바꾸기" }).click();
+  await panel.getByRole("button", { name: "취소", exact: true }).click();
+  await expect(panel.getByRole("button", { name: "2027학년도 2학년 반 수 바꾸기" })).toBeFocused();
   await panel.getByRole("button", { name: "2027학년도 2학년 반 수 바꾸기" }).click();
   await expect(panel.getByRole("textbox", { name: "반 수", exact: true })).toBeFocused();
   await expect(panel.getByRole("textbox", { name: "학년도", exact: true })).toHaveAttribute("readonly", "");
@@ -686,6 +693,7 @@ test("설정 화면: 교사만 학년도를 준비·전환하고, 다음 학년�
   await db.collection("csAccounts").doc("student-2027-20101").set({ uid: "student-2027-20101", role: "student", studentId: "20101", classId: "2027-2-1", classIds: [], year: 2027, mustChangePassword: true, disabled: false, authVersion: 0, authBusy: null, session: null });
   await panel.getByRole("button", { name: "2027학년도 보기" }).click();
   await expect(panel.getByRole("status")).toHaveText("2027학년도를 보고 있어요. 운영 전이라 학생은 아직 로그인할 수 없고, 수업과 일정은 미리 준비할 수 있어요.");
+  await expect(panel.getByRole("status")).toBeFocused(); // The pressed button is gone.
   const notice = page.locator("#school-year-notice");
   await expect(notice).toHaveText("2027학년도를 준비하고 있어요. 운영 학년도는 2026학년도라서 이 학년도 학생은 아직 로그인할 수 없어요. 수업과 일정은 미리 준비할 수 있어요.");
   await expect(page.getByRole("banner").getByText("2027학년도", { exact: true })).toBeVisible();
@@ -835,6 +843,22 @@ test("열어 둔 교사 화면: 다른 곳에서 학년도를 바꾸면 그 반�
     await expect(page.getByText("2027학년도", { exact: true })).toBeVisible();
     await expect(page.getByRole("combobox", { name: "담당 반" })).toHaveText("2학년 1반");
     await expect(page.getByText("20330")).toHaveCount(0);
+  });
+});
+
+test("담당이 아닌 반의 주소로 들어온 강사는 모든 화면에서 자기 반을 골라 이어감", async ({ page }) => {
+  await instructorAccount.update({ classIds: ["2-10", "2-11"] });
+  expect((await page.request.post("/api/auth/login", { headers, data: { role: "instructor", studentId: "", password: testEnv.CS_TEST_INSTRUCTOR_PASSWORD } })).status()).toBe(200);
+  for (const path of ["", "/classes", "/students", "/assessment", "/schedule", "/community"]) await test.step(path || "대시보드", async () => {
+    await page.goto(`/teacher${path}?classId=2-1`);
+    await expect(page.getByRole("main").getByRole("alert").first()).toBeVisible();
+    const picker = page.getByRole("combobox", { name: "담당 반" });
+    await expect(picker).toHaveText("2학년 1반");
+    await picker.click();
+    await page.getByRole("option", { name: "2학년 11반" }).click();
+    await expect(page).toHaveURL(/classId=2-11/);
+    await expect(picker).toHaveText("2학년 11반");
+    await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
   });
 });
 

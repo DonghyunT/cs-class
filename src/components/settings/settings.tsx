@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { LoadingState } from "@/components/ui/loading-state";
 import { useSession } from "@/components/session-provider";
 import { useNavigationGuard } from "@/components/navigation-provider";
-import { api } from "@/lib/classroom/client";
+import { api, ApiError } from "@/lib/classroom/client";
 import type { Session } from "@/lib/classroom/types";
 import { classLabel } from "@/lib/classroom/school-year.mjs";
 import { SchoolYearsPanel } from "./school-years";
@@ -34,6 +34,7 @@ function Settings({ session }: { session: Session }) {
   const [busy, setBusy] = useState<"nickname" | "password" | null>(null);
   const [nicknameError, setNicknameError] = useState("");
   const [passwordError, setPasswordError] = useState("");
+  const [wrongField, setWrongField] = useState("");
   const [nicknameStatus, setNicknameStatus] = useState("");
   const [passwordStatus, setPasswordStatus] = useState("");
   const [guardError, setGuardError] = useState("");
@@ -86,13 +87,15 @@ function Settings({ session }: { session: Session }) {
     } catch (error) { if (alive.current) setNicknameError(error instanceof Error ? error.message : "닉네임을 저장하지 못했어요."); }
     finally { sending.current = false; if (alive.current) setBusy(null); }
   }
+  // Names the field to fix, for the eye and for a screen reader, and puts the focus there.
+  function rejectPassword(field: string, message: string) { setPasswordError(message); setWrongField(field); document.getElementById(field)?.focus(); }
   async function savePassword(event: FormEvent) {
     event.preventDefault();
     if (busy || profile?.passwordProvider !== "password") return;
-    if (!currentPassword) { setPasswordError("현재 비밀번호를 입력해 주세요."); return; }
-    if (password.length < 8 || password.length > 128 || !/[a-zA-Z]/.test(password) || !/\d/.test(password)) { setPasswordError("영문과 숫자를 포함해 8자 이상으로 만들어 주세요."); return; }
-    if (password !== confirmation) { setPasswordError("새 비밀번호 확인이 일치하지 않아요."); return; }
-    setBusy("password"); setPasswordError(""); setPasswordStatus(""); sending.current = true;
+    if (!currentPassword) { rejectPassword("settings-current-password", "현재 비밀번호를 입력해 주세요."); return; }
+    if (password.length < 8 || password.length > 128 || !/[a-zA-Z]/.test(password) || !/\d/.test(password)) { rejectPassword("settings-password", "영문과 숫자를 포함해 8자 이상으로 만들어 주세요."); return; }
+    if (password !== confirmation) { rejectPassword("settings-password-confirmation", "새 비밀번호 확인이 일치하지 않아요."); return; }
+    setBusy("password"); setPasswordError(""); setWrongField(""); setPasswordStatus(""); sending.current = true;
     try {
       await api<{ session: Session }>("auth/password-self", { currentPassword, password }, "POST", session.uid);
       sending.current = false;
@@ -100,7 +103,13 @@ function Settings({ session }: { session: Session }) {
       setCurrentPassword(""); setPassword(""); setConfirmation(""); setGuardError("");
       setPasswordStatus("비밀번호를 변경했어요. 학습 기록과 현재 접속은 유지돼요.");
       await refresh();
-    } catch (error) { if (alive.current) setPasswordError(error instanceof Error ? error.message : "비밀번호를 변경하지 못했어요."); }
+    } catch (error) {
+      if (!alive.current) return;
+      const code = error instanceof ApiError ? error.code : "";
+      if (code === "CURRENT_PASSWORD") rejectPassword("settings-current-password", (error as ApiError).message);
+      else if (code === "PASSWORD_SAME") rejectPassword("settings-password", (error as ApiError).message);
+      else setPasswordError(error instanceof Error ? error.message : "비밀번호를 변경하지 못했어요.");
+    }
     finally { sending.current = false; if (alive.current) setBusy(null); }
   }
   return <div className={styles.page}>
@@ -108,12 +117,12 @@ function Settings({ session }: { session: Session }) {
     {guardError && <p className={styles.error} role="alert">{guardError}</p>}
     {loadError ? <div className={styles.error} role="alert"><p>{loadError}</p><Button variant="outline" onClick={() => setAttempt(value => value + 1)}>다시 불러오기</Button></div> : !profile && <LoadingState>계정 설정을 확인하고 있어요.</LoadingState>}
     {profile && <div className={styles.panels}>
-      <section className={styles.panel} aria-labelledby="nickname-heading"><h2 id="nickname-heading">닉네임</h2><p>교실에서 표시할 이름이에요. 비워 두면 기본 이름을 사용해요.</p><form noValidate onSubmit={event => void saveNickname(event)}><label htmlFor="settings-nickname">닉네임</label><input id="settings-nickname" type="text" autoComplete="nickname" maxLength={20} value={nickname} readOnly={Boolean(busy)} onChange={event => { setNickname(event.target.value); setNicknameStatus(""); setGuardError(""); }} aria-describedby="nickname-help" /><small id="nickname-help">최대 20자 · 학번과 반은 바뀌지 않아요.</small><div className={styles.actions}><Button type="submit" aria-disabled={Boolean(busy)}>{busy === "nickname" ? "저장 중" : "저장"}</Button><Button type="button" variant="ghost" aria-disabled={Boolean(busy)} onClick={() => { if (busy) return; setNickname(savedNickname); setNicknameError(""); setNicknameStatus(""); setGuardError(""); }}>되돌리기</Button></div>{nicknameError && <p className={styles.error} role="alert">{nicknameError}</p>}<p className={styles.status} role="status">{nicknameStatus}</p></form></section>
+      <section className={styles.panel} aria-labelledby="nickname-heading"><h2 id="nickname-heading">닉네임</h2><p>교실에서 표시할 이름이에요. 비워 두면 기본 이름을 사용해요.</p><form noValidate onSubmit={event => void saveNickname(event)}><label htmlFor="settings-nickname">닉네임</label><input id="settings-nickname" type="text" autoComplete="nickname" maxLength={20} value={nickname} readOnly={Boolean(busy)} onChange={event => { setNickname(event.target.value); setNicknameStatus(""); setGuardError(""); }} aria-invalid={!!nicknameError || undefined} aria-describedby={nicknameError ? "nickname-error nickname-help" : "nickname-help"} /><small id="nickname-help">최대 20자 · 학번과 반은 바뀌지 않아요.</small><div className={styles.actions}><Button type="submit" aria-disabled={Boolean(busy)}>{busy === "nickname" ? "저장 중" : "저장"}</Button><Button type="button" variant="ghost" aria-disabled={Boolean(busy)} onClick={() => { if (busy) return; setNickname(savedNickname); setNicknameError(""); setNicknameStatus(""); setGuardError(""); }}>되돌리기</Button></div>{nicknameError && <p id="nickname-error" className={styles.error} role="alert">{nicknameError}</p>}<p className={styles.status} role="status">{nicknameStatus}</p></form></section>
       <section className={styles.panel} aria-labelledby="password-heading"><h2 id="password-heading">비밀번호</h2>{profile.passwordProvider === "password" ? <><p>현재 비밀번호를 확인한 뒤 새 비밀번호로 바꿔요.</p><form noValidate onSubmit={event => void savePassword(event)}>{([
         ["settings-current-password", "현재 비밀번호", currentPassword, setCurrentPassword, "current-password"],
         ["settings-password", "새 비밀번호", password, setPassword, "new-password"],
         ["settings-password-confirmation", "새 비밀번호 확인", confirmation, setConfirmation, "new-password"],
-      ] as const).map(([id, label, value, setter, autocomplete]) => <div key={id} className={styles.field}><label htmlFor={id}>{label}</label><input id={id} type="password" autoComplete={autocomplete} maxLength={128} value={value} readOnly={Boolean(busy)} onChange={event => { setter(event.target.value); setPasswordStatus(""); setGuardError(""); }} aria-describedby="password-help" /></div>)}<small id="password-help">영문과 숫자를 포함해 8자 이상으로 만들어 주세요.</small><div className={styles.actions}><Button type="submit" aria-disabled={Boolean(busy)}>{busy === "password" ? "변경 중" : "변경"}</Button><Button type="button" variant="ghost" aria-disabled={Boolean(busy)} onClick={() => { if (busy) return; setCurrentPassword(""); setPassword(""); setConfirmation(""); setPasswordError(""); setPasswordStatus(""); setGuardError(""); }}>비우기</Button></div>{passwordError && <p className={styles.error} role="alert">{passwordError}</p>}<p className={styles.status} role="status">{passwordStatus}</p></form></> : <p>{profile.passwordProvider === "google" ? "Google 계정에서 관리하는 비밀번호예요. 변경은 Google 계정 설정에서 해주세요." : "이 계정은 앱에서 비밀번호를 변경할 수 없어요. 로그인 계정의 제공 서비스에서 확인해 주세요."}</p>}</section>
+      ] as const).map(([id, label, value, setter, autocomplete]) => <div key={id} className={styles.field}><label htmlFor={id}>{label}</label><input id={id} type="password" autoComplete={autocomplete} maxLength={128} value={value} readOnly={Boolean(busy)} onChange={event => { setter(event.target.value); setWrongField(""); setPasswordStatus(""); setGuardError(""); }} aria-invalid={wrongField === id || undefined} aria-describedby={wrongField === id ? "password-error password-help" : "password-help"} /></div>)}<small id="password-help">영문과 숫자를 포함해 8자 이상으로 만들어 주세요.</small><div className={styles.actions}><Button type="submit" aria-disabled={Boolean(busy)}>{busy === "password" ? "변경 중" : "변경"}</Button><Button type="button" variant="ghost" aria-disabled={Boolean(busy)} onClick={() => { if (busy) return; setCurrentPassword(""); setPassword(""); setConfirmation(""); setPasswordError(""); setWrongField(""); setPasswordStatus(""); setGuardError(""); }}>비우기</Button></div>{passwordError && <p id="password-error" className={styles.error} role="alert">{passwordError}</p>}<p className={styles.status} role="status">{passwordStatus}</p></form></> : <p>{profile.passwordProvider === "google" ? "Google 계정에서 관리하는 비밀번호예요. 변경은 Google 계정 설정에서 해주세요." : "이 계정은 앱에서 비밀번호를 변경할 수 없어요. 로그인 계정의 제공 서비스에서 확인해 주세요."}</p>}</section>
       {session.role === "teacher" && <SchoolYearsPanel uid={session.uid} hold={instructorDirty ? "강사 담당 반에서 바꾼 내용을 저장하거나 되돌린 뒤 학년도를 바꿔 주세요." : undefined} onDirtyChange={setYearsDirty} onEdit={clearGuard} />}
       {session.role === "teacher" && <InstructorClassesPanel key={session.schoolYear} uid={session.uid} onDirtyChange={setInstructorDirty} onEdit={clearGuard} />}
     </div>}

@@ -99,7 +99,7 @@
 .layout .sidebarProfile>span:nth-child(2){min-width:0;flex:1;display:grid;gap:3px}
 .layout .sidebarProfile strong{font-size:13px;font-weight:700;overflow-wrap:anywhere}
 .layout .sidebarProfile small{font-size:11px;color:#627087}
-.layout .profileAvatar{display:grid;place-items:center;width:32px;height:32px;flex-shrink:0;border-radius:10px;background:#e6efff;color:#376fc8;font-size:12px;font-weight:700}
+.layout .profileAvatar{display:grid;place-items:center;width:32px;height:32px;flex-shrink:0;border-radius:10px;background:#e6efff;color:#2e5fab;font-size:12px;font-weight:700}
 .layout .sidebarProfile:hover{background:#edf2fa}
 @media(prefers-reduced-motion:no-preference){.layout :global(.brand-symbol){transition:transform 240ms}.layout :global(.brand):is(:hover,:focus-visible) :global(.brand-symbol){transform:rotate(0)}}
 

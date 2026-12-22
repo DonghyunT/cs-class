@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AppShell } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/components/session-provider";
 import { classroomApi } from "@/lib/classroom/client";
@@ -9,8 +10,12 @@ import { badgeKey, badgesFor, seenKeys } from "@/lib/classroom/achievements";
 import { StudentBadges } from "./badges";
 import styles from "./student.module.css";
 
+export function StudentBadgesScreen() {
+  const { session } = useSession();
+  return <AppShell title="내 배지">{session?.role === "student" && !session.mustChangePassword && <StudentBadgesView key={session.uid} />}</AppShell>;
+}
 // Reads the student's records once on entry; there is no polling here.
-export function StudentBadgesView() {
+function StudentBadgesView() {
   const { session } = useSession();
   const [data, setData] = useState<StudentDashboard | null>(null);
   const [error, setError] = useState("");

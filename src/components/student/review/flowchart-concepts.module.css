@@ -11,7 +11,7 @@
 .symbolMeaning p { margin:0; }
 .inputSummary { font-size:16px; font-weight:600; margin:0; color:#334861; }
 .diagram { border:1px solid #dde5f0; border-radius:18px; background:#f6f8fc; padding:14px; max-width:100%; min-width:0; overflow:auto; }
-.diagram svg { display:block; width:100%; min-width:600px; max-width:760px; margin-inline:auto; }
+.diagram svg { display:block; width:100%; min-width:300px; max-width:540px; margin-inline:auto; }
 .diagram text { font-size:18px; font-family:inherit; fill:#202938; }
 .diagram [data-edge] { stroke:#8091aa; stroke-width:2; }
 .diagram [data-edge] text { stroke:none; font-weight:600; }
@@ -19,4 +19,5 @@
 .diagram [data-visited=true] text { fill:#2454a1; }
 .diagram [data-active=true] :is(rect,polygon,ellipse) { fill:#fff3db; stroke:#bb591b; stroke-width:4; }
 .experience [role=group]:focus-visible { outline:3px solid #376fc8; outline-offset:4px; }
-@media(max-width:600px) { .experience .symbolScene,.diagram { padding:10px; } }
+/* The picture shrinks to about 300px on a phone, where 22px in the drawing is still 14px on screen. */
+@media(max-width:600px) { .experience .symbolScene,.diagram { padding:10px; } .diagram text { font-size:22px; } }

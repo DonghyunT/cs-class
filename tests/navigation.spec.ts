@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { db, headers, initialPassword, loginStudent, readyStudent, resetStudent, studentPassword } from "./emulator";
+import { db, headers, initialPassword, loginStudent, readyStudent, readyTeacher, resetStudent, studentPassword } from "./emulator";
 
 const studentId = "20102";
 const lessonId = "programming-13";
@@ -50,6 +50,36 @@ test("태블릿 메뉴와 양방향 화면 전환의 초점 복귀", async ({ pa
   expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
 });
 
+test("메뉴로 옮긴 새 화면은 본문에서 시작하고 탭 제목이 화면마다 다름", async ({ page }) => {
+  await readyStudent(page.request);
+  await page.goto("/student");
+  await expect(page).toHaveTitle("대시보드 · CS Class");
+  for (const [link, title] of [["내 배지", "내 배지 · CS Class"], ["설정", "설정 · CS Class"]]) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole("button", { name: "메뉴 열기", exact: true }).click();
+    await page.getByRole("dialog").getByRole("link", { name: link, exact: true }).click();
+    await expect(page).toHaveTitle(title);
+    await expect(page.locator("#main-content")).toBeFocused();
+  }
+});
+
+test("새로고침 버튼은 불러오는 동안에도 초점을 잃지 않음", async ({ page }) => {
+  await readyTeacher(page.request);
+  await page.goto("/teacher?classId=2-1");
+  const refresh = page.getByRole("button", { name: "수업 새로고침", exact: true });
+  await expect(refresh).toBeEnabled();
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/api/classroom/teacher*", async route => { await gate; await route.continue(); });
+  await refresh.press("Enter");
+  try {
+    await expect(refresh).toBeDisabled();
+    await expect(refresh).toBeFocused();
+  } finally { release(); }
+  await expect(refresh).toBeEnabled();
+  await expect(refresh).toBeFocused();
+});
+
 async function openLesson(page: Page) {
   await resetStudent(page.request, studentId);
   await db.doc(`csWork/student-${studentId}__${lessonId}`).delete();
@@ -57,7 +87,7 @@ async function openLesson(page: Page) {
   expect((await loginStudent(page.request, initialPassword, studentId)).status()).toBe(200);
   expect((await page.request.post("/api/auth/password", { headers, data: { password: studentPassword } })).status()).toBe(200);
   await page.goto("/student");
-  await page.getByRole("button", { name: "수업 시작", exact: true }).first().click();
+  await page.getByRole("button", { name: /^시작하기 · / }).first().click();
   await expect(page.getByRole("radio", { name: answerName })).toBeVisible();
 }
 
@@ -164,7 +194,7 @@ test("여러 항목을 건너뛰는 이력 이동도 저장하고 기존 앞뒤 
   await openLesson(page);
   await page.getByRole("link", { name: "수업 나가기", exact: true }).click();
   await expect(page).toHaveURL(/\/student$/);
-  await page.getByRole("button", { name: "수업 시작", exact: true }).first().click();
+  await page.getByRole("button", { name: /^시작하기 · / }).first().click();
   await expect(page.getByRole("radio", { name: answerName })).toBeVisible();
   const historyLength = await page.evaluate(() => history.length);
   await page.getByRole("radio", { name: answerName }).check();

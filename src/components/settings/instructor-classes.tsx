@@ -23,6 +23,7 @@ export function InstructorClassesPanel({ uid, onDirtyChange, onEdit }: { uid: st
   // The classes of the year looked at change when its class count is saved, here or in another tab.
   const classes = session?.classIds.join() ?? "";
   const [status, setStatus] = useState("");
+  const firstChoice = useRef<HTMLInputElement>(null);
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   useEffect(() => {
@@ -43,7 +44,7 @@ export function InstructorClassesPanel({ uid, onDirtyChange, onEdit }: { uid: st
     if (busy || lock.locked) return;
     setChosen(checked ? [...selected, id] : selected.filter(item => item !== id)); setStatus(""); setError(""); onEdit();
   }
-  function reset() { setChosen(null); setError(""); setStatus(""); onEdit(); }
+  function reset() { setChosen(null); setError(""); setStatus(""); onEdit(); firstChoice.current?.focus(); }
   async function reload() {
     // The year looked at may be what changed, so the session is read again before the assignment.
     setLoadError(""); setError(""); setStatus(""); setChosen(null);
@@ -77,7 +78,7 @@ export function InstructorClassesPanel({ uid, onDirtyChange, onEdit }: { uid: st
     {data?.exists && !loadError && !lock.locked && <form noValidate onSubmit={event => void save(event)}>
       <fieldset className={styles.classChoices} disabled={busy} aria-describedby="instructor-classes-help">
         <legend>{data.year}학년도에서 강사가 맡을 반</legend>
-        <div>{data.classes.map(item => <label key={item.id}><input type="checkbox" checked={selected.includes(item.id)} onChange={event => toggle(item.id, event.target.checked)} />{item.name}</label>)}</div>
+        <div>{data.classes.map((item, index) => <label key={item.id}><input ref={index ? undefined : firstChoice} type="checkbox" checked={selected.includes(item.id)} onChange={event => toggle(item.id, event.target.checked)} />{item.name}</label>)}</div>
       </fieldset>
       <small id="instructor-classes-help">{waiting ? `운영 학년도를 ${data.year}학년도로 바꾸면 그때부터 강사가 여기에서 고른 반을 봐요.` : "저장하면 강사의 다음 조작부터 적용돼요. 강사 화면의 반 목록은 몇 분 안에 바뀌어요."}</small>
       <div className={styles.actions}><Button type="submit" aria-disabled={busy || !dirty}>{busy ? "저장 중" : dirty && !selected.length ? "담당 반 없이 저장" : "담당 반 저장"}</Button>{dirty && <Button type="button" variant="ghost" aria-disabled={busy} onClick={() => { if (!busy) reset(); }}>되돌리기</Button>}</div>

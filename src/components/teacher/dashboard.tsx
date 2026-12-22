@@ -52,6 +52,7 @@ function TeacherWorkspace({ instructor, view, classId, lessonId, studentId, q, p
   const [bulkIssue, setBulkIssue] = useState(false);
   const [firstEntry, setFirstEntry] = useState(false);
   const pendingFilter = useRef<HTMLInputElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
   const workspaceHeading = useRef<HTMLHeadingElement>(null);
   const [layout, setLayout] = useState<"list" | "grid">("list");
   const [filterClassId, setFilterClassId] = useState(selectedClassId);
@@ -138,7 +139,7 @@ function TeacherWorkspace({ instructor, view, classId, lessonId, studentId, q, p
   }
 
   function selectClass(classId: string) {
-    if (!data?.classrooms.some((item) => item.id === classId) || classId === selectedClassId) return;
+    if (data && !data.classrooms.some((item) => item.id === classId) || classId === selectedClassId) return;
     selectedContext.current = "";
     toastManager.close();
     request.current += 1; setFetching(true); setClassId(classId); setSelectedLessonId(undefined); resetFilters(); setNotice(""); setError("");
@@ -157,7 +158,7 @@ function TeacherWorkspace({ instructor, view, classId, lessonId, studentId, q, p
       <div><p className={styles.kicker}>선생님 공간</p><h1 ref={workspaceHeading} tabIndex={-1}>우리 반 수업을 살펴봐요.</h1><p>수업을 준비하고, 학생이 어디까지 해냈는지 확인해요.</p></div>
       <span className={styles.role}><ShieldCheck size={16} aria-hidden="true" />{instructor ? "강사 · 담당 반 관리" : "교사 · 수업 관리"}</span>
     </div>
-    <TeacherToolbar classId={selectedClassId ?? data?.classroom.id} classrooms={data?.classrooms ?? []} onClassChange={selectClass} onRefresh={() => { setFetching(true); void load(); }} refreshing={fetching} updatedAt={active ? updatedAt : null}>
+    <TeacherToolbar classId={selectedClassId ?? data?.classroom.id} classrooms={data?.classrooms} onClassChange={selectClass} onRefresh={() => { setFetching(true); void load(); }} refreshing={fetching} updatedAt={active ? updatedAt : null}>
       {view === "classes" && active && <Button variant="outline" nativeButton={false} render={<Link href={`/teacher/preview/${active.selectedLessonId ?? "programming-13"}?classId=${encodeURIComponent(active.classroom.id)}`} />}>수업 미리보기</Button>}
       {view === "classes" && active && <ManageLessons key={active.classroom.id} classroom={active.classroom} lessons={active.lessons} onSaved={updateSettings} onLock={lockMutation} onRefresh={load} initialOpen={manageRequested && !lock.locked} onClosed={() => setUrlConditions({ manage: null })} />}
     </TeacherToolbar>
@@ -193,10 +194,10 @@ function TeacherWorkspace({ instructor, view, classId, lessonId, studentId, q, p
           <label className={styles.pendingFilter}><input ref={pendingFilter} type="checkbox" checked={!!lesson && pendingOnly} disabled={!lesson} onChange={event => { setPendingOnly(event.target.checked); setUrlConditions({ review: event.target.checked ? "pending" : null }); }} />확인 요청만</label>
           <label className={styles.pendingFilter}><input type="checkbox" checked={passwordOnly} onChange={event => { setPasswordOnly(event.target.checked); setUrlConditions({ password: event.target.checked ? "required" : null }); }} />비밀번호 변경 필요만</label>
           <Select label="진행 상태" value={statusFilter} disabled={!regularLesson} onValueChange={(value) => { setStatusFilter(value); setUrlConditions({ status: value === "all" ? null : value }); }} options={[{ value: "all", label: "모든 진행" }, ...Object.entries(STATUS_LABELS).map(([value, label]) => ({ value, label }))]} />
-          <label className={styles.search}><Search size={17} aria-hidden="true" /><span className="sr-only">학번·닉네임 검색</span><Input placeholder="학번·닉네임 검색" type="search" value={search} onChange={(event) => { setSearch(event.target.value); setUrlConditions({ q: event.target.value.trim() || null, studentId: null }); }} /></label>
+          <label className={styles.search}><Search size={17} aria-hidden="true" /><span className="sr-only">학번·닉네임 검색</span><Input placeholder="학번·닉네임 검색" ref={searchInput} type="search" value={search} onChange={(event) => { setSearch(event.target.value); setUrlConditions({ q: event.target.value.trim() || null, studentId: null }); }} /></label>
         </div></div>
         <div className={styles.resultToolbar}><p className={styles.resultCount} role="status">{filtered.length}명 표시 · 전체 {active.students.length}명</p>{active.students.some(student => student.mustChangePassword) && <><Button variant="outline" disabled={lock.signInLocked} aria-describedby={lock.signInDescribedBy} onClick={() => setFirstEntry(true)}><DoorOpen size={15} aria-hidden="true" />첫 입장 열기</Button><Button variant="outline" disabled={lock.signInLocked} aria-describedby={lock.signInDescribedBy} onClick={() => setBulkIssue(true)}><KeyRound size={15} aria-hidden="true" />임시 비밀번호 한꺼번에 발급</Button></>}<div className={styles.viewToggle} role="group" aria-label="학생 현황 보기"><Button variant="ghost" aria-label="목록 보기" title="목록 보기" aria-pressed={layout === "list"} onClick={() => setLayout("list")}><List size={17} aria-hidden="true" /></Button><Button variant="ghost" aria-label="격자 보기" title="격자 보기" aria-pressed={layout === "grid"} onClick={() => setLayout("grid")}><LayoutGrid size={17} aria-hidden="true" /></Button></div></div>
-        {active.students.length === 0 ? <div className={styles.empty}><Users size={28} aria-hidden="true" /><h3>등록된 학생이 없어요.</h3><p>이 반에 학생 계정이 등록되면 학습 현황을 볼 수 있어요.</p></div> : filtered.length === 0 ? <div className={styles.empty}><Search size={28} aria-hidden="true" /><h3>조건에 맞는 학생이 없어요.</h3><p>학번·닉네임 검색이나 진행·확인 요청·계정 조건을 바꿔 확인해 주세요.</p><Button variant="outline" onClick={resetFilters}>검색·필터 초기화</Button></div> : <div className={styles.tableFrame} data-layout={layout}>
+        {active.students.length === 0 ? <div className={styles.empty}><Users size={28} aria-hidden="true" /><h3>등록된 학생이 없어요.</h3><p>이 반에 학생 계정이 등록되면 학습 현황을 볼 수 있어요.</p></div> : filtered.length === 0 ? <div className={styles.empty}><Search size={28} aria-hidden="true" /><h3>조건에 맞는 학생이 없어요.</h3><p>학번·닉네임 검색이나 진행·확인 요청·계정 조건을 바꿔 확인해 주세요.</p><Button variant="outline" onClick={() => { resetFilters(); searchInput.current?.focus(); }}>검색·필터 초기화</Button></div> : <div className={styles.tableFrame} data-layout={layout}>
           <table className={styles.table} data-layout={layout}><caption className="sr-only">{active.classroom.name} {lesson?.title ?? "계정"} 학생별 현황</caption><thead><tr><th scope="col">학생</th><th scope="col">수업 상태</th><th scope="col">개념·퀴즈·실습</th><th scope="col">계정·작품</th></tr></thead><tbody>{filtered.map((student) => <TeacherStudentRow key={`${active.classroom.id}:${active.selectedLessonId}:${student.uid}`} student={student} lesson={lesson} layout={layout} onOpen={(kind, trigger) => setStudentDialog({ kind, trigger, student, lesson, classId: active.classroom.id })} />)}</tbody></table>
         </div>}
         <div className={styles.listFooter}><span>{lesson?.mode === "review" ? "선택 복습은 수업 완료율에 포함하지 않아요." : "상세 보기에서 완료 개수와 실습 제출 상태를 확인할 수 있어요."}</span><span>비밀번호 초기화 후에도 학습 기록은 유지돼요.</span></div>

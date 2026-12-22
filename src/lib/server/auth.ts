@@ -178,6 +178,8 @@ export async function loginGuest(role: "student" | "teacher") {
 // A student is named by the number alone (`who` gives it): the account is the one of the operating school year.
 async function loginPasswordAccount(role: Role, who: { uid: string; email: string } | ((settings: SchoolSettings) => string), password: string) {
   const { auth, db } = admin();
+  // 교사 비밀번호 로그인은 학번을 입력하지 않습니다.
+  const wrongLogin = role === "student" ? "학번 또는 비밀번호를 확인해 주세요." : "비밀번호를 확인해 주세요.";
   // Vercel가 덮어쓰는 출처만 신뢰합니다. 로컬에서는 전달 헤더로 제한을 우회하지 못합니다.
   const source = process.env.VERCEL ? (await headers()).get("x-vercel-forwarded-for") ?? "unknown" : "local";
   await limitLogin(`source:${source}`, 600, 60_000, true);
@@ -186,7 +188,7 @@ async function loginPasswordAccount(role: Role, who: { uid: string; email: strin
   const { uid, email } = typeof who === "function" ? { uid: studentUid(settings!.activeYear, who(settings!)), email: studentEmail(settings!.activeYear, who(settings!)) } : who;
   const initial = (await db.collection("csAccounts").doc(uid).get()).data() as Account | undefined;
   // 없는 학번·명단에서 뺀 계정은 확인할 비밀번호가 없어 계정 예산을 쓰지 않습니다. 아무 학번이나 넣어도 기록이 늘지 않습니다.
-  requireCondition(initial && initial.role === role && !initial.disabled, 401, "INVALID_LOGIN", "학번 또는 비밀번호를 확인해 주세요.");
+  requireCondition(initial && initial.role === role && !initial.disabled, 401, "INVALID_LOGIN", wrongLogin);
   // 계정마다 따로 세어 같은 학교의 동시 입장은 허용합니다. 교사의 비밀번호 초기화가 이 잠금을 풉니다.
   await limitLogin(`account:${uid}`, 30, 15 * 60_000);
   requireCondition(!initial.authBusy, 423, "ACCOUNT_BUSY", "계정 정보를 변경하고 있어요. 잠시 후 다시 시도해 주세요.");
@@ -196,13 +198,13 @@ async function loginPasswordAccount(role: Role, who: { uid: string; email: strin
     const temporary = initial.temporaryPassword;
     requireCondition(temporary && temporary.expiresAt > Date.now(), 401, "TEMP_PASSWORD_EXPIRED", "선생님께 학생별 임시 비밀번호를 발급받아 주세요.");
     const digest = passwordDigest(password);
-    requireCondition(temporary.hash.length === digest.length && timingSafeEqual(Buffer.from(temporary.hash), Buffer.from(digest)), 401, "INVALID_LOGIN", "학번 또는 비밀번호를 확인해 주세요.");
+    requireCondition(temporary.hash.length === digest.length && timingSafeEqual(Buffer.from(temporary.hash), Buffer.from(digest)), 401, "INVALID_LOGIN", wrongLogin);
     return openSession(uid, initial.authVersion, role);
   }
   const data = await signInWithPassword(email, password);
-  requireCondition(data, 401, "INVALID_LOGIN", "학번 또는 비밀번호를 확인해 주세요.");
+  requireCondition(data, 401, "INVALID_LOGIN", wrongLogin);
   const token = await auth.verifyIdToken(data.idToken, true);
-  requireCondition(initial && token.uid === uid && initial.role === role && !initial.disabled, 401, "INVALID_LOGIN", "학번 또는 비밀번호를 확인해 주세요.");
+  requireCondition(initial && token.uid === uid && initial.role === role && !initial.disabled, 401, "INVALID_LOGIN", wrongLogin);
   return openSession(uid, initial.authVersion, role);
 }
 const FIRST_ENTRY_MS = 10 * 60_000;

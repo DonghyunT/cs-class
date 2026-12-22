@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, BookOpen, LayoutGrid, List, RefreshCw } from "lucide-react";
+import { AppShell } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { LoadingSpinner, LoadingState, Skeleton } from "@/components/ui/loading-state";
 import { useSession } from "@/components/session-provider";
@@ -18,7 +19,12 @@ import { LearningStatus, ProgressSummary } from "./progress-summary";
 import { ActivityProgressRing } from "./activity-progress-ring";
 import styles from "./student.module.css";
 
-export function StudentDashboardView() {
+export function StudentLessonsScreen() {
+  const { session } = useSession();
+  return <AppShell title="열린 수업">{session?.role === "student" && !session.mustChangePassword && <StudentDashboardView key={session.uid} />}</AppShell>;
+}
+
+function StudentDashboardView() {
   const { session } = useSession();
   const [data, setData] = useState<StudentDashboard | null>(null);
   const [error, setError] = useState("");
@@ -83,13 +89,13 @@ export function StudentDashboardView() {
       <div id="opened-lessons" className={`${styles.lessonCollection} ${layout === "list" ? styles.lessonRows : styles.lessonTiles}`} data-layout={layout}>{shown.map((lesson, index) => {
         const work = data.work[lesson.id], progress = progressFor(lesson, work);
         const parts = ([['concept', '개념'], ['quiz', '퀴즈'], ['practice', '실습']] as const).map(([stage, label]) => ({ stage, label, ...progress[stage] }));
-        const entryLabel = lesson.mode === "review" ? progress.status === "completed" ? "다시 보기" : work?.updatedAt ? "이어서 복습하기" : "다시 둘러보기" : progress.status === "completed" ? "다시 보기" : work?.updatedAt ? "이어하기" : "수업 시작";
+        const entryLabel = lesson.mode === "review" ? progress.status === "completed" ? "다시 보기" : work?.updatedAt ? "복습하기" : "둘러보기" : progress.status === "completed" ? "다시 보기" : work?.updatedAt ? "이어하기" : "시작하기";
         // A course's line counts all its open lessons whatever the filter shows; a course the filter empties has no line.
         const group = courseOfLesson(lesson), groupStart = group && group !== courseOfLesson(shown[index - 1]);
         return <Fragment key={lesson.id}>{groupStart && <h3 className={styles.courseGroup}>{group.course.name}<span>수업 {group.done}/{group.lessons.length}개 완료 · {group.percent}%</span></h3>}{index === reviewStart && <h3 className={styles.reviewGroup}>선택 복습</h3>}<article className={styles.lessonRecord} data-status={progress.status} aria-labelledby={`lesson-card-${lesson.id}`}>
           <div className={styles.lessonIdentity}><div className={styles.inline}>{current?.id === lesson.id && <span className={styles.tag}>이번 수업</span>}<LearningStatus lesson={lesson} work={work} /></div><LessonTitle id={`lesson-card-${lesson.id}`}>{lesson.title}</LessonTitle>{lesson.mode !== "review" && work?.updatedAt && progress.status !== "completed" && <><p className={styles.lessonResume}>이어갈 곳: {resumeLabelFor(lesson, work)}</p><p className={styles.lessonResume}>남은 활동: {remainingFor(lesson, work).join(" · ")}</p></>}</div>
           <div className={styles.lessonMetrics}>{lesson.mode !== "review" ? layout === "list" ? <ProgressSummary lesson={lesson} work={work} /> : <div className={styles.lessonTileVisual}><ActivityProgressRing parts={parts} label={`${lesson.title} 필수 활동 완료율`} size="compact" interactive={false} /><p className={styles.lessonDescription} title={lesson.description}>{lesson.description}</p></div> : <div className={styles.lessonReview}>{layout === "grid" && <p className={styles.lessonDescription} title={lesson.description}>{lesson.description}</p>}<span>선택 복습 · 성적에 반영하지 않아요</span></div>}</div>
-          <div className={styles.lessonEntry}><Button variant="outline" nativeButton={false} aria-label={entryLabel} title={`${lesson.title} · ${entryLabel}`} render={<Link href={`/classroom/${lesson.id}?from=lessons`} />}>{entryLabel === "수업 시작" ? "시작하기" : entryLabel === "이어서 복습하기" ? "복습하기" : entryLabel === "다시 둘러보기" ? "둘러보기" : entryLabel}<ArrowRight size={16} aria-hidden="true" /></Button></div>
+          <div className={styles.lessonEntry}><Button variant="outline" nativeButton={false} aria-label={`${entryLabel} · ${lesson.title}`} title={`${lesson.title} · ${entryLabel}`} render={<Link href={`/classroom/${lesson.id}?from=lessons`} />}>{entryLabel}<ArrowRight size={16} aria-hidden="true" /></Button></div>
         </article></Fragment>;
       })}</div>
       {!shown.length && <div className={styles.empty}><BookOpen size={32} /><h3>{data.lessons.length ? "해당하는 수업이 없어요." : "아직 열린 수업이 없어요."}</h3><p>{data.lessons.length ? "전체 수업에서 학습할 수업을 확인하세요." : "선생님이 수업을 열면 이곳에서 시작할 수 있어요."}</p>{data.lessons.length > 0 && <Button variant="outline" onClick={() => setFilter("all")}>전체 수업 보기</Button>}</div>}

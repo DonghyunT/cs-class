@@ -217,7 +217,7 @@ function CommunityBoard({ uid, classId, teacher, onClassChange }: { uid: string;
   const draft = drafts.question;
   return <div className={styles.page}>
     <header className={styles.heading}><div><span className={styles.eyebrow}><MessageCircle size={18} aria-hidden="true" />우리 반 질문</span><h1>함께 묻고, 함께 설명해요.</h1><p>같은 반 친구와 선생님이 질문·답변을 볼 수 있어요.</p></div>{!teacher && <div className={styles.tools}><Button variant="ghost" aria-label="질문 새로고침" aria-disabled={loading || saving} onClick={() => { if (!loading && !saving) { void refresh(); if (question) void openQuestion(question.id); } }}><RefreshCw size={16} aria-hidden="true" />새로고침</Button></div>}</header>
-    {teacher && <TeacherToolbar classId={classId} classrooms={data?.classrooms ?? []} refreshing={loading || saving || threadLoading} onClassChange={async id => { if (await beforeLeave()) onClassChange(id); }} onRefresh={() => { void refresh(); if (question) void openQuestion(question.id); }} />}
+    {teacher && <TeacherToolbar classId={classId} classrooms={data?.classrooms} refreshing={loading || saving || threadLoading} onClassChange={async id => { if (await beforeLeave()) onClassChange(id); }} onRefresh={() => { void refresh(); if (question) void openQuestion(question.id); }} />}
     {error && <div className={styles.error} role="alert"><p>{error} {data && "마지막으로 확인한 질문을 보여드리고 있어요."}</p>{!data && <Button variant="outline" onClick={() => void refresh()}>질문 다시 불러오기</Button>}</div>}
     <p className={styles.status} role="status" aria-live="polite">{saving ? deleteTarget ? "질문과 답변을 삭제하고 있어요." : "등록하고 있어요. 작성 내용은 보관 중이에요." : message}</p>
     {!data && loading && <LoadingState>우리 반 질문을 불러오고 있어요.</LoadingState>}
@@ -264,7 +264,7 @@ function CommunityBoard({ uid, classId, teacher, onClassChange }: { uid: string;
         {deleteError && <p className={styles.deleteError} role="alert">{deleteError}</p>}
         <AlertDialogFooter>
           <AlertDialogCancel ref={deleteCancel} disabled={saving}>취소</AlertDialogCancel>
-          <AlertDialogAction disabled={saving} onClick={removeQuestion}>{saving ? "삭제 중…" : "삭제하기"}</AlertDialogAction>
+          <AlertDialogAction variant="destructive" disabled={saving} onClick={removeQuestion}>{saving ? "삭제 중…" : "삭제하기"}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

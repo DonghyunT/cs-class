@@ -176,7 +176,7 @@ for (const role of ["student", "teacher"] as const) {
       await expect(todos(page).getByRole("checkbox", { name: "먼저 완료할 일 완료", exact: true })).toBeChecked();
       await page.getByRole("link", { name: "CS Class 홈", exact: true }).click();
       await expect(page).toHaveURL(`http://localhost:3000/${role}`);
-      await todos(page).getByRole("button", { name: "최신 기록에 내 변경 재시도" }).click();
+      await todos(page).getByRole("button", { name: "바꾼 내용 다시 저장" }).click();
       await saved(page);
       const stored = await readTodos(page.request);
       expect(stored.items.map((item) => item.text)).toEqual([first.text, "저장 중에도 수정한 일", "저장 중에도 추가한 일"]);
@@ -251,21 +251,21 @@ test("할 일 저장·조회 실패와 응답 유실: 의도·입력·이동 보
   mode = "create"; await todos(page).getByRole("button", { name: "목록 다시 불러오기" }).click();
   await add(page, "실패에도 보관할 문장");
   await expect(todos(page).getByRole("alert")).toContainText("저장 응답");
-  await page.getByRole("button", { name: "수업 시작", exact: true }).click();
+  await page.getByRole("button", { name: "시작하기 · 프로그래밍의 기초", exact: true }).click();
   await expect(page).toHaveURL(/\/student$/);
-  mode = "ok"; await todos(page).getByRole("button", { name: "최신 기록에 내 변경 재시도" }).click(); await saved(page);
+  mode = "ok"; await todos(page).getByRole("button", { name: "바꾼 내용 다시 저장" }).click(); await saved(page);
   expect((await readTodos(page.request)).items).toHaveLength(1);
   expect((await readTodos(page.request)).revision).toBe(1);
   mode = "network"; await todos(page).getByRole("checkbox").check();
   await expect(todos(page).getByRole("alert")).toContainText("서버에 연결하지 못했어요");
   await expect(todos(page).getByRole("checkbox")).toBeChecked(); expect((await readTodos(page.request)).items[0].completed).toBe(false);
   await page.getByLabel("할 일 추가", { exact: true }).fill("아직 입력 중인 문장");
-  mode = "ok"; await todos(page).getByRole("button", { name: "최신 기록에 내 변경 재시도" }).click(); await saved(page);
+  mode = "ok"; await todos(page).getByRole("button", { name: "바꾼 내용 다시 저장" }).click(); await saved(page);
   await expect(page.getByLabel("할 일 추가", { exact: true })).toHaveValue("아직 입력 중인 문장");
   await page.getByLabel("할 일 추가", { exact: true }).fill("");
   mode = "network"; await todos(page).getByRole("button", { name: "실패에도 보관할 문장 삭제", exact: true }).click();
   await expect(todos(page).getByRole("alert")).toBeVisible(); await expect(todos(page).getByText("실패에도 보관할 문장", { exact: true })).toBeVisible();
-  mode = "ok"; await todos(page).getByRole("button", { name: "최신 기록에 내 변경 재시도" }).click(); await saved(page);
+  mode = "ok"; await todos(page).getByRole("button", { name: "바꾼 내용 다시 저장" }).click(); await saved(page);
   await expect(todos(page).getByRole("checkbox")).toHaveCount(0);
   await add(page, "마지막 서버 자료"); await saved(page);
   mode = "get"; await todos(page).getByRole("button", { name: "할 일 새로고침" }).click();
@@ -358,7 +358,7 @@ test("다른 탭의 목록 변경은 보관한 입력으로 명시적 재시도�
   await page.getByLabel("할 일 수정", { exact: true }).fill("내 변경 보관"); await page.getByLabel("할 일 수정", { exact: true }).press("Enter");
   await expect(todos(page).getByRole("alert")).toContainText("다른 화면에서 목록이 바뀌었어요");
   await expect(todos(page).getByText("내 변경 보관", { exact: true })).toBeVisible();
-  await todos(page).getByRole("button", { name: "최신 기록에 내 변경 재시도" }).click(); await saved(page);
+  await todos(page).getByRole("button", { name: "바꾼 내용 다시 저장" }).click(); await saved(page);
   await expect(todos(page).getByText(remote.text, { exact: true })).toBeVisible();
   expect((await readTodos(page.request)).items.map((item) => item.text)).toEqual(["내 변경 보관", remote.text]);
 });
@@ -376,11 +376,11 @@ test("반 일정: 교사 CRUD·실패 복구·반 전환 보호·학생 조회·
   await page.getByLabel("일정 제목", { exact: true }).fill("작품 제출 안내"); await page.getByLabel("일정 제목", { exact: true }).press("Enter");
   await expect(page.getByText("저장 완료", { exact: true })).toBeVisible();
   await page.route(`**${schedulePath}`, (route) => route.request().method() === "POST" ? route.abort("failed") : route.continue());
-  await page.getByRole("button", { name: "작품 제출 안내 삭제", exact: true }).click(); await expect(page.getByRole("main").getByRole("alert")).toContainText("의도를 보관");
+  await page.getByRole("button", { name: "작품 제출 안내 삭제", exact: true }).click(); await expect(page.getByRole("main").getByRole("alert")).toContainText("바꾼 내용은 이 화면에 남아 있어요");
   await page.getByRole("combobox", { name: "담당 반", exact: true }).click();
   await page.getByRole("option", { name: "2학년 2반", exact: true }).click();
   await expect(page.getByRole("combobox", { name: "담당 반", exact: true })).toHaveText("2학년 1반");
-  await page.unroute(`**${schedulePath}`); await page.getByRole("button", { name: "최신 기록에 내 변경 재시도" }).click(); await expect(page.getByText("아직 등록된 일정이 없어요.", { exact: true })).toBeVisible();
+  await page.unroute(`**${schedulePath}`); await page.getByRole("button", { name: "바꾼 내용 다시 저장" }).click(); await expect(page.getByText("아직 등록된 일정이 없어요.", { exact: true })).toBeVisible();
   await page.getByLabel("일정 제목", { exact: true }).fill("재접속으로 확인할 일정"); await page.getByRole("button", { name: "일정 저장", exact: true }).click(); await expect(page.getByText("저장 완료", { exact: true })).toBeVisible();
   await page.reload(); await expect(page.getByText("재접속으로 확인할 일정", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "로그아웃", exact: true }).click(); await expect(page).toHaveURL(/\/login\/teacher$/);
@@ -440,12 +440,12 @@ test("학생·교사 실제 배치: 7개 너비·키보드·모바일·빈 상�
     await page.getByRole("button", { name: "메뉴 열기", exact: true }).click(); await page.setViewportSize({ width: 821, height: 900 }); await expect(dashboard).toBeFocused();
     await page.setViewportSize({ width: 390, height: 844 }); await todos(page).getByRole("checkbox").check(); await saved(page);
     if (role === "student") {
-      await page.getByRole("button", { name: "수업 시작", exact: true }).click();
+      await page.getByRole("button", { name: "시작하기 · 프로그래밍의 기초", exact: true }).click();
       await page.getByRole("radio", { name: "프로그램을 만들고 실행해 보며 고치는 과정", exact: true }).check();
       await page.getByRole("link", { name: "수업 나가기", exact: true }).click();
       await page.getByRole("dialog", { name: "저장하지 않은 변경이 있어요" }).getByRole("button", { name: "저장 후 나가기", exact: true }).click();
       await expect(page).toHaveURL(/\/student$/);
-      await page.getByRole("button", { name: "이어하기", exact: true }).click(); await expect(page.getByRole("radio", { name: "프로그램을 만들고 실행해 보며 고치는 과정", exact: true })).toBeChecked();
+      await page.getByRole("button", { name: "이어하기 · 프로그래밍의 기초", exact: true }).click(); await expect(page.getByRole("radio", { name: "프로그램을 만들고 실행해 보며 고치는 과정", exact: true })).toBeChecked();
       await page.getByRole("link", { name: "수업 나가기", exact: true }).click();
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.getByRole("navigation", { name: "교실 메뉴" }).getByRole("link", { name: "열린 수업", exact: true }).click();
@@ -454,7 +454,7 @@ test("학생·교사 실제 배치: 7개 너비·키보드·모바일·빈 상�
       await filters.getByRole("button", { name: "완료", exact: true }).click(); await expect(page.getByRole("heading", { name: "프로그래밍의 기초", exact: true })).toHaveCount(0);
       await filters.getByRole("button", { name: "미완료", exact: true }).click(); await expect(page.getByRole("heading", { name: "프로그래밍의 기초", exact: true })).toBeVisible();
       // Other open Entry lessons may also be in progress; resume this lesson's card.
-      await page.getByRole("button", { name: "이어하기", exact: true }).and(page.getByTitle("프로그래밍의 기초 · 이어하기")).click(); await expect(page.getByRole("radio", { name: "프로그램을 만들고 실행해 보며 고치는 과정", exact: true })).toBeChecked();
+      await page.getByRole("button", { name: "이어하기 · 프로그래밍의 기초", exact: true }).and(page.getByTitle("프로그래밍의 기초 · 이어하기")).click(); await expect(page.getByRole("radio", { name: "프로그램을 만들고 실행해 보며 고치는 과정", exact: true })).toBeChecked();
     } else {
       await page.getByRole("link", { name: /학습 현황.*등록 학생/ }).click();
       await expect(page.getByRole("heading", { name: "학생별 학습 현황", exact: true })).toBeVisible();

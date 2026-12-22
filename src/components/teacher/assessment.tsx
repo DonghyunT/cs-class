@@ -83,7 +83,7 @@ function Assessment({ classId, onEdition }: { classId?: string; onEdition: (edit
   }, [load]);
 
   function selectClass(next: string) {
-    if (!data?.classrooms.some((item) => item.id === next) || next === selectedClassId) return;
+    if (data && !data.classrooms.some((item) => item.id === next) || next === selectedClassId) return;
     setClassId(next);
   }
   function reload(lessonIds?: string[]) {
@@ -188,7 +188,7 @@ function Assessment({ classId, onEdition }: { classId?: string; onEdition: (edit
 
   const portfolioBody = <>
     {data && chosen && <section className={styles.lessons} aria-labelledby="assessment-lessons-title">
-      <div className={teacher.sectionHeading}><div><h2 id="assessment-lessons-title">평가할 수업</h2><p>{meanRule ? "처음에는 지금 열린 수업을 골라 두었어요. 선택 복습은 넣지 않아요." : "처음에는 지금 열린 정규 수업을 골라 두었어요. 복습 수업은 성적에 넣지 않아요."}</p></div></div>
+      <div className={teacher.sectionHeading}><div><h2 id="assessment-lessons-title">평가할 수업</h2><p>{!data.lessons.some((lesson) => lesson.opened) ? "지금 열린 수업이 없어서 골라 둔 수업이 없어요. 평가할 수업을 직접 골라 주세요." : meanRule ? "처음에는 지금 열린 수업을 골라 두었어요. 선택 복습은 넣지 않아요." : "처음에는 지금 열린 정규 수업을 골라 두었어요. 복습 수업은 성적에 넣지 않아요."}</p></div></div>
       <div className={styles.parts} role="group" aria-label="수행평가 구분">{courses.map((item) => <button key={item.id} type="button" aria-pressed={item.id === activePart} onClick={() => setPart(item.id)}>{item.name}<small>{chosen.filter((id) => inPart(id, item)).length}개 선택</small></button>)}</div>
       {data.curriculum !== "2026" && (
         <div className={styles.scaleBar}>
@@ -210,10 +210,10 @@ function Assessment({ classId, onEdition }: { classId?: string; onEdition: (edit
         <input type="checkbox" checked={chosen.includes(lesson.id)} onChange={(event) => setChosen(event.target.checked ? [...chosen, lesson.id] : chosen.filter((id) => id !== lesson.id))} />
         <span>{lesson.title}</span><small>{lesson.opened ? "열림" : "닫힘"}</small>
       </label>)}</fieldset> : <p className={teacher.inlineNote}>{partLabel} 수행평가에 넣을 정규 수업이 아직 없어요.</p>}
-      {meanRule && partChoices.length > 0 && <p className={teacher.inlineNote}>{chosenOpen ? "지금 열린 수업 그대로예요. 인정결석이 없는 학생은 학생 화면의 강좌 진도율과 같아요." : "지금 열린 수업과 다른 묶음이에요. 학생 화면은 열린 수업으로 계산해서 값이 다를 수 있어요."}</p>}
+      {meanRule && partChoices.length > 0 && <p className={teacher.inlineNote}>{!basis.length && chosenOpen ? "이 강좌에는 지금 열린 수업이 없어요." : chosenOpen ? "지금 열린 수업 그대로예요. 인정결석이 없는 학생은 학생 화면의 강좌 진도율과 같아요." : "지금 열린 수업과 다른 묶음이에요. 학생 화면은 열린 수업으로 계산해서 값이 다를 수 있어요."}</p>}
       <div className={styles.loadRow}>
         <Button disabled={fetching || !chosen.length} onClick={() => reload(data.lessons.filter((lesson) => chosen.includes(lesson.id)).map((lesson) => lesson.id))}><Gauge size={16} aria-hidden="true" />{report ? `${word} 다시 불러오기` : `${word} 불러오기`}</Button>
-        <span>{stale ? "고른 수업이 바뀌었어요. 다시 불러와야 표에 반영돼요." : meanRule ? "버튼을 누를 때만 모든 강좌에서 고른 수업의 학생 기록을 읽어요." : "버튼을 누를 때만 두 평가에서 고른 수업의 학생 기록을 읽어요."}</span>
+        <span>{!chosen.length ? `수업을 하나 이상 고르면 ${word}을 불러올 수 있어요.` : stale ? "고른 수업이 바뀌었어요. 다시 불러와야 표에 반영돼요." : meanRule ? "버튼을 누를 때만 모든 강좌에서 고른 수업의 학생 기록을 읽어요." : "버튼을 누를 때만 두 평가에서 고른 수업의 학생 기록을 읽어요."}</span>
       </div>
     </section>}
     {data && report && <section className={teacher.students} aria-labelledby="assessment-table-title">
@@ -270,7 +270,7 @@ function Assessment({ classId, onEdition }: { classId?: string; onEdition: (edit
       <div><p className={teacher.kicker}>선생님 공간</p><h1>수행평가 {word}</h1><p>{meanRule ? `고른 수업마다 같은 비중으로 낸 강좌 진도율이에요.${!data ? "" : anyScale ? " 배점을 정한 강좌는 100%일 때만 만점이고, 모자란 구간마다 정한 점수만큼 내려가요." : " 배점은 아직 정하지 않아서 점수는 비워 두었어요."}` : `개념·퀴즈·실습을 1/3씩 반영한 전체 진행률로 점수를 계산해요. ${courses.flatMap((course) => course.scale ? [`${course.name}은 ${course.scale.max}점 만점에 ${course.scale.step}%가 모자랄 때마다`] : []).join(", ")} 2점씩 내려가요(최저 ${courses.flatMap((course) => course.scale ? [`${course.scale.floor}점`] : []).join("·")}).`} 인정결석으로 뺀 수업은 그 학생의 계산에서 빠져요.</p>
         {data?.curriculum === "2026" && <p>2026학년도 평가 항목과 배점으로 계산합니다. 확정 성적은 평가 당시 내려받은 엑셀 파일을 확인해 주세요.</p>}</div>
     </div>
-    <TeacherToolbar classId={selectedClassId ?? data?.classroom.id} classrooms={data?.classrooms ?? []} onClassChange={selectClass} onRefresh={() => reload(report?.lessonIds)} refreshing={fetching} updatedAt={report?.checkedAt ?? null} />
+    <TeacherToolbar classId={selectedClassId ?? data?.classroom.id} classrooms={data?.classrooms} onClassChange={selectClass} onRefresh={() => reload(report?.lessonIds)} refreshing={fetching} updatedAt={report?.checkedAt ?? null} />
     {hasTabs && (
       <div className={styles.areaTabs} role="tablist" aria-label="수행평가 영역">
         <button

@@ -6,6 +6,7 @@ import { ArrowRight, CalendarDays, Clock, ExternalLink, Minus, Pencil, Plus, Ref
 import { AppShell } from "@/components/app-shell";
 import { useSession, useTeacherClass, useYearLock } from "@/components/session-provider";
 import { useNavigationGuard } from "@/components/navigation-provider";
+import { useClassOptions } from "@/components/teacher/teacher-toolbar";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { PLANNER_LIMIT, TIMETABLE_SCHOOL, eventDate, seoulToday, type ClassEvent, type ScheduleData } from "@/lib/classroom/planner";
@@ -73,6 +74,7 @@ export function ScheduleList({ uid, teacher, classId, summary = false }: { uid: 
   }, [summary, teacher, register, isDirty, send, flush, draft, list.items.length]);
   // The concrete class comes from the authorized response, including the default class.
   const resolvedClassId = classId ?? list.data?.classroom.id;
+  const classOptions = useClassOptions(list.data?.classrooms, resolvedClassId);
   const today = seoulToday();
   const timetable = list.data?.timetable;
   const sorted = [
@@ -139,9 +141,9 @@ export function ScheduleList({ uid, teacher, classId, summary = false }: { uid: 
   return <div className={styles.page}>
     <header className={styles.heading}>
       <div><span className={styles.eyebrow}>우리 반 일정</span><h1>다가오는 일을 살펴봐요.</h1><p>날짜는 한국 시간 기준이에요. 날짜가 지나도 수업·제출은 계속할 수 있어요.</p></div>
-      {list.data && (teacher
-        ? <label className={styles.classPicker}>담당 반<Select label="담당 반" value={list.data.classroom.id} onValueChange={async (selected) => { if (await beforeLeave()) router.push(`${home}/schedule?classId=${encodeURIComponent(selected)}`); }} options={list.data.classrooms.map((item) => ({ value: item.id, label: item.name }))} /></label>
-        : <span className={styles.classPicker}>우리 반 <b>{list.data.classroom.name}</b></span>)}
+      {teacher
+        ? <label className={styles.classPicker}>담당 반<Select label="담당 반" value={resolvedClassId ?? ""} onValueChange={async (selected) => { if (await beforeLeave()) router.push(`${home}/schedule?classId=${encodeURIComponent(selected)}`); }} options={classOptions} /></label>
+        : list.data && <span className={styles.classPicker}>우리 반 <b>{list.data.classroom.name}</b></span>}
     </header>
     <div className={styles.columns}>
       <section className={`${styles.panel} ${styles.schedulePanel} ${styles.scheduleList}`} aria-labelledby="schedule-heading">
@@ -155,8 +157,8 @@ export function ScheduleList({ uid, teacher, classId, summary = false }: { uid: 
         {loadState}
         {list.data && <>
           {teacher && <div id="schedule-form" className={styles.formReveal} data-open={formOpen} inert={!formOpen}><div><ScheduleForm key={resolvedClassId} resolvedClassId={resolvedClassId} draft={draft} setDraft={setDraft} form={form} title={title} locked={locked || yearLock.locked} lessons={list.data.lessons} submit={submit} cancel={closeForm} /></div></div>}
-          {teacher && list.items.length >= PLANNER_LIMIT && <p className={styles.muted}>파일럿은 반 일정 {PLANNER_LIMIT}개까지 저장해요. 필요 없는 일정을 지워 주세요.</p>}
-          {list.error && <div className={styles.error} role="alert"><p>{list.error} 등록·수정·삭제 의도를 보관했어요. 재시도하면 같은 항목에는 내 변경을 적용해요.</p><Button variant="outline" onClick={() => void list.retry()}>최신 기록에 내 변경 재시도</Button></div>}
+          {teacher && list.items.length >= PLANNER_LIMIT && <p className={styles.muted}>반 일정은 {PLANNER_LIMIT}개까지 저장할 수 있어요. 필요 없는 일정을 지워 주세요.</p>}
+          {list.error && <div className={styles.error} role="alert"><p>{list.error} 바꾼 내용은 이 화면에 남아 있어요. 다시 저장하면 바꾼 일정만 저장하고 다른 일정은 그대로 둬요.</p><Button variant="outline" onClick={() => void list.retry()}>바꾼 내용 다시 저장</Button></div>}
           {emptyMessage}
           {renderEvents(items)}
           {past.length > 0 && <details className={styles.scheduleHistory}><summary>지난 일정 {past.length}개</summary>{renderEvents(past)}</details>}

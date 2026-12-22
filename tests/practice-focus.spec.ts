@@ -31,13 +31,19 @@ for (const id of lessonIds) {
     }
     const input = page.getByLabel("자연어 명령");
     if (id === "review-sandwich") await input.fill("작성 중인 명령");
+    const workspaceTop = () => iframe.evaluate(el => Math.round(el.getBoundingClientRect().top + scrollY));
+    const before = await iframe.count() ? await workspaceTop() : 0;
     await toggle.click();
     await expect(shell).toHaveAttribute("data-practice-focused", "true");
     await expect(page.getByRole("button", { name: "실습 집중 모드 끝내기", exact: true })).toBeFocused();
     await expect(page.getByRole("tab", { name: /^개념/ })).toBeHidden();
     await expect(page.getByRole("link", { name: "수업 나가기", exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "손들기", exact: true })).toHaveCount(CLASSROOM_HELP_ENABLED ? 1 : 0);
-    if (await iframe.count()) await expect(iframe).toHaveAttribute("data-focus-preserved", "same");
+    if (await iframe.count()) {
+      await expect(iframe).toHaveAttribute("data-focus-preserved", "same");
+      // Focus mode is for the workspace, so it never starts lower than before.
+      await expect.poll(workspaceTop).toBeLessThanOrEqual(before);
+    }
     if (id === "review-sandwich") await expect(input).toHaveValue("작성 중인 명령");
     const wide = page.getByRole("button", { name: "작업실 넓게 보기", exact: true });
     if (await wide.isVisible()) {

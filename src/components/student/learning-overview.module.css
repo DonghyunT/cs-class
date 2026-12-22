@@ -43,6 +43,13 @@
 .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 650; color: #376fc8; }
 .current h3 { font-size: clamp(22px, 2.4vw, 29px); font-weight: 720; line-height: 1.45; letter-spacing: -.04em; margin: 10px 0; word-break: keep-all; overflow-wrap: anywhere; }
 .current > p { margin: 0; color: #526173; font-size: 15px; line-height: 1.8; word-break: keep-all; overflow-wrap: anywhere; }
+/* As tall as one description line and the resume row, so the card keeps its height when the lesson arrives. */
+.currentLoading { display: grid; gap: 14px; padding: 4px 0 1px; }
+.currentLoading > span { height: 20px; width: 60%; }
+.currentLoading > span:last-child { height: 24px; width: 40%; }
+/* The way to the lessons stays reachable during a slow load, but does not flash by in a quick one. */
+.current[data-loading] > [data-slot="button"] { animation: appear 1ms linear 700ms backwards; }
+@keyframes appear { from { opacity: 0; } }
 .resume { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; font-size: 14px; color: #526173; }
 .current > [data-slot="button"] { margin-top: 18px; min-height: 46px; }
 .lessons { background: linear-gradient(var(--stage-concept-soft), #fff 56px); border: 1px solid #dce7f8; border-radius: 20px; padding: 18px 22px; min-width: 0; }

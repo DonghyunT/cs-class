@@ -33,6 +33,7 @@ export function SchoolYearsPanel({ uid, hold, onDirtyChange, onEdit }: { uid: st
   const [busy, setBusy] = useState<"save" | "activate" | "view" | null>(null);
   // What went wrong with the form sits under it; what a year's buttons did or could not do sits under the list.
   const [error, setError] = useState("");
+  const [wrongField, setWrongField] = useState<keyof Form | null>(null);
   const [listError, setListError] = useState("");
   const [status, setStatus] = useState("");
   const [confirm, setConfirm] = useState<number | null>(null);
@@ -41,6 +42,7 @@ export function SchoolYearsPanel({ uid, hold, onDirtyChange, onEdit }: { uid: st
   if (!hold && held) setHeld(null);
   const cancel = useRef<HTMLButtonElement>(null);
   const countInput = useRef<HTMLInputElement>(null);
+  const statusLine = useRef<HTMLParagraphElement>(null);
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   useEffect(() => {
@@ -58,21 +60,28 @@ export function SchoolYearsPanel({ uid, hold, onDirtyChange, onEdit }: { uid: st
   const dirty = !sameForm(value, blank);
   useEffect(() => { onDirtyChange(dirty); return () => onDirtyChange(false); }, [dirty, onDirtyChange]);
 
-  function change(key: keyof Form, next: string) { setForm({ ...value, [key]: next.replace(/\D/g, "").slice(0, 4) }); setStatus(""); setError(""); onEdit(); }
-  function startEdit(year: number, grade: number) { setEditing({ year, grade }); setForm(null); setStatus(""); setError(""); setListError(""); onEdit(); requestAnimationFrame(() => countInput.current?.focus()); }
-  function reset() { setEditing(null); setForm(null); setError(""); onEdit(); }
+  function change(key: keyof Form, next: string) { setForm({ ...value, [key]: next.replace(/\D/g, "").slice(0, 4) }); setStatus(""); setError(""); setWrongField(null); onEdit(); }
+  function startEdit(year: number, grade: number) { setEditing({ year, grade }); setForm(null); setStatus(""); setError(""); setWrongField(null); setListError(""); onEdit(); requestAnimationFrame(() => countInput.current?.focus()); }
+  // The button goes away with what it undid, so focus moves to where the next step is.
+  function reset() {
+    const back = editing ? `school-year-edit-${editing.year}-${editing.grade}` : "school-year-year";
+    setEditing(null); setForm(null); setError(""); setWrongField(null); onEdit();
+    requestAnimationFrame(() => document.getElementById(back)?.focus());
+  }
   async function applied(next: SchoolYears, message: string) {
     if (!alive.current) return;
     setData(next); setStatus(message); setError(""); setListError("");
     // The session carries the year looked at and its classes, so the rest of the teacher screens follow at once.
     await refresh();
+    // The pressed button is gone once its year is the one shown or operated: the result takes the focus instead.
+    requestAnimationFrame(() => { if (document.activeElement === document.body) statusLine.current?.focus(); });
   }
   async function save(event: FormEvent) {
     event.preventDefault();
     if (busy || !data) return;
     const numbers = Object.fromEntries(FIELDS.map(({ key }) => [key, Number(value[key])])) as Record<keyof Form, number>;
     const wrong = FIELDS.find(({ key, limits }) => !/^\d+$/.test(value[key]) || numbers[key] < limits[0] || numbers[key] > limits[1]);
-    if (wrong) { setError(`${wrong.topic} ${wrong.limits[0]}부터 ${wrong.limits[1]}까지 넣을 수 있어요.`); return; }
+    if (wrong) { setError(`${wrong.topic} ${wrong.limits[0]}부터 ${wrong.limits[1]}까지 넣을 수 있어요.`); setWrongField(wrong.key); document.getElementById(`school-year-${wrong.key}`)?.focus(); return; }
     if (data.years.some(item => item.year === numbers.year && item.locked)) { setError(`${numbers.year}학년도는 기존 기록이 있어 설정을 바꿀 수 없어요.`); return; }
     if (hold) { setError(""); setHeld("form"); return; }
     setBusy("save"); setError(""); setListError(""); setStatus("");
@@ -112,22 +121,22 @@ export function SchoolYearsPanel({ uid, hold, onDirtyChange, onEdit }: { uid: st
           <div className={styles.yearActions}>
             {!viewing && <Button type="button" variant="outline" aria-disabled={Boolean(busy)} onClick={() => void view(item.year)}>{item.year}학년도 보기</Button>}
             {!active && <Button type="button" variant="outline" aria-disabled={Boolean(busy)} onClick={() => { if (busy) return; if (hold) { setStatus(""); setListError(""); setHeld("list"); } else setConfirm(item.year); }}>{item.year}학년도를 운영 학년도로 바꾸기</Button>}
-            {!item.locked && item.grades.map(grade => <Button key={grade.grade} type="button" variant="ghost" aria-disabled={Boolean(busy)} onClick={() => { if (!busy) startEdit(item.year, grade.grade); }}>{item.year}학년도 {grade.grade}학년 반 수 바꾸기</Button>)}
+            {!item.locked && item.grades.map(grade => <Button key={grade.grade} id={`school-year-edit-${item.year}-${grade.grade}`} type="button" variant="ghost" aria-disabled={Boolean(busy)} onClick={() => { if (!busy) startEdit(item.year, grade.grade); }}>{item.year}학년도 {grade.grade}학년 반 수 바꾸기</Button>)}
           </div>
         </li>;
       })}</ul>
       {(listError || (held === "list" && hold)) && <p className={styles.error} role="alert">{listError || hold}</p>}
-      <p className={styles.status} role="status">{status}</p>
+      <p ref={statusLine} tabIndex={-1} className={styles.status} role="status">{status}</p>
       <form className={styles.yearForm} noValidate onSubmit={event => void save(event)} aria-labelledby="school-year-form-heading">
         <h3 id="school-year-form-heading">{editing ? `${editing.year}학년도 ${editing.grade}학년 반 수 바꾸기` : "새 학년도 준비"}</h3>
         <p id="school-year-form-help">{editing ? "반을 늘리면 빈 반이 더 만들어져요. 학생 계정이 등록된 반과 번호는 줄일 수 없어요." : "학년도와 반 수를 넣으면 빈 반이 만들어져요. 학생 명부는 그 뒤에 등록해요. 반 수는 나중에 바꿀 수 있어요."}</p>
         <div className={styles.yearFields}>{FIELDS.map(({ key, label, limits }) => {
           const fixed = Boolean(editing) && (key === "year" || key === "grade");
-          return <div key={key} className={styles.field}><label htmlFor={`school-year-${key}`}>{label}</label><input ref={key === "classCount" ? countInput : undefined} id={`school-year-${key}`} type="text" inputMode="numeric" autoComplete="off" value={value[key]} readOnly={fixed || Boolean(busy)} onChange={event => change(key, event.target.value)} aria-describedby="school-year-form-help" placeholder={`${limits[0]}~${limits[1]}`} /></div>;
+          return <div key={key} className={styles.field}><label htmlFor={`school-year-${key}`}>{label}</label><input ref={key === "classCount" ? countInput : undefined} id={`school-year-${key}`} type="text" inputMode="numeric" autoComplete="off" value={value[key]} readOnly={fixed || Boolean(busy)} onChange={event => change(key, event.target.value)} aria-invalid={wrongField === key || undefined} aria-describedby={wrongField === key ? "school-year-form-error school-year-form-help" : "school-year-form-help"} placeholder={`${limits[0]}~${limits[1]}`} /></div>;
         })}</div>
         <div className={styles.actions}><Button type="submit" aria-disabled={Boolean(busy)}>{busy === "save" ? "저장 중" : editing ? "반 수 저장" : "학년도 준비"}</Button>{(editing || dirty) && <Button type="button" variant="ghost" aria-disabled={Boolean(busy)} onClick={() => { if (!busy) reset(); }}>{editing ? "취소" : "비우기"}</Button>}</div>
       </form>
-      {(error || (held === "form" && hold)) && <p className={styles.error} role="alert">{error || hold}</p>}
+      {(error || (held === "form" && hold)) && <p id="school-year-form-error" className={styles.error} role="alert">{error || hold}</p>}
       <AlertDialog open={confirm !== null} onOpenChange={next => { if (!next && busy !== "activate") setConfirm(null); }}>
         <AlertDialogContent initialFocus={cancel}>
           <AlertDialogHeader><AlertDialogTitle>운영 학년도를 {confirm}학년도로 바꿀까요?</AlertDialogTitle><AlertDialogDescription>지금 운영 학년도는 {data.activeYear}학년도예요. 바꾸면 {confirm}학년도 학생만 로그인할 수 있고, 접속해 있던 {data.activeYear}학년도 학생은 1분 안에 로그아웃돼요. 학년도별 기록은 그대로 남아 있어서 언제든 다시 바꿀 수 있어요.</AlertDialogDescription></AlertDialogHeader>
