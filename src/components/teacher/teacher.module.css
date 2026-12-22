@@ -3,8 +3,8 @@
 .page button, .dialog button { min-height: 44px; height: auto; font-size: 14px; padding: 10px 14px; white-space: normal; }
 .heading { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 34px; }
 .kicker { color: #376fc8; font-size: 14px; font-weight: 650; margin-bottom: 9px; }
-.heading h1 { margin: 10px 0 12px; font-size: clamp(28px, 3vw, 38px); font-weight: 720; letter-spacing: -.045em; line-height: 1.35; word-break: keep-all; }
-.heading > div > p:last-child, .sectionHeading p { color: #526173; font-size: 15px; line-height: 1.7; }
+.heading h1 { margin: 10px 0 12px; font-size: clamp(28px, 3vw, 36px); font-weight: 720; letter-spacing: -.045em; line-height: 1.35; word-break: keep-all; }
+.heading > div > p:not(.kicker), .sectionHeading p { color: #526173; font-size: 15px; line-height: 1.7; }
 .role { display: inline-flex; align-items: center; gap: 7px; padding: 9px 12px; border-radius: 12px; font-size: 13px; color: #526173; white-space: nowrap; background: #f0f3f7; }
 .lessonPicker, .dialogField { display: grid; gap: 8px; font-size: 14px; font-weight: 600; }
 .page :global([data-slot="select-trigger"]), .dialog :global([data-slot="select-trigger"]) { min-height: 46px; font-size: 15px; font-weight: 500; }
@@ -13,9 +13,6 @@
 .error { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 16px 18px; border: 1px solid #ebcaca; background: #fff6f4; border-radius: 12px; font-size: 14px; color: #8e3333; margin: 16px 0; }
 .error p { flex: 1 1 220px; }
 .error > span { flex-basis: 100%; }
-.notice { display: flex; align-items: flex-start; gap: 9px; background: #eaf2ff; border-radius: 12px; padding: 16px 18px; color: #2e5fab; margin-bottom: 18px; font-size: 14px; line-height: 1.7; }
-.notice svg { flex-shrink: 0; margin-top: 3px; }
-.silentNotice { height: 0; overflow: hidden; }
 .loading { display: grid; justify-items: center; gap: 20px; color: #526173; padding: 90px 20px; font-size: 15px; }
 .loadingBar { width: 120px; height: 8px; border-radius: 10px; background: #eaf2ff; overflow: hidden; }
 .loadingBar::after { content: ""; display: block; width: 45%; height: 100%; border-radius: inherit; background: #376fc8; animation: loading 1.2s ease-in-out infinite alternate; }
@@ -114,8 +111,11 @@
 .table[data-layout="grid"] .stageDetails { justify-content: center; }
 .table[data-layout="grid"] .rowActions { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px; }
 .table[data-layout="grid"] .rowActions button + button { margin-left: 0; }
+/* The three actions fit one line of a card, and the first keeps its width whichever label it has, so cards line up. */
+.page .table[data-layout="grid"] .rowActions button { padding-inline: 6px; }
+.page .table[data-layout="grid"] .rowActions button:first-child:not(:nth-last-child(2)) { min-width: 86px; }
 .empty { display: grid; justify-items: center; text-align: center; gap: 13px; padding: 54px 22px; background: white; border: 1px solid #e3e8ef; border-radius: 22px; color: #526173; }
-.empty h3 { color: #202b3a; font-size: 18px; font-weight: 650; }
+.empty :is(h2, h3) { color: #202b3a; font-size: 18px; font-weight: 650; }
 .empty p { font-size: 14px; line-height: 1.7; }
 .listFooter { display: flex; justify-content: space-between; gap: 16px; color: #526173; font-size: 12px; line-height: 1.7; padding: 15px 2px; }
 .offList { margin-top: 4px; border: 1px dashed #cfd5df; border-radius: 16px; background: #f8f9fc; padding: 4px 16px; }
@@ -246,7 +246,7 @@
 @media (max-width: 600px) {
   .heading { margin-bottom: 24px; }
   .heading h1 { font-size: 28px; }
-  .heading > div > p:last-child { font-size: 14px; }
+  .heading > div > p:not(.kicker) { font-size: 14px; }
   .currentLesson { padding: 26px; gap: 0; border-radius: 24px; }
   .heroArt { display: none; }
   .currentCopy h2 { font-size: 27px; }
@@ -285,7 +285,7 @@
 .submissionItem > summary::before { content: "▸" / ""; width: 14px; color: #376fc8; }
 .submissionItem[open] > summary::before { content: "▾" / ""; }
 .bulkPick { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 6px; max-height: 50vh; overflow: auto; margin: 0; padding: 2px; border: 0; }
-.bulkPick label { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 44px; padding: 6px 10px; border: 1px solid #e3e8ef; border-radius: 10px; font-variant-numeric: tabular-nums; cursor: pointer; }
+.bulkPick label { display: flex; flex-wrap: wrap; align-items: center; align-content: start; gap: 4px 8px; min-height: 44px; padding: 9px 10px; border: 1px solid #e3e8ef; border-radius: 10px; font-variant-numeric: tabular-nums; cursor: pointer; }
 .bulkPick input { width: 18px; height: 18px; accent-color: #376fc8; }
 .bulkPick small { flex-basis: 100%; color: #a84f2a; font-size: 12px; }
 .bulkScroll { max-height: 45vh; overflow: auto; }

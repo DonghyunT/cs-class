@@ -106,6 +106,7 @@ export function AppShell({
     finally { setReturning(false); }
   }
   const home = teacher ? "/teacher" : "/student";
+  const initial = session?.nickname?.slice(0, 1) || (teacher ? "T" : session?.studentId?.slice(-2));
   const classLink = (href: string) => teacher && teacherClassId ? `${href}?${new URLSearchParams({ classId: teacherClassId })}` : href;
   return (
     <SessionAccess teacher={teacher}>
@@ -160,8 +161,8 @@ export function AppShell({
           <nav aria-label="교실 메뉴">
             <Link
               ref={dashboardLink}
-              className={path === home ? styles.active : ""}
-              aria-current={path === home ? "page" : undefined}
+              className={path === home || path === `${home}/schedule` ? styles.active : ""}
+              aria-current={path === home ? "page" : path === `${home}/schedule` ? "true" : undefined}
               href={classLink(home)}
               onClick={closeNav}
             >
@@ -184,7 +185,7 @@ export function AppShell({
             <Link className={path === `${home}/settings` ? styles.active : ""} aria-current={path === `${home}/settings` ? "page" : undefined} href={classLink(`${home}/settings`)} onClick={closeNav}><Settings size={19} />설정</Link>
           </nav>
           <div className={styles.sidebarBottom}>
-            <Link href={classLink(`${home}/settings`)} className={styles.sidebarProfile} onClick={closeNav}><span className={styles.profileAvatar}>{session?.nickname?.slice(0, 1) || (teacher ? "T" : session?.studentId?.slice(-2))}</span><span><strong>{session?.nickname || (teacher ? session?.role === "instructor" ? "강사님" : "선생님" : `${session?.studentId} 학생`)}</strong><small>{teacher ? "나의 프로필" : `${session?.studentId} · ${classLabel(session?.classId ?? "")}`}</small></span><Settings size={15} aria-hidden="true" /></Link>
+            <Link href={classLink(`${home}/settings`)} className={styles.sidebarProfile} onClick={closeNav}><span className={styles.profileAvatar}>{initial}</span><span><strong>{session?.nickname || (teacher ? session?.role === "instructor" ? "강사님" : "선생님" : `${session?.studentId} 학생`)}</strong><small>{teacher ? "나의 프로필" : `${session?.studentId} · ${classLabel(session?.classId ?? "")}`}</small></span><Settings size={15} aria-hidden="true" /></Link>
             <Link href="/" className={styles.sidebarHome} onClick={closeNav}>
               <PanelLeftClose size={16} /> 공개 홈 둘러보기
             </Link>
@@ -221,9 +222,7 @@ export function AppShell({
               </span>
             </div>
             <div className={styles.accountActions}>
-              <span className={styles.userAvatar}>
-                {teacher ? "T" : session?.studentId?.slice(-2)}
-              </span>
+              <span className={styles.userAvatar}>{initial}</span>
               <span className={styles.userName}>
                 {session?.nickname || (teacher
                   ? session?.role === "instructor"

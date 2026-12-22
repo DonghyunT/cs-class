@@ -97,7 +97,7 @@ test("2027학년도 학생은 강좌 카드와 강좌별 수업 목록을 보고
   await expect(first.getByRole("link")).toHaveText("이어하기");
   await expect(second).toContainText("수업 1/2개 완료");
   await expect(second).toContainText("강좌 진도율 50%");
-  await expect(second).toContainText("이어갈 수업: 알고리즘 설계");
+  await expect(second).toContainText("시작할 수업: 알고리즘 설계");
   await expect(second.getByRole("link")).toHaveText("시작하기");
   await expect(second.getByRole("link")).toHaveAttribute("href", "/classroom/review-sandwich?from=dashboard");
   // December of the year before is the first term, so nothing is folded away yet.
@@ -262,7 +262,7 @@ test("2027학년도 수행평가는 포트폴리오·온라인 시험 탭을 나
     await portfolioTab.focus();
     await page.keyboard.press("ArrowRight");
     await expect(examTab).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByRole("heading", { name: "온라인 시험(회차별) 기능은 준비 중이에요." })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "온라인 시험 (회차별) 기능은 준비 중이에요." })).toBeVisible();
     await page.keyboard.press("ArrowLeft");
     await expect(portfolioTab).toHaveAttribute("aria-selected", "true");
     await expect(table).toBeVisible();

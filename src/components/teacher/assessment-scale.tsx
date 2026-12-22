@@ -91,7 +91,7 @@ export function ScaleEditorDialog({ year, course, current, returnFocus, onSave, 
     <Dialog open onOpenChange={(next) => { if (!next && !pending.current) onClose(); }}>
       <DialogContent className={`${teacher.dialog} ${styles.scaleDialog}`} initialFocus={maxInput} finalFocus={returnFocus}>
         <DialogHeader>
-          <DialogTitle>{course.name} 배점 설정</DialogTitle>
+          <DialogTitle>{course.name} {current ? "배점 수정" : "배점 설정"}</DialogTitle>
           <DialogDescription>
             {year}학년도 모든 반의 {course.name} 강좌에 함께 적용돼요. 100%일 때만 만점이고, 모자란 비율만큼 구간마다 감점해요.
           </DialogDescription>

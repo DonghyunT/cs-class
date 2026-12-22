@@ -27,7 +27,7 @@ function useCourses(data: StudentDashboard | null) {
 function CourseRing({ name, percent }: { name: string; percent: number }) {
   const length = 2 * Math.PI * 78;
   return <div className={styles.courseRing} role="img" aria-label={`${name} 강좌 진도 ${percent}%`}>
-    <svg viewBox="0 0 180 180" aria-hidden="true"><circle cx="90" cy="90" r="78" /><circle cx="90" cy="90" r="78" transform="rotate(-90 90 90)" strokeDasharray={`${percent / 100 * length} ${length}`} data-fill="true" /></svg>
+    <svg viewBox="0 0 180 180" aria-hidden="true"><circle cx="90" cy="90" r="78" />{percent > 0 && <circle cx="90" cy="90" r="78" transform="rotate(-90 90 90)" strokeDasharray={`${percent / 100 * length} ${length}`} data-fill={percent === 100 ? "done" : "part"} />}</svg>
     <div aria-hidden="true"><strong>{percent}<small>%</small></strong><span>강좌 진도</span></div>
   </div>;
 }
@@ -50,9 +50,9 @@ export function LearningOverview({ data, loading, error }: { data: StudentDashbo
   return <section className={styles.overview} aria-labelledby="learning-overview-heading" aria-describedby="learning-overview-scope">
     <div className={styles.current} data-loading={waiting || undefined}>
       <span className={styles.eyebrow}><BookOpen size={17} aria-hidden="true" />{data?.classroom.name && `${data.classroom.name} · `}이번 수업</span>
-      <h3 id="current-heading">{current?.title ?? (waiting ? "이번 수업을 확인하고 있어요." : !data && error ? "이번 수업을 확인하지 못했어요." : "다음 수업을 기다리고 있어요.")}</h3>
+      <h2 id="current-heading">{current?.title ?? (waiting ? "이번 수업을 확인하고 있어요." : !data && error ? "이번 수업을 확인하지 못했어요." : "다음 수업을 기다리고 있어요.")}</h2>
       {waiting ? <div className={styles.currentLoading} aria-hidden="true"><Skeleton /><Skeleton /></div> : <p>{current?.description ?? "열린 수업에서 먼저 학습해도 좋아요."}</p>}
-      {current && <div className={styles.resume}><LearningStatus lesson={current} work={work} /><span>{resumeLabelFor(current, work)}</span></div>}
+      {current && <div className={styles.resume}><LearningStatus lesson={current} work={work} />{label === "이어하기" && <span>{resumeLabelFor(current, work)}</span>}</div>}
       <Button nativeButton={false} aria-label={current && `${label} · ${current.title}`} render={<Link href={current ? `/classroom/${current.id}?from=dashboard` : "/student/lessons"} />}>{label}<ArrowRight size={17} aria-hidden="true" /></Button>
     </div>
     {courses ? <div className={styles.summary}>
@@ -81,7 +81,7 @@ function CourseCard({ item, data, current }: { item: CourseProgress; data: Stude
     <div className={styles.courseHeading}><div>{current && <span className={styles.currentBadge}>지금</span>}<h3 id={`course-${course.id}`}>{course.name}</h3></div><span>수업 {item.done}/{item.lessons.length}개 완료</span></div>
     {/* The number is the value; the bar only pictures it. */}
     <div className={styles.courseMeter}><span aria-hidden="true"><span style={{ width: `${item.percent}%` }} /></span><strong><span className="sr-only">강좌 진도율 </span>{item.percent}%</strong></div>
-    <p className={styles.courseNext}>{item.allDone ? "열린 수업을 모두 완료했어요." : <>이어갈 수업: <b>{next.title}</b>{status === "in-progress" && ` · 남은 활동: ${remainingFor(next, work).join(" · ")}`}</>}</p>
+    <p className={styles.courseNext}>{item.allDone ? "열린 수업을 모두 완료했어요." : <>{status === "not-started" ? "시작할" : "이어갈"} 수업: <b>{next.title}</b>{status === "in-progress" && ` · 남은 활동: ${remainingFor(next, work).join(" · ")}`}</>}</p>
     <Link className={styles.lessonLink} href={`/classroom/${next.id}?from=dashboard`} aria-label={`${enter} · ${next.title}`} title={`${next.title} · ${resumeLabelFor(next, work)}`}>{enter}<ArrowRight size={15} aria-hidden="true" /></Link>
   </article>;
 }

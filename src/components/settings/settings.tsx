@@ -113,7 +113,7 @@ function Settings({ session }: { session: Session }) {
     finally { sending.current = false; if (alive.current) setBusy(null); }
   }
   return <div className={styles.page}>
-    <header className={styles.heading}><span>{session.role === "student" ? "학생" : session.role === "instructor" ? "관리자" : "선생님"} 설정</span><h1>{session.role === "teacher" ? "내 계정과 학년도를 관리해요." : "내 계정을 관리해요."}</h1><p>{accountLabel && `${accountLabel} · `}{session.role === "teacher" ? "닉네임과 비밀번호, 학년도, 강사 담당 반을 관리할 수 있어요." : "닉네임과 비밀번호를 관리할 수 있어요."} 계정과 학습 기록은 그대로 유지돼요.</p></header>
+    <header className={styles.heading}><span>{session.role === "student" ? "학생" : session.role === "instructor" ? "강사" : "선생님"} 설정</span><h1>{session.role === "teacher" ? "내 계정과 학년도를 관리해요." : "내 계정을 관리해요."}</h1><p>{accountLabel && `${accountLabel} · `}{session.role === "teacher" ? "닉네임과 비밀번호, 학년도, 강사 담당 반을 관리할 수 있어요." : "닉네임과 비밀번호를 관리할 수 있어요."} 계정과 학습 기록은 그대로 유지돼요.</p></header>
     {guardError && <p className={styles.error} role="alert">{guardError}</p>}
     {loadError ? <div className={styles.error} role="alert"><p>{loadError}</p><Button variant="outline" onClick={() => setAttempt(value => value + 1)}>다시 불러오기</Button></div> : !profile && <LoadingState>계정 설정을 확인하고 있어요.</LoadingState>}
     {profile && <div className={styles.panels}>

@@ -226,6 +226,8 @@ test("좁은 학생 행은 요약·상세를 분리하고 대화상자/화면 �
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(toggle).toBeFocused(); await expect(viewer).toBeVisible();
   await viewer.click();
+  // Where the actions are always in view, using one leaves the row folded.
+  await expect(row).toHaveAttribute("data-expanded", "false");
   await page.setViewportSize({ width: 390, height: 900 });
   await page.keyboard.press("Escape"); await expect(viewer).toBeFocused();
   for (const width of [320, 768, 1180, 1440]) {
@@ -390,7 +392,8 @@ test("임시 비밀번호 일괄 발급은 미설정 학생만 고르고 최근 
   });
   await syntheticRows(page, "normal", students);
   await page.getByRole("button", { name: "임시 비밀번호 한꺼번에 발급", exact: true }).click();
-  const dialog = page.getByRole("dialog");
+  // By name: the toast that follows is a dialog too.
+  const dialog = page.getByRole("dialog", { name: /임시 비밀번호 한꺼번에 발급$/ });
   await expect(dialog.getByRole("checkbox")).toHaveCount(3);
   await expect(dialog.getByRole("checkbox", { name: /20182/ })).not.toBeChecked();
   await dialog.getByRole("button", { name: "2명 발급하기", exact: true }).click();

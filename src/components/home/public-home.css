@@ -413,9 +413,6 @@
   .footer-signature > span:first-child {
     font-size: 33px;
   }
-  .footer-signature > span:last-child {
-    font-size: 10px;
-  }
   .footer-signature,
   .footer-privacy {
     grid-column: 1;
@@ -428,7 +425,6 @@
     grid-column: 2;
     grid-row: 2;
     align-self: center;
-    font-size: 10px;
   }
   .footer-top {
     grid-column: 2;

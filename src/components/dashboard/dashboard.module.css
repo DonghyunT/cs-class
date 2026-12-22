@@ -80,7 +80,7 @@
 .addTodo > label { display: block; color: #526173; font-size: 13px; margin-bottom: 8px; }
 .addTodo > div { display: flex; gap: 8px; }
 .addTodo button { flex-shrink: 0; }
-.inlineEdit { flex: 1; min-width: 0; display: flex; gap: 6px; flex-wrap: wrap; }
+.inlineEdit { flex: 1; min-width: 0; display: flex; gap: 10px; flex-wrap: wrap; }
 .inlineEdit > input { flex: 1 1 100%; }
 .saveStatus { margin: 12px 0 0; color: #526173; font-size: 12px; min-height: 21px; }
 .error { background: #fff6f4; border: 1px solid #ebcaca; color: #8e3333; border-radius: 12px; padding: 14px; margin: 14px 0; font-size: 14px; overflow-wrap: anywhere; }
