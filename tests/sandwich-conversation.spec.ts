@@ -133,7 +133,17 @@ test("기본 폭에서 시작하고 실행 기록·보조 도구·새 레시피�
   await expect(consolePanel.getByRole("button", { name: "새 레시피", exact: true })).toBeEnabled();
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: testInfo.outputPath("practice-wide-controls.png"), fullPage: true });
-  await consolePanel.getByRole("button", { name: "새 레시피", exact: true }).click();
+  // Starting over throws the commands away, so it asks first; cancelling keeps them.
+  const restart = consolePanel.getByRole("button", { name: "새 레시피", exact: true }), confirm = page.getByRole("alertdialog", { name: "새 레시피를 시작할까요?" });
+  await restart.click();
+  await expect(confirm.getByRole("button", { name: "취소", exact: true })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(confirm).toBeHidden();
+  await expect(restart).toBeFocused();
+  await expect(page.getByRole("region", { name: "로봇과의 대화", exact: true }).locator('[data-command-id]')).toHaveCount(1);
+  await restart.click();
+  await confirm.getByRole("button", { name: "새로 시작", exact: true }).click();
+  await expect(confirm).toBeHidden();
   await expect(page.getByLabel("자연어 명령")).toBeFocused();
   await page.getByText("단계 바꾸기", { exact: true }).click();
   await page.getByRole("tab", { name: /개념/ }).click();
@@ -315,6 +325,7 @@ test("명령과 로봇 응답이 시간순으로 이어지고 읽던 위치·초
   await page.evaluate(() => window.scrollTo(0, document.querySelector('[aria-label="샌드위치 로봇의 주방"]')!.getBoundingClientRect().top + scrollY - 90));
   await page.screenshot({ path: testInfo.outputPath("conversation.png") });
   await page.getByRole("button", { name: "새 레시피", exact: true }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "새로 시작", exact: true }).click();
   await expect(turns).toHaveCount(0);
   await expect(feed).not.toContainText("합성 연결 실패");
   await expect(feed).not.toContainText("알아서 샌드위치를 만들어");

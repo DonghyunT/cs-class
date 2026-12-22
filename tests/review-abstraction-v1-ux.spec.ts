@@ -24,7 +24,7 @@ async function openWorkbook(page: import("@playwright/test").Page, step = 2, top
   expect((await page.request.post(`/api/classroom/work/${id}`, { headers, data: { revision: work.revision, draft: work.draft } })).ok()).toBe(true);
   if (fields.tutorialDone === false) await db.collection("csWork").doc(`student-20101__${id}`).update({ submission: { id: "legacy-submission", order: [], submittedAt: 1, reviewProject: { ...work.draft.reviewProject, current: "제출한 현재 상태", plans: ["제출한 실천 계획"] } } });
   await page.goto(`/classroom/${id}`);
-  if (fields.tutorialDone !== false) await expect(page.getByText(`Step ${step}/4 · 나의 문제 해결 워크북`, { exact: false })).toBeVisible();
+  if (fields.tutorialDone !== false) await expect(page.getByText(`${step}/4단계 · 나의 문제 해결 워크북`, { exact: false })).toBeVisible();
 }
 
 async function moveTo(page: import("@playwright/test").Page, from: number, to: number) {

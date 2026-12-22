@@ -124,4 +124,4 @@
 @container (max-width: 520px) { .timeline { flex-direction: column; } .timeline .op { font-size: 0; } .timeline .op::after { content: "↓"; font-size: 22px; } .timelineStep, .robotTags { width: 100%; max-width: 100%; } }
 /* lc1 needs about 466px in one row (314 + 18 + 20 + 18 + 96); narrower, stack it as capture, ↓, triangle. */
 @container (max-width: 479px) { .capture + .op { flex-basis: 100%; font-size: 0; text-align: center; } .capture + .op::after { content: "↓"; font-size: 22px; } }
-@media (max-width: 600px) { .visual { padding: 16px 12px; } .card { min-width: 0; flex: 1 1 130px; } }
+@media (max-width: 600px) { .row { gap: 4px; } .row .tile { min-width: 38px; padding: 0 8px; font-size: 18px; } .row .op { font-size: 18px; } .visual { padding: 16px 12px; } .card { min-width: 0; flex: 1 1 130px; } }

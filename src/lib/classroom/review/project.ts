@@ -72,6 +72,7 @@ export function frozenReviewProject(project: ReviewProject, missionId?: string):
   if (snapshot.type === "abstraction" && project.type === "abstraction") return { ...snapshot, adopted: structuredClone(project.adopted) };
   return snapshot.type === "flowchart" && snapshot.mission === "free" && project.type === "flowchart" ? { ...snapshot, nodes: structuredClone(project.nodes), edges: structuredClone(project.edges), pan: { ...project.pan } } : structuredClone(snapshot);
 }
+const emptyFields = (fields: [label: string, filled: boolean][]) => `아직 비어 있는 칸을 채워 주세요: ${fields.filter(([, filled]) => !filled).map(([label]) => label).join(" · ")}`;
 export function basicReviewCheck(project: ReviewProject, missionId?: string) {
   if (project.type === "festival") {
     const passed = project.endingOutcome !== null;
@@ -82,8 +83,10 @@ export function basicReviewCheck(project: ReviewProject, missionId?: string) {
     return { passed: run.state.completed && run.review.isFlawless, message: run.state.completed ? run.review.review : "아직 샌드위치가 완성되지 않았어요. 실행 기록에서 마지막으로 성공한 단계를 보고, 그다음 명령을 이어서 내려 주세요." };
   }
   if (project.type === "abstraction") {
-    const passed = [project.current, project.goal].every(value => value.trim()) && [project.conditions, project.core, project.plans].every(values => values.some(value => value.trim()));
-    return { passed, message: passed ? "필수 작성 내용을 확인했어요. 처방전을 제출하거나 AI와 더 다듬을 수 있어요." : "현재 상태·목표·조건·핵심 요소·해결 계획을 채워 주세요." };
+    const some = (values: string[]) => values.some(value => value.trim());
+    const fields: [string, boolean][] = [["현재 상태", some([project.current])], ["목표 상태", some([project.goal])], ["조건", some(project.conditions)], ["핵심 요소", some(project.core)], ["해결 계획", some(project.plans)]];
+    const passed = fields.every(([, filled]) => filled);
+    return { passed, message: passed ? "필수 작성 내용을 확인했어요. 처방전을 제출하거나 AI와 더 다듬을 수 있어요." : emptyFields(fields) };
   }
   if (missionId && missionId !== "free") {
     const mission = missions.find(item => String(item.id) === missionId);
@@ -93,6 +96,8 @@ export function basicReviewCheck(project: ReviewProject, missionId?: string) {
   const graph = validateFlowGraph(project.nodes, project.edges.map(edge => ({ ...edge, fromPort: edge.label === "예" ? "yes" : edge.label === "아니오" ? "no" : "out" })));
   const labels = project.edges.every(edge => project.nodes.find(node => node.id === edge.from)?.shape === "decision" ? edge.label !== "" : edge.label === "");
   const activity = project.nodes.some(node => node.shape === "io" || node.shape === "process");
-  const complete = !!project.current.trim() && !!project.goal.trim() && project.conditions.some(value => value.trim()) && project.cards.length > 0 && project.cards.every(card => card.text.trim() && (card.type === "sequence" || (card.yes.trim() && (card.type === "loop" || card.no.trim()))));
-  return { passed: graph.valid && labels && activity && complete, message: !graph.valid ? graph.issues.map((issue: { message: string }) => issue.message).join(" ") : !labels ? "예·아니오는 판단 기호의 연결에만 붙여 주세요." : !activity ? "활동을 나타내는 입출력이나 처리 기호를 연결해 주세요." : complete ? "기본 구조를 확인했어요. AI가 계획과 연결 흐름을 비교해요." : "현재 상태·목표·조건과 자연어 기획서를 채워 주세요." };
+  const planned = project.cards.length > 0 && project.cards.every(card => card.text.trim() && (card.type === "sequence" || (card.yes.trim() && (card.type === "loop" || card.no.trim()))));
+  const fields: [string, boolean][] = [["현재 상태", !!project.current.trim()], ["목표 상태", !!project.goal.trim()], ["조건", project.conditions.some(value => value.trim())], ["자연어 기획서", planned]];
+  const complete = fields.every(([, filled]) => filled);
+  return { passed: graph.valid && labels && activity && complete, message: !graph.valid ? graph.issues.map((issue: { message: string }) => issue.message).join(" ") : !labels ? "예·아니오는 판단 기호의 연결에만 붙여 주세요." : !activity ? "활동을 나타내는 입출력이나 처리 기호를 연결해 주세요." : complete ? "기본 구조를 확인했어요. AI가 계획과 연결 흐름을 비교해요." : emptyFields(fields) };
 }

@@ -37,7 +37,7 @@ export function LessonQuizPanel({ lesson, controller, mode, locked, actionLocked
       <nav className={styles.learningNav} aria-label="퀴즈 문항 목록">{quizQuestions.map((question) => {
         const number = lesson.quiz.indexOf(question) + 1;
         const state = work.quizRoundGraded ? work.quizFeedback[question.id]?.correct ? "해결" : "재도전" : draft.quizAnswers[question.id] ? "답변" : "미답변";
-        return <button key={question.id} type="button" disabled={locked} aria-label={`문제 ${number} · ${state}`} aria-current={quizQuestion.id === question.id ? "step" : undefined} onClick={() => moveQuestion(question.id)}>{number}<span>{state}</span></button>;
+        return <button key={question.id} type="button" disabled={locked} aria-label={`문제 ${number} · ${state}`} aria-current={quizQuestion.id === question.id ? "step" : undefined} data-state={state} onClick={() => moveQuestion(question.id)}>{number}<span>{state === "해결" ? <Check size={14} aria-hidden="true" /> : state === "재도전" && <RotateCcw size={14} aria-hidden="true" />}{state}</span></button>;
       })}</nav>
     </div>
     {quizQuestion && <>

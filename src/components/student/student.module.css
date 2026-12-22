@@ -158,7 +158,8 @@
 .learningNav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px;padding:6px;border-radius:14px;background:#f3f6fa}
 .learningNav>button{display:flex;align-items:center;gap:8px;min-height:44px;min-width:44px;border:1px solid transparent;border-radius:10px;padding:10px 14px;background:transparent;color:#465b78;font-size:16px;text-align:left}
 .learningNav>button[aria-current="step"]{background:#eaf2ff;border-color:#376fc8;color:#28548e;font-weight:650}
-.learningNav>button>span{font-size:14px}
+.learningNav>button>span{display:inline-flex;align-items:center;gap:3px;font-size:14px}
+.learningNav>button[data-state="해결"]>span{color:#1d6b5a}.learningNav>button[data-state="재도전"]>span{color:#9a4a1f}
 .experienceBlock{margin:24px 0}.experienceBlock:first-child{margin-top:0}
 .experienceHeading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
 .experienceHeading strong{font-size:14px;color:#526173}
