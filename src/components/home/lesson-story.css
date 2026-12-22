@@ -35,7 +35,7 @@
 }
 .story-number > span {
   font-size: 13px;
-  color: #7a8798;
+  color: #626c80;
 }
 .story-copy h2 {
   font-size: clamp(32px, 3vw, 44px);
@@ -138,7 +138,7 @@
   min-height: 52px;
   padding: 12px 22px;
   border-bottom: 1px solid #edf0f5;
-  color: #748093;
+  color: #626c80;
   font-size: 12px;
 }
 .window-dots {
@@ -220,7 +220,7 @@
 .landing-badge {
   display: inline-flex;
   background: #eaf2ff;
-  color: var(--landing-blue);
+  color: #2e5fab;
   padding: 4px 9px;
   border-radius: 6px;
   font-size: 12px;
@@ -298,7 +298,7 @@
   min-height: 40px;
   padding: 10px 22px;
   font-size: 11px;
-  color: #718096;
+  color: #596779;
   background: #f8fafc;
   border-top: 1px solid #eff2f7;
 }
@@ -417,8 +417,13 @@
   border-color: #9db7df;
   color: var(--landing-blue);
 }
+.quiz-options button[aria-pressed="true"][data-correct="false"] {
+  background: var(--warm-surface);
+  border-color: var(--warm-border);
+  color: var(--warm-foreground);
+}
 .choice-number {
-  color: #8491a2;
+  color: #626c80;
   font-size: 12px;
 }
 .choice-mark {
@@ -557,7 +562,7 @@
   min-height: 57px;
   font-size: 13px;
   font-weight: 600;
-  color: #68768b;
+  color: #55637a;
   border-radius: 11px;
   transition:
     color 180ms,
@@ -567,7 +572,6 @@
 .story-tabs button > span {
   font-size: 10px;
   font-weight: 500;
-  opacity: 0.7;
 }
 .story-tabs button[aria-selected="true"] {
   background: #fff;

@@ -249,13 +249,13 @@ test("0%는 실제 값과 별도의 짧은 시작 표시를 유지하고 100%는
     await expect(overview.getByRole("tooltip")).toHaveCount(0);
     await expect(legend).toBeFocused();
   }
-  await expect(overview.getByRole("button", { name: "수업 시작", exact: true })).toHaveText("시작하기");
+  await expect(overview.getByRole("button", { name: `시작하기 · ${programming.title}`, exact: true })).toHaveText("시작하기");
   const lessonRow = page.getByRole("region", { name: "수업별 학습 진도", exact: true }).getByRole("article", { name: programming.title, exact: true });
   await expect(lessonRow.getByRole("link")).toHaveText("시작하기");
   await overview.screenshot({ path: testInfo.outputPath("activity-ring-zero.png") });
   await page.goto("/student/lessons");
   const course = page.getByRole("article", { name: programming.title, exact: true });
-  await expect(course.getByRole("button", { name: "수업 시작", exact: true })).toHaveText("시작하기");
+  await expect(course.getByRole("button", { name: `시작하기 · ${programming.title}`, exact: true })).toHaveText("시작하기");
   await page.getByRole("button", { name: "격자 보기", exact: true }).click();
   await expect(course.locator("svg [data-stage]")).toHaveCount(3);
   await expect(course.locator("svg path[stroke-dasharray]")).toHaveCount(0);
@@ -438,7 +438,7 @@ test("수업 목록·격자 전환에서 필터·현재 수업 순서·복습 �
   await expect(cards).toHaveCount(1 + reviews.length);
   await expect(programRing).toHaveAttribute("aria-valuenow", "28");
   await page.unroute(studentEndpoint);
-  const resume = programCard.getByRole("button", { name: "이어하기", exact: true });
+  const resume = programCard.getByRole("button", { name: `이어하기 · ${programming.title}`, exact: true });
   await expect(resume).toHaveAttribute("href", `/classroom/${programming.id}?from=lessons`);
   await resume.focus();
   await resume.press("Enter");
@@ -473,7 +473,7 @@ test("초안·검증은 집계하지 않고 제출 후 수정 완료를 유지�
   await expectProgress(page, "1/14", 8);
   await page.setViewportSize({ width: 320, height: 720 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  const continuation = page.getByRole("button", { name: "이어하기", exact: true }).first();
+  const continuation = page.getByRole("button", { name: `이어하기 · ${programming.title}`, exact: true }).first();
   await page.getByRole("button", { name: "수업 새로고침", exact: true }).focus();
   for (let index = 0; index < 20 && !await continuation.evaluate(element => element === document.activeElement); index++) await page.keyboard.press("Tab");
   await expect(continuation).toBeFocused();
@@ -502,15 +502,15 @@ test("followup45-home: 390×720에서 미지정·시작·이어하기를 먼저 
   resumed.updatedAt = 1_700_000_000_000;
   const fixtures = [
     { id: "unassigned", lessons: [programming], current: null, label: "열린 수업 보기", work: {}, regular: true },
-    { id: "start", lessons: [programming], current: programming.id, label: "수업 시작", work: {}, regular: true },
+    { id: "start", lessons: [programming], current: programming.id, label: "시작하기", work: {}, regular: true },
     { id: "resume", lessons: [programming], current: programming.id, label: "이어하기", work: { [programming.id]: resumed }, regular: true },
     { id: "empty", lessons: [], current: null, label: "열린 수업 보기", work: {}, regular: false },
-    { id: "review-only", lessons: [review], current: review.id, label: "수업 시작", work: {}, regular: false },
+    { id: "review-only", lessons: [review], current: review.id, label: "시작하기", work: {}, regular: false },
   ];
   for (const fixture of fixtures) await test.step(fixture.id, async () => {
     await showDashboardFixture(page, fixture.lessons, fixture.current, fixture.work);
     const overview = progressRegion(page);
-    const enter = overview.getByRole("button", { name: fixture.label, exact: true });
+    const enter = overview.getByRole("button", { name: fixture.current ? `${fixture.label} · ${fixture.lessons[0].title}` : fixture.label, exact: true });
     await expectMobileCurrentFirst(page);
     const box = (await enter.boundingBox())!;
     expect(box.y).toBeGreaterThanOrEqual(0);
@@ -556,7 +556,7 @@ test("comments-layout/followup45-home: 반응형 경계에서 카드 높이·원
   await showDashboardFixture(page, [programming], programming.id, { [programming.id]: work });
   await expectProgress(page, "1/14", 6);
   const overview = progressRegion(page);
-  const enter = overview.getByRole("button", { name: "이어하기", exact: true });
+  const enter = overview.getByRole("button", { name: `이어하기 · ${programming.title}`, exact: true });
   const ring = overview.locator("svg").filter({ has: page.locator("[data-stage]") });
   const bar = overview.getByRole("progressbar", { name: "전체 필수 활동 완료율", exact: true });
   const legends = ["개념", "퀴즈", "실습"].map(stage => overview.getByRole("button", { name: new RegExp(`^${stage} 진도:`) }));
@@ -617,7 +617,7 @@ test("followup45-home: 긴 제목과 낮은 창은 글자를 자르지 않고 �
   await showDashboardFixture(page, [longLesson], longLesson.id);
   const overview = progressRegion(page);
   const heading = overview.getByRole("heading", { name: longLesson.title, exact: true });
-  const enter = overview.getByRole("button", { name: "수업 시작", exact: true });
+  const enter = overview.getByRole("button", { name: `시작하기 · ${longLesson.title}`, exact: true });
   for (const viewport of [{ width: 320, height: 720 }, { width: 390, height: 480 }]) {
     await page.setViewportSize(viewport);
     await expectMobileCurrentFirst(page);
@@ -688,7 +688,7 @@ test("첫 조회는 초점을 유지하며 대기·실패의 가짜 0%와 재조
     mode = "live";
     await page.getByRole("button", { name: "수업 다시 불러오기", exact: true }).click();
     await expectProgress(page, "1/14", 8);
-    const savedEnter = await progressRegion(page).getByRole("button", { name: "이어하기", exact: true }).elementHandle();
+    const savedEnter = await progressRegion(page).getByRole("button", { name: `이어하기 · ${programming.title}`, exact: true }).elementHandle();
     const savedRing = await progressRegion(page).getByRole("progressbar").elementHandle();
     mode = "failed";
     const refresh = page.getByRole("button", { name: "수업 새로고침", exact: true });

@@ -30,7 +30,9 @@ function entryContent(raw: string) {
 // Opening a mission shows its starter project; that alone is not an edit.
 const starterContent = Object.fromEntries(PROGRAMMING_MISSIONS.map(({ id }) => [id, programmingContent(missionStarter(id))]));
 
-function content(draft: WorkDraft) {
+type WorkContent = { programming?: { reflection: string; projects: Record<string, unknown> }; entryProject?: unknown; reviewProject?: unknown };
+// What the student made, without where they were looking.
+export function workContent(draft: WorkDraft): WorkContent {
   const next: Record<string, unknown> = { ...draft }; delete next.stage;
   if (draft.entryProject) next.entryProject = entryContent(draft.entryProject);
   if (draft.programming) {
@@ -52,6 +54,11 @@ function content(draft: WorkDraft) {
   return next;
 }
 
+// Firestore can reorder maps, so two equal values can arrive with their keys in another order.
+export const stableJson = (data: unknown) => JSON.stringify(data, (_, value) => value && typeof value === "object" && !Array.isArray(value)
+  ? Object.fromEntries(Object.keys(value).sort().map(key => [key, value[key]]))
+  : value);
+
 export function sameWorkContent(a: WorkDraft, b: WorkDraft) {
-  return JSON.stringify(content(a)) === JSON.stringify(content(b));
+  return JSON.stringify(workContent(a)) === JSON.stringify(workContent(b));
 }

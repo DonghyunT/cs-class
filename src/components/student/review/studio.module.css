@@ -117,7 +117,7 @@
 .studio .card[data-structure=selection] { border-color:#fde68a; background:#fffbeb; }
 .studio .card[data-structure=loop] { border-color:#a7f3d0; background:#ecfdf5; }
 .inspector { border:1px solid #e2e8f0; border-radius:14px; padding:12px; background:#f8fafc; }
-.inspector summary { display:flex; align-items:center; cursor:pointer; font-size:14px; font-weight:700; }
+.inspector summary { align-content:center; cursor:pointer; font-size:14px; font-weight:700; }
 .inspector[open] > :not(summary) { margin-top:14px; }
 @media (max-width:1000px) { .freeColumns { grid-template-columns:minmax(240px,4fr) minmax(300px,8fr); } .freePalette { grid-column:1/-1; grid-row:1; display:flex!important; flex-wrap:wrap; align-items:center; } .freePalette .symbolBlock { min-width:100px; } }
 @media (max-width:800px) { .freeColumns { grid-template-columns:1fr; } .studio .planner { max-height:none; } }

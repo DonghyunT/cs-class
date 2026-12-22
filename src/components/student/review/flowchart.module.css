@@ -22,7 +22,7 @@
 .puzzleColumns { display:grid; grid-template-columns:minmax(200px,3fr) minmax(0,6fr) minmax(230px,3fr); gap:20px; align-items:start; }
 .puzzlePalette,.puzzleCanvas,.puzzleExecution,.diagnosis { min-width:0; border:1px solid #e2e8f0; border-radius:18px; background:#fff; }
 .puzzlePalette { display:grid; gap:16px; padding:20px; }
-.puzzlePalette > small,.puzzleExecution > small { color:#94a3b8; font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; }
+.puzzlePalette > small,.puzzleExecution > small { color:#5b6b82; font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; }
 .puzzlePalette > p { color:#64748b; font-size:12px; }
 .palette { display:grid; gap:8px; padding:4px 0; }
 .symbolBlock { position:relative; display:block; min-height:56px; padding:10px 14px; border:2.5px solid #3b82f6; border-radius:8px; background:#eff6ff; color:#1e3a8a; font-size:13px; font-weight:800; text-align:center; overflow-wrap:anywhere; cursor:grab; box-shadow:0 4px 12px rgb(59 130 246 / .1); }
@@ -38,7 +38,7 @@
 .puzzlePalette details[open] { display:grid; gap:12px; }
 .puzzleCanvas { padding:16px; }
 .puzzleCanvas > header,.guideCanvas > header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; }
-.puzzleCanvas > header small { font-size:11px; font-weight:800; color:#818cf8; }
+.puzzleCanvas > header small { font-size:11px; font-weight:800; color:#4f46e5; }
 .missionDescription { padding:12px 14px; margin-bottom:12px !important; border-left:3px solid #818cf8; border-radius:8px; background:#f5f3ff; color:#4338ca; font-size:13px; }
 .puzzleCanvas [data-flow-toolbar] { padding:0 0 8px; }
 .puzzleCanvas [aria-label="실제 순서도 연결"] { height:auto; flex:1; min-height:0; }
@@ -53,8 +53,8 @@
 .runControls { display:flex; flex-wrap:wrap; align-items:center; gap:5px; }
 .runControls > span { font-size:11px; font-weight:700; color:#64748b; white-space:nowrap; }
 .runControls :global([data-slot=button]) { min-height:34px; padding:5px 8px; font-size:12px; border-radius:8px; white-space:nowrap; }
-.runButton:global([data-slot=button]) { padding:7px 12px; color:#fff; background:#10b981; box-shadow:0 3px 10px rgb(16 185 129 / .2); }
-.runButton:global([data-slot=button]):hover { background:#059669; }
+.runButton:global([data-slot=button]) { padding:7px 12px; color:#fff; background:#047857; box-shadow:0 3px 10px rgb(16 185 129 / .2); }
+.runButton:global([data-slot=button]):hover { background:#065f46; }
 .speed { display:flex; align-items:center; min-width:0; }
 .speed select { max-width:135px; min-height:34px; padding:4px 6px; border:1px solid #e2e8f0; border-radius:8px; color:#64748b; background:#f8fafc; font-size:11px; }
 .speedChip:global([data-slot=button]) { min-width:44px; color:#4338ca; background:#eef2ff; font-weight:800; }
@@ -67,7 +67,7 @@
 .variablePanel { display:flex; flex-direction:column; min-height:0; flex:0 1 42%; background:#fff; }
 .variablePanel > h4 { flex-shrink:0; padding:8px 10px; border-bottom:1px solid #e2e8f0; color:#334155; }
 .variableValues { min-height:60px; max-height:200px; overflow:auto; }
-.variableEmpty { padding:14px 10px; color:#94a3b8; font-size:11px; }
+.variableEmpty { padding:14px 10px; color:#5b6b82; font-size:11px; }
 .variables { width:100%; table-layout:fixed; border-collapse:collapse; background:#fff; font-size:11px; overflow-wrap:anywhere; }
 .variables :is(th,td) { padding:6px 4px; border-bottom:1px solid #e2e8f0; text-align:left; }
 .variables thead th { position:sticky; top:0; background:#f8fafc; color:#64748b; font-weight:700; }
@@ -147,7 +147,7 @@
 .guideWorkspace[data-planner-collapsed=true] .planner > header { padding:10px 7px; }
 .paletteRail { display:flex; flex-direction:column; align-items:stretch; gap:6px; padding:6px; border-right:1px solid #e2e8f0; background:#fff; min-width:0; min-height:0; overflow:auto; }
 .paletteRail > h3 { flex-shrink:0; text-align:center; font-size:12px; color:#64748b; }
-.paletteRail > p,.paletteRail > small { color:#94a3b8; font-size:10px; line-height:1.6; text-align:center; }
+.paletteRail > p,.paletteRail > small { color:#5b6b82; font-size:10px; line-height:1.6; text-align:center; }
 .paletteRail > button { display:flex; flex-shrink:0; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-height:60px; padding:4px 0; border:0; border-radius:10px; background:transparent; color:#475569; font-size:11px; font-weight:700; cursor:grab; }
 .paletteRail > button:active { cursor:grabbing; }
 .paletteRail > button:hover { background:#f1f5f9; }

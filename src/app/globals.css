@@ -32,6 +32,10 @@
   --radius-xl: 18px;
   --radius-2xl: 24px;
 }
+/* Focus lands on the content area after a move; the area itself needs no ring. */
+#main-content:focus {
+  outline: none;
+}
 :root {
   --background: #fff;
   --card: #fff;

@@ -4,7 +4,7 @@ import { useRef, useState, type FormEvent, type RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { SCALE_LIMITS, scoreOn, validateScale } from "@/lib/classroom/assessment";
+import { SCALE_LIMITS, scaleProblem, scoreOn } from "@/lib/classroom/assessment";
 import type { Course } from "@/lib/classroom/curriculum";
 import type { StoredScale } from "@/lib/classroom/types";
 import teacher from "./teacher.module.css";
@@ -51,8 +51,8 @@ export function ScaleEditorDialog({ year, course, current, returnFocus, onSave, 
     deduct: parseInteger(fields.deduct),
     floor: parseInteger(fields.floor),
   };
-  const validationError = validateScale(parsed);
-  const candidate = validationError ? null : (parsed as StoredScale);
+  const problem = scaleProblem(parsed);
+  const candidate = problem ? null : (parsed as StoredScale);
   const unchanged = !!candidate && !!current
     && candidate.max === current.max
     && candidate.step === current.step
@@ -109,14 +109,16 @@ export function ScaleEditorDialog({ year, course, current, returnFocus, onSave, 
                   autoComplete="off"
                   value={fields[key]}
                   disabled={busy}
+                  aria-invalid={problem?.key === key || undefined}
+                  aria-describedby={problem?.key === key ? "scale-problem" : undefined}
                   placeholder={`${limits[0]}~${limits[1]}`}
                   onChange={(event) => change(key, event.target.value)}
                 />
               </div>
             ))}
           </div>
-          {validationError ? (
-            <p className={styles.scaleValidation} role="status">{validationError}</p>
+          {problem ? (
+            <p id="scale-problem" className={styles.scaleValidation} role="status">{problem.message}</p>
           ) : candidate && (
             <div className={styles.scalePreview} aria-live="polite">
               <div className={styles.scalePreviewHead}>

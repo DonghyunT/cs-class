@@ -82,8 +82,8 @@ export function TodoList({ uid }: { uid: string }) {
         <label htmlFor="new-todo">할 일 추가</label><div><input id="new-todo" ref={input} autoComplete="off" maxLength={180} placeholder="기억해 둘 일을 적어 보세요" value={text} onChange={(event) => setText(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && composing(event)) event.preventDefault(); }} />
           <Button type="submit" variant="outline" disabled={!text.trim() || !!list.error || !!list.loadError || list.items.length >= PLANNER_LIMIT}><Plus size={16} aria-hidden="true" />추가</Button></div>
       </form>
-      {list.items.length >= PLANNER_LIMIT && <p className={styles.muted}>파일럿은 할 일 {PLANNER_LIMIT}개까지 저장해요. 필요 없는 항목을 지워 주세요.</p>}
-      {list.error && <div className={styles.error} role="alert"><p>{list.error} 텍스트·체크·삭제 의도를 보관하고 있어요. 재시도하면 같은 항목에는 내 변경을 적용하고 다른 항목은 유지해요.</p><Button variant="outline" onClick={() => void list.retry()}>최신 기록에 내 변경 재시도</Button></div>}
+      {list.items.length >= PLANNER_LIMIT && <p className={styles.muted}>할 일은 {PLANNER_LIMIT}개까지 저장할 수 있어요. 필요 없는 항목을 지워 주세요.</p>}
+      {list.error && <div className={styles.error} role="alert"><p>{list.error} 바꾼 내용은 이 화면에 남아 있어요. 다시 저장하면 내가 바꾼 항목만 저장하고 다른 항목은 그대로 둬요.</p><Button variant="outline" onClick={() => void list.retry()}>바꾼 내용 다시 저장</Button></div>}
       <p className={styles.saveStatus} role="status">{list.saving ? "저장 중이에요. 다른 할 일도 정리해 보세요." : list.error ? "아직 저장하지 못했어요." : list.loadError ? "마지막 조회 자료 · 최신 기록 확인 필요" : list.saved ? "저장 완료" : "Enter로 추가·수정, Esc로 편집 취소"}</p>
     </>}
   </section>;

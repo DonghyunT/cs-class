@@ -86,6 +86,11 @@ test("개념·오답 재도전·순서 실습·제출 후 수정과 재접속", 
   await expect(page.getByRole("tab", { name: "실습 0%" })).toBeVisible();
   await page.getByRole("button", { name: "작품 제출", exact: true }).click();
   await expect(page.getByRole("tab", { name: "실습 100%" })).toBeVisible();
+  // With the practice done too, the quiz result no longer sends the student there as the next step.
+  await page.getByRole("button", { name: "계속 둘러보기", exact: true }).click();
+  await page.getByRole("tab", { name: /^퀴즈/ }).click();
+  await expect(page.getByRole("button", { name: "실습으로 이동" })).toHaveCount(0);
+  await page.getByRole("tab", { name: /^실습/ }).click();
   await page.getByRole("button", { name: "시작 아래로 이동", exact: true }).click();
   await expect(page.getByRole("button", { name: "수정한 작품 제출" })).toBeDisabled();
   await expect(page.getByRole("tab", { name: "실습 100%" })).toBeVisible();
@@ -207,10 +212,13 @@ test("두 탭 저장 충돌은 현재 입력을 유지하고 명시적으로 해
   await expect(other.getByRole("main").getByRole("alert")).toContainText("저장 기록이 서로 달라요");
   await expect(other.getByRole("radio", { name: "물을 적당히 준비한다" })).toBeChecked();
   await other.getByRole("button", { name: "서버 기록과 비교" }).click();
-  await expect(other.getByRole("region", { name: "저장 충돌 비교" })).toContainText("컵에 물을 200mL 따른다");
+  const comparison = other.getByRole("region", { name: "저장 충돌 비교" });
+  await expect(comparison).toContainText("컵에 물을 200mL 따른다");
+  await expect(comparison.getByRole("listitem")).toHaveCount(2); // Only the answer that differs, once a side.
   const resolvedSave = answerSaved(other, "vague");
   await other.getByRole("button", { name: "현재 입력을 새 버전으로 저장" }).click();
   const resolvedRecord = await (await resolvedSave).json();
+  await expect(other.locator("#stage-heading-concept")).toBeFocused(); // The pressed button is gone with its panel.
   expect(resolvedRecord.draft.conceptAnswers.algorithm).toBe("vague");
   expect(resolvedRecord.revision).toBeGreaterThan(firstRecord.revision);
   await expect(other.getByText("저장 완료", { exact: true })).toBeVisible();

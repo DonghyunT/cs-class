@@ -42,9 +42,11 @@ div.summary { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .remaining li { padding: 0; background: none; }
 /* Compact like the read-only chips they replace; teacher.module.css gives page buttons 44px, so these selectors carry the frame class. */
 .tableScroll .lessonChip, .tableScroll .excusedChip { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 4px 9px; border: 1px solid transparent; border-radius: 8px; background-color: #f0f3f7; color: #526173; font: inherit; font-size: 12px; line-height: 1.4; white-space: nowrap; cursor: pointer; }
-.lessonChip:hover { border-color: #c9d5e6; background: #e9eef5; }
+/* A past year only shows the chips, so they do not answer the pointer. */
+.tableScroll :is(.lessonChip, .excusedChip):disabled { cursor: default; }
+.lessonChip:enabled:hover { border-color: #c9d5e6; background: #e9eef5; }
 .tableScroll .excusedChip { padding-left: 5px; border: 1px dashed #d4cbe9; background-color: transparent; color: #5a4d80; }
-.excusedChip:hover { border-color: #b9abdc; }
+.excusedChip:enabled:hover { border-color: #b9abdc; }
 .lessonChip:focus-visible, .excusedChip:focus-visible { outline: 3px solid #376fc8; outline-offset: 2px; }
 .lessonChip[data-popup-open], .excusedChip[data-popup-open] { border-color: #83a9f5; box-shadow: 0 0 0 2px #dbe7fd; }
 .excusedBadge { padding: 1px 6px; border-radius: 6px; background: #ebe5f7; color: #5a4d80; font-size: 11px; font-weight: 700; }
@@ -71,7 +73,7 @@ div.summary { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .memo input::placeholder { color: #8a95a5; }
 .memo input:focus-visible { outline: 3px solid #376fc8; outline-offset: 2px; }
 .preview { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; margin: 0 0 14px; padding: 10px 12px; border-radius: 12px; background: #f6f8fb; color: #3b4757; font-size: 13px; font-variant-numeric: tabular-nums; }
-.preview s { color: #8a95a5; }
+.preview s { color: #626c80; }
 .editorActions { display: flex; justify-content: flex-end; gap: 8px; }
 .editor [role="alert"] { margin: 0 0 12px; }
 /* Toolbar dialog for one lesson and many students. */
@@ -91,7 +93,7 @@ div.summary { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .studentList .savedTag { padding: 2px 7px; border-radius: 6px; background: #ebe5f7; color: #5a4d80; font-weight: 600; }
 .bulkReason { display: grid; }
 .log { border-top: 1px solid #eef1f5; padding-top: 12px; }
-.log summary { display: flex; align-items: center; min-height: 40px; color: #3b4757; font-size: 14px; font-weight: 650; cursor: pointer; }
+.log summary { align-content: center; min-height: 40px; color: #3b4757; font-size: 14px; font-weight: 650; cursor: pointer; }
 .log summary:focus-visible { outline: 3px solid #376fc8; outline-offset: 2px; border-radius: 6px; }
 .log ul { display: grid; max-height: 220px; overflow-y: auto; margin: 4px 0 0; padding: 0; list-style: none; }
 .log li { display: grid; grid-template-columns: 128px minmax(64px, auto) 1fr auto; gap: 2px 10px; padding: 7px 0; color: #526173; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
@@ -112,6 +114,7 @@ div.summary { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .scaleField label { font-size: 14px; font-weight: 650; color: #202b3a; }
 .scaleField small { color: #526173; font-weight: 450; }
 .scaleField input { width: 100%; min-width: 0; min-height: 44px; padding: 8px 12px; border: 1px solid #cbd6e5; border-radius: 10px; font: inherit; font-size: 15px; font-variant-numeric: tabular-nums; color: #202b3a; background: white; }
+.scaleField input[aria-invalid] { border-color: #c0392b; }
 .scaleField input:focus-visible { outline: 3px solid #376fc8; outline-offset: 2px; }
 .scaleValidation { margin: 0; padding: 10px 12px; border-radius: 10px; background: #fff6f4; color: #8e3333; font-size: 13px; line-height: 1.6; }
 .scalePreview { display: grid; gap: 10px; padding: 12px 14px; border: 1px solid #e3e8ef; border-radius: 12px; background: #f6f8fb; }
@@ -137,6 +140,7 @@ div.summary { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .legend { align-items: flex-start; }
   .studentList label { grid-template-columns: 20px 1fr auto; }
   .studentList label > span { grid-column: 2 / -1; grid-row: 2; }
+  .studentList small { white-space: normal; text-align: right; }
   .log li { grid-template-columns: 1fr auto; }
   .log li > span:first-child { grid-column: 1 / -1; color: #667182; font-size: 12px; }
   .bulkFooter > span { width: 100%; margin-right: 0; }

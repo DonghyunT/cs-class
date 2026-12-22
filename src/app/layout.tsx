@@ -10,7 +10,7 @@ const pretendard = localFont({
   variable: "--font-pretendard",
 });
 export const metadata: Metadata = {
-  title: "CS Class · 즐거운 정보 교실",
+  title: { default: "CS Class · 즐거운 정보 교실", template: "%s · CS Class" },
   description: "생각하고, 시도하고, 발견하는 즐거운 정보 교실",
   robots: { index: false, follow: false },
 };

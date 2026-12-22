@@ -101,7 +101,7 @@ export function ManageLessons({ classroom, lessons, onSaved, onLock, onRefresh, 
       {error && <p role="alert" className={styles.dialogError}>{error}</p>}
       {conflict && <Button variant="outline" disabled={reloading} onClick={() => void refreshSettings()}>{reloading ? "확인 중…" : "최신 설정 확인 후 다시 적용"}</Button>}
       {refreshed && <p role="status" className={styles.dialogNote}>최신 공개 목록을 반영했어요. 선택한 이번 수업을 확인하고 다시 저장해 주세요.</p>}
-      <DialogFooter><Button variant="outline" disabled={saving || reloading} onClick={close}>취소</Button><Button disabled={saving || reloading || conflict} onClick={() => void save()}>{saving ? "저장 중…" : "설정 저장"}</Button></DialogFooter>
+      <DialogFooter className={styles.stickyFooter}><span>{[newlyOpened.length && `공개 ${newlyOpened.length}개`, closing.length && `닫기 ${closing.length}개`].filter(Boolean).join(" · ")}</span><Button variant="outline" disabled={saving || reloading} onClick={close}>취소</Button><Button disabled={saving || reloading || conflict} onClick={() => void save()}>{saving ? "저장 중…" : "설정 저장"}</Button></DialogFooter>
     </DialogContent>
   </Dialog>;
 }
@@ -220,7 +220,7 @@ export function BulkIssuePasswords({ classroomName, students, checkedAt, onLock,
         : <><p role="status" className={styles.dialogNote}>{running ? `발급 중 ${results.length}/${selected.size}명` : `${done.length}명 발급 · ${results.length - done.length}명 건너뜀`}{done[0]?.expiresAt && ` · ${expiry(done[0].expiresAt)}까지 사용 가능`}</p>
           <div className={styles.bulkScroll}><table className={styles.bulkResult}><thead><tr><th scope="col">학번</th><th scope="col">임시 비밀번호</th></tr></thead><tbody>{results.map(item => <tr key={item.uid}><th scope="row">{item.studentId}</th><td>{item.password ? <code>{shown ? item.password : "••••••••"}</code> : <span className={styles.dialogError}>{item.error}</span>}</td></tr>)}</tbody></table></div>
           {done.length > 0 && createPortal(<div className={styles.printSlips} aria-hidden="true">{done.map(item => <div key={item.uid}><strong>{classroomName} · {item.studentId}</strong><code>{item.password}</code><small>{expiry(item.expiresAt!)}까지 · 처음 로그인하면 내 비밀번호로 바꿔요.</small></div>)}</div>, document.body)}</>}
-      {leaveBlocked && <p role="alert" className={styles.dialogError}>{running ? "발급이 끝날 때까지 이 화면에 머물러 주세요." : "임시 비밀번호를 전달한 뒤 `전달 완료`로 창을 닫아 주세요."}</p>}
+      {leaveBlocked && <p role="alert" className={styles.dialogError}>{running ? "발급이 끝날 때까지 이 화면에 머물러 주세요." : "임시 비밀번호를 전달한 뒤 ‘전달 완료’로 창을 닫아 주세요."}</p>}
       <DialogFooter>{!results ? <><Button variant="outline" onClick={onClose}>취소</Button><Button disabled={!selected.size} onClick={() => void issue()}>{selected.size}명 발급하기</Button></> : <><Button variant="outline" disabled={running || !done.length} aria-pressed={shown} onClick={() => setShown(value => !value)}>{shown ? "비밀번호 숨기기" : "비밀번호 보이기"}</Button><Button variant="outline" disabled={running || !done.length} onClick={() => window.print()}>쪽지 인쇄</Button><Button disabled={running} onClick={onClose}>전달 완료</Button></>}</DialogFooter>
     </DialogContent>
   </Dialog>;

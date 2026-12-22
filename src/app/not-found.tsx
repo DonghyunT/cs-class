@@ -1,6 +1,9 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Brand } from "@/components/visuals";
+
+export const metadata: Metadata = { title: "페이지를 찾을 수 없어요" };
 
 export default function NotFound() {
   return <main id="main-content" className="flex min-h-dvh flex-col items-center justify-center gap-6 p-8 text-center">

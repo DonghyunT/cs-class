@@ -18,7 +18,7 @@
 .heading time { display: inline-flex; align-items: center; gap: 8px; color: #385477; font-size: 13px; font-weight: 600; white-space: nowrap; padding: 8px 12px; border: 1px solid #e3e8ef; border-radius: 999px; background: #fff; }
 .heading time svg { color: #376fc8; }
 .heading > svg { color: #376fc8; width: 32px; height: 32px; flex-shrink: 0; }
-.eyebrow { color: #376fc8; font-size: 13px; font-weight: 650; display: flex; gap: 8px; align-items: center; }
+.eyebrow { color: #2e5fab; font-size: 13px; font-weight: 650; display: flex; gap: 8px; align-items: center; }
 .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 22px; }
 .classPicker { display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 600; min-width: 0; }
 .page input, .panel input { color: #202b3a; background: white; border: 1px solid #d1d9e5; border-radius: 10px; min-width: 0; min-height: 44px; padding: 10px 12px; font: inherit; width: 100%; }

@@ -30,7 +30,7 @@
   min-width: 145px;
   padding: 10px 20px;
   border-radius: 10px;
-  color: #68768b;
+  color: #596779;
   font-size: 14px;
   font-weight: 600;
   transition: background 200ms;
@@ -127,7 +127,7 @@
 }
 .class-choices button[aria-pressed="true"] {
   background: #eaf2ff;
-  color: #376fc8;
+  color: #2e5fab;
 }
 .teacher-example > p {
   display: flex;

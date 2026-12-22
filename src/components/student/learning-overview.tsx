@@ -45,14 +45,15 @@ export function LearningOverview({ data, loading, error }: { data: StudentDashbo
   const total = stages.reduce((sum, part) => sum + part.total, 0);
   const current = data?.lessons.find(lesson => lesson.id === data.classroom.currentLessonId);
   const work = current ? data!.work[current.id] : undefined;
-  const label = current ? progressFor(current, work).status === "completed" ? "다시 보기" : work?.updatedAt ? "이어하기" : "수업 시작" : "열린 수업 보기";
+  const label = current ? progressFor(current, work).status === "completed" ? "다시 보기" : work?.updatedAt ? "이어하기" : "시작하기" : "열린 수업 보기";
+  const waiting = !data && loading && !error;
   return <section className={styles.overview} aria-labelledby="learning-overview-heading" aria-describedby="learning-overview-scope">
-    <div className={styles.current}>
+    <div className={styles.current} data-loading={waiting || undefined}>
       <span className={styles.eyebrow}><BookOpen size={17} aria-hidden="true" />{data?.classroom.name && `${data.classroom.name} · `}이번 수업</span>
-      <h3 id="current-heading">{current?.title ?? (!data && loading && !error ? "이번 수업을 확인하고 있어요." : !data && error ? "이번 수업을 확인하지 못했어요." : "다음 수업을 기다리고 있어요.")}</h3>
-      <p>{current?.description ?? "열린 수업에서 먼저 학습해도 좋아요."}</p>
+      <h3 id="current-heading">{current?.title ?? (waiting ? "이번 수업을 확인하고 있어요." : !data && error ? "이번 수업을 확인하지 못했어요." : "다음 수업을 기다리고 있어요.")}</h3>
+      {waiting ? <div className={styles.currentLoading} aria-hidden="true"><Skeleton /><Skeleton /></div> : <p>{current?.description ?? "열린 수업에서 먼저 학습해도 좋아요."}</p>}
       {current && <div className={styles.resume}><LearningStatus lesson={current} work={work} /><span>{resumeLabelFor(current, work)}</span></div>}
-      <Button nativeButton={false} aria-label={label} render={<Link href={current ? `/classroom/${current.id}?from=dashboard` : "/student/lessons"} />}>{label === "수업 시작" ? "시작하기" : label}<ArrowRight size={17} aria-hidden="true" /></Button>
+      <Button nativeButton={false} aria-label={current && `${label} · ${current.title}`} render={<Link href={current ? `/classroom/${current.id}?from=dashboard` : "/student/lessons"} />}>{label}<ArrowRight size={17} aria-hidden="true" /></Button>
     </div>
     {courses ? <div className={styles.summary}>
       <h2 id="learning-overview-heading">지금 배우는 강좌</h2>
@@ -75,12 +76,13 @@ export function LearningOverview({ data, loading, error }: { data: StudentDashbo
 
 function CourseCard({ item, data, current }: { item: CourseProgress; data: StudentDashboard; current: boolean }) {
   const { course, next } = item, work = data.work[next.id], status = progressFor(next, work).status;
+  const enter = item.allDone ? "다시 보기" : work?.updatedAt ? "이어하기" : "시작하기";
   return <article className={styles.course} data-done={item.allDone} aria-labelledby={`course-${course.id}`}>
     <div className={styles.courseHeading}><div>{current && <span className={styles.currentBadge}>지금</span>}<h3 id={`course-${course.id}`}>{course.name}</h3></div><span>수업 {item.done}/{item.lessons.length}개 완료</span></div>
     {/* The number is the value; the bar only pictures it. */}
     <div className={styles.courseMeter}><span aria-hidden="true"><span style={{ width: `${item.percent}%` }} /></span><strong><span className="sr-only">강좌 진도율 </span>{item.percent}%</strong></div>
     <p className={styles.courseNext}>{item.allDone ? "열린 수업을 모두 완료했어요." : <>이어갈 수업: <b>{next.title}</b>{status === "in-progress" && ` · 남은 활동: ${remainingFor(next, work).join(" · ")}`}</>}</p>
-    <Link className={styles.lessonLink} href={`/classroom/${next.id}?from=dashboard`} aria-label={`${next.title} · ${resumeLabelFor(next, work)}`} title={`${next.title} · ${resumeLabelFor(next, work)}`}>{item.allDone ? "다시 보기" : work?.updatedAt ? "이어하기" : "시작하기"}<ArrowRight size={15} aria-hidden="true" /></Link>
+    <Link className={styles.lessonLink} href={`/classroom/${next.id}?from=dashboard`} aria-label={`${enter} · ${next.title}`} title={`${next.title} · ${resumeLabelFor(next, work)}`}>{enter}<ArrowRight size={15} aria-hidden="true" /></Link>
   </article>;
 }
 function StudentCourseProgress({ data, loading, courses }: { data: StudentDashboard | null; loading: boolean; courses: CourseProgress[] }) {
@@ -108,11 +110,11 @@ function StudentLessonCards({ data, loading }: { data: StudentDashboard | null; 
     {loading && !data && <div className={styles.loading} aria-hidden="true"><Skeleton /><Skeleton /><Skeleton /></div>}
     {!loading && !data && <p className={styles.empty}>수업 기록을 확인하면 진도가 보여요.</p>}
     {data && !lessons.length && <p className={styles.empty}>정규 수업이 열리면 단계별 진도가 보여요.</p>}
-    {lessons.map(lesson => { const work = data!.work[lesson.id], status = progressFor(lesson, work).status, remaining = remainingFor(lesson, work); return <article key={lesson.id} className={styles.lesson} data-status={status} aria-labelledby={`progress-${lesson.id}`}>
+    {lessons.map(lesson => { const work = data!.work[lesson.id], status = progressFor(lesson, work).status, remaining = remainingFor(lesson, work), enter = status === "completed" ? "다시 보기" : work?.updatedAt ? "이어하기" : "시작하기"; return <article key={lesson.id} className={styles.lesson} data-status={status} aria-labelledby={`progress-${lesson.id}`}>
       <div className={styles.lessonHeading}><div>{lesson.id === data!.classroom.currentLessonId && <span className={styles.currentBadge}>이번</span>}<h3 id={`progress-${lesson.id}`} title={lesson.title}>{lesson.title}</h3></div><LearningStatus lesson={lesson} work={data!.work[lesson.id]} /></div>
       <div className={styles.lessonProgress}><ProgressSummary lesson={lesson} work={data!.work[lesson.id]} /></div>
       {status === "in-progress" && <p className={styles.remaining}>남은 활동: {remaining.join(" · ")}</p>}
-      <Link className={styles.lessonLink} href={`/classroom/${lesson.id}?from=dashboard`} aria-label={`${lesson.title} · ${resumeLabelFor(lesson, data!.work[lesson.id])}`} title={resumeLabelFor(lesson, data!.work[lesson.id])}>{status === "completed" ? "다시 보기" : work?.updatedAt ? "이어하기" : "시작하기"}<ArrowRight size={15} aria-hidden="true" /></Link>
+      <Link className={styles.lessonLink} href={`/classroom/${lesson.id}?from=dashboard`} aria-label={`${enter} · ${lesson.title}`} title={resumeLabelFor(lesson, work)}>{enter}<ArrowRight size={15} aria-hidden="true" /></Link>
     </article>; })}
     {data?.lessons.some(lesson => lesson.mode === "review") && <Link className={styles.reviewLink} href="/student/lessons">선택 복습 수업 둘러보기<ArrowRight size={15} aria-hidden="true" /></Link>}
   </section>;

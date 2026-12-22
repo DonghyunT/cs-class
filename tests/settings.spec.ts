@@ -193,7 +193,12 @@ test("비밀번호 오류 입력 보존·변경 성공 후 입력 비우기와 �
   await panel.getByLabel("새 비밀번호 확인", { exact: true }).fill(newPassword);
   await panel.getByRole("button", { name: "변경", exact: true }).click();
   await expect(panel.getByRole("alert")).toContainText("현재 비밀번호");
-  await expect(panel.getByLabel("현재 비밀번호", { exact: true })).toHaveValue(wrongPassword);
+  const current = panel.getByLabel("현재 비밀번호", { exact: true });
+  await expect(current).toHaveValue(wrongPassword);
+  // The message belongs to the field it is about, which takes the focus.
+  await expect(current).toBeFocused();
+  await expect(current).toHaveAccessibleDescription(/^현재 비밀번호를 확인해 주세요\./);
+  await expect(panel.locator("[aria-invalid]")).toHaveCount(1);
   for (const label of ["새 비밀번호", "새 비밀번호 확인"]) await expect(panel.getByLabel(label, { exact: true })).toHaveValue(newPassword);
   await expect(page).toHaveURL(/\/student\/settings$/);
   await panel.getByLabel("현재 비밀번호", { exact: true }).fill(studentPassword);

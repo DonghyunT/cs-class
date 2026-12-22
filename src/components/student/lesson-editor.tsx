@@ -1,6 +1,5 @@
 "use client";
 
-import { assembledIds } from "@/lib/classroom/assemble";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { ArrowRight, ArrowDown, ArrowUp, BookOpen, Check, CheckCircle2, Layers3, Send } from "lucide-react";
 import { Toast } from "@base-ui/react/toast";
@@ -8,12 +7,12 @@ import { Button } from "@/components/ui/button";
 import { SuccessToasts } from "@/components/ui/toast";
 import type { WorkController, LessonMode } from "./work-controller";
 import { practiceMatches, progressFor, shownQuizIds, stagesOf } from "@/lib/classroom/progress";
-import type { Lesson, Question, Stage, Work, WorkAction, WorkDraft } from "@/lib/classroom/types";
+import type { Lesson, Stage, Work, WorkAction } from "@/lib/classroom/types";
 import { LearningStatus } from "./progress-summary";
 import { EntryPracticeWorkspace } from "./entry-practice-workspace";
 import type { EntryExport } from "./read-editor-draft";
 import { ProgrammingLearningStage, hasCustomLearning } from "./programming-lesson";
-import { missionsFor, parseProgrammingProject } from "@/lib/classroom/programming-entry";
+import { missionsFor } from "@/lib/classroom/programming-entry";
 import { isReviewType } from "@/lib/classroom/review/project";
 import { Sandwich } from "./review/sandwich";
 import { Abstraction } from "./review/abstraction";
@@ -26,26 +25,19 @@ import type { LessonOrigin } from "./lesson-shell";
 import { PracticeGuidance } from "./practice-guidance";
 import { CompletionBanner, CompletionCelebration } from "./lesson-complete";
 import { badgeTitle, lessonBadgesFor, type BadgeId } from "@/lib/classroom/achievements";
+import { draftDifferences, STAGE_LABELS } from "./draft-differences";
 import { LessonConceptPanel } from "./lesson-concept-panel";
 import { LessonQuizPanel } from "./lesson-quiz-panel";
 
-const stages = [{ id: "concept", label: "개념", icon: BookOpen }, { id: "quiz", label: "퀴즈", icon: CheckCircle2 }, { id: "practice", label: "실습", icon: Layers3 }] as const;
+const stages = [{ id: "concept", label: STAGE_LABELS.concept, icon: BookOpen }, { id: "quiz", label: STAGE_LABELS.quiz, icon: CheckCircle2 }, { id: "practice", label: STAGE_LABELS.practice, icon: Layers3 }] as const;
 const timeLabel = (time: number) => new Intl.DateTimeFormat("ko-KR", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(time);
 
 export type LessonFrame = { stage: Stage; saveLabel: string; save?: () => Promise<boolean>; saveDisabled?: boolean; learningStatus: ReactNode; navigation: ReactNode; focusRequest: { id: string | readonly string[]; preventScroll?: boolean } | null };
 
 export type WorkspaceView = { returnOrigin: LessonOrigin; workspaceWide: boolean; practiceFocused: boolean; onPracticeFocusedChange: (focused: boolean) => void; onWorkspaceWideChange: (wide: boolean) => void; onWorkspaceStageChange: (stage: Stage) => void };
 
-function DraftComparison({ lesson, draft }: { lesson: Lesson; draft: WorkDraft }) {
-  const label = (question: Question, answer?: string) => question.assemble && answer ? `블록 ${assembledIds(answer).length}개 조립` : question.options.find((option) => option.id === answer)?.label ?? "미응답";
-  return <ul className={styles.comparisonList}>
-    <li><strong>이어갈 단계</strong>{stages.find((stage) => stage.id === draft.stage)?.label}</li>
-    {lesson.concepts.map((concept, i) => <li key={concept.id}><strong>개념 {i + 1}</strong>{label(concept.question, draft.conceptAnswers[concept.id])}</li>)}
-    {lesson.quiz.map((question, i) => <li key={question.id}><strong>퀴즈 {i + 1}</strong>{label(question, draft.quizAnswers[question.id])}</li>)}
-    {lesson.practice.type === "programming" && missionsFor(lesson.id).map((mission) => <li key={mission.id}><strong>{mission.title}</strong>{draft.programming?.projects[mission.id] ? `${parseProgrammingProject(draft.programming.projects[mission.id])?.order.length ?? 0}개 블록` : "아직 시작하지 않았어요"}</li>)}
-    {draft.reviewProject && <li><strong>{lesson.mode === "review" ? "복습 작품" : "실습 작품"}</strong>{draft.reviewProject.type === "sandwich" ? `${draft.reviewProject.commands.length}개 명령 · 작성 중: ${draft.reviewProject.input}` : draft.reviewProject.type === "abstraction" ? `${draft.reviewProject.current} → ${draft.reviewProject.goal}` : draft.reviewProject.type === "festival" ? `하트 ${draft.reviewProject.totalHearts}/${draft.reviewProject.maxHearts}개` : `${draft.reviewProject.nodes.length}개 기호 · ${draft.reviewProject.edges.length}개 연결`}</li>}
-    <li><strong>{lesson.practice.type === "entryjs" ? "엔트리 블록" : "실습 순서"}</strong>{lesson.practice.type === "entryjs" ? `${draft.practiceOrder.length}개 블록 조립됨` : draft.practiceOrder.map((id) => lesson.practice.blocks.find((block) => block.id === id)?.label).filter(Boolean).join(" → ")}</li>
-  </ul>;
+function DraftComparison({ rows, side }: { rows: ReturnType<typeof draftDifferences>; side: "mine" | "saved" }) {
+  return <ul className={styles.comparisonList}>{rows.map((row) => <li key={row.id}><strong>{row.name}</strong><span>{row[side]}{row.sameText && " · 자세한 내용이 달라요"}</span></li>)}</ul>;
 }
 
 // Keep the editor independent of its presentation snapshots: header updates never recreate its controller or iframe.
@@ -127,6 +119,14 @@ export const LessonEditor = memo(function LessonEditor({ lesson, initial, contro
       setFocusRequest({ id: movedMission ? `stage-heading-${current.stage}` : focusId });
     } else setFocusRequest({ id: "work-action-error" });
   }
+  // The pressed button can leave with its panel. Only a focus lost that way moves on: to the panel that is
+  // still there, or else to the stage. A student who went on typing keeps their place.
+  async function recoverSave(attempt: Promise<unknown>) {
+    await attempt;
+    requestAnimationFrame(() => {
+      if (document.activeElement === document.body) setFocusRequest({ id: ["work-save-error", `stage-heading-${controller.getDraft().stage}`] });
+    });
+  }
   async function recoverAction(resend = false) {
     const action = controller.actionFailure?.action;
     if (!action || !await controller.recoverAction(resend)) return;
@@ -167,10 +167,11 @@ export const LessonEditor = memo(function LessonEditor({ lesson, initial, contro
   // "개념과 퀴즈는", "개념은", "퀴즈는": the particle follows the last word.
   const earlier = before.length ? `${before.map((stage) => stage === "concept" ? "개념" : "퀴즈").join("과 ")}${before.at(-1) === "quiz" ? "는" : "은"}` : "";
   const back = before.includes("concept") && (progress.concept.percent < 100 || !before.includes("quiz")) ? "concept" as const : before.includes("quiz") ? "quiz" as const : null;
+  const differences = controller.remote ? draftDifferences(lesson, draft, controller.remote.draft) : [];
   const content = <>
     {/* The game fills the window and shows its own ending. */}
     {completed && !practiceFocused && reviewType !== "festival" && <CompletionBanner lesson={lesson} mode={mode} />}
-    {error && <section id="work-save-error" tabIndex={-1} className={styles.errorPanel} role="alert"><strong>{controller.conflict ? "저장 기록이 서로 달라요." : "요청을 완료하지 못했어요."}</strong><p>{error}</p><p>현재 입력은 이 화면에 유지하고 있어요. 확인 전에는 창을 닫지 마세요.</p><Button variant="outline" disabled={busy} onClick={() => void (controller.conflict ? controller.compare() : controller.retry())}>{controller.conflict ? "서버 기록과 비교" : "저장 다시 확인"}</Button></section>}
+    {error && <section id="work-save-error" tabIndex={-1} className={styles.errorPanel} role="alert"><strong>{controller.conflict ? "저장 기록이 서로 달라요." : "요청을 완료하지 못했어요."}</strong><p>{error}</p><p>현재 입력은 이 화면에 유지하고 있어요. 확인 전에는 창을 닫지 마세요.</p><Button variant="outline" disabled={busy} onClick={() => void (controller.conflict ? controller.compare() : recoverSave(controller.retry()))}>{controller.conflict ? "서버 기록과 비교" : "저장 다시 확인"}</Button></section>}
     {controller.actionFailure && <section id="work-action-error" tabIndex={-1} className={styles.errorPanel} role="alert">
       <strong>{controller.actionFailure.uncertain ? "요청 결과를 확인해 주세요." : "행동 요청을 완료하지 못했어요."}</strong>
       <p>{controller.actionFailure.message}</p>
@@ -184,7 +185,7 @@ export const LessonEditor = memo(function LessonEditor({ lesson, initial, contro
         {controller.actionFailure.canResend && <p>현재 입력을 보존하고, 마지막으로 저장한 답안·작품의 요청을 다시 보냅니다.</p>}
       </> : <p>답안·작품을 확인한 뒤 해당 행동 버튼에서 다시 요청할 수 있어요.</p>}
     </section>}
-    {controller.remote && <section className={styles.conflictPanel} aria-label="저장 충돌 비교"><h2>어떤 입력으로 이어갈까요?</h2><p>서버의 완료·제출 기록은 유지돼요. 입력 내용은 아래에서 직접 선택하세요.</p><div className={styles.comparisonGrid}><div><h3>이 화면의 입력</h3><DraftComparison lesson={lesson} draft={draft} /></div><div><h3>서버에 저장된 입력</h3><DraftComparison lesson={lesson} draft={controller.remote.draft} /></div></div><div className={styles.actions}><Button disabled={busy} onClick={() => void controller.resolve(true)}>현재 입력을 새 버전으로 저장</Button><Button variant="outline" disabled={busy} onClick={() => void controller.resolve(false)}>서버 기록으로 이어하기</Button></div></section>}
+    {controller.remote && <section className={styles.conflictPanel} aria-label="저장 충돌 비교"><h2>어떤 입력으로 이어갈까요?</h2><p>서버의 완료·제출 기록은 유지돼요. {differences.length ? "아래에는 서로 다른 항목만 보여요. 이어갈 입력을 직접 선택하세요." : "두 입력의 내용이 같아서 어느 쪽을 골라도 괜찮아요."}</p>{differences.length > 0 && <div className={styles.comparisonGrid}><div><h3>이 화면의 입력</h3><DraftComparison rows={differences} side="mine" /></div><div><h3>서버에 저장된 입력</h3><DraftComparison rows={differences} side="saved" /></div></div>}<div className={styles.actions}><Button disabled={busy} onClick={() => void recoverSave(controller.resolve(true))}>현재 입력을 새 버전으로 저장</Button><Button variant="outline" disabled={busy} onClick={() => void recoverSave(controller.resolve(false))}>서버 기록으로 이어하기</Button></div></section>}
 
 
     {lesson.practice.type === "programming" && <ProgrammingLearningStage mode={mode} practiceFocused={practiceFocused} lesson={lesson} controller={controller} locked={locked} exportRef={entryExport} runAction={runAction} focus={(id) => setFocusRequest({ id })} next={(stage) => void switchStage(stage)} conceptId={conceptId} onConceptChange={setConceptId} workspaceWide={workspaceWide} onWorkspaceWideChange={onWorkspaceWideChange} saveLabel={saveLabel} onEditorReady={setNativeReady} onFunctionEditingChange={setFunctionEditing} />}

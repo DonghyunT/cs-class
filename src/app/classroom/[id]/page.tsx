@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { findLesson, lessonIn } from "@/lib/classroom/catalog";
 import { curriculumOfClass } from "@/lib/classroom/curriculum";
@@ -6,6 +7,9 @@ import { studentClassroom } from "@/lib/server/classroom";
 import { isConfigured } from "@/lib/server/firebase";
 import { ServiceError } from "@/lib/server/errors";
 import { redirect } from "next/navigation";
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  return { title: findLesson((await params).id)?.title };
+}
 export default async function Page({
   params,
   searchParams,

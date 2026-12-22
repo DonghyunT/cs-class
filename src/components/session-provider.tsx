@@ -6,6 +6,7 @@ import styles from "./session-provider.module.css";
 import type { Session } from "@/lib/classroom/types";
 
 interface SessionContextValue {
+  checkFailed: boolean; // `error` came from a check that did not get through, so checking again can help.
   session: Session | null; loading: boolean; configured: boolean; error: string;
   acceptSession: (session: Session) => void; refresh: () => Promise<void>; logout: () => Promise<void>;
   teacherClassId?: string; selectTeacherClass: (classId: string) => void;
@@ -30,7 +31,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const current = useRef<Session | null>(null);
   const [loading, setLoading] = useState(true); const [configured, setConfigured] = useState(true);
-  const [error, setError] = useState(""); const [remaining, setRemaining] = useState<number | null>(null);
+  const [error, setError] = useState(""); const [checkFailed, setCheckFailed] = useState(false); const [remaining, setRemaining] = useState<number | null>(null);
   const activity = useRef(0); const lastSent = useRef(0); const busy = useRef(false);
   const checked = useRef(0); // Last time the server confirmed this session (session read or activity touch).
   const generation = useRef(0);
@@ -43,11 +44,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (!restoreClass) clearClassMemory();
     const classId = value.role !== "student" ? (restoreClass ? rememberedClass(value) : undefined) ?? value.classIds[0] : undefined;
     setSelectedClass(classId ? { uid: value.uid, classId } : null);
-    current.current = value; setExpectedUser(value.uid); setSession(value); activity.current = lastSent.current = Date.now() - value.idleMs; setError(""); setLoading(false);
+    current.current = value; setExpectedUser(value.uid); setSession(value); activity.current = lastSent.current = Date.now() - value.idleMs; setError(""); setCheckFailed(false); setLoading(false);
   }, []);
   // Called after an actual login; loading the existing cookie below keeps this tab's selection.
   const acceptSession = useCallback((value: Session) => applySession(value, false), [applySession]);
-  const clear = useCallback((message = "") => { generation.current += 1; clearClassMemory(); setSelectedClass(null); clearDrafts(); current.current = null; setExpectedUser(null); setSession(null); setError(message); setRemaining(null); setLoading(false); }, []);
+  const clear = useCallback((message = "") => { generation.current += 1; clearClassMemory(); setSelectedClass(null); clearDrafts(); current.current = null; setExpectedUser(null); setSession(null); setError(message); setCheckFailed(false); setRemaining(null); setLoading(false); }, []);
   const selectTeacherClass = useCallback((classId: string) => {
     const value = current.current;
     if (!value || value.role === "student" || !value.classIds.includes(classId)) return;
@@ -63,7 +64,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         else { current.current = value.session; setSession(value.session); activity.current = Math.max(activity.current, Date.now() - value.session.idleMs); }
         checked.current = Date.now();
       } else clear(value.reason === "SESSION_REPLACED" ? "다른 곳에서 로그인되었거나 계정이 초기화되어 로그아웃됐어요." : value.reason === "SESSION_EXPIRED" ? "오랫동안 사용하지 않아 로그아웃됐어요." : value.reason === "SCHOOL_YEAR_CLOSED" ? "지금은 이 학년도의 수업이 열려 있지 않아요. 선생님께 알려 주세요." : "");
-    } catch (problem) { if (started === generation.current) setError(problem instanceof Error ? problem.message : "접속을 확인하지 못했어요."); }
+    } catch (problem) { if (started === generation.current) { setError(problem instanceof Error ? problem.message : "접속을 확인하지 못했어요."); setCheckFailed(true); } }
     finally { if (started === generation.current) setLoading(false); }
   }, [applySession, clear]);
   const logout = useCallback(async () => { const started = generation.current; await classroomApi.logout(); if (started === generation.current) clear(); }, [clear]);
@@ -111,11 +112,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }; window.addEventListener("focus", onFocus);
     return () => { window.clearInterval(timer); channel?.close(); events.forEach((name) => window.removeEventListener(name, onActivity, true)); window.removeEventListener("focus", onFocus); };
   }, [sessionUid, clear, refresh]); // Session timing lives in refs; no listener churn on polling.
-  async function extend() { const started = generation.current; try { const result = await classroomApi.touch(); if (started === generation.current) { applySession(result.session, true); setRemaining(null); } } catch (problem) { if (started === generation.current) setError(problem instanceof Error ? problem.message : "접속을 연장하지 못했어요."); } }
+  const beforeWarning = useRef<HTMLElement | null>(null); // Where focus was before it reached the warning's button.
+  async function extend() { const started = generation.current; try { const result = await classroomApi.touch(); if (started === generation.current) { applySession(result.session, true); setRemaining(null); if (beforeWarning.current?.isConnected) beforeWarning.current.focus(); } } catch (problem) { if (started === generation.current) setError(problem instanceof Error ? problem.message : "접속을 연장하지 못했어요."); } }
   const teacherClassId = session && session.role !== "student" ? selectedClass?.uid === session.uid && session.classIds.includes(selectedClass.classId) ? selectedClass.classId : session.classIds[0] : undefined;
-  return <Context.Provider value={{ session, loading, configured, error, acceptSession, refresh, logout, teacherClassId, selectTeacherClass }}>
+  return <Context.Provider value={{ session, loading, configured, error, checkFailed, acceptSession, refresh, logout, teacherClassId, selectTeacherClass }}>
     {children}
-    {remaining !== null && session && <div className={styles.warning} role="alert"><div><strong>곧 자동 로그아웃돼요.</strong><p>{remaining}초 안에 계속 사용하기를 눌러 주세요.</p></div><button type="button" onClick={() => void extend()}>계속 사용하기</button></div>}
+    {remaining !== null && session && <div className={styles.warning}><div>{/* The seconds stay outside the alert, or a screen reader would read it again every second. */}<strong role="alert">곧 자동 로그아웃돼요.<span className="sr-only"> 계속 사용하기를 눌러 주세요.</span></strong><p>{remaining}초 안에 계속 사용하기를 눌러 주세요.</p></div><button type="button" onFocus={(event) => { beforeWarning.current = event.relatedTarget as HTMLElement | null; }} onClick={() => void extend()}>계속 사용하기</button></div>}
   </Context.Provider>;
 }
 // The school year a teacher looks at when it is not the operating one. A past year can be read but not changed;

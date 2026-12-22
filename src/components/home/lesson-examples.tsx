@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Lightbulb, RotateCcw } from "lucide-react";
+import { Check, Lightbulb, RotateCcw, X } from "lucide-react";
 
 export function ConceptExample() {
   const [on, setOn] = useState(true);
@@ -49,12 +49,13 @@ export function QuizExample() {
           <button
             key={value}
             aria-pressed={answer === value}
+            data-correct={value === 4}
             onClick={() => setAnswer(value)}
           >
             <span className="choice-number">{index + 1}</span>
             <strong>{value}가지</strong>
             <span className="choice-mark" aria-hidden="true">
-              {answer === value ? <Check size={18} /> : null}
+              {answer !== value ? null : value === 4 ? <Check size={18} /> : <X size={18} />}
             </span>
           </button>
         ))}

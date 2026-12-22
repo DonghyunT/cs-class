@@ -7,7 +7,7 @@
 .root[data-practice=abstraction] .itemList textarea { min-height:60px; font-size:16px; }
 .root .remove { font-size:14px; }
 .bulkEditor { border-top:1px solid #dfe4eb; padding-top:12px; }
-.bulkEditor summary { cursor:pointer; font-size:14px; font-weight:700; color:#526173; display:flex; align-items:center; min-height:44px; }
+.bulkEditor summary { cursor:pointer; font-size:14px; font-weight:700; color:#526173; align-content:center; min-height:44px; }
 .bulkEditor[open] { display:grid; gap:14px; }
 .candidates,.tags { display:flex; flex-wrap:wrap; gap:8px; min-height:32px; }
 .candidates { padding:16px; border:1px solid #dfe4eb; background:#f7f8fa; border-radius:14px; }

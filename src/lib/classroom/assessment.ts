@@ -20,15 +20,17 @@ export const SCALE_LIMITS = { max: [1, 100], step: [1, 100], deduct: [1, 100], f
 const within = (value: unknown, [low, high]: readonly [number, number]): value is number =>
   typeof value === "number" && Number.isInteger(value) && value >= low && value <= high;
 
-export function validateScale(value: Partial<StoredScale>): string | null {
-  if (!within(value.max, SCALE_LIMITS.max)) return `만점은 ${SCALE_LIMITS.max[0]}~${SCALE_LIMITS.max[1]} 사이의 정수로 입력해 주세요.`;
-  if (!within(value.step, SCALE_LIMITS.step)) return `감점 기준 구간은 ${SCALE_LIMITS.step[0]}~${SCALE_LIMITS.step[1]}% 사이의 정수로 입력해 주세요.`;
-  if (!within(value.deduct, SCALE_LIMITS.deduct)) return `구간당 감점은 ${SCALE_LIMITS.deduct[0]}~${SCALE_LIMITS.deduct[1]} 사이의 정수로 입력해 주세요.`;
-  if (!within(value.floor, SCALE_LIMITS.floor)) return `최저점은 ${SCALE_LIMITS.floor[0]}~${SCALE_LIMITS.floor[1]} 사이의 정수로 입력해 주세요.`;
-  if (value.floor > value.max) return `최저점은 만점(${value.max}점)보다 클 수 없어요.`;
-  if (value.deduct > value.max) return `구간당 감점은 만점(${value.max}점)보다 클 수 없어요.`;
+/** The first thing wrong with a scale and the field to fix. */
+export function scaleProblem(value: Partial<StoredScale>): { key: keyof StoredScale; message: string } | null {
+  if (!within(value.max, SCALE_LIMITS.max)) return { key: "max", message: `만점은 ${SCALE_LIMITS.max[0]}~${SCALE_LIMITS.max[1]} 사이의 정수로 입력해 주세요.` };
+  if (!within(value.step, SCALE_LIMITS.step)) return { key: "step", message: `감점 기준 구간은 ${SCALE_LIMITS.step[0]}~${SCALE_LIMITS.step[1]}% 사이의 정수로 입력해 주세요.` };
+  if (!within(value.deduct, SCALE_LIMITS.deduct)) return { key: "deduct", message: `구간당 감점은 ${SCALE_LIMITS.deduct[0]}~${SCALE_LIMITS.deduct[1]} 사이의 정수로 입력해 주세요.` };
+  if (!within(value.floor, SCALE_LIMITS.floor)) return { key: "floor", message: `최저점은 ${SCALE_LIMITS.floor[0]}~${SCALE_LIMITS.floor[1]} 사이의 정수로 입력해 주세요.` };
+  if (value.floor > value.max) return { key: "floor", message: `최저점은 만점(${value.max}점)보다 클 수 없어요.` };
+  if (value.deduct > value.max) return { key: "deduct", message: `구간당 감점은 만점(${value.max}점)보다 클 수 없어요.` };
   return null;
 }
+export const validateScale = (value: Partial<StoredScale>): string | null => scaleProblem(value)?.message ?? null;
 
 export function formatScale(scale: Scale): string {
   return `${scale.max}점 만점 · ${scale.step}% 모자랄 때마다 ${scale.deduct ?? 2}점 감점 · 최저 ${scale.floor}점`;

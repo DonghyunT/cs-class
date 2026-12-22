@@ -273,7 +273,12 @@ test("2027학년도 수행평가는 포트폴리오·온라인 시험 탭을 나
     await dialog.getByLabel(/만점/).fill("30");
     await dialog.getByLabel(/감점 기준 구간/).fill("5");
     await dialog.getByLabel(/구간당 감점/).fill("3");
+    // The message names one field, and only that field is marked as wrong.
+    await dialog.getByLabel(/최저점/).fill("31");
+    await expect(dialog.getByLabel(/최저점/)).toHaveAccessibleDescription("최저점은 만점(30점)보다 클 수 없어요.");
+    await expect(dialog.locator("[aria-invalid]")).toHaveCount(1);
     await dialog.getByLabel(/최저점/).fill("6");
+    await expect(dialog.locator("[aria-invalid]")).toHaveCount(0);
     await expect(dialog.getByText("100%", { exact: true }).locator("..")).toContainText("30점");
     await expect(dialog.getByText("99%", { exact: true }).locator("..")).toContainText("27점");
     await expect(dialog.getByText("0%", { exact: true }).locator("..")).toContainText("6점");
