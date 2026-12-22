@@ -25,7 +25,7 @@
 ## 남은 한계와 다음 결정
 
 - **개인정보 처리방침:** 업스테이지에 보낸 글과 Vercel 접속 로그의 보관 기간은 확인하지 않았습니다.
-- **전체 E2E:** GitHub 마지막 성공 12/22 #180 작업 브랜치 `f6c6673`(579 통과·13 건너뜀), `main`은 10/18 `7264de7`. Firebase 5xx·차단 응답 E2E 없음(#44).
+- **전체 E2E:** GitHub 마지막 성공 12/22 #182~#184를 합친 `d9b5065`(582 통과·13 건너뜀), `main`은 10/18 `7264de7`. Firebase 5xx·차단 응답 E2E 없음(#44).
 - **검사 불안정:** `main` CI `programming-classroom`·`conditionals` 10초 대기, 로컬 `programming-classroom`·`flowchart-auto-completion`·`review-flowchart` 빈 기호·`guest-login`·`student-ui` 첫 화면·`manual-save-entry`·`review-flowchart` 390px 버튼 높이 재실행 통과 이력, `read-polling`은 `main`에서도 가끔 실패(#167)(원인 미확정, 반복 시 [대기 기준·CI 전용 실패 재현법](DEVELOPMENT.md#34-디버깅-및-flaky-방지-원칙) 점검). #145가 거짓 미저장 한 원인을 고쳤으나 `manual-save-entry` 동일 원인 여부는 미확인.
 - **로컬 `next dev` 새로 고침 반복(12/19·12/22):** 계기는 미확정입니다. 서버와 탭을 모두 닫고 다시 켜면 멈췄습니다. 원인 후보·확인 방법·우회는 [DEVELOPMENT §5.3](DEVELOPMENT.md#next-dev-새로-고침-반복)에 있습니다.
 - **로그인 제한(#117):** 한도 내 쓰기 비용·공용 IP 잠김 잔존(방화벽 미적용). `csRateLimits`·`csGoogleExchanges` 보관 기간·정리 작업 없음.
