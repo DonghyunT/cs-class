@@ -8,4 +8,4 @@
 .table tbody th{font-weight:650}
 .settings{display:inline-flex;align-items:center;min-width:44px;min-height:44px;color:var(--primary,#376fc8);font-weight:650}
 .settings:focus-visible{outline:3px solid var(--primary,#376fc8);outline-offset:3px;border-radius:4px}
-@media(max-width:600px){.panel{padding:16px}.table{font-size:13px}.table th,.table td{padding:8px 4px}}
+@media(max-width:600px){.panel{padding:16px}.table{font-size:13px}.table th,.table td{padding:8px 4px}.table th:first-child{width:62px}.table th:nth-child(2){width:auto}.table th:nth-child(3){width:46px}.table th:nth-child(4){width:62px}.table tbody th,.settings{white-space:nowrap}.table td:nth-child(2){word-break:keep-all}}

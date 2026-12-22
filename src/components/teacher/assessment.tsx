@@ -119,6 +119,7 @@ function Assessment({ classId, onEdition }: { classId?: string; onEdition: (edit
   const chosenOpen = partChoices.every((lesson) => lesson.opened === basis.includes(lesson.id));
   // A student whose every chosen lesson is excused has no percent; the teacher still needs to see them.
   const shown = unfinishedOnly ? scored.filter(({ result }) => result.percent === null || result.percent < 100) : scored;
+  const uncounted = scored.filter(({ result }) => result.percent === null).length;
   const excusedStudents = new Set(excused.map((item) => item.uid)).size;
   const labelFor = (uid: string, studentId: string) => {
     const index = report?.rows.findIndex((row) => row.uid === uid) ?? -1;
@@ -184,6 +185,7 @@ function Assessment({ classId, onEdition }: { classId?: string; onEdition: (edit
     // Attached for the click: some browsers (older Firefox) ignore clicks on a detached link.
     document.body.append(link);
     try { link.click(); } finally { link.remove(); URL.revokeObjectURL(url); }
+    toastManager.close(); toastManager.add({ id: "download", title: `${data.classroom.name} 수행평가 엑셀 파일을 내려받기 시작했어요.`, priority: "low" });
   }
 
   const portfolioBody = <>
@@ -229,9 +231,10 @@ function Assessment({ classId, onEdition }: { classId?: string; onEdition: (edit
         <label className={teacher.pendingFilter}><input type="checkbox" checked={showNames} onChange={(event) => setShowNames(event.target.checked)} />학번·닉네임 보기</label>
         <label className={teacher.pendingFilter}><input type="checkbox" checked={unfinishedOnly} onChange={(event) => setUnfinishedOnly(event.target.checked)} />100% 미만만</label>
         <Button ref={bulkButton} variant="outline" disabled={!scored.length || lock.locked} aria-describedby={lock.describedBy} onClick={() => setBulkOpen(true)}><CalendarCheck size={15} aria-hidden="true" />인정결석 처리</Button>
-        <Button variant="outline" disabled={!scored.length} onClick={download}><Download size={15} aria-hidden="true" />엑셀 내려받기</Button>
+        <Button variant="outline" disabled={!scored.length || stale} aria-describedby={stale ? "assessment-stale" : undefined} onClick={download}><Download size={15} aria-hidden="true" />엑셀 내려받기</Button>
       </div></div>
-      <p className={teacher.resultCount} role="status">{shown.length}명 표시 · 전체 {scored.length}명</p>
+      {stale && <p id="assessment-stale" className={teacher.inlineNote}>고른 수업이 바뀌기 전에 불러온 결과예요. {word}을 다시 불러오면 엑셀로 내려받을 수 있어요.</p>}
+      <p className={teacher.resultCount} role="status">{shown.length}명 표시 · 전체 {scored.length}명{unfinishedOnly && uncounted > 0 && ` · 반영할 수업이 없는 ${uncounted}명 포함`}</p>
       {scored.length > 0 && <p className={styles.legend}><span className={styles.legendSwatch} aria-hidden="true" /><span><strong>인정</strong> 표시 수업은 그 학생의 {word} 계산에서 빠져요.{!lock.locked && " 남은 활동을 누르면 인정결석으로 빼거나 되돌릴 수 있어요."}</span></p>}
       {!scored.length ? <div className={teacher.empty}><Users size={28} aria-hidden="true" /><h3>등록된 학생이 없어요.</h3></div> : !shown.length ? <div className={teacher.empty}><CheckCircle2 size={28} aria-hidden="true" /><h3>모든 학생이 100%예요.</h3></div> : <div className={styles.tableScroll}>
         <table className={teacher.table}><caption className="sr-only">{data.classroom.name} 수행평가 {word}</caption>
@@ -255,7 +258,7 @@ function Assessment({ classId, onEdition }: { classId?: string; onEdition: (edit
               <th scope="row">{showNames ? <>{row.studentId}{row.nickname && <small className={styles.nickname}>{row.nickname}</small>}</> : `학생 ${index + 1}`}</th>
               <td className={styles.number}>{result.percent === null ? "—" : `${result.percent}%`}{result.excused.length > 0 && <small className={styles.counted}>{result.counted.length ? `${reportLessons.length}개 중 ${result.counted.length}개 반영` : "반영할 수업 없음"}</small>}</td>
               <td className={styles.number}><strong>{result.score === null ? "—" : `${result.score}점`}</strong></td>
-              {meanRule ? <td className={styles.number}>{result.done}/{result.counted.length}</td> : ASSESSMENT_STAGES.map(({ stage }) => <td key={stage} className={styles.number}>{result.totals[stage].completed}/{result.totals[stage].total}</td>)}
+              {meanRule ? <td className={styles.number}>{result.counted.length ? `${result.done}/${result.counted.length}` : "—"}</td> : ASSESSMENT_STAGES.map(({ stage }) => <td key={stage} className={styles.number}>{result.totals[stage].total ? `${result.totals[stage].completed}/${result.totals[stage].total}` : "—"}</td>)}
               <td>{chips.length ? <ul className={styles.remaining}>{chips}</ul> : <span className={teacher.noRecord}>없음</span>}</td>
             </tr>;
           })}</tbody>
@@ -268,7 +271,7 @@ function Assessment({ classId, onEdition }: { classId?: string; onEdition: (edit
   return <div className={teacher.page}>
     <div className={teacher.heading}>
       <div><p className={teacher.kicker}>선생님 공간</p><h1>수행평가 {word}</h1><p>{meanRule ? `고른 수업마다 같은 비중으로 낸 강좌 진도율이에요.${!data ? "" : anyScale ? " 배점을 정한 강좌는 100%일 때만 만점이고, 모자란 구간마다 정한 점수만큼 내려가요." : " 배점은 아직 정하지 않아서 점수는 비워 두었어요."}` : `개념·퀴즈·실습을 1/3씩 반영한 전체 진행률로 점수를 계산해요. ${courses.flatMap((course) => course.scale ? [`${course.name}은 ${course.scale.max}점 만점에 ${course.scale.step}%가 모자랄 때마다`] : []).join(", ")} 2점씩 내려가요(최저 ${courses.flatMap((course) => course.scale ? [`${course.scale.floor}점`] : []).join("·")}).`} 인정결석으로 뺀 수업은 그 학생의 계산에서 빠져요.</p>
-        {data?.curriculum === "2026" && <p>2026학년도 평가 항목과 배점으로 계산합니다. 확정 성적은 평가 당시 내려받은 엑셀 파일을 확인해 주세요.</p>}</div>
+        {data?.curriculum === "2026" && <p>2026학년도 평가 항목과 배점으로 계산해요. 확정 성적은 평가 당시 내려받은 엑셀 파일을 확인해 주세요.</p>}</div>
     </div>
     <TeacherToolbar classId={selectedClassId ?? data?.classroom.id} classrooms={data?.classrooms} onClassChange={selectClass} onRefresh={() => reload(report?.lessonIds)} refreshing={fetching} updatedAt={report?.checkedAt ?? null} />
     {hasTabs && (
@@ -304,7 +307,7 @@ function Assessment({ classId, onEdition }: { classId?: string; onEdition: (edit
         <div role="tabpanel" id="assessment-panel-exam" aria-labelledby="assessment-tab-exam" className={styles.examPanel}>
           <div className={teacher.empty}>
             <ClipboardCheck size={28} aria-hidden="true" />
-            <h2>온라인 시험(회차별) 기능은 준비 중이에요.</h2>
+            <h2>온라인 시험 (회차별) 기능은 준비 중이에요.</h2>
             <p>시험 회차 관리, 감독·채점, 회차별 엑셀 내려받기 기능은 다음 단계에서 추가할 예정이에요.</p>
           </div>
         </div>
