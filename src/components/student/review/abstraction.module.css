@@ -32,7 +32,7 @@
 .turn ul { list-style:none; padding:0; margin:0; }
 .doctorReply { display:grid; gap:12px; padding:14px; margin-right:16px; border:1px solid #e2e8f0; border-radius:14px 14px 14px 3px; background:#f8fafc; overflow-wrap:anywhere; }
 .doctorReply > p { white-space:pre-wrap; }
-.chatForm { display:grid; gap:10px; border-top:1px solid #dfe4eb; padding-top:14px; }
+.chatForm { display:grid; gap:10px; }
 .root .chatForm textarea { resize:none; min-height:72px; }
 .printText { display:none; white-space:pre-wrap; overflow-wrap:anywhere; }
 .root :is(button,summary,[tabindex]):focus-visible { outline:3px solid #376fc8; outline-offset:3px; }

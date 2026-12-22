@@ -269,6 +269,8 @@ test("200% 확대한 크롬북 창에서도 레일을 굴려 학생 메뉴의 �
   await open(page);
   const current = page.getByRole("link", { name: /^이번 수업:/ }), menu = page.getByRole("button", { name: "학생 메뉴", exact: true });
   await expect(current).toBeVisible();
+  // The narrow rail shows only the label; the link's name still carries the title.
+  expect((await current.innerText()).trim()).toBe("이번 수업");
   expect(await current.evaluate(link => parseFloat(getComputedStyle(link).fontSize))).toBeGreaterThanOrEqual(13);
   // The longest save status wraps to the most lines in the rail.
   await game(page).getByRole("radio", { name: "여", exact: true }).check();

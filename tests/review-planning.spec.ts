@@ -14,6 +14,9 @@ test("반복 기획서는 지속 조건과 반복 행동으로 완성되고 기�
   const project = initialReviewProject("flowchart") as FlowchartProject;
   Object.assign(project, { mission: "free", current: "준비 전", goal: "준비 완료", conditions: ["매일 준비"], cards: [{ id: "loop", type: "loop", text: "준비가 끝나지 않은 동안", yes: "준비물을 챙긴다", no: "" }], nodes: [{ id: "start", shape: "terminal", text: "시작", x: 10, y: 10 }, { id: "ready", shape: "process", text: "준비물을 챙긴다", x: 10, y: 100 }, { id: "end", shape: "terminal", text: "종료", x: 10, y: 200 }], edges: [{ from: "start", to: "ready", label: "" }, { from: "ready", to: "end", label: "" }] });
   expect(basicReviewCheck(project, "free").passed).toBe(true);
+  // Only what is still empty is named, so the student knows which box to go to.
+  expect(basicReviewCheck({ ...project, goal: " ", cards: [] }, "free").message).toBe("아직 비어 있는 칸을 채워 주세요: 목표 상태 · 자연어 기획서");
+  expect(basicReviewCheck({ ...initialReviewProject("abstraction"), current: "늦잠", conditions: ["", "7시 전"] } as Parameters<typeof basicReviewCheck>[0]).message).toBe("아직 비어 있는 칸을 채워 주세요: 목표 상태 · 핵심 요소 · 해결 계획");
   const previous = structuredClone(project); previous.cards[0].no = "등교한다";
   expect(flowchartSchema.parse(previous).cards[0]).toEqual(previous.cards[0]);
   const moved = structuredClone(previous); moved.nodes[1].x += 90; moved.pan.y = 40;

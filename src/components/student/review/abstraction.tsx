@@ -124,12 +124,12 @@ export function Abstraction({ controller, practiceFocused = false, mode = "stude
       </>}
       <div className={styles.actions}>
         <Button variant="outline" disabled={locked || p.tutorialStep === 1} onClick={() => move({ tutorialStep: p.tutorialStep - 1 })}>맛보기 이전</Button>
-        <Button disabled={locked || p.tutorialStep === 4} onClick={() => move({ tutorialStep: p.tutorialStep + 1 })}>맛보기 다음</Button>
+        {p.tutorialStep < 4 && <Button disabled={locked} onClick={() => move({ tutorialStep: p.tutorialStep + 1 })}>맛보기 다음</Button>}
       </div>
     </section><PracticeGuidance focused={practiceFocused} label="상황 예시와 코치 안내"><aside className={styles.panel} aria-label="맛보기 튜토리얼 코치"><header className={styles.stageHeader}><span className={styles.avatar} aria-hidden="true">🎓</span><div><small className={styles.eyebrow}>처음 해 보기</small><h3>맛보기 튜토리얼 코치</h3></div></header><p className={styles.feedback}>일상의 고민으로 추상화를 연습해 볼까요? 상황 카드를 골라 왼쪽에서 현재·목표·조건·핵심을 살펴보세요.</p><div className={styles.scenarioCards}>{Object.values(TUT_SCENARIOS).map(item => <button key={item.id} className={styles.scenarioCard} disabled={locked} aria-pressed={p.tutorialScenario === item.id} onClick={() => change({ tutorialScenario: item.id as AbstractionProject["tutorialScenario"], tutorialNoise: [] })}><span aria-hidden="true">{item.icon}</span><strong>{item.name}</strong><small>{item.current}</small></button>)}</div><p className={styles.muted}>맛보기에서 고른 값은 실전 작품을 바꾸지 않아요. 완료한 뒤에는 저장된 워크북을 바로 이어가요.</p></aside></PracticeGuidance></div> : <>
       <div className={`${styles.columns} ${layout.columns}`}>
         <section className={`${styles.panel} ${styles.workbook}`}>
-          <span className={`${styles.badge} ${layout.stepBadge}`}>Step {p.step}/4 · 나의 문제 해결 워크북</span>
+          <span className={`${styles.badge} ${layout.stepBadge}`}>{p.step}/4단계 · 나의 문제 해결 워크북</span>
           <h3 ref={heading} tabIndex={-1}>{["현재와 목표를 정의하기", "지킬 조건 찾기", "핵심과 노이즈 구분하기", "나의 추상화 처방전"][p.step - 1]}</h3>
           {p.step === 1 && <><div className={styles.categoryCards}>{[["📚", "학습·공부계획"], ["💌", "연애·친구"], ["🏫", "학교·행사"], ["🏠", "일상·습관"]].map(([icon,name]) => <button key={name} disabled={locked} onClick={() => change({ topic: name })}><span aria-hidden="true">{icon}</span>{name}</button>)}</div>{field("고민 키워드", "topic")}{field("현재 상태", "current")}{field("목표 상태", "goal")}<p className={styles.muted}>지금 어떤 상태인가요? 해결 뒤 어떤 상태에 도달하고 싶은가요?</p>
           </>}
@@ -163,7 +163,7 @@ export function Abstraction({ controller, practiceFocused = false, mode = "stude
             <ReviewSubmit mode={mode} controller={controller} />
           </>}
           <div className={`${styles.actions} ${styles.wizardFooter}`}><Button variant="outline" disabled={locked || p.step === 1} onClick={() => move({ step: p.step - 1 })}>이전 단계</Button>
-            {(p.step === 2 && elementsEmpty || p.step === 3 && !p.plans.length) ? <><Button disabled={mode === "preview" || locked || controller.actionBlocked} onClick={() => generateNext(p.step === 2 ? "core" : "plan")}>{p.step === 2 ? "AI로 요소 만들고 다음" : "AI로 처방전 초안 만들기"}</Button><Button variant="outline" disabled={locked} onClick={() => move({ step: p.step + 1 })}>{p.step === 2 ? "직접 요소 정리하고 다음" : "직접 계획 작성하고 다음"}</Button></> : <Button disabled={locked || p.step === 4} onClick={() => move({ step: p.step + 1 })}>다음 단계 →</Button>}
+            {(p.step === 2 && elementsEmpty || p.step === 3 && !p.plans.length) ? <><Button disabled={mode === "preview" || locked || controller.actionBlocked} onClick={() => generateNext(p.step === 2 ? "core" : "plan")}>{p.step === 2 ? "AI로 요소 만들고 다음" : "AI로 처방전 초안 만들기"}</Button><Button variant="outline" disabled={locked} onClick={() => move({ step: p.step + 1 })}>{p.step === 2 ? "직접 요소 정리하고 다음" : "직접 계획 작성하고 다음"}</Button></> : p.step < 4 && <Button disabled={locked} onClick={() => move({ step: p.step + 1 })}>다음 단계 →</Button>}
           </div>
         </section>
         <aside className={`${styles.panel} ${layout.doctor}`} aria-label="추상화 닥터">

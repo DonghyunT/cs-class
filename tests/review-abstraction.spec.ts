@@ -5,6 +5,8 @@ import { createHash, randomUUID } from "node:crypto";
 const id = "review-abstraction";
 async function finishTutorial(page: import("@playwright/test").Page, startingStep = 1) {
   for (let step = startingStep; step < 4; step++) await page.getByRole("button", { name: "맛보기 다음", exact: true }).click();
+  // The last step has nowhere further to go.
+  await expect(page.getByRole("button", { name: "맛보기 다음", exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "나의 실전 워크북 시작", exact: true }).click();
   await expect(page.getByRole("heading", { name: "현재와 목표를 정의하기", exact: true })).toBeFocused();
 }

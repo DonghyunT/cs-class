@@ -1,6 +1,7 @@
 "use client";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { ClipboardCopy, RotateCcw } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { initialSandwich, parseSandwichCommand, replaySandwich, reviewSandwich } from "@/lib/classroom/review/sandwich-engine.mjs";
@@ -34,6 +35,8 @@ export function Sandwich({ controller, practiceFocused = false, mode = "student"
   const summaryReturn = useRef<HTMLElement | null>(null);
   const [copyStatus, setCopyStatus] = useState<{ message: string; failed: boolean } | null>(null);
   const commandInput = useRef<HTMLTextAreaElement>(null);
+  const [resetOpen, setResetOpen] = useState(false);
+  const resetButton = useRef<HTMLButtonElement>(null), resetCancel = useRef<HTMLButtonElement>(null);
   const [focusCommand, setFocusCommand] = useState(0);
   useEffect(() => { if (focusCommand) commandInput.current?.focus(); }, [focusCommand]);
   // 이전 대화를 읽는 동안에는 새 응답이 와도 읽던 위치를 유지한다.
@@ -71,7 +74,7 @@ export function Sandwich({ controller, practiceFocused = false, mode = "student"
     setFocusCommand(value => value + 1);
     void ai.ask(task, project.input);
   };
-  function reset() { setReplay(null); setSummaryOpen(false); setCopyStatus(null); ai.clear(); setReplies([]); setRequest(null); followChat.current = true; controller.update({ ...controller.getDraft(), reviewProject: { type: "sandwich", runId: crypto.randomUUID(), input: "", commands: [] } }); setFocusCommand(value => value + 1); }
+  function reset() { setResetOpen(false); setReplay(null); setSummaryOpen(false); setCopyStatus(null); ai.clear(); setReplies([]); setRequest(null); followChat.current = true; controller.update({ ...controller.getDraft(), reviewProject: { type: "sandwich", runId: crypto.randomUUID(), input: "", commands: [] } }); setFocusCommand(value => value + 1); }
   const repliesAfter = (after: number) => replies.filter(reply => reply.after === after).map(reply => <div key={reply.id} className={styles.chatTurn}>
     <div className={styles.studentBubble}><small>나의 명령</small><p>{reply.text}</p></div>
     <div className={styles.robotBubble} data-error={reply.failed}><small>🤖 샌드위치 로봇 · {reply.source}</small><p>{reply.message}</p></div>
@@ -105,7 +108,7 @@ export function Sandwich({ controller, practiceFocused = false, mode = "student"
       {state.completed && <div className={styles.recipe}><span aria-hidden="true">🥪</span><div><div role="status"><h3>{review.title}</h3><p>{review.review}</p></div><Button className={resultStyles.reopen} variant="outline" disabled={locked} onClick={event => { summaryReturn.current = event.currentTarget; setCopyStatus(null); setSummaryOpen(true); }}>완성 결과 다시 보기</Button></div></div>}
     </section>
     <section className={`${styles.panel} ${styles.console}`} aria-label="로봇에게 명령하기" data-empty={!commands.length}>
-      <header className={styles.stageHeader}><span className={styles.chatAvatar} aria-hidden="true">🤖</span><div><h3>로봇과 대화</h3>{mode === "preview" && <p>미리보기에서는 AI 없이 규칙 해석을 체험해요.</p>}</div><Button variant="ghost" className={styles.auxControl} disabled={locked || !commands.length && !project.input && !request} onClick={reset} title="현재 명령과 대화를 비우고 새 레시피 시작"><RotateCcw size={16} aria-hidden="true" />새 레시피</Button></header>
+      <header className={styles.stageHeader}><span className={styles.chatAvatar} aria-hidden="true">🤖</span><div><h3>로봇과 대화</h3>{mode === "preview" && <p>미리보기에서는 AI 없이 규칙 해석을 체험해요.</p>}</div><Button ref={resetButton} variant="ghost" className={styles.auxControl} disabled={locked || !commands.length && !project.input && !request} onClick={() => { if (commands.length) setResetOpen(true); else reset(); }} title="현재 명령과 대화를 비우고 새 레시피 시작"><RotateCcw size={16} aria-hidden="true" />새 레시피</Button></header>
       <div ref={chat} className={styles.chat} role="region" tabIndex={0} aria-label="로봇과의 대화" onScroll={event => { const element = event.currentTarget; followChat.current = element.scrollHeight - element.scrollTop - element.clientHeight < 32; }}>
         <div className={styles.robotBubble}><small>🤖 샌드위치 로봇</small><p>재료 준비가 끝났어요! 첫 명령은 ‘빵 봉지를 열어’로 시작해 보세요. 결과를 보고 다음 명령을 내려 주세요.</p></div>
         {repliesAfter(0)}
@@ -126,6 +129,18 @@ export function Sandwich({ controller, practiceFocused = false, mode = "student"
     </section>
     <PracticeGuidance focused={practiceFocused} label="알고리즘 실행 기록 보기"><section className={`${styles.panel} ${styles.executionPanel}`} aria-label="알고리즘 실행 기록"><header className={styles.stageHeader}><h3>알고리즘 실행 기록</h3><small>{steps.length}개 단계 실행됨</small></header><ol className={styles.queue} aria-label="누적 알고리즘 파이프라인">{steps.map((item,index) => <li key={index} data-error={!item.success} data-active={replay === index + 1}><span>{index + 1}</span><strong>{item.success ? "✓" : "!"} {item.name}</strong><small>{stepTexts[index]}</small><small>{item.msg}</small></li>)}</ol>{!commands.length ? <p className={styles.muted}>명령을 내리면 실행한 단계가 순서대로 쌓여요.</p> : <details className={styles.recordTools}><summary>기록 도구</summary><div className={styles.actions}><Button variant="ghost" className={styles.auxControl} disabled={!steps.length || controller.aiBusy || controller.busy} onClick={() => setReplay(replay === null ? 0 : null)}>{replay === null ? "명령 다시 실행" : "다시 실행 멈추기"}</Button><Button variant="ghost" className={styles.auxControl} disabled={!commands.length || locked} onClick={() => { ai.clear(); setRequest(null); setReplies(previous => previous.filter(reply => reply.after < commands.length)); controller.update({ ...controller.getDraft(), reviewProject: { ...project, commands: commands.slice(0, -1) } }); setFocusCommand(value => value + 1); }}>마지막 명령 되돌리기</Button></div></details>}</section></PracticeGuidance>
   </div><ReviewSubmit mode={mode} controller={controller} />
+    <AlertDialog open={resetOpen} onOpenChange={setResetOpen}>
+      <AlertDialogContent className={resultStyles.confirm} initialFocus={resetCancel} finalFocus={() => resetButton.current?.disabled ? commandInput.current : resetButton.current}>
+        <AlertDialogHeader>
+          <AlertDialogTitle>새 레시피를 시작할까요?</AlertDialogTitle>
+          <AlertDialogDescription>지금까지 내린 명령과 대화가 모두 지워지고 처음부터 시작해요. 이미 제출한 작품은 그대로 남아요.</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel ref={resetCancel}>취소</AlertDialogCancel>
+          <AlertDialogAction variant="destructive" onClick={reset}>새로 시작</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
     <Dialog open={summaryOpen} onOpenChange={setSummaryOpen}>
       <DialogContent className={resultStyles.summary} initialFocus={summaryTitle} finalFocus={() => summaryReturn.current?.isConnected ? summaryReturn.current : commandInput.current ?? false}>
         <DialogHeader className={resultStyles.header}><DialogTitle ref={summaryTitle} tabIndex={-1}>샌드위치 완성 결과</DialogTitle><DialogDescription>로봇 셰프의 시식평과 직접 작성한 명령을 함께 확인해 보세요.</DialogDescription></DialogHeader>
