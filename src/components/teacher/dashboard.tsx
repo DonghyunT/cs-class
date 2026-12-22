@@ -42,7 +42,6 @@ function TeacherWorkspace({ instructor, view, classId, lessonId, studentId, q, p
   const [selectedLessonId, setSelectedLessonId] = useState(lessonId);
   const [fetching, setFetching] = useState(true);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
   const [toastManager] = useState(() => Toast.createToastManager());
   const [search, setSearch] = useState(q ?? studentId ?? "");
   const [passwordOnly, setPasswordOnly] = useState(password === "required");
@@ -60,6 +59,7 @@ function TeacherWorkspace({ instructor, view, classId, lessonId, studentId, q, p
   const request = useRef(0);
   const inFlight = useRef<{ key: string; version: number; promise: Promise<TeacherDashboard | null> } | null>(null);
   const mutating = useRef(false);
+  const issuedMessage = useRef("");
   if (filterClassId !== selectedClassId) {
     setFilterClassId(selectedClassId); setSelectedLessonId(undefined); setSearch(""); setStatusFilter("all"); setPendingOnly(false); setPasswordOnly(false);
   }
@@ -135,14 +135,20 @@ function TeacherWorkspace({ instructor, view, classId, lessonId, studentId, q, p
     if (!studentDialog || selectedContext.current.split(":")[0] !== studentDialog.classId) return;
     const student = studentDialog.student;
     setData(previous => previous?.classroom.id === studentDialog.classId ? { ...previous, students: previous.students.map(item => item.uid === student.uid ? { ...item, mustChangePassword: true, temporaryExpiresAt: expiresAt, lastActiveAt: null } : item) } : previous);
-    setNotice(`${student.studentId} 학생의 비밀번호를 초기화했어요. 다음 입장 시 변경이 필요해요.`);
+    issuedMessage.current = `${student.studentId} 학생의 비밀번호를 초기화했어요. 다음 입장 시 변경이 필요해요.`;
+  }
+
+  // Said once the password dialog closes: behind the open dialog it would be gone before anyone could read it.
+  function announceIssued() {
+    if (issuedMessage.current) toastManager.add({ id: "issued", title: issuedMessage.current, priority: "low" });
+    issuedMessage.current = "";
   }
 
   function selectClass(classId: string) {
     if (data && !data.classrooms.some((item) => item.id === classId) || classId === selectedClassId) return;
     selectedContext.current = "";
     toastManager.close();
-    request.current += 1; setFetching(true); setClassId(classId); setSelectedLessonId(undefined); resetFilters(); setNotice(""); setError("");
+    request.current += 1; setFetching(true); setClassId(classId); setSelectedLessonId(undefined); resetFilters(); setError("");
   }
 
   function updateSettings(settings: ClassSettings) {
@@ -155,7 +161,7 @@ function TeacherWorkspace({ instructor, view, classId, lessonId, studentId, q, p
   return <div className={styles.page}>
     <SuccessToasts manager={toastManager} />
     <div className={styles.heading}>
-      <div><p className={styles.kicker}>선생님 공간</p><h1 ref={workspaceHeading} tabIndex={-1}>우리 반 수업을 살펴봐요.</h1><p>수업을 준비하고, 학생이 어디까지 해냈는지 확인해요.</p></div>
+      <div><p className={styles.kicker}>선생님 공간</p><h1 ref={workspaceHeading} tabIndex={-1}>{view === "classes" ? "우리 반 수업을 준비해요." : "우리 반 학생을 살펴봐요."}</h1><p>{view === "classes" ? "이번 수업을 정하고, 학생에게 열어 줄 수업을 골라요." : "학생이 어디까지 해냈는지 확인하고, 계정을 관리해요."}</p></div>
       <span className={styles.role}><ShieldCheck size={16} aria-hidden="true" />{instructor ? "강사 · 담당 반 관리" : "교사 · 수업 관리"}</span>
     </div>
     <TeacherToolbar classId={selectedClassId ?? data?.classroom.id} classrooms={data?.classrooms} onClassChange={selectClass} onRefresh={() => { setFetching(true); void load(); }} refreshing={fetching} updatedAt={active ? updatedAt : null}>
@@ -163,7 +169,6 @@ function TeacherWorkspace({ instructor, view, classId, lessonId, studentId, q, p
       {view === "classes" && active && <ManageLessons key={active.classroom.id} classroom={active.classroom} lessons={active.lessons} onSaved={updateSettings} onLock={lockMutation} onRefresh={load} initialOpen={manageRequested && !lock.locked} onClosed={() => setUrlConditions({ manage: null })} />}
     </TeacherToolbar>
     {error && <div className={styles.error} role="alert"><p>{error}</p><Button variant="outline" disabled={fetching} onClick={() => { setFetching(true); void load(); }}>다시 불러오기</Button>{active && <span>마지막으로 확인한 기록을 표시하고 있어요.</span>}</div>}
-    <div role="status" aria-live="polite" className={notice ? styles.notice : styles.silentNotice}>{notice && <><CheckCircle2 size={18} aria-hidden="true" /><span>{notice}</span></>}</div>
     {!active && !error && <div className={styles.loading} role="status"><span className={styles.loadingBar} /><p>반과 학습 기록을 불러오고 있어요.</p></div>}
     {active && <>
       {view === "classes" && <ClassPreparationTable classrooms={active.classrooms} lessons={active.lessons} locked={lock.locked} />}
@@ -198,17 +203,17 @@ function TeacherWorkspace({ instructor, view, classId, lessonId, studentId, q, p
         </div></div>
         <div className={styles.resultToolbar}><p className={styles.resultCount} role="status">{filtered.length}명 표시 · 전체 {active.students.length}명</p>{active.students.some(student => student.mustChangePassword) && <><Button variant="outline" disabled={lock.signInLocked} aria-describedby={lock.signInDescribedBy} onClick={() => setFirstEntry(true)}><DoorOpen size={15} aria-hidden="true" />첫 입장 열기</Button><Button variant="outline" disabled={lock.signInLocked} aria-describedby={lock.signInDescribedBy} onClick={() => setBulkIssue(true)}><KeyRound size={15} aria-hidden="true" />임시 비밀번호 한꺼번에 발급</Button></>}<div className={styles.viewToggle} role="group" aria-label="학생 현황 보기"><Button variant="ghost" aria-label="목록 보기" title="목록 보기" aria-pressed={layout === "list"} onClick={() => setLayout("list")}><List size={17} aria-hidden="true" /></Button><Button variant="ghost" aria-label="격자 보기" title="격자 보기" aria-pressed={layout === "grid"} onClick={() => setLayout("grid")}><LayoutGrid size={17} aria-hidden="true" /></Button></div></div>
         {active.students.length === 0 ? <div className={styles.empty}><Users size={28} aria-hidden="true" /><h3>등록된 학생이 없어요.</h3><p>이 반에 학생 계정이 등록되면 학습 현황을 볼 수 있어요.</p></div> : filtered.length === 0 ? <div className={styles.empty}><Search size={28} aria-hidden="true" /><h3>조건에 맞는 학생이 없어요.</h3><p>학번·닉네임 검색이나 진행·확인 요청·계정 조건을 바꿔 확인해 주세요.</p><Button variant="outline" onClick={() => { resetFilters(); searchInput.current?.focus(); }}>검색·필터 초기화</Button></div> : <div className={styles.tableFrame} data-layout={layout}>
-          <table className={styles.table} data-layout={layout}><caption className="sr-only">{active.classroom.name} {lesson?.title ?? "계정"} 학생별 현황</caption><thead><tr><th scope="col">학생</th><th scope="col">수업 상태</th><th scope="col">개념·퀴즈·실습</th><th scope="col">계정·작품</th></tr></thead><tbody>{filtered.map((student) => <TeacherStudentRow key={`${active.classroom.id}:${active.selectedLessonId}:${student.uid}`} student={student} lesson={lesson} layout={layout} onOpen={(kind, trigger) => setStudentDialog({ kind, trigger, student, lesson, classId: active.classroom.id })} />)}</tbody></table>
+          <table className={styles.table} data-layout={layout}><caption className="sr-only">{active.classroom.name} {lesson?.title ?? "계정"} 학생별 현황</caption><thead><tr><th scope="col">학생</th><th scope="col">수업 상태</th><th scope="col">개념·퀴즈·실습</th><th scope="col">계정·작품</th></tr></thead><tbody>{filtered.map((student) => <TeacherStudentRow key={`${active.classroom.id}:${active.selectedLessonId}:${student.uid}`} student={student} lesson={lesson} layout={layout} dialogOpen={studentDialog?.student.uid === student.uid} onOpen={(kind, trigger) => setStudentDialog({ kind, trigger, student, lesson, classId: active.classroom.id })} />)}</tbody></table>
         </div>}
         <div className={styles.listFooter}><span>{lesson?.mode === "review" ? "선택 복습은 수업 완료율에 포함하지 않아요." : "상세 보기에서 완료 개수와 실습 제출 상태를 확인할 수 있어요."}</span><span>비밀번호 초기화 후에도 학습 기록은 유지돼요.</span></div>
         <OffList accounts={active.offList} onLock={lockMutation} onChanged={load} />
       </section>}
     </>}
     {studentDialog?.kind === "submission" && studentDialog.lesson && <SubmissionViewer student={studentDialog.student} lesson={studentDialog.lesson} lessons={openedLessons} onLock={lockMutation} onComplete={refreshOpenedStudent} onClose={() => setStudentDialog(null)} finalFocus={finalDialogFocus} />}
-    {bulkIssue && active && <BulkIssuePasswords classroomName={active.classroom.name} students={active.students} checkedAt={active.checkedAt} onLock={lockMutation} onComplete={issued => { if (!issued.length) return; const expires = new Map(issued.map(item => [item.uid, item.expiresAt])); setData(previous => previous?.classroom.id === active.classroom.id ? { ...previous, students: previous.students.map(item => expires.has(item.uid) ? { ...item, temporaryExpiresAt: expires.get(item.uid), lastActiveAt: null } : item) } : previous); setNotice(`${issued.length}명에게 임시 비밀번호를 발급했어요. 다음 입장 시 변경이 필요해요.`); }} onClose={() => setBulkIssue(false)} />}
+    {bulkIssue && active && <BulkIssuePasswords classroomName={active.classroom.name} students={active.students} checkedAt={active.checkedAt} onLock={lockMutation} onComplete={issued => { if (!issued.length) return; const expires = new Map(issued.map(item => [item.uid, item.expiresAt])); setData(previous => previous?.classroom.id === active.classroom.id ? { ...previous, students: previous.students.map(item => expires.has(item.uid) ? { ...item, temporaryExpiresAt: expires.get(item.uid), lastActiveAt: null } : item) } : previous); issuedMessage.current = `${issued.length}명에게 임시 비밀번호를 발급했어요. 다음 입장 시 변경이 필요해요.`; }} onClose={() => { setBulkIssue(false); announceIssued(); }} />}
     {firstEntry && active && <FirstEntry key={active.classroom.id} classroomId={active.classroom.id} classroomName={active.classroom.name} students={active.students} onRefresh={load} onClose={() => setFirstEntry(false)} />}
     {studentDialog?.kind === "remove" && <RemoveFromList student={studentDialog.student} onLock={lockMutation} onComplete={() => { setStudentDialog(null); void load().then(() => workspaceHeading.current?.focus()); }} onClose={() => setStudentDialog(null)} finalFocus={finalDialogFocus} />}
-    {studentDialog?.kind === "reset" && <ResetPassword student={studentDialog.student} onLock={lockMutation} onComplete={resetOpenedStudent} onClose={() => setStudentDialog(null)} finalFocus={finalDialogFocus} />}
+    {studentDialog?.kind === "reset" && <ResetPassword student={studentDialog.student} onLock={lockMutation} onComplete={resetOpenedStudent} onClose={() => { setStudentDialog(null); announceIssued(); }} finalFocus={finalDialogFocus} />}
   </div>;
 }
 
@@ -218,7 +223,10 @@ function StageProgress({ value, stage, label, unit, studentId }: { value: Progre
   return <div className={`${styles.progress} ${styles[stage]}`}><span>{label}</span><div className={styles.track} role="progressbar" aria-label={`${studentId} ${label} 진도`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={value.percent} aria-valuetext={`${value.completed}/${value.total}${unit} 완료, ${value.percent}%`}><span style={{ width: `${value.percent}%` }} /></div><strong aria-hidden="true">{value.percent}%</strong></div>;
 }
 
-function TeacherStudentRow({ student, lesson, layout, onOpen }: { student: StudentRow; lesson?: Lesson; layout: "list" | "grid"; onOpen: (kind: StudentDialog["kind"], trigger: HTMLButtonElement) => void }) {
+// The width at which teacher.module.css stacks the list.
+const STACKED = "(max-width: 1260px)";
+
+function TeacherStudentRow({ student, lesson, layout, dialogOpen, onOpen }: { student: StudentRow; lesson?: Lesson; layout: "list" | "grid"; dialogOpen: boolean; onOpen: (kind: StudentDialog["kind"], trigger: HTMLButtonElement) => void }) {
   const [expanded, setExpanded] = useState(false);
   const lock = useYearLock();
   const row = useRef<HTMLTableRowElement>(null);
@@ -228,15 +236,17 @@ function TeacherStudentRow({ student, lesson, layout, onOpen }: { student: Stude
   // Work from a mission that left the lesson is not counted but can still be opened.
   const available = !!lesson && (submissionCountFor(lesson, student.work) > 0 || Object.values(student.work?.missions ?? {}).some((record) => record.submission)) || student.work?.review?.status === "pending";
   useEffect(() => {
-    const media = window.matchMedia("(max-width: 1260px)");
+    const media = window.matchMedia(STACKED);
     const onResize = () => {
-      if (media.matches && row.current?.querySelector('[data-row-detail]:focus-within')) setExpanded(true);
+      // The action in use, or the one a dialog opened from here gives focus back to, must not fold away.
+      if (media.matches && (dialogOpen || row.current?.querySelector('[data-row-detail]:focus-within'))) setExpanded(true);
     };
     media.addEventListener("change", onResize);
     return () => media.removeEventListener("change", onResize);
-  }, []);
+  }, [dialogOpen]);
   return <tr ref={row} className={styles.studentRow} data-expanded={expanded} onClickCapture={(event) => {
-    if ((event.target as HTMLElement).closest("[data-row-detail]")) setExpanded(true);
+    // Only the stacked list hides the actions when folded; elsewhere they stay in place and the row need not open.
+    if (layout === "list" && window.matchMedia(STACKED).matches && (event.target as HTMLElement).closest("[data-row-detail]")) setExpanded(true);
   }}>
     <th scope="row" className={styles.studentIdentity}><div className={styles.identityCopy}><span className={styles.avatar}>{Number(student.studentId.slice(-2))}</span><span><strong>{student.nickname || student.studentId}</strong><small>{student.nickname && `${student.studentId} · `}{student.mustChangePassword ? "비밀번호 변경 필요" : "비밀번호 변경 완료"}</small></span></div><Button variant="ghost" className={styles.detailToggle} aria-label={`${student.studentId} 상세 보기`} title={expanded ? "상세 접기" : "상세 보기"} aria-expanded={expanded} aria-controls={`${detailId}-details ${detailId}-actions`} onClick={() => setExpanded(previous => !previous)}><ChevronDown size={17} aria-hidden="true" /></Button></th>
     <td className={styles.rowSummary}><span className={`${styles.status} ${progress?.status === "completed" ? styles.complete : ""}`}>{progress ? STATUS_LABELS[progress.status] : lesson?.mode === "review" ? "선택 복습" : "수업 미지정"}</span>{student.work?.edited && <span className={styles.practiceNote}>수정 중</span>}{student.work?.review?.status === "pending" && <span className={styles.practiceNote}>확인 대기</span>}</td>

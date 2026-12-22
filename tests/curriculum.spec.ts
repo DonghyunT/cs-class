@@ -262,7 +262,7 @@ test("2027학년도 수행평가는 포트폴리오·온라인 시험 탭을 나
     await portfolioTab.focus();
     await page.keyboard.press("ArrowRight");
     await expect(examTab).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByRole("heading", { name: "온라인 시험(회차별) 기능은 준비 중이에요." })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "온라인 시험 (회차별) 기능은 준비 중이에요." })).toBeVisible();
     await page.keyboard.press("ArrowLeft");
     await expect(portfolioTab).toHaveAttribute("aria-selected", "true");
     await expect(table).toBeVisible();

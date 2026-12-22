@@ -6,6 +6,7 @@ import { ArrowRight, CalendarDays, Clock, ExternalLink, Minus, Pencil, Plus, Ref
 import { AppShell } from "@/components/app-shell";
 import { useSession, useTeacherClass, useYearLock } from "@/components/session-provider";
 import { useNavigationGuard } from "@/components/navigation-provider";
+import { dateLabel } from "@/components/teacher/presentation";
 import { useClassOptions } from "@/components/teacher/teacher-toolbar";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -169,8 +170,8 @@ export function ScheduleList({ uid, teacher, classId, summary = false }: { uid: 
           <div className={styles.sectionHeading}><div className={styles.sectionTitle}><span className={`${styles.titleIcon} ${styles.actionIcon}`}><School size={19} aria-hidden="true" /></span><h2 id="timetable-heading">학교 시간표</h2></div></div>
           <p className={styles.panelNote}>{TIMETABLE_SCHOOL.name} 정보 수업을 컴시간에서 가져와 일정에 넣어요.</p>
           <dl className={styles.timetableFacts}>
-            <div><dt>자동 갱신</dt><dd>{timetable.scheduled ? "매일 저녁 7시경" : "선생님이 가져오면 표시돼요"}</dd></div>
-            <div><dt>마지막 확인</dt><dd>{timetable.checkedAt ? <time dateTime={new Date(timetable.checkedAt).toISOString()}>{new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit", hour12: false }).format(timetable.checkedAt)}</time> : "아직 가져온 시간표가 없어요."}</dd></div>
+            <div><dt>자동 갱신</dt><dd>{timetable.scheduled ? "매일 저녁 7시경" : teacher ? "‘지금 갱신’을 누르면 가져와요" : "선생님이 가져오면 표시돼요"}</dd></div>
+            <div><dt>마지막 확인</dt><dd>{timetable.checkedAt ? <time dateTime={new Date(timetable.checkedAt).toISOString()}>{dateLabel(timetable.checkedAt)}</time> : "아직 가져온 시간표가 없어요."}</dd></div>
             {timetable.rangeStart && timetable.rangeEnd && <div><dt>공개 기간</dt><dd>{eventDate(timetable.rangeStart)} ~ {eventDate(timetable.rangeEnd)}</dd></div>}
           </dl>
           <div className={styles.timetableActions}>
