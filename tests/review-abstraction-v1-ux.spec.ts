@@ -352,17 +352,19 @@ test("닥터와 상담한 뒤에도 처방전 리뷰를 받고 리뷰는 상담 
   expect(next.sent.history.map((turn: { student: string }) => turn.student)).toEqual(["제 계획 어때요?", "처방전의 상태·조건·계획을 검토해 주세요."]);
 });
 
-test("고민 종류를 누르면 키워드를 채우고 바로 현재·목표 후보를 한 번 받는다", async ({ page }) => {
+test("고민 종류는 키워드만 채우고 AI는 후보 받기를 눌러야 답한다", async ({ page }) => {
   await openWorkbook(page, 1, "");
   const sent: { task: string; input: string }[] = [];
   page.on("request", request => { if (request.url().endsWith("/api/classroom/ai")) sent.push(request.postDataJSON()); });
-  const kind = page.getByRole("button", { name: "학교·행사" }), doctor = page.getByRole("complementary", { name: "추상화 닥터" });
-  await page.setViewportSize({ width: 390, height: 740 });
-  await kind.click();
+  const doctor = page.getByRole("complementary", { name: "추상화 닥터" });
+  await page.getByRole("button", { name: "학교·행사" }).click();
   await expect(page.getByLabel("고민 키워드")).toHaveValue("학교·행사");
+  // 직접 쓰는 동안에도 AI가 끼어들지 않는다.
+  await page.getByLabel("현재 상태", { exact: true }).fill("축제 준비를 혼자 하고 있음");
+  await expect(doctor.getByRole("article")).toHaveCount(0);
+  expect(sent).toEqual([]);
+  await doctor.getByRole("button", { name: "현재·목표 후보 받기", exact: true }).click();
   await expect(doctor.getByRole("button", { name: "이 제안 채택" }).first()).toBeVisible();
-  // 한 열로 쌓이는 화면에서도 답이 나오는 곳이 보여야 한다.
-  await expect(doctor.getByRole("region", { name: "닥터 대화" })).toBeInViewport();
   expect(sent.map(({ task, input }) => ({ task, input }))).toEqual([{ task: "abstraction-help", input: "학교·행사" }]);
-  await expect(page.getByLabel("현재 상태", { exact: true })).toHaveValue("과제가 남았어요");
+  await expect(page.getByLabel("현재 상태", { exact: true })).toHaveValue("축제 준비를 혼자 하고 있음");
 });

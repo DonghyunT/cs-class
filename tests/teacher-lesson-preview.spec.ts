@@ -125,9 +125,11 @@ test("teacher-preview: 평가 실패 입력 보존·로컬 샌드위치·AI와 �
   await page.goto(previewUrl("review-flowchart"));
   await page.getByRole("tab", { name: /^실습/ }).click();
   await page.getByRole("button", { name: "🚀 5. 나만의 백지", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "무엇을 해결할까요?", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "내 추상화 처방전으로 시작", exact: true })).toBeDisabled();
-  await expect(page.getByRole("button", { name: /AI와 계획 만들기/ })).toBeDisabled();
+  await expect(page.getByLabel("현재 상태", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "📋 추상화에서 가져오기", exact: true })).toBeDisabled();
+  await page.getByRole("button", { name: "✨ AI 도움·예시", exact: true }).click();
+  await page.getByRole("dialog").getByLabel("현재 상태", { exact: true }).fill("미리보기 문제");
+  await expect(page.getByRole("button", { name: /AI에게 계획 제안받기/ })).toBeDisabled();
 });
 
 test("teacher-preview: 익명·학생·담당 외 반·승인 필드·잘못된 문항 거부", async ({ request, page }) => {

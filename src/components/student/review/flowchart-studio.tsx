@@ -9,7 +9,7 @@ import type { LessonMode } from "../work-controller";
 import { flowNodeSize, flowOrder } from "@/lib/classroom/review/flow-experience";
 import { FlowDiagram } from "./flow-diagram";
 import { FlowExecution } from "./flow-execution";
-import { firstPlanStep, FlowchartPlanner, type PlanStep } from "./flowchart-planner";
+import { FlowchartPlanner, problemDefined } from "./flowchart-planner";
 import { flowchartPortfolio } from "./flowchart-export";
 import { ReviewSubmit, useReviewAi, type ReviewController } from "./shared";
 import styles from "./flowchart.module.css";
@@ -23,14 +23,14 @@ export function FlowchartStudio({ controller, mode }: { controller: ReviewContro
   const p = project?.type === "flowchart" ? project : initialReviewProject("flowchart") as FlowchartProject;
   const locked = controller.busy || controller.aiBusy, ai = useReviewAi(controller, mode);
   const [selected, setSelected] = useState("");
-  const [planStep, setPlanStep] = useState<PlanStep>(() => firstPlanStep(p)), [plannerCollapsed, setPlannerCollapsed] = useState(false), [debuggerCollapsed, setDebuggerCollapsed] = useState(true), [history, setHistory] = useState<FlowchartProject[]>([]), [activeNode, setActiveNode] = useState<string | undefined>();
+  const [defining, setDefining] = useState(() => !problemDefined(p)), [plannerCollapsed, setPlannerCollapsed] = useState(false), [debuggerCollapsed, setDebuggerCollapsed] = useState(true), [history, setHistory] = useState<FlowchartProject[]>([]), [activeNode, setActiveNode] = useState<string | undefined>();
   const [reviewOpen, setReviewOpen] = useState(false), [exportOpen, setExportOpen] = useState(false), [clearOpen, setClearOpen] = useState(false), [grid, setGrid] = useState(true);
   const [studioNotice, setStudioNotice] = useState("");
   const [exportBusy, setExportBusy] = useState(false), [exportError, setExportError] = useState(""), [image, setImage] = useState<{ blob: Blob; url: string } | null>(null);
   const [barPosition, setBarPosition] = useState({ x: 0, y: 0 }), barDrag = useRef<{ x: number; y: number; start: typeof barPosition } | null>(null);
   const canvas = useRef<HTMLDivElement>(null), canvasBody = useRef<HTMLDivElement>(null), trash = useRef<HTMLButtonElement>(null), plannerToggle = useRef<HTMLButtonElement>(null), debuggerToggle = useRef<HTMLButtonElement>(null);
   const reviewTrigger = useRef<HTMLElement | null>(null), exportTrigger = useRef<HTMLElement | null>(null), clearTrigger = useRef<HTMLElement | null>(null);
-  const planHeading = useRef<HTMLHeadingElement>(null), reviewTitle = useRef<HTMLHeadingElement>(null), exportTitle = useRef<HTMLHeadingElement>(null), clearTitle = useRef<HTMLHeadingElement>(null);
+  const planHeading = useRef<HTMLButtonElement>(null), reviewTitle = useRef<HTMLHeadingElement>(null), exportTitle = useRef<HTMLHeadingElement>(null), clearTitle = useRef<HTMLHeadingElement>(null);
   const focusPlan = useRef(false), added = useRef(""), restorePlanner = useRef(false), restoreDebugger = useRef(false), mounted = useRef(true), exportRequest = useRef(0);
   const reviewNodeFocus = useRef<string | null>(null);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
@@ -38,7 +38,7 @@ export function FlowchartStudio({ controller, mode }: { controller: ReviewContro
   useEffect(() => { if (added.current) { canvas.current?.querySelector(`[data-flow-node="${CSS.escape(added.current)}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" }); added.current = ""; } }, [project]);
   useEffect(() => { if (restorePlanner.current) { plannerToggle.current?.focus(); restorePlanner.current = false; } }, [plannerCollapsed]);
   useEffect(() => { if (restoreDebugger.current) { debuggerToggle.current?.focus(); restoreDebugger.current = false; } }, [debuggerCollapsed]);
-  useEffect(() => { if (focusPlan.current) { planHeading.current?.focus(); focusPlan.current = false; } }, [planStep, plannerCollapsed]);
+  useEffect(() => { if (focusPlan.current) { planHeading.current?.focus(); focusPlan.current = false; } }, [plannerCollapsed]);
 
   function edit(fields: Partial<FlowchartProject>, remember = true) {
     const draft = controller.getDraft(); if (draft.reviewProject?.type !== "flowchart") return;
@@ -89,9 +89,9 @@ export function FlowchartStudio({ controller, mode }: { controller: ReviewContro
     edit({ pan: { x: clamp((left + right - (canvas.current?.clientWidth ?? 600)) / 2), y: clamp(top - 60) } }, false);
     canvas.current?.scrollTo({ left: 0, top: 0 });
   }
-  function goToPlan(step: PlanStep) {
-    if (step === planStep && !plannerCollapsed) { planHeading.current?.focus(); return; }
-    focusPlan.current = true; setPlanStep(step); setPlannerCollapsed(false);
+  function showPlan() {
+    setDefining(true);
+    if (plannerCollapsed) { focusPlan.current = true; setPlannerCollapsed(false); } else planHeading.current?.focus();
   }
   function showReview(trigger: HTMLElement) { reviewNodeFocus.current = null; reviewTrigger.current = trigger; setReviewOpen(true); }
   function inspectNode(id: string) { const node = p.nodes.find(item => item.id === id); if (!node) return; setSelected(id); reviewNodeFocus.current = id; edit({ pan: { x: clamp(node.x - 40), y: clamp(node.y - 40) } }, false); canvas.current?.scrollTo({ left: 0, top: 0 }); setReviewOpen(false); }
@@ -111,11 +111,10 @@ export function FlowchartStudio({ controller, mode }: { controller: ReviewContro
   function dragBar(event: PointerEvent<HTMLButtonElement>) { if (!barDrag.current) return; const bounds = canvasBody.current?.getBoundingClientRect(), bar = event.currentTarget.parentElement?.getBoundingClientRect(); if (!bounds || !bar) return; const next = { x: barDrag.current.start.x + event.clientX - barDrag.current.x, y: barDrag.current.start.y + event.clientY - barDrag.current.y }; setBarPosition({ x: Math.max(-(bounds.width - bar.width) / 2, Math.min((bounds.width - bar.width) / 2, next.x)), y: Math.max(-(bounds.height - bar.height - 20), Math.min(0, next.y)) }); }
   const selectedNode = p.nodes.find(node => node.id === selected);
   const structure = validateFlowGraph(p.nodes, p.edges.map(edge => ({ ...edge, fromPort: edge.label === "예" ? "yes" : edge.label === "아니오" ? "no" : "out" })));
-  const planning = planStep !== "draw" && !plannerCollapsed;
   return <>
-    <FlowExecution graph={{ ...p, inputPolicy: "auto" }} onActive={setActiveNode} monitorVisible={!debuggerCollapsed} variant="floating" consoleOnly>{(controls, monitor, status, runtime) => <div className={styles.freeWorkspace} data-planning={planning} data-planner-collapsed={plannerCollapsed} data-debugger-collapsed={debuggerCollapsed}>
-      <FlowchartPlanner controller={controller} mode={mode} project={p} edit={edit} step={planStep} goTo={goToPlan} heading={planHeading} collapsed={plannerCollapsed} toggle={() => { restorePlanner.current = true; setPlannerCollapsed(value => !value); }} toggleRef={plannerToggle} />
-      <section className={styles.paletteRail} hidden={planning} aria-label="자유 기호 보관함"><h3>기호 보관함</h3>{(["terminal", "io", "decision", "process"] as const).map(shape => <button key={shape} data-shape={shape} disabled={locked || p.nodes.length >= 200} draggable={!locked && p.nodes.length < 200} aria-label={`${shape === "terminal" ? "시작·종료" : shape === "io" ? "입출력" : shape === "decision" ? "판단" : "처리"} 기호 추가`} onDragStart={event => { event.dataTransfer.setData("application/x-cs-flow-shape", shape); event.dataTransfer.effectAllowed = "copy"; }} onClick={() => add(shape)}><span aria-hidden="true"><strong>{shape === "terminal" ? "단말" : shape === "io" ? "자료" : shape === "decision" ? "판단" : "처리"}</strong><small>{shape === "terminal" ? "시작 · 끝" : shape === "io" ? "입력 · 출력" : shape === "decision" ? "조건 분기" : "명령 · 동작"}</small></span></button>)}<small>끌어서<br />추가하기</small></section>
+    <FlowExecution graph={{ ...p, inputPolicy: "auto" }} onActive={setActiveNode} monitorVisible={!debuggerCollapsed} variant="floating" consoleOnly>{(controls, monitor, status, runtime) => <div className={styles.freeWorkspace} data-planner-collapsed={plannerCollapsed} data-debugger-collapsed={debuggerCollapsed}>
+      <FlowchartPlanner controller={controller} mode={mode} project={p} edit={edit} defining={defining} setDefining={setDefining} heading={planHeading} collapsed={plannerCollapsed} toggle={() => { restorePlanner.current = true; setPlannerCollapsed(value => !value); }} toggleRef={plannerToggle} />
+      <section className={styles.paletteRail} aria-label="자유 기호 보관함"><h3>기호 보관함</h3>{(["terminal", "io", "decision", "process"] as const).map(shape => <button key={shape} data-shape={shape} disabled={locked || p.nodes.length >= 200} draggable={!locked && p.nodes.length < 200} aria-label={`${shape === "terminal" ? "시작·종료" : shape === "io" ? "입출력" : shape === "decision" ? "판단" : "처리"} 기호 추가`} onDragStart={event => { event.dataTransfer.setData("application/x-cs-flow-shape", shape); event.dataTransfer.effectAllowed = "copy"; }} onClick={() => add(shape)}><span aria-hidden="true"><strong>{shape === "terminal" ? "단말" : shape === "io" ? "자료" : shape === "decision" ? "판단" : "처리"}</strong><small>{shape === "terminal" ? "시작 · 끝" : shape === "io" ? "입력 · 출력" : shape === "decision" ? "조건 분기" : "명령 · 동작"}</small></span></button>)}<small>끌어서<br />추가하기</small></section>
       <section className={styles.freeCanvas} aria-label="순서도 자유 캔버스"><header className={styles.canvasHeader}><h3>📐 순서도 캔버스</h3>
         <div className={styles.studioTools} role="toolbar" aria-label="자유 공방 도구">
           <div className={styles.toolGroup} role="group" aria-label="편집">
@@ -128,7 +127,7 @@ export function FlowchartStudio({ controller, mode }: { controller: ReviewContro
             <Button variant="ghost" aria-label="모눈 표시" title="모눈 표시 켜기·끄기" aria-pressed={grid} onClick={() => setGrid(value => !value)}><Grid3X3 aria-hidden="true" />모눈</Button>
           </div>
           <div className={styles.toolGroup} role="group" aria-label="점검·내보내기">
-            <Button variant="ghost" aria-label="자연어 기획서 채우기" title="문제와 자연어 기획서 채우기" disabled={locked} onClick={() => goToPlan(firstPlanStep(p) === "problem" ? "problem" : "plan")}><ClipboardPen aria-hidden="true" />기획서</Button>
+            <Button variant="ghost" aria-label="자연어 기획서 채우기" title="문제 정의와 자연어 기획서 쓰기" disabled={locked} onClick={showPlan}><ClipboardPen aria-hidden="true" />기획서</Button>
             <Button variant="ghost" aria-label="AI 설계 점검 열기" title="기본 구조·AI 설계 점검과 제출" disabled={locked} onClick={event => showReview(event.currentTarget)}><ShieldCheck aria-hidden="true" />AI 점검</Button>
             <Button variant="ghost" aria-label="작품 내보내기" title="기획서와 순서도를 이미지로 내보내기" disabled={locked || exportBusy} onClick={event => void exportImage(event.currentTarget)}><ImageDown aria-hidden="true" />내보내기</Button>
           </div>

@@ -1,39 +1,52 @@
-.steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; flex-shrink:0; padding:8px 10px; border-bottom:1px solid #e2e8f0; background:#fff; }
-.steps button { display:flex; align-items:center; justify-content:center; gap:6px; min-height:34px; padding:4px 6px; border:1px solid transparent; border-radius:8px; background:transparent; color:#475569; font:inherit; font-size:13px; font-weight:700; cursor:pointer; }
-.steps button > span { display:grid; place-items:center; width:20px; height:20px; border-radius:50%; background:#e2e8f0; color:#334155; font-size:12px; }
-.steps button[aria-current=step] { border-color:#c7d2fe; background:#eef2ff; color:#3730a3; }
-.steps button[aria-current=step] > span { background:#4f46e5; color:#fff; }
-.steps button:hover { background:#f1f5f9; }
-.steps button:focus-visible,.body summary:focus-visible,.goal summary:focus-visible { outline:3px solid #2563eb; outline-offset:2px; }
-.body { position:relative; display:flex; flex-direction:column; gap:14px; min-height:0; padding:14px; overflow:auto; flex:1; }
-.body > *,.goal > * { flex-shrink:0; }
-.body h4,.goal h4 { margin:0; color:#1e293b; font-size:16px; font-weight:800; overflow-wrap:anywhere; }
-.body label { font-size:13px; }
-.body h4:focus,.goal h4:focus { outline:none; }
-.body textarea { min-height:44px; padding:9px 10px; font-size:14px; field-sizing:content; max-height:160px; }
-.record { display:grid; gap:8px; padding:12px; border:1px solid #ddd6fe; border-radius:12px; background:#faf8ff; font-size:13px; }
-.record p { margin:0; line-height:1.55; }
-.record :global([data-slot=button]) { height:auto; min-height:38px; justify-content:flex-start; white-space:normal; text-align:left; font-size:13px; overflow-wrap:anywhere; }
-.actions { display:flex; flex-wrap:wrap; gap:8px; }
-.actions :global([data-slot=button]) { flex:1 1 auto; min-height:42px; font-size:14px; }
-.examples { display:grid; gap:8px; }
-.examples h5 { margin:0; color:#475569; font-size:13px; font-weight:700; }
+.content { overflow:hidden; }
+/* While the problem is open the whole plan scrolls as one; closed, the goal stays above a scrolling card list. */
+.content[data-defining=true] { overflow:auto; }
+.content[data-defining=true] > * { flex-shrink:0; }
+.content[data-defining=true] > :last-child { flex:none; max-height:none; overflow:visible; }
+.starters { display:flex; flex-wrap:wrap; gap:6px; flex-shrink:0; padding:8px 10px; border-bottom:1px solid #e2e8f0; background:#fff; }
+.starters :global([data-slot=button]) { flex:1 1 auto; min-height:36px; padding:5px 8px; font-size:13px; }
+.starters .record.record { flex-basis:100%; height:auto; justify-content:flex-start; white-space:normal; text-align:left; overflow-wrap:anywhere; }
+.starters > p { flex-basis:100%; margin:0; font-size:13px; }
+.problem { flex-shrink:0; border-bottom:1px solid #e2e8f0; background:#fff; }
+.problem h4 { margin:0; }
+.problem h4 button { display:flex; align-items:center; justify-content:space-between; width:100%; min-height:36px; padding:6px 12px; border:0; background:transparent; color:#1e293b; font:inherit; font-size:14px; font-weight:800; cursor:pointer; }
+.problem h4 button:hover { background:#f1f5f9; }
+.problem h4 button:focus-visible,.ask summary:focus-visible { outline:3px solid #2563eb; outline-offset:-3px; }
+.problem h4 svg { width:18px; height:18px; color:#475569; }
+.problem h4 button[aria-expanded=true] svg { transform:rotate(180deg); }
+.problem > p { display:grid; gap:2px; margin:0; padding:0 12px 10px; color:#3730a3; font-size:14px; font-weight:700; line-height:1.45; overflow-wrap:anywhere; }
+.problem > p small { color:#475569; font-size:12px; font-weight:500; }
+.fields { display:grid; gap:10px; padding:2px 12px 12px; }
+.fields[hidden] { display:none; }
+.fields label,.ask label { font-size:13px; }
+.fields textarea,.ask textarea { min-height:44px; max-height:160px; padding:9px 10px; font-size:14px; field-sizing:content; }
+.help { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,6fr); align-items:start; gap:20px; }
+.ask { display:grid; gap:12px; min-width:0; }
+.ask > :global([data-slot=button]) { min-height:44px; font-size:14px; }
+.ask summary { width:fit-content; color:#4338ca; font-size:13px; font-weight:700; cursor:pointer; }
+.ask details[open] { display:grid; gap:10px; }
+.examples { display:grid; gap:8px; padding-top:12px; border-top:1px solid #e2e8f0; }
+.ask .examples h3 { color:#475569; font-size:13px; font-weight:700; }
 .examples > div { display:flex; flex-wrap:wrap; gap:6px; }
-.examples :global([data-slot=button]) { height:auto; min-height:34px; padding:5px 11px; border-radius:999px; font-size:13px; }
-.advice { margin:0; padding:10px 12px; border:1px solid #bfdbfe; border-radius:10px; background:#eff6ff; color:#1e3a8a; font-size:13px; line-height:1.55; }
-.fields { display:grid; align-items:start; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
-/* One scroll for the whole plan: the card list inside it must not make a second one. */
-.body[data-plan=review] > :nth-last-child(-n + 2) { margin:0 -14px; }
-.body[data-plan=review] > :last-child { flex:none; margin-top:-14px; max-height:none; overflow:visible; }
-.footer { display:grid; gap:8px; flex-shrink:0; padding:10px 14px; border-top:1px solid #e2e8f0; background:#fff; }
-.footer p { margin:0; }
-.goal { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:2px 8px; flex-shrink:0; padding:8px 10px; border-bottom:1px solid #e2e8f0; background:#fff; }
-.goal h4 { padding-top:4px; font-size:14px; line-height:1.45; }
-.goal :global([data-slot=button]) { min-height:30px; padding:3px 8px; color:#4338ca; font-size:12px; }
-.goal > details,.goal > p { grid-column:1/-1; margin:0; color:#475569; font-size:12px; }
-.goal summary { width:fit-content; align-content:center; cursor:pointer; font-weight:700; }
-.goal ul { max-height:96px; margin:4px 0 0; padding-left:18px; overflow:auto; }
+.examples :global([data-slot=button]) { height:auto; border-radius:999px; }
+.offer { display:grid; gap:12px; min-width:0; padding:16px; border:1px solid #ddd6fe; border-radius:16px; background:#faf8ff; overflow-wrap:anywhere; }
+.offer > :global([data-slot=button]) { position:sticky; bottom:0; min-height:44px; font-size:14px; }
+.offer dl { display:grid; gap:8px; margin:0; }
+.offer dt { display:flex; align-items:center; gap:6px; color:#475569; font-size:12px; font-weight:700; }
+.offer dt span { padding:1px 7px; border-radius:999px; background:#ede9fe; color:#5b21b6; font-size:11px; }
+.offer dd { margin:2px 0 0; }
+.offer ol { display:grid; gap:8px; margin:0; padding:0; list-style:none; }
+.offer li { display:grid; grid-template-columns:auto minmax(0,1fr); gap:10px; padding:10px 12px; border:1px solid #dbeafe; border-left:5px solid #3b82f6; border-radius:12px; background:#fff; }
+.offer li b { color:#1d4ed8; font-size:12px; line-height:1.9; }
+.offer li small { display:block; color:#475569; font-size:13px; }
+.offer li[data-structure=selection] { border-color:#fde68a; border-left-color:#f59e0b; }
+.offer li[data-structure=selection] b { color:#92400e; }
+.offer li[data-structure=loop] { border-color:#a7f3d0; border-left-color:#10b981; }
+.offer li[data-structure=loop] b { color:#047857; }
+.advice { padding:10px 12px; border:1px solid #bfdbfe; border-radius:10px; background:#eff6ff; color:#1e3a8a; font-size:13px; line-height:1.55; }
+.warning { padding:10px 12px; border:1px solid #fed7aa; border-radius:10px; background:#fff7ed; color:#9a3412; font-size:13px; }
 @media(max-width:820px) {
-  .body { overflow:visible; }
-  .steps button { min-height:44px; font-size:14px; }
+  .content[data-defining=true] { overflow:visible; }
+  .problem h4 button { min-height:44px; }
+  .help { grid-template-columns:minmax(0,1fr); }
 }

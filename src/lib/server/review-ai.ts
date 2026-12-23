@@ -175,9 +175,9 @@ async function executeAi(payload: unknown, deadline: number) {
         if (input.task === "abstraction-help" && prepared.project.type === "abstraction" && prepared.project.step === 3 && ["fixture-empty-options", "fixture-duplicate-options"].includes(input.input)) options[6] = input.input === "fixture-empty-options" ? " \n " : " 현재시각 ";
         if (input.task === "abstraction-plan" && ["fixture-empty-plan", "fixture-whitespace-plan"].includes(input.input)) options[1] = input.input === "fixture-empty-plan" ? "" : " \n \t ";
         result = { ...emptyResult("합성 AI 피드백"), actions: input.task === "sandwich-command" ? parsed?.actions ?? [] : [], options, cards: input.task === "flow-plan" ? ["상태 확인", "조건 확인", "목표 실행"].map((text, i) => ({ id: `card-${i}`, type: "sequence" as const, text, yes: "", no: "" })) : [], verdict: input.input === "fixture-pass" || input.task === "sandwich-command" && parsed?.type === "ACTION" ? "pass" : "uncertain" };
-        if (input.task === "flow-plan" && input.planning && !input.planning.goal.trim()) {
+        if (input.task === "flow-plan" && input.planning) {
           const conditions = input.planning.conditions.filter(value => value.trim()), core = input.planning.core.filter(value => value.trim());
-          result.definition = { goal: "합성 목표: 문제 해결", conditions: conditions.length ? conditions : ["조건을 확인한다"], core: core.length ? core : ["필요한 정보"] };
+          result.definition = { goal: input.planning.goal.trim() || "합성 목표: 문제 해결", conditions: conditions.length ? conditions : ["조건을 확인한다"], core: core.length ? core : ["필요한 정보"] };
         }
       } else {
         const context = input.planning && prepared.project.type === "flowchart" ? { ...prepared.project, ...input.planning } : prepared.project;

@@ -76,32 +76,42 @@ test.describe("순서도 자유 공방 복원 보강", () => {
     await expect(page.getByLabel("실제 순서도 연결", { exact: true }).locator('[data-flow-node][data-shape="terminal"]')).toHaveCount(2);
   });
 
-  test("백지에서는 문제 고르기부터 시작하고 예시·직접 쓰기로 채운 기획서를 저장한다", async ({ page }, testInfo) => {
+  test("백지에서는 문제와 계획을 바로 직접 쓰고 AI 없이 저장한다", async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 1908, height: 943 });
+    const blank = initialReviewProject("flowchart") as FlowchartProject;
+    let aiCalls = 0; page.on("request", request => { if (request.url().endsWith("/api/classroom/ai")) aiCalls++; });
+    const errors: string[] = []; page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+    await prepare(page, { current: "", goal: "", conditions: [], nodes: blank.nodes, edges: [] });
+    const planner = page.getByRole("region", { name: "자연어 기획서", exact: true }), define = planner.getByRole("button", { name: "문제 정의", exact: true });
+    await expect(define).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByRole("region", { name: "자유 기호 보관함", exact: true })).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("plan-1-blank.png") });
+    await planner.getByLabel("현재 상태", { exact: true }).fill("내가 직접 정의한 문제");
+    await planner.getByLabel("목표 상태", { exact: true }).fill("내가 정한 목표");
+    await planner.getByRole("button", { name: "계획 카드 추가", exact: true }).click(); await page.keyboard.type("내가 쓴 첫 계획");
+    await define.click(); await expect(planner.getByText("🎯 내가 정한 목표")).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("plan-2-written.png") });
+    await saveDraft(page);
+    await expect.poll(async () => (await readWork(page.request)).draft.reviewProject).toMatchObject({ current: "내가 직접 정의한 문제", goal: "내가 정한 목표", cards: [{ text: "내가 쓴 첫 계획" }], nodes: blank.nodes, edges: [] });
+    await page.reload(); await expect(define).toHaveAttribute("aria-expanded", "false");
+    expect(aiCalls).toBe(0); expect(errors).toEqual([]);
+  });
+
+  test("예시는 살펴본 뒤 넣고 직접 쓴 내용이 바뀔 때만 알린다", async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 1908, height: 943 });
     const blank = initialReviewProject("flowchart") as FlowchartProject;
     await prepare(page, { current: "", goal: "", conditions: [], nodes: blank.nodes, edges: [] });
-    const planner = page.getByRole("region", { name: "자연어 기획서", exact: true }), palette = page.getByRole("region", { name: "자유 기호 보관함", exact: true });
-    await expect(planner.getByRole("heading", { name: "무엇을 해결할까요?", exact: true })).toBeVisible();
-    await expect(palette).toBeHidden(); expect((await planner.boundingBox())!.width).toBe(440);
-    await expect(planner.getByRole("button", { name: /AI와 계획 만들기/ })).toBeDisabled();
-    await page.screenshot({ path: testInfo.outputPath("plan-1-problem.png") });
-    await planner.getByRole("button", { name: "비밀번호 5회 검증", exact: true }).click();
-    await expect(planner.getByRole("heading", { name: "내 계획 확인하기", exact: true })).toBeFocused();
-    await expect(planner.getByLabel("반복 지속 조건", { exact: true })).toHaveValue(/5.*동안/);
-    await page.screenshot({ path: testInfo.outputPath("plan-2-plan.png") });
-    // 고른 예시를 그대로 두었으면 묻지 않고, 한 글자라도 고쳤으면 묻는다.
-    await planner.getByRole("button", { name: "문제", exact: true }).click(); await planner.getByRole("button", { name: "지각 방지 등교 작전", exact: true }).click();
-    await expect(page.getByRole("alertdialog")).toHaveCount(0);
-    await planner.getByLabel("현재 상태", { exact: true }).fill("내가 직접 정의한 문제");
-    await planner.getByRole("button", { name: "문제", exact: true }).click(); await planner.getByRole("button", { name: "비밀번호 5회 검증", exact: true }).click();
-    await page.getByRole("alertdialog").getByRole("button", { name: "그대로 두기", exact: true }).click();
-    await expect(planner.getByLabel(/한 문장으로/)).toHaveValue("내가 직접 정의한 문제");
-    await planner.getByRole("button", { name: "직접 쓰기", exact: true }).click();
-    await planner.getByRole("button", { name: "이 계획으로 그리기", exact: true }).click();
-    await expect(palette).toBeVisible(); expect((await planner.boundingBox())!.width).toBe(300);
-    await page.screenshot({ path: testInfo.outputPath("plan-3-draw.png") });
-    await saveDraft(page);
-    await expect.poll(async () => (await readWork(page.request)).draft.reviewProject).toMatchObject({ current: "내가 직접 정의한 문제", goal: "8시 10분 등교 버스 탑승", nodes: blank.nodes, edges: [] });
+    const planner = page.getByRole("region", { name: "자연어 기획서", exact: true }), open = planner.getByRole("button", { name: "✨ AI 도움·예시", exact: true });
+    const help = page.getByRole("dialog", { name: /AI 도움과 예시/ }), put = help.getByRole("button", { name: "내 기획서에 넣기", exact: true }), warning = help.getByText(/이 예시로 바뀌어요/);
+    await open.click(); await help.getByRole("button", { name: "비밀번호 5회 검증", exact: true }).click();
+    await expect(help.getByRole("list", { name: "제안한 계획", exact: true })).toContainText("시도 횟수가 5 미만"); await expect(warning).toHaveCount(0);
+    await page.screenshot({ path: testInfo.outputPath("plan-3-example.png") });
+    await put.click(); await expect(planner.getByLabel("반복 지속 조건", { exact: true })).toHaveValue(/5.*동안/);
+    // 넣은 예시를 그대로 두었으면 알리지 않고, 고쳤으면 알린다.
+    await open.click(); await help.getByRole("button", { name: "지각 방지 등교 작전", exact: true }).click(); await expect(warning).toHaveCount(0); await put.click();
+    await planner.getByLabel("실행 계획", { exact: true }).first().fill("내가 고친 계획");
+    await open.click(); await help.getByRole("button", { name: "비밀번호 5회 검증", exact: true }).click(); await expect(warning).toBeVisible();
+    await help.press("Escape"); await expect(planner.getByLabel("실행 계획", { exact: true }).first()).toHaveValue("내가 고친 계획");
   });
 
   test("새 기호는 서로 겹치지 않게 아래에 놓이고 정렬은 화살표 차례를 따른다", async ({ page }) => {
@@ -134,64 +144,40 @@ test.describe("순서도 자유 공방 복원 보강", () => {
     expect(aiCalls).toBe(0);
   });
 
-  test("문제 한 문장만으로 AI가 빈칸과 계획을 채우고 저장한 뒤에도 남는다", async ({ page }) => {
-    await prepare(page);
-    const before = (await readWork(page.request)).draft.reviewProject as FlowchartProject;
-    let aiCalls = 0;
-    page.on("request", request => { if (request.url().endsWith("/api/classroom/ai")) aiCalls++; });
+  test("현재와 목표만 적어도 AI가 조건·핵심과 계획을 제안하고 넣은 뒤 저장된다", async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 1908, height: 943 });
+    const blank = initialReviewProject("flowchart") as FlowchartProject;
+    await prepare(page, { current: "", goal: "", conditions: [], nodes: blank.nodes, edges: [] });
+    let aiCalls = 0; page.on("request", request => { if (request.url().endsWith("/api/classroom/ai")) aiCalls++; });
     const planner = page.getByRole("region", { name: "자연어 기획서", exact: true });
-    await page.getByRole("button", { name: "자연어 기획서 채우기", exact: true }).click();
-    for (const label of ["목표 상태", "필수 조건", "핵심 요소"]) await planner.getByLabel(label, { exact: true }).fill("");
-    await planner.getByRole("button", { name: "문제", exact: true }).click();
-    await planner.getByLabel(/한 문장으로/).fill("아침 준비물을 빠뜨리는 문제");
-    expect(aiCalls).toBe(0);
-    await planner.getByRole("button", { name: /AI와 계획 만들기/ }).click();
-    await expect(planner.getByRole("heading", { name: "내 계획 확인하기", exact: true })).toBeFocused();
-    await expect(planner.getByText(/합성 AI 피드백/)).toBeVisible();
-    await expect(planner.getByLabel("목표 상태", { exact: true })).toHaveValue("합성 목표: 문제 해결");
-    await expect(planner.getByLabel("필수 조건", { exact: true })).toHaveValue("조건을 확인한다");
-    await expect(planner.getByLabel("핵심 요소", { exact: true })).toHaveValue("필요한 정보");
-    await expect(planner.getByLabel("실행 계획", { exact: true })).toHaveCount(3);
-    await planner.getByRole("button", { name: "이 계획으로 그리기", exact: true }).click();
+    await planner.getByRole("button", { name: "✨ AI 도움·예시", exact: true }).click();
+    const help = page.getByRole("dialog", { name: /AI 도움과 예시/ }), ask = help.getByRole("button", { name: /AI에게 계획 제안받기/ }), offer = help.getByRole("region", { name: "제안 살펴보기", exact: true });
+    await expect(ask).toBeDisabled(); await expect(help.getByLabel("필수 조건", { exact: true })).toBeHidden();
+    await help.getByLabel("현재 상태", { exact: true }).fill("아침 준비물을 빠뜨림"); await help.getByLabel("목표 상태", { exact: true }).fill("준비물을 모두 챙겨 등교함");
+    await ask.click();
+    await expect(offer.getByText(/합성 AI 피드백/)).toBeVisible(); await expect(offer.getByText("조건을 확인한다", { exact: true })).toBeVisible();
+    await expect(offer.getByText("AI 제안", { exact: true })).toHaveCount(2); // 조건과 핵심만 AI가 채웠다.
+    await page.screenshot({ path: testInfo.outputPath("plan-4-ai.png") });
+    await offer.getByRole("button", { name: "내 기획서에 넣기", exact: true }).click();
+    await expect(planner.getByText("🎯 준비물을 모두 챙겨 등교함")).toBeVisible(); await expect(planner.getByText("조건 1개")).toBeVisible();
     await saveDraft(page);
-    await expect.poll(async () => (await readWork(page.request)).draft.reviewProject).toMatchObject({ current: "아침 준비물을 빠뜨리는 문제", goal: "합성 목표: 문제 해결", conditions: ["조건을 확인한다"], core: ["필요한 정보"], nodes: before.nodes, edges: before.edges, cards: [{ text: "상태 확인" }, { text: "조건 확인" }, { text: "목표 실행" }] });
-    await page.reload();
-    await expect(page.getByLabel("실행 계획", { exact: true }).first()).toHaveValue("상태 확인");
-    await expect(planner.getByRole("heading", { name: "🎯 합성 목표: 문제 해결" })).toBeVisible();
+    await expect.poll(async () => (await readWork(page.request)).draft.reviewProject).toMatchObject({ current: "아침 준비물을 빠뜨림", goal: "준비물을 모두 챙겨 등교함", conditions: ["조건을 확인한다"], core: ["필요한 정보"], nodes: blank.nodes, edges: [], cards: [{ text: "상태 확인" }, { text: "조건 확인" }, { text: "목표 실행" }] });
+    await page.reload(); await expect(page.getByLabel("실행 계획", { exact: true }).first()).toHaveValue("상태 확인");
     expect(aiCalls).toBe(1);
   });
 
-  test("문제만 있는 예시는 이전 계획을 비우고 새 AI 제안을 받는다", async ({ page }) => {
-    await prepare(page);
-    const requests: { planning: { current: string; goal: string; conditions: string[]; core: string[] } }[] = [];
-    await page.route("**/api/classroom/ai", async route => {
-      requests.push(route.request().postDataJSON());
-      const response = await route.fetch(), reply = await response.json();
-      reply.result.definition = { goal: "페트병을 올바르게 분리수거하기", conditions: ["라벨을 떼고 세척하기"], core: ["페트병", "라벨"] };
-      await route.fulfill({ response, json: reply });
-    });
-    const planner = page.getByRole("region", { name: "자연어 기획서", exact: true }), problem = planner.getByRole("button", { name: "문제", exact: true });
-    await problem.click(); await planner.getByRole("button", { name: "비밀번호 5회 검증", exact: true }).click();
-    // 저장해 둔 문제 정의도 직접 쓴 내용이므로 바꾸기 전에 묻는다.
-    await page.getByRole("alertdialog").getByRole("button", { name: "고른 내용으로 바꾸기", exact: true }).click();
-    await expect(planner.getByLabel("필수 조건", { exact: true })).toHaveValue(/5회/);
-    await problem.click(); await planner.getByRole("button", { name: "페트병 분리수거", exact: true }).click();
-    await expect(planner.getByLabel("현재 상태", { exact: true })).toHaveValue(/페트병/);
-    await expect(planner.getByLabel("필수 조건", { exact: true })).toHaveValue("");
-    await expect(planner.getByLabel("핵심 요소", { exact: true })).toHaveValue("");
-    await expect(planner.locator("fieldset")).toHaveCount(0);
-    await planner.getByRole("button", { name: /AI 제안 받기/ }).click();
+  test("문제만 있는 예시로 시작하면 창에 남아 이전 조건 없이 AI 제안을 받는다", async ({ page }) => {
+    await prepare(page, { cards: [{ id: "old", type: "sequence", text: "이전 계획", yes: "", no: "" }] });
+    const planner = page.getByRole("region", { name: "자연어 기획서", exact: true }), help = page.getByRole("dialog", { name: /AI 도움과 예시/ });
+    await planner.getByRole("button", { name: "✨ AI 도움·예시", exact: true }).click(); await help.getByRole("button", { name: "페트병 분리수거", exact: true }).click();
+    await expect(help.getByText(/이 예시로 바뀌어요/)).toBeVisible();
+    await help.getByRole("button", { name: "이 문제로 시작하기", exact: true }).click();
+    await expect(help.getByLabel("현재 상태", { exact: true })).toHaveValue(/페트병/); await expect(help.getByRole("heading", { name: /AI 도움과 예시/ })).toBeFocused();
+    const requested = page.waitForRequest(request => request.url().endsWith("/api/classroom/ai"));
+    await help.getByRole("button", { name: /AI에게 계획 제안받기/ }).click();
+    expect((await requested).postDataJSON().planning).toMatchObject({ current: expect.stringContaining("페트병"), conditions: [], core: [] });
+    await help.getByRole("button", { name: "내 기획서에 넣기", exact: true }).click();
     await expect(planner.getByLabel("실행 계획", { exact: true })).toHaveCount(3);
-    await expect(planner.getByLabel("필수 조건", { exact: true })).toHaveValue("라벨을 떼고 세척하기");
-    await expect(planner.getByLabel("핵심 요소", { exact: true })).toHaveValue("페트병\n라벨");
-    // 직접 고친 계획은 다른 문제를 고르기 전에 묻는다.
-    await planner.getByLabel("실행 계획", { exact: true }).first().fill("내가 고친 계획");
-    await problem.click(); await planner.getByRole("button", { name: "등교 버스", exact: true }).click();
-    await page.getByRole("alertdialog").getByRole("button", { name: "그대로 두기", exact: true }).click();
-    await planner.getByRole("button", { name: "계획", exact: true }).click();
-    await expect(planner.getByLabel("실행 계획", { exact: true }).first()).toHaveValue("내가 고친 계획");
-    expect(requests).toHaveLength(1);
-    expect(requests[0].planning).toMatchObject({ current: expect.stringContaining("페트병"), conditions: [], core: [] });
   });
 
   test("추상화 처방전은 한 번에 계획까지 가져오고 기록이 없으면 안내하며 두 기록이 다르면 고르게 한다", async ({ page }) => {
@@ -200,9 +186,8 @@ test.describe("순서도 자유 공방 복원 보강", () => {
     await prepare(page);
     try {
       await db.collection("csClasses").doc("2-1").update({ openedLessonIds: ["review-flowchart", "review-abstraction"] });
-      const planner = page.getByRole("region", { name: "자연어 기획서", exact: true }), problem = planner.getByRole("button", { name: "문제", exact: true });
-      await problem.click();
-      const read = planner.getByRole("button", { name: "내 추상화 처방전으로 시작", exact: true });
+      const planner = page.getByRole("region", { name: "자연어 기획서", exact: true }), define = planner.getByRole("button", { name: "문제 정의", exact: true });
+      const read = planner.getByRole("button", { name: "📋 추상화에서 가져오기", exact: true });
       await read.click();
       await expect(planner.getByText(/아직 쓴 문제가 없어요/)).toBeVisible();
       await expect(planner.getByRole("alert")).toHaveCount(0);
@@ -210,7 +195,8 @@ test.describe("순서도 자유 공방 복원 보강", () => {
       if (work.draft.reviewProject?.type !== "abstraction") throw Error("wrong lesson");
       Object.assign(work.draft.reviewProject, { current: "늦게 일어남", goal: "일찍 등교함", conditions: ["7시 기상"], core: ["현재 시각"], plans: ["알람 맞추기", "", "교복 입기"] });
       expect((await page.request.post(abstractionUrl, { headers, data: { revision: work.revision, draft: work.draft } })).status()).toBe(200);
-      await read.click(); await page.getByRole("alertdialog").getByRole("button", { name: "고른 내용으로 바꾸기", exact: true }).click();
+      await read.click(); await page.getByRole("alertdialog").getByRole("button", { name: "가져온 내용으로 바꾸기", exact: true }).click();
+      await expect(planner.getByText("🎯 일찍 등교함")).toBeVisible(); await expect(define).toBeFocused(); await define.click();
       await expect(planner.getByLabel("현재 상태", { exact: true })).toHaveValue("늦게 일어남");
       await expect(planner.getByLabel("필수 조건", { exact: true })).toHaveValue("7시 기상");
       expect(await planner.getByLabel("실행 계획", { exact: true }).evaluateAll(elements => elements.map(element => (element as HTMLTextAreaElement).value))).toEqual(["알람 맞추기", "교복 입기"]);
@@ -218,12 +204,12 @@ test.describe("순서도 자유 공방 복원 보강", () => {
         const response = await route.fetch(), body = await response.json() as Work;
         await route.fulfill({ response, json: { ...body, submission: { reviewProject: { ...body.draft.reviewProject, goal: "제출한 목표" } } } });
       });
-      await problem.click(); await read.click();
+      await read.click();
       await expect(planner.getByRole("button", { name: /최근 제출본.*제출한 목표/ })).toBeVisible();
       await planner.getByRole("button", { name: /지금 작성본.*일찍 등교함/ }).click();
       // 가져온 처방전도 학생이 쓴 내용이라 바꾸기 전에 묻는다.
-      await page.getByRole("alertdialog").getByRole("button", { name: "고른 내용으로 바꾸기", exact: true }).click();
-      await expect(planner.getByLabel("목표 상태", { exact: true })).toHaveValue("일찍 등교함");
+      await page.getByRole("alertdialog").getByRole("button", { name: "가져온 내용으로 바꾸기", exact: true }).click();
+      await expect(planner.getByText("🎯 일찍 등교함")).toBeVisible();
     } finally { await page.unrouteAll({ behavior: "wait" }); await db.collection("csWork").doc(abstractionId).delete(); }
   });
 });

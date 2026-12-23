@@ -145,7 +145,7 @@ export function Abstraction({ controller, practiceFocused = false, mode = "stude
       <div className={`${styles.columns} ${layout.columns}`}>
         <section className={`${styles.panel} ${styles.workbook}`}>
           <header className={styles.stageHeader}><h3 ref={heading} tabIndex={-1}>{["현재와 목표를 정의하기", "지킬 조건 찾기", "핵심과 노이즈 구분하기", "나의 추상화 처방전"][p.step - 1]}</h3><span className={`${styles.badge} ${layout.stepBadge}`}>{p.step}/4단계 · 나의 문제 해결 워크북</span></header>
-          {p.step === 1 && <><div className={styles.categoryCards}>{[["📚", "학습·공부계획"], ["💌", "연애·친구"], ["🏫", "학교·행사"], ["🏠", "일상·습관"]].map(([icon,name]) => <button key={name} disabled={locked} onClick={() => { if (change({ topic: name })) { conversation.current?.scrollIntoView({ block: "nearest" }); void ask("abstraction-help", name); } }}><span aria-hidden="true">{icon}</span>{name}</button>)}</div>{field("고민 키워드", "topic")}{field("현재 상태", "current")}{field("목표 상태", "goal")}<p className={styles.muted}>지금 어떤 상태인가요? 해결 뒤 어떤 상태에 도달하고 싶은가요?</p>
+          {p.step === 1 && <><div className={styles.categoryCards}>{[["📚", "학습·공부계획"], ["💌", "연애·친구"], ["🏫", "학교·행사"], ["🏠", "일상·습관"]].map(([icon,name]) => <button key={name} disabled={locked} onClick={() => change({ topic: name })}><span aria-hidden="true">{icon}</span>{name}</button>)}</div>{field("고민 키워드", "topic")}{field("현재 상태", "current")}{field("목표 상태", "goal")}<p className={styles.muted}>지금 어떤 상태인가요? 해결 뒤 어떤 상태에 도달하고 싶은가요?</p>
           </>}
           {p.step === 2 && <><p className={styles.muted}>시간·안전·관계처럼 반드시 지킬 기준을 등록해요. 닥터의 추천을 선택하거나 직접 추가하세요.</p>
             {listEditor("conditions")}
@@ -186,7 +186,7 @@ export function Abstraction({ controller, practiceFocused = false, mode = "stude
           <Button disabled={mode === "preview" || locked || controller.actionBlocked || p.step === 1 && !p.topic.trim()} onClick={() => void ask(recommendationTask, p.topic)}>{locked ? "닥터가 생각 중…" : recommendationLabel}</Button>
           {adoptionError && <p role="alert" className={styles.error}>{adoptionError}</p>}
           <div ref={conversation} role="region" tabIndex={0} aria-label="닥터 대화" className={layout.conversation} onScroll={event => { const element = event.currentTarget; followConversation.current = element.scrollHeight - element.scrollTop - element.clientHeight < 32; readPositions.current[step] = { top: element.scrollTop, follow: followConversation.current }; }}>
-          <div className={styles.robotBubble}><strong>💡 닥터의 한마디</strong><p>{["고민 종류를 누르면 현재·목표 후보를 바로 보여 드려요. 키워드를 직접 적고 받아도 돼요. 마음에 드는 카드를 선택하거나 내 말로 적어도 좋아요.", "시간·예산·관계처럼 해결 과정에서 반드시 지킬 조건을 생각해 보세요.", "목표를 이루는 데 꼭 필요한 정보와 필요 없는 정보를 구분해 보세요.", "정의한 문제에 맞춰 실천 계획을 세워 볼까요? 처방전을 보며 궁금한 점도 물어보세요."][p.step - 1]}</p></div>
+          <div className={styles.robotBubble}><strong>💡 닥터의 한마디</strong><p>{["고민 종류를 고르거나 키워드를 적고, 현재와 목표를 내 말로 써 보세요. 막막하면 위의 버튼을 눌러 후보를 받아도 좋아요.", "시간·예산·관계처럼 해결 과정에서 반드시 지킬 조건을 생각해 보세요.", "목표를 이루는 데 꼭 필요한 정보와 필요 없는 정보를 구분해 보세요.", "정의한 문제에 맞춰 실천 계획을 세워 볼까요? 처방전을 보며 궁금한 점도 물어보세요."][p.step - 1]}</p></div>
           {turns.map(turn => <article key={turn.id} className={layout.turn}>
             <p className={styles.studentBubble}>{turn.input || (p.step === 2 ? "조건을 추천해 주세요." : p.step === 3 ? "생각 다이어트 단어를 추천해 주세요." : "해결 계획을 추천해 주세요.")}</p>
             {turn.pending && <p role="status" className={styles.feedback}>닥터가 생각 중이에요. 현재 입력과 이전 제안은 유지돼요.</p>}
