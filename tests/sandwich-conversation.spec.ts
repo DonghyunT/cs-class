@@ -13,6 +13,8 @@ test.beforeEach(async ({ page }) => {
   expect((await page.request.post("/api/auth/password", { headers, data: { password: studentPassword } })).status()).toBe(200);
   await db.collection("csClasses").doc(classId).update({ openedLessonIds: ["review-sandwich"], currentLessonId: "review-sandwich" });
   await workRef.delete();
+  // 검사들이 같은 계정을 이어 써서, 빠른 서버에서는 앞 검사의 호출까지 분당 한도에 든다.
+  await db.collection("csAiUsage").doc(`student-${studentId}`).delete();
   await page.goto("/classroom/review-sandwich");
   await page.getByRole("tab", { name: /실습/ }).click();
 });
