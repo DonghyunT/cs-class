@@ -334,6 +334,12 @@ test.describe("순서도 연구소 V1 작업실", () => {
       await open.click(); await ask.click(); await expect.poll(() => gates.length).toBe(3); gates[2].release();
       await help.getByRole("button", { name: "✨ 다른 계획 제안받기", exact: true }).click(); await expect.poll(() => gates.length).toBe(4);
       expect(inputs[3]).toContain("상태 확인 / 조건 확인 / 목표 실행"); expect(inputs[3]).not.toBe(inputs[2]);
+      // 제안을 받은 뒤 문제를 고치면 옛 계획임을 알리고, 다시 요청할 때 옛 제안을 보내지 않는다.
+      gates[3].release(); const stale = help.getByText("이 계획은 고치기 전 문제에 맞춘 것이니", { exact: false });
+      await expect(help.getByRole("button", { name: "내 기획서에 넣기", exact: true })).toBeEnabled(); await expect(stale).toHaveCount(0);
+      await help.getByLabel("현재 상태", { exact: true }).fill("제안을 받은 뒤 새로 쓴 문제"); await expect(stale).toBeVisible();
+      await help.getByRole("button", { name: "✨ AI에게 계획 제안받기", exact: true }).click(); await expect.poll(() => gates.length).toBe(5); gates[4].release();
+      expect(inputs[4]).toBe(inputs[2]); await expect(help.getByRole("button", { name: "내 기획서에 넣기", exact: true })).toBeEnabled(); await expect(stale).toHaveCount(0);
     } finally { for (const gate of gates) gate.release(); await page.unrouteAll({ behavior: "wait" }); }
   });
 

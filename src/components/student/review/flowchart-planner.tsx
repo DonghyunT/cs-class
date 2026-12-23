@@ -15,7 +15,7 @@ import planStyles from "./flowchart-planner.module.css";
 
 type Recipe = Pick<FlowchartProject, "current" | "goal" | "conditions" | "core" | "cards">;
 // Shown in the help dialog only. Nothing reaches the student's plan until they put it there.
-type Suggestion = { ai: boolean; message: string; recipe: Recipe };
+type Suggestion = { ai: boolean; message: string; recipe: Recipe; asked?: string };
 const cardTypes = [["sequence", "순차", ListOrdered], ["selection", "선택", GitBranch], ["loop", "반복", Repeat2]] as const;
 const written = (values: string[]) => values.some(value => value.trim());
 const cardsWritten = (cards: FlowCard[]) => cards.some(card => written([card.text, card.yes, card.no]));
@@ -72,14 +72,14 @@ export function FlowchartPlanner({ controller, mode, project: p, edit, notify, d
   async function recommend() {
     const { current, goal, conditions, core, cards } = latest(), before = problemSignature({ current, goal, conditions, core, cards });
     // The server reuses an answer to the same request, so asking again has to say what was already offered.
-    const offered = suggestion?.ai ? suggestion.recipe.cards.map(card => card.text).join(" / ") : "";
+    const offered = suggestion?.asked === before ? suggestion.recipe.cards.map(card => card.text).join(" / ") : "";
     setAsking(true); setStarted(false); setError(""); let answered = false;
     try {
       const reply = await controller.requestAi("flow-plan", offered ? `방금 받은 제안과 다른 방법으로 자연어 설계 카드를 제안해 주세요. 방금 받은 제안: ${offered}`.slice(0, 1000) : "조건에 맞는 자연어 설계 카드를 제안해 주세요.", "free", crypto.randomUUID(), { current, goal, conditions, core });
       if (!mounted.current) return;
       if (!reply || problemSignature(latest()) !== before) { setError("작성 내용이 바뀌었거나 저장을 완료하지 못했어요. 현재 입력을 확인하고 다시 요청해 주세요."); return; }
       const { definition, message, cards: planned } = reply.result; answered = true;
-      setSuggestion({ ai: true, message, recipe: { current, goal: definition?.goal ?? goal, conditions: definition?.conditions ?? conditions, core: definition?.core ?? core, cards: planned.map(card => ({ ...card, id: crypto.randomUUID() })) } });
+      setSuggestion({ ai: true, message, asked: before, recipe: { current, goal: definition?.goal ?? goal, conditions: definition?.conditions ?? conditions, core: definition?.core ?? core, cards: planned.map(card => ({ ...card, id: crypto.randomUUID() })) } });
     }
     catch (problem) { if (mounted.current) setError(problem instanceof Error ? problem.message : "AI 제안을 받지 못했어요. 입력은 보존됩니다."); }
     finally { if (mounted.current) { setAsking(false); if (!helpTitle.current) notify(answered ? "AI 답이 도착했어요. ‘AI 도움·예시’를 열어 확인해 보세요." : "AI 도움을 받지 못했어요. ‘AI 도움·예시’를 열어 까닭을 확인해 보세요."); } }
@@ -108,6 +108,8 @@ export function FlowchartPlanner({ controller, mode, project: p, edit, notify, d
   // An AI plan keeps what the student wrote and only fills the blanks; an example brings its own problem.
   const offer = suggestion && (suggestion.ai ? { current: p.current, goal: p.goal.trim() ? p.goal : suggestion.recipe.goal, conditions: conditions.length ? p.conditions : suggestion.recipe.conditions, core: written(p.core) ? p.core : suggestion.recipe.core, cards: suggestion.recipe.cards } : suggestion.recipe);
   const planned = !!offer?.cards.length;
+  // The plan answers the problem it was asked for, not one written since.
+  const outdated = !!suggestion?.ai && problemSignature(p) !== suggestion.asked;
   const ownCards = cardsWritten(p.cards) && cardSignature(p.cards) !== cardSignature(filled?.cards ?? []);
   const ownProblem = !suggestion?.ai && anyWritten(p) && (!filled || signature(p) !== signature(filled));
   const warning = ownProblem ? "지금 적어 둔 문제와 계획이 이 예시로 바뀌어요." : ownCards ? `지금 있는 계획 카드 ${p.cards.length}개가 이 카드로 바뀌어요.` : "";
@@ -149,7 +151,7 @@ export function FlowchartPlanner({ controller, mode, project: p, edit, notify, d
         <div className={planStyles.ask}>
           {currentField}{goalField}
           <details><summary>조건·핵심 요소도 직접 적기 (선택)</summary><p className={styles.muted}>비워 두면 AI가 함께 제안해요.</p>{field("conditions", "필수 조건", "한 줄에 하나씩 적어요.")}{field("core", "핵심 요소", "한 줄에 하나씩 적어요.")}</details>
-          <Button disabled={mode === "preview" || locked || controller.actionBlocked || !p.current.trim()} onClick={() => void recommend()}>{asking ? "계획을 만드는 중…" : suggestion?.ai ? "✨ 다른 계획 제안받기" : "✨ AI에게 계획 제안받기"}</Button>
+          <Button disabled={mode === "preview" || locked || controller.actionBlocked || !p.current.trim()} onClick={() => void recommend()}>{asking ? "계획을 만드는 중…" : suggestion?.ai && !outdated ? "✨ 다른 계획 제안받기" : "✨ AI에게 계획 제안받기"}</Button>
           {mode === "preview" ? <p className={styles.muted}>교사 미리보기에서는 예시와 직접 쓰기를 체험해요. AI와 추상화 기록은 사용하지 않아요.</p> : !p.current.trim() && <p className={styles.muted}>현재 상태를 적으면 AI에게 계획을 제안받을 수 있어요.</p>}
           {error && <p role="alert" className={styles.error}>{error}</p>}
           <section className={planStyles.examples} aria-label="완성된 예시"><h3>계획까지 채워진 예시</h3><div>{flowchartPresets.map(({ id, title, current, goal, conditions, core, cards }) => example(id, title, { current, goal, conditions: [...conditions], core: [...core], cards: cards.map(card => ({ ...card, id: crypto.randomUUID() })) }))}</div></section>
@@ -160,7 +162,7 @@ export function FlowchartPlanner({ controller, mode, project: p, edit, notify, d
             <p role="status" className={planStyles.advice}>💡 {suggestion?.message}</p>
             <dl>{([["현재 상태", [offer.current], p.current], ["목표 상태", [offer.goal], p.goal], ["필수 조건", offer.conditions, conditions.join("")], ["핵심 요소", [offer.core.filter(value => value.trim()).join(" · ")], p.core.join("").trim()]] as [string, string[], string][]).filter(([, values]) => written(values)).map(([label, values, mine]) => <div key={label}><dt>{label}{suggestion?.ai && !mine.trim() && <span>AI 제안</span>}</dt>{values.filter(value => value.trim()).map((value, index) => <dd key={index}>{value}</dd>)}</div>)}</dl>
             {planned ? <ol aria-label="제안한 계획">{offer.cards.map(card => <li key={card.id} data-structure={card.type}><b>{cardTypes.find(([type]) => type === card.type)?.[1]}</b><span>{card.text}{card.yes && <small>{card.type === "loop" ? "반복할 행동" : "예"}: {card.yes}</small>}{card.no && <small>{card.type === "loop" ? "반복이 끝난 뒤" : "아니오"}: {card.no}</small>}</span></li>)}</ol> : <p className={styles.muted}>계획은 직접 쓰거나 AI에게 제안받아요.</p>}
-            <div className={planStyles.adopt}>{warning && <p className={planStyles.warning}>{warning} 그려 둔 순서도는 그대로 있어요.</p>}<Button disabled={locked} onClick={adopt}>{planned ? "내 기획서에 넣기" : "이 문제로 시작하기"}</Button></div>
+            <div className={planStyles.adopt}>{outdated && <p role="status" className={planStyles.warning}>문제를 고쳤어요. 이 계획은 고치기 전 문제에 맞춘 것이니 다시 제안받는 것이 좋아요.</p>}{warning && <p className={planStyles.warning}>{warning} 그려 둔 순서도는 그대로 있어요.</p>}<Button disabled={locked} onClick={adopt}>{planned ? "내 기획서에 넣기" : "이 문제로 시작하기"}</Button></div>
           </>}
         </section>
       </div>
