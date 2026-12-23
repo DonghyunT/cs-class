@@ -83,6 +83,8 @@ test.describe("순서도 자유 공방 복원 보강", () => {
     const dialog = page.getByRole("dialog", { name: /추상화 처방전/ });
     await expect(dialog.getByRole("tab", { name: "추천 문제", exact: true })).toHaveAttribute("aria-selected", "true");
     await dialog.getByRole("button", { name: /비밀번호 5회 검증/ }).click();
+    // 저장해 둔 문제 정의도 직접 쓴 내용이므로 바꾸기 전에 묻는다.
+    await page.getByRole("alertdialog").getByRole("button", { name: "고른 문제로 바꾸기", exact: true }).click();
     await expect(dialog.getByRole("button", { name: /비밀번호 5회 검증/ })).toHaveAttribute("aria-pressed", "true");
     await page.screenshot({ path: testInfo.outputPath("flowchart-prescription-1544.png") });
     await expect(dialog.getByLabel("반복 지속 조건", { exact: true })).toHaveValue(/5.*동안/);
@@ -159,6 +161,8 @@ test.describe("순서도 자유 공방 복원 보강", () => {
     await page.getByRole("button", { name: "자연어 기획서 채우기", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: /추상화 처방전/ });
     await dialog.getByRole("button", { name: /비밀번호 5회 검증/ }).click();
+    // 저장해 둔 문제 정의도 직접 쓴 내용이므로 바꾸기 전에 묻는다.
+    await page.getByRole("alertdialog").getByRole("button", { name: "고른 문제로 바꾸기", exact: true }).click();
     await dialog.getByRole("tab", { name: "나만의 문제", exact: true }).click();
     await expect(dialog.getByLabel("필수 조건", { exact: true })).toHaveValue(/5회/);
     await expect(dialog.getByLabel("반복 지속 조건", { exact: true })).toHaveCount(1);
@@ -172,9 +176,50 @@ test.describe("순서도 자유 공방 복원 보강", () => {
     await expect(dialog.getByLabel("실행 계획", { exact: true })).toHaveCount(3);
     await expect(dialog.getByLabel("필수 조건", { exact: true })).toHaveValue("라벨을 떼고 세척하기");
     await expect(dialog.getByLabel("핵심 요소", { exact: true })).toHaveValue("페트병\n라벨");
+    // AI가 채운 내용은 묻지 않고, 직접 고친 계획은 다른 문제를 고르기 전에 묻는다.
+    await dialog.getByLabel("실행 계획", { exact: true }).first().fill("내가 고친 계획");
+    await dialog.getByRole("button", { name: "등교 버스", exact: true }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "그대로 두기", exact: true }).click();
+    await expect(dialog.getByLabel("실행 계획", { exact: true }).first()).toHaveValue("내가 고친 계획");
     expect(requests).toHaveLength(1);
     expect(requests[0].planning).toMatchObject({ current: expect.stringContaining("페트병"), conditions: [], core: [] });
     expect((await readWork(page.request)).draft.reviewProject).toEqual(before);
+  });
+
+  test("추상화 제출본이 없으면 작성본을 보여 주고 쓴 내용이 없으면 오류 대신 안내한다", async ({ page }) => {
+    const abstractionId = "student-20101__review-abstraction";
+    await db.collection("csWork").doc(abstractionId).delete();
+    await prepare(page);
+    try {
+      await db.collection("csClasses").doc("2-1").update({ openedLessonIds: ["review-flowchart", "review-abstraction"] });
+      await page.getByRole("button", { name: "자연어 기획서 채우기", exact: true }).click();
+      const dialog = page.getByRole("dialog", { name: /추상화 처방전/ });
+      await dialog.getByText("추상화 기록에서 가져오기", { exact: true }).click();
+      const read = dialog.getByRole("button", { name: "추상화 기록 살펴보기", exact: true });
+      await read.click();
+      await expect(dialog.getByText(/아직 쓴 문제가 없어요/)).toBeVisible();
+      await expect(dialog.getByRole("alert")).toHaveCount(0);
+      const work = await (await page.request.get("/api/classroom/work/review-abstraction")).json() as Work;
+      if (work.draft.reviewProject?.type !== "abstraction") throw Error("wrong lesson");
+      Object.assign(work.draft.reviewProject, { current: "늦게 일어남", goal: "일찍 등교함" });
+      expect((await page.request.post("/api/classroom/work/review-abstraction", { headers, data: { revision: work.revision, draft: work.draft } })).status()).toBe(200);
+      await read.click();
+      await expect(dialog.getByText("제출본이 없어서 지금 작성하고 있는 기록을 보여 드려요.")).toBeVisible();
+      await expect(dialog.getByLabel("가져올 추상화 기록")).toHaveValue("draft");
+      await expect(dialog.getByText("늦게 일어남 → 일찍 등교함")).toBeVisible();
+    } finally { await db.collection("csWork").doc(abstractionId).delete(); }
+  });
+
+  test("처방전을 쓰는 사이 고친 기획서는 묻고 나서 바꾼다", async ({ page }) => {
+    await prepare(page, { cards: [{ id: "own", type: "sequence", text: "처음 계획", yes: "", no: "" }] });
+    const trigger = page.getByRole("button", { name: "자연어 기획서 채우기", exact: true }), dialog = page.getByRole("dialog", { name: /추상화 처방전/ });
+    await trigger.click(); await dialog.getByLabel("목표 상태", { exact: true }).fill("처방전에서 고친 목표"); await dialog.getByRole("button", { name: "처방전 닫기", exact: true }).click();
+    const plan = page.getByRole("region", { name: "자연어 기획서", exact: true }).getByLabel("실행 계획", { exact: true });
+    await plan.fill("기획서에서 새로 고친 계획");
+    await trigger.click(); await dialog.getByRole("button", { name: "처방전으로 초안 채우기", exact: true }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "그대로 두기", exact: true }).click();
+    await dialog.getByRole("button", { name: "처방전 닫기", exact: true }).click();
+    await expect(plan).toHaveValue("기획서에서 새로 고친 계획");
   });
 });
 

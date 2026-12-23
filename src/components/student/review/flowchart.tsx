@@ -34,9 +34,10 @@ function usePuzzleCompletion(controller: ReviewController, mode: LessonMode) {
   useEffect(() => {
     const run = attempt.current;
     if (!run) return;
+    const finish = () => { attempt.current = null; queueMicrotask(() => { if (!attempt.current) setNotice(""); }); };
     const notify = (message: string) => queueMicrotask(() => { if (attempt.current === run) setNotice(message); });
     if (controller.draft.stage !== "practice" || mission !== run.mission || !sameReviewProject(project, run.project, run.mission)) {
-      attempt.current = null; queueMicrotask(() => { if (!attempt.current) setNotice(""); }); return;
+      finish(); return;
     }
     if (run.phase === "running" || run.phase === "failed" || run.phase === "validating" || run.phase === "submitting") return;
     if (controller.busy || controller.aiBusy) return;
@@ -47,7 +48,7 @@ function usePuzzleCompletion(controller: ReviewController, mode: LessonMode) {
       notify(controller.actionFailure?.uncertain ? "완료 기록 확인이 필요해요. 위의 ‘결과 다시 확인’을 눌러 주세요." : "기록을 저장하지 못했어요. 입력은 보존되어 있어요. 저장을 확인하고 다시 실행해 주세요.");
       return;
     }
-    if (submitted) { attempt.current = null; return; }
+    if (submitted) { finish(); return; }
     const request = (type: "validate-practice" | "submit-practice") => {
       run.phase = type === "validate-practice" ? "validating" : "submitting";
       run.revision = controller.work.revision;

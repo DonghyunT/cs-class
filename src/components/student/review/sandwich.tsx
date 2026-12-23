@@ -65,7 +65,10 @@ export function Sandwich({ controller, practiceFocused = false, mode = "student"
       if (parsed?.type === "ACTION" && parsed.actions?.length) {
         const current = controller.getDraft();
         if (current.reviewProject?.type === "sandwich") controller.update({ ...current, reviewProject: { ...current.reviewProject, input: "", commands: [...current.reviewProject.commands, { id: crypto.randomUUID(), text, actions: parsed.actions, source: "rules", proof: "preview-only" }] } });
-      } else setReplies(previous => [...previous, { id: crypto.randomUUID(), text, source: "규칙 체험", message: parsed?.clarify_message ?? "구체적인 동작을 한 문장씩 입력해 주세요.", failed: false, after: commands.length }]);
+      } else {
+        change("");
+        setReplies(previous => [...previous, { id: crypto.randomUUID(), text, source: "규칙 체험", message: parsed?.clarify_message ?? "구체적인 동작을 한 문장씩 입력해 주세요.", failed: false, after: commands.length }]);
+      }
       return;
     }
     // 실행이 없는 확인 질문·연결 실패는 다음 요청이 시작돼도 대화에 남긴다.
@@ -107,7 +110,7 @@ export function Sandwich({ controller, practiceFocused = false, mode = "student"
       <PracticeGuidance focused={practiceFocused} label="재료와 조리 상태 보기"><ul className={styles.statusCards} aria-label="재료와 조리 상태">{status.map(([label,value,ready]) => <li key={label as string} data-ready={ready}><span>{label as string}</span><strong>{value as string}</strong></li>)}</ul></PracticeGuidance>
       {state.completed && <div className={styles.recipe}><span aria-hidden="true">🥪</span><div><div role="status"><h3>{review.title}</h3><p>{review.review}</p></div><Button className={resultStyles.reopen} variant="outline" disabled={locked} onClick={event => { summaryReturn.current = event.currentTarget; setCopyStatus(null); setSummaryOpen(true); }}>완성 결과 다시 보기</Button></div></div>}
     </section>
-    <section className={`${styles.panel} ${styles.console}`} aria-label="로봇에게 명령하기" data-empty={!commands.length}>
+    <section className={`${styles.panel} ${styles.console}`} aria-label="로봇에게 명령하기">
       <header className={styles.stageHeader}><span className={styles.chatAvatar} aria-hidden="true">🤖</span><div><h3>로봇과 대화</h3>{mode === "preview" && <p>미리보기에서는 AI 없이 규칙 해석을 체험해요.</p>}</div><Button ref={resetButton} variant="ghost" className={styles.auxControl} disabled={locked || !commands.length && !project.input && !request} onClick={() => { if (commands.length) setResetOpen(true); else reset(); }} title="현재 명령과 대화를 비우고 새 레시피 시작"><RotateCcw size={16} aria-hidden="true" />새 레시피</Button></header>
       <div ref={chat} className={styles.chat} role="region" tabIndex={0} aria-label="로봇과의 대화" onScroll={event => { const element = event.currentTarget; followChat.current = element.scrollHeight - element.scrollTop - element.clientHeight < 32; }}>
         <div className={styles.robotBubble}><small>🤖 샌드위치 로봇</small><p>재료 준비가 끝났어요! 첫 명령은 ‘빵 봉지를 열어’로 시작해 보세요. 결과를 보고 다음 명령을 내려 주세요.</p></div>

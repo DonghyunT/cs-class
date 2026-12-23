@@ -186,7 +186,6 @@
   .studio[data-practice=sandwich] .kitchen svg{max-height:300px}
   .studio[data-practice=sandwich] .console{align-self:start;contain:none}
   .studio[data-practice=sandwich] .chat{height:240px;min-height:0;flex:none}
-  .studio[data-practice=sandwich] .console[data-empty=true] .chat{height:auto;min-height:140px}
   .studio[data-practice=sandwich] .commandRow textarea{min-height:44px;height:44px;padding:8px 10px}
   .studio[data-practice=sandwich] .commandRow>button{padding:6px}
 }

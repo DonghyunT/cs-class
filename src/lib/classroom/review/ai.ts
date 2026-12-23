@@ -10,3 +10,6 @@ export interface AiReply { result: AiResult; work: Work; reused: boolean; remain
 // Unadopted prescription fields are request context, never a second saved draft.
 export const flowPlanningSchema = flowchartSchema.pick({ current: true, goal: true, conditions: true, core: true });
 export type FlowPlanning = z.infer<typeof flowPlanningSchema>;
+// The last few doctor turns travel with a request so that it can follow up; the server never stores them.
+export const doctorHistorySchema = z.array(z.object({ student: z.string().max(1000), doctor: z.string().max(1500) }).strict()).max(3);
+export type DoctorHistory = z.infer<typeof doctorHistorySchema>;

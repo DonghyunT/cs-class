@@ -163,8 +163,9 @@ test("네 단계 닥터의 Enter·줄바꿈·한글 조합과 단계별 입력 �
     await input.press("Enter");
     await sent;
     await expect(doctor.getByRole("region", { name: "닥터 대화", exact: true })).toContainText("합성 AI 피드백");
-    await expect(doctor.getByRole("button", { name: step === 4 ? "처방전 상담하기" : "전송", exact: true })).toBeEnabled();
+    await expect(input).toHaveValue("");
     await input.fill(`${step}단계 다음 입력`);
+    await expect(doctor.getByRole("button", { name: step === 4 ? "처방전 상담하기" : "전송", exact: true })).toBeEnabled();
     if (step < 4) await moveTo(page, step, step + 1);
   }
   await moveTo(page, 4, 1);
@@ -313,4 +314,26 @@ test("추상화 닥터의 단계별 대화와 실패 전 제안을 유지하고 
   await expect(chat).not.toContainText("fixture-network");
   await moveTo(page, 4, 2);
   await expect(page.getByRole("button", { name: "조건 다시 추천 받기", exact: true })).toBeVisible();
+});
+
+test("글로 쓴 질문은 상담으로 보내 입력창에서 사라지고 다음 요청에 앞 대화를 담는다", async ({ page }) => {
+  await openWorkbook(page, 2);
+  // 같은 질문의 답은 24시간 저장되므로 다시 돌려도 새 요청이 되게 한다.
+  const question = `조건이 왜 필요해요? ${Date.now()}`;
+  const doctor = page.getByRole("complementary", { name: "추상화 닥터", exact: true }), input = doctor.getByRole("textbox"), chat = doctor.getByRole("region", { name: "닥터 대화", exact: true });
+  const send = async (action: () => Promise<void>) => { const response = page.waitForResponse(item => item.url().endsWith("/api/classroom/ai")); await action(); const done = await response; return { sent: done.request().postDataJSON(), status: done.status(), reply: await done.json() }; };
+  await input.fill(question);
+  const first = await send(() => input.press("Enter"));
+  expect(first.sent).toMatchObject({ task: "abstraction-chat", input: question }); expect(first.sent).not.toHaveProperty("history");
+  await expect(chat).toContainText("합성 AI 피드백"); await expect(input).toHaveValue("");
+  const recommend = await send(() => doctor.getByRole("button", { name: "조건 추천 받기", exact: true }).click());
+  expect(recommend.sent.history).toEqual([{ student: question, doctor: "합성 AI 피드백" }]);
+  // 다시 받기는 저장해 둔 같은 답을 돌려주지 않고, 앞서 준 후보를 알려 새로 받는다.
+  const again = await send(() => doctor.getByRole("button", { name: "조건 다시 추천 받기", exact: true }).click());
+  expect(again.sent.history.at(-1)).toEqual({ student: "후보를 추천해 주세요.", doctor: "합성 AI 피드백\n- 조건을 지키기\n- 핵심을 확인하기\n- 목표에 도달하기" });
+  expect(again.reply.reused).toBe(false); expect(again.reply.remaining).toBe(67);
+  await expect(chat.getByRole("button", { name: "이 제안 채택", exact: true })).toHaveCount(6);
+  // 답을 받지 못한 질문은 다시 보낼 수 있게 입력창으로 돌아온다.
+  await input.fill("fixture-network"); await input.press("Enter");
+  await expect(chat.getByRole("alert")).toBeVisible(); await expect(input).toHaveValue("fixture-network");
 });

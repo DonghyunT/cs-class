@@ -129,4 +129,24 @@ test.describe("순서도 퍼즐·예시 공방 V1 누락 회귀", () => {
       await expect(toolbar).toBeVisible();
     }
   });
+
+  test("반복 미션의 아니오 화살표는 곧고 실행 중인 기호를 화면이 따라가며 앞 미션의 기록 안내를 남기지 않는다", async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 650 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await prepare(page, { mission: "1", placements: { "1": correct, "3": { s2: "b-m3-in", s3: "b-m3-chk", s4_yes: "b-m3-yes", s4_no: "b-m3-no" } } });
+    const execution = page.getByRole("region", { name: "순서도 실행", exact: true }), viewport = page.getByLabel("실제 순서도 연결", { exact: true });
+    const step = execution.getByRole("button", { name: "한 단계 실행", exact: true });
+    const visible = async (id: string) => expect.poll(() => viewport.evaluate((element, node) => {
+      const frame = element.getBoundingClientRect(), box = element.querySelector(`[data-flow-node="${node}"] [data-flow-shape]`)!.getBoundingClientRect();
+      return box.top >= frame.top - 1 && box.bottom <= frame.bottom + 1;
+    }, id)).toBe(true);
+    for (const id of ["s2", "s3", "s4", "s5"]) { await step.click(); await expect(viewport.locator(`[data-flow-node="${id}"]`)).toHaveAttribute("data-active", "true"); await visible(id); }
+    await step.click();
+    await expect(page.locator("#review-action-feedback")).toContainText("복습 기록 완료");
+    await navigation(page).getByRole("button", { name: /3\. 반복/ }).click();
+    await expect(page.locator("#review-action-feedback")).toHaveText("종료에 도달하면 복습 기록을 자동으로 남겨요.");
+    // 오른쪽으로 한 번, 되돌아오는 선은 위로 갔다가 왼쪽으로 한 번만 꺾인다.
+    await expect(viewport.locator('[data-flow-edge][data-branch="아니오"] path').last()).toHaveAttribute("d", /^M[\d.]+,([\d.]+) H[\d.]+ V\1 H[\d.]+$/);
+    await expect(viewport.locator('[data-flow-edge]').last().locator("path").last()).toHaveAttribute("d", /^M[\d.]+,[\d.]+ V[\d.]+ H[\d.]+$/);
+  });
 });

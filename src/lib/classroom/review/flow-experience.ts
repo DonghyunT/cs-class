@@ -25,15 +25,27 @@ export function placePuzzleBlock(id: string, placed: Record<string, string>, slo
   return next;
 }
 
-function calcNodeSize(node: { shape: FlowNode["shape"]; text: string }) {
+// One size for the drawing and for the mission layout: text wraps, so a guess without wrapping bends arrows.
+export function flowNodeLayout(node: Pick<FlowNode, "shape"> & { text?: string }) {
   const advance = (char: string) => /[\u0000-\u007f]/.test(char) ? /[MW@%]/.test(char) ? 12 : 8.5 : 14.5;
   const paragraphs = (node.text ?? "").replace(/\r/g, "").split("\n");
   const longest = Math.max(...paragraphs.map(line => [...line].reduce((sum, char) => sum + advance(char), 0)));
   const minimum = node.shape === "terminal" ? 200 : node.shape === "process" ? 210 : 220;
   const width = Math.min(280, Math.max(minimum, Math.ceil(node.shape === "decision" ? longest * 2 + 16 : longest + (node.shape === "io" ? 64 : 48))));
-  const height = node.shape === "decision" ? Math.max(120, 2 * (paragraphs.length * 20 + 24) + 16) : Math.max(80, paragraphs.length * 20 + 50);
-  return { width, height };
+  const inset = node.shape === "decision" ? width / 4 + 4 : node.shape === "io" ? 28 : 20, available = width - inset * 2;
+  const lines: string[] = [];
+  for (const paragraph of paragraphs) {
+    let line = "", length = 0;
+    for (const char of paragraph) {
+      if (line && length + advance(char) > available) { lines.push(line); line = ""; length = 0; }
+      line += char; length += advance(char);
+    }
+    lines.push(line);
+  }
+  const height = node.shape === "decision" ? Math.max(120, 2 * (lines.length * 20 + 24) + 16) : Math.max(80, lines.length * 20 + 50);
+  return { width, height, inset, lines, contentTop: node.shape === "decision" ? height / 4 + 28 : 36 };
 }
+export function flowNodeSize(node: Pick<FlowNode, "shape"> & { text?: string }) { const { width, height } = flowNodeLayout(node); return { width, height }; }
 
 function slotPlaceholder(id: string, slotId: string, hint?: string): string {
   if (id === "1") {
@@ -59,7 +71,7 @@ export function puzzleGraph(id: string, placed: Record<string, string>) {
     const block = mission.palette.find(item => item.id === placed[slot.id]);
     const shape = (block?.shape || slot.shape) as FlowNode["shape"];
     const text = slot.fixed ? slot.label! : block?.text || slotPlaceholder(id, slot.id, slot.hint);
-    const size = calcNodeSize({ shape, text });
+    const size = flowNodeSize({ shape, text });
     return { id: slot.id, shape, text, size };
   });
 
@@ -76,8 +88,10 @@ export function puzzleGraph(id: string, placed: Record<string, string>) {
     positionsY = { s1: 24, s2: 140, s3: 260, s4_yes: 430, s4_no: 430, s5: 600 };
   } else {
     const cx = 260;
-    centerXs = { s1: cx, s2: cx, s3: cx, s4_yes: cx, s4_no: 540, s5: cx };
-    positionsY = { s1: 24, s2: 140, s3: 260, s4_yes: 420, s4_no: 260, s5: 560 };
+    // Symbols grow with their text, so the "아니오" branch is placed from their real sizes to keep its arrow straight.
+    const size = (slot: string) => rawNodes.find(node => node.id === slot)!.size, check = size("s3"), no = size("s4_no");
+    centerXs = { s1: cx, s2: cx, s3: cx, s4_yes: cx, s4_no: cx + check.width / 2 + 40 + no.width / 2, s5: cx };
+    positionsY = { s1: 24, s2: 140, s3: 260, s4_yes: 440, s4_no: 260 + (check.height - no.height) / 2, s5: 564 };
   }
 
   const nodes: FlowNode[] = rawNodes.map(node => {

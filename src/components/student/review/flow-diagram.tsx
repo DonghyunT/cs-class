@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from "react";
 import { Button } from "@/components/ui/button";
+import { flowNodeLayout, flowNodeSize } from "@/lib/classroom/review/flow-experience";
 import type { FlowchartProject, FlowNode } from "@/lib/classroom/review/project";
 import canvas from "./flow-diagram.module.css";
 
@@ -21,26 +22,6 @@ type Props = Pick<FlowchartProject, "nodes" | "edges"> & {
   remove?: (id: string) => void; align?: () => void;
 };
 
-function flowNodeLayout(node: Pick<FlowNode, "shape"> & { text?: string }) {
-  const advance = (char: string) => /[\u0000-\u007f]/.test(char) ? /[MW@%]/.test(char) ? 12 : 8.5 : 14.5;
-  const paragraphs = (node.text ?? "").replace(/\r/g, "").split("\n");
-  const longest = Math.max(...paragraphs.map(line => [...line].reduce((sum, char) => sum + advance(char), 0)));
-  const minimum = node.shape === "terminal" ? 200 : node.shape === "process" ? 210 : 220;
-  const width = Math.min(280, Math.max(minimum, Math.ceil(node.shape === "decision" ? longest * 2 + 16 : longest + (node.shape === "io" ? 64 : 48))));
-  const inset = node.shape === "decision" ? width / 4 + 4 : node.shape === "io" ? 28 : 20, available = width - inset * 2;
-  const lines: string[] = [];
-  for (const paragraph of paragraphs) {
-    let line = "", length = 0;
-    for (const char of paragraph) {
-      if (line && length + advance(char) > available) { lines.push(line); line = ""; length = 0; }
-      line += char; length += advance(char);
-    }
-    lines.push(line);
-  }
-  const height = node.shape === "decision" ? Math.max(120, 2 * (lines.length * 20 + 24) + 16) : Math.max(80, lines.length * 20 + 50);
-  return { width, height, inset, lines, contentTop: node.shape === "decision" ? height / 4 + 28 : 36 };
-}
-export function flowNodeSize(node: Pick<FlowNode, "shape"> & { text?: string }) { const { width, height } = flowNodeLayout(node); return { width, height }; }
 function portPoint(node: FlowNode, side: Port) {
   const { width, height } = flowNodeSize(node);
   return { x: node.x + (side === "left" ? 0 : side === "right" ? width : width / 2), y: node.y + (side === "top" ? 0 : side === "bottom" ? height : height / 2) };
@@ -73,6 +54,7 @@ function pathBetween(source: { x: number; y: number }, fromPort: Port, target: {
     if (toPort === fromPort) return `${start} H${outside(x1, x2) + sign * 45} V${y2} H${x2}`;
     return `${start} H${x2} V${y2}`;
   }
+  if (toPort === "right" && x1 > x2 && y1 > y2 || toPort === "left" && x1 < x2 && y1 > y2) return `${start} V${y2} H${x2}`;
   return toPort === "top" ? `${start} V${Math.min(y1, y2) - 25} H${x2} V${y2}` : `${start} V${y1 - 20} H${(x1 + x2) / 2} V${y2} H${x2}`;
 }
 
@@ -116,7 +98,7 @@ function FlowPorts({ node, source, target, register, choose, pointer, cancel }: 
 
 export function FlowDiagram({ nodes, edges, selected, active, fit = false, activeEdge, interaction, output, clearNode, clearableNodes = [], emptyNodes = [], grid: controlledGrid, compactNotice = false, pan = { x: 0, y: 0 }, select, move, drop, changeText, connect, disconnect, add, panView, remove, align, viewportRef, trashRef }: Props) {
   const marker = useId().replace(/:/g, ""), localViewport = useRef<HTMLDivElement>(null), resolvedViewportRef = viewportRef ?? localViewport;
-  const svgRef = useRef<SVGSVGElement>(null), trash = useRef<HTMLButtonElement>(null), centered = useRef(false);
+  const svgRef = useRef<SVGSVGElement>(null), trash = useRef<HTMLButtonElement>(null), centered = useRef(false), followed = useRef("");
   const nodeElements = useRef(new Map<string, SVGGElement>()), portElements = useRef(new Map<string, SVGGElement>()), restoreFocus = useRef<string | null>(null);
   const startLocation = useRef<{ x: number; width: number; label: string } | null>(null), manuallyViewed = useRef(Boolean(pan.x || pan.y)), previousPan = useRef(pan);
   const gesture = useRef<{ kind: "move" | "pan" | "connect"; id?: string; label?: Branch; side?: Port; x: number; y: number; originX: number; originY: number } | null>(null), completedLink = useRef<{ node: string; side: Port } | null>(null);
@@ -161,6 +143,17 @@ export function FlowDiagram({ nodes, edges, selected, active, fit = false, activ
     }); observer.observe(element);
     return () => { observer.disconnect(); element.removeEventListener("scroll", rememberScroll); };
   }, [resolvedViewportRef]);
+  // While the flowchart runs, keep the running symbol and the question under it in view.
+  useEffect(() => {
+    const key = active ? `${active}|${!!interaction}|${output?.nodeId}` : "", element = resolvedViewportRef.current, node = nodes.find(n => n.id === active);
+    if (followed.current === key) return;
+    followed.current = key;
+    if (!element || !node) return;
+    const size = flowNodeSize(node), below = (element.querySelector<HTMLElement>("[data-flow-interaction]")?.offsetHeight ?? 0) + 36;
+    const reveal = (start: number, length: number, from: number, view: number) => start >= from && start + length <= from + view ? from : Math.max(0, length > view ? start : start - (view - length) / 2);
+    const top = reveal(node.y - viewOrigin.y - 24, size.height + 24 + below, element.scrollTop, element.clientHeight), left = reveal(node.x - viewOrigin.x - 24, size.width + 48, element.scrollLeft, element.clientWidth);
+    if (top !== element.scrollTop || left !== element.scrollLeft) element.scrollTo({ top, left, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [active, interaction, output?.nodeId, nodes, viewOrigin.x, viewOrigin.y, resolvedViewportRef]);
   function point(clientX: number, clientY: number) { const box = svgRef.current!.getBoundingClientRect(); return { x: (clientX - box.left) * width / box.width + viewOrigin.x, y: (clientY - box.top) * height / box.height + viewOrigin.y }; }
   function overTrash(x: number, y: number) { const box = resolvedTrash.current?.getBoundingClientRect(); return !!box && x >= box.left && x <= box.right && y >= box.top && y <= box.bottom; }
   function deleteNode(id: string) { if (!remove) return; restoreFocus.current = "canvas"; remove(id); setEditing(""); setConnection(null); }

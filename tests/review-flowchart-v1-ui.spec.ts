@@ -283,6 +283,12 @@ test.describe("순서도 연구소 V1 작업실", () => {
     expect((await readWork(page.request)).draft.reviewProject).toEqual(seeded.draft.reviewProject);
     const requested = page.waitForRequest(request => request.url().endsWith("/api/classroom/ai"));
     await dialog.getByRole("button", { name: /AI 기획서 제안 받기/ }).click();
+    // 직접 쓴 계획이 있으면 먼저 묻고, 그대로 두면 요청하지 않는다.
+    const confirm = page.getByRole("alertdialog", { name: "지금 내용을 바꿀까요?" });
+    await confirm.getByRole("button", { name: "그대로 두기", exact: true }).click();
+    await expect(dialog.getByLabel("반복 지속 조건", { exact: true })).toHaveValue("준비가 끝나지 않은 동안");
+    await dialog.getByRole("button", { name: /AI 기획서 제안 받기/ }).click();
+    await confirm.getByRole("button", { name: "AI 제안으로 바꾸기", exact: true }).click();
     const payload = (await requested).postDataJSON();
     expect(payload).toMatchObject({ task: "flow-plan", missionId: "free", planning: { current: "아직 채택하지 않은 등교 준비", goal: "준비물을 챙겨 등교하기", conditions: ["준비물 확인", ""], core: ["준비물 목록"] } });
     await expect(dialog.getByLabel("실행 계획", { exact: true })).toHaveCount(3);
@@ -310,14 +316,14 @@ test.describe("순서도 연구소 V1 작업실", () => {
       const trigger = page.getByRole("button", { name: "자연어 기획서 채우기", exact: true }); await trigger.click();
       const dialog = page.getByRole("dialog", { name: /추상화 처방전/ });
       await dialog.getByLabel("현재 상태", { exact: true }).fill("첫 추천 요청의 상태");
-      await dialog.getByRole("button", { name: /AI 기획서 제안 받기/ }).click(); await expect.poll(() => gates.length).toBe(1);
+      await dialog.getByRole("button", { name: /AI 기획서 제안 받기/ }).click(); await page.getByRole("button", { name: "AI 제안으로 바꾸기", exact: true }).click(); await expect.poll(() => gates.length).toBe(1);
       await dialog.getByLabel("현재 상태", { exact: true }).fill("응답을 기다리며 직접 고친 상태");
       expect((await readWork(page.request)).draft.reviewProject).toEqual(seeded.draft.reviewProject);
       gates[0].release(); await expect(dialog.getByRole("alert")).toContainText("작성 내용이 바뀌었거나");
       await expect(dialog.getByLabel("현재 상태", { exact: true })).toHaveValue("응답을 기다리며 직접 고친 상태");
       await expect(dialog.getByLabel("반복 지속 조건", { exact: true })).toHaveValue("준비가 끝나지 않은 동안");
       await expect(dialog.getByLabel("실행 계획", { exact: true })).toHaveCount(0);
-      await dialog.getByRole("button", { name: /AI 기획서 제안 받기/ }).click(); await expect.poll(() => gates.length).toBe(2);
+      await dialog.getByRole("button", { name: /AI 기획서 제안 받기/ }).click(); await page.getByRole("button", { name: "AI 제안으로 바꾸기", exact: true }).click(); await expect.poll(() => gates.length).toBe(2);
       await dialog.getByLabel("목표 상태", { exact: true }).fill("닫기 전에 직접 수정한 목표");
       await dialog.getByRole("button", { name: "처방전 닫기", exact: true }).click();
       const finished = page.waitForResponse(response => response.url().endsWith("/api/classroom/ai")); gates[1].release(); await finished;

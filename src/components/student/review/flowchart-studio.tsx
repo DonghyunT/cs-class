@@ -1,13 +1,15 @@
 "use client";
 import { useEffect, useId, useRef, useState, type PointerEvent } from "react";
 import { AlignHorizontalJustifyCenter, ClipboardPen, GitBranch, Grid3X3, ImageDown, ListOrdered, LocateFixed, Repeat2, ShieldCheck, Trash2, Undo2 } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { classroomApi } from "@/lib/classroom/client";
 import { basicReviewCheck, initialReviewProject, sameReviewProject, type AbstractionProject, type FlowCard, type FlowchartProject, type FlowNode } from "@/lib/classroom/review/project";
 import { validateFlowGraph } from "@/lib/classroom/review/flow-graph.mjs";
 import type { LessonMode } from "../work-controller";
-import { FlowDiagram, flowNodeSize } from "./flow-diagram";
+import { flowNodeSize } from "@/lib/classroom/review/flow-experience";
+import { FlowDiagram } from "./flow-diagram";
 import { FlowExecution } from "./flow-execution";
 import { flowchartPresets, flowchartQuickIdeas } from "./flowchart-presets";
 import { flowchartPortfolio } from "./flowchart-export";
@@ -18,6 +20,8 @@ import dialogStyles from "./flowchart-dialogs.module.css";
 type Recipe = Pick<FlowchartProject, "current" | "goal" | "conditions" | "core" | "cards">;
 type Ports = Pick<FlowchartProject["edges"][number], "fromPort" | "toPort">;
 const recipeOf = (p: FlowchartProject): Recipe => ({ current: p.current, goal: p.goal, conditions: [...p.conditions], core: [...p.core], cards: structuredClone(p.cards) });
+const written = (values: string[]) => values.some(value => value.trim());
+const cardsWritten = (cards: FlowCard[]) => cards.some(card => written([card.text, card.yes, card.no]));
 const clamp = (value: number) => Math.max(-9500, Math.min(9500, Math.round(value)));
 
 function NaturalCard({ card, index, count, prefix, disabled, change, remove, reorder }: { card: FlowCard; index: number; count: number; prefix: string; disabled: boolean; change: (card: FlowCard) => void; remove: () => void; reorder: (direction: -1 | 1) => void }) {
@@ -50,6 +54,11 @@ export function FlowchartStudio({ controller, mode }: { controller: ReviewContro
   const recipeTitle = useRef<HTMLHeadingElement>(null), reviewTitle = useRef<HTMLHeadingElement>(null), exportTitle = useRef<HTMLHeadingElement>(null), clearTitle = useRef<HTMLHeadingElement>(null);
   const pendingFocus = useRef<string | null>(null), restorePlanner = useRef(false), restoreDebugger = useRef(false), mounted = useRef(true), exportRequest = useRef(0), recipeVisible = useRef(false), recipeGeneration = useRef(0), recipeEdited = useRef(false);
   const reviewNodeFocus = useRef<string | null>(null);
+  // What a preset, a quick start or the AI last filled in, and the plan this prescription was opened from.
+  // Anything different from them is the student's own writing, so replacing it asks first.
+  const filledRecipe = useRef<Recipe | null>(null), openedFrom = useRef("");
+  const [importNote, setImportNote] = useState<{ text: string; failed?: boolean } | null>(null), [recipeAdvice, setRecipeAdvice] = useState("");
+  const [replacing, setReplacing] = useState<{ message: string; action: string; run: () => void } | null>(null), replaceCancel = useRef<HTMLButtonElement>(null);
   const recipeTabFocus = useRef(false);
   const recipeFieldFocus = useRef<string | null>(null);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
@@ -110,19 +119,46 @@ export function FlowchartStudio({ controller, mode }: { controller: ReviewContro
   function reorder(index: number, direction: -1 | 1) { const latest = current(); if (!latest || !latest.cards[index + direction]) return; const cards = [...latest.cards], card = cards[index]; [cards[index], cards[index + direction]] = [cards[index + direction], cards[index]]; pendingFocus.current = `${prefix}-${card.id}-${index + direction === 0 ? "down" : index + direction === cards.length - 1 ? "up" : direction === -1 ? "up" : "down"}`; edit({ cards }); }
   function removeCard(index: number) { const latest = current(); if (!latest) return; const next = latest.cards[index + 1] ?? latest.cards[index - 1]; pendingFocus.current = next ? `${prefix}-${next.id}-text` : `${prefix}-add-card`; edit({ cards: latest.cards.filter((_, position) => position !== index) }); }
   function changeRecipe(value: Recipe) { recipeEdited.current = true; recipeRef.current = value; setRecipe(value); }
-  function showRecipe(trigger: HTMLElement) { const latest = current(); if (!latest) return; recipeTrigger.current = trigger; if (!recipeEdited.current) { recipeRef.current = recipeOf(latest); setRecipe(recipeRef.current); setResetCanvas(false); } setImported(null); recipeGeneration.current++; recipeVisible.current = true; setRecipeOpen(true); }
+  function showRecipe(trigger: HTMLElement) { const latest = current(); if (!latest) return; recipeTrigger.current = trigger; if (!recipeEdited.current) { recipeRef.current = recipeOf(latest); openedFrom.current = JSON.stringify(recipeRef.current); filledRecipe.current = null; setRecipeAdvice(""); setRecipe(recipeRef.current); setResetCanvas(false); } setImported(null); setImportNote(null); setRecipeError(""); recipeGeneration.current++; recipeVisible.current = true; setRecipeOpen(true); }
+  function fillRecipe(value: Recipe) { filledRecipe.current = value; changeRecipe(value); }
+  function startRecipe(value: Recipe, preset: string) {
+    const recipe = recipeRef.current, own = written([recipe.current, recipe.goal, ...recipe.conditions, ...recipe.core]) || cardsWritten(recipe.cards);
+    const run = () => { setChosenPreset(preset); setRecipeGenerated(false); setRecipeError(""); setRecipeAdvice(""); fillRecipe(value); };
+    if (own && JSON.stringify(recipe) !== JSON.stringify(filledRecipe.current)) setReplacing({ message: "지금 처방전에 적어 둔 문제 정의와 계획이 고른 문제의 내용으로 바뀌어요.", action: "고른 문제로 바꾸기", run });
+    else run();
+  }
+  function requestPlan() {
+    const { cards } = recipeRef.current;
+    if (cardsWritten(cards) && JSON.stringify(cards) !== JSON.stringify(filledRecipe.current?.cards)) setReplacing({ message: `지금 있는 계획 카드 ${cards.length}개가 AI가 제안한 카드로 바뀌어요. 적어 둔 문제 정의는 그대로 있어요.`, action: "AI 제안으로 바꾸기", run: () => void recommend() });
+    else void recommend();
+  }
+  function adoptRecipe() {
+    const latest = current(); if (!latest) return;
+    const run = () => { const initial = initialReviewProject("flowchart") as FlowchartProject; recipeEdited.current = false; edit({ ...recipeRef.current, ...(resetCanvas ? { nodes: initial.nodes, edges: initial.edges, pan: initial.pan } : {}) }); recipeVisible.current = false; setRecipeOpen(false); };
+    if (JSON.stringify(recipeOf(latest)) !== openedFrom.current) setReplacing({ message: "처방전을 쓰기 시작한 뒤에 기획서에서 고친 내용이 있어요. 그 내용이 처방전의 내용으로 바뀌어요.", action: "처방전으로 바꾸기", run });
+    else run();
+  }
   function showReview(trigger: HTMLElement) { reviewNodeFocus.current = null; reviewTrigger.current = trigger; setReviewOpen(true); }
   function inspectNode(id: string) { const node = p.nodes.find(item => item.id === id); if (!node) return; setSelected(id); reviewNodeFocus.current = id; edit({ pan: { x: clamp(node.x - 40), y: clamp(node.y - 40) } }, false); canvas.current?.scrollTo({ left: 0, top: 0 }); setReviewOpen(false); }
   async function readAbstraction() {
     if (mode === "preview") return;
-    setReading(true); setRecipeError(""); setImported(null);
-    try { const work = await classroomApi.work("review-abstraction"), source = sourceKind === "submission" ? work.submission?.reviewProject : work.draft.reviewProject; if (source?.type !== "abstraction") throw Error("선택한 추상화 기록이 없어요. 예시나 직접 작성으로 시작할 수 있어요."); if (mounted.current && recipeVisible.current) setImported(source); }
-    catch (error) { if (mounted.current) setRecipeError(error instanceof Error ? error.message : "추상화 기록을 읽지 못했어요."); } finally { if (mounted.current) setReading(false); }
+    setReading(true); setImportNote(null); setImported(null);
+    try {
+      const work = await classroomApi.work("review-abstraction"), records = { submission: work.submission?.reviewProject, draft: work.draft.reviewProject };
+      // An unopened lesson still has an empty draft, which is no record to copy.
+      const usable = (kind: "draft" | "submission") => { const record = records[kind]; return record?.type === "abstraction" && written([record.current, record.goal]) ? record : null; };
+      const other = sourceKind === "submission" ? "draft" : "submission", source = usable(sourceKind) ?? usable(other);
+      if (!mounted.current || !recipeVisible.current) return;
+      setImported(source);
+      if (!source) setImportNote({ text: "추상화 수업에서 아직 쓴 문제가 없어요. 추천 문제를 고르거나 위에 직접 적어 시작해 보세요." });
+      else if (!usable(sourceKind)) { setSourceKind(other); setImportNote({ text: other === "draft" ? "제출본이 없어서 지금 작성하고 있는 기록을 보여 드려요." : "작성하고 있는 내용이 없어서 최근 제출본을 보여 드려요." }); }
+    }
+    catch (error) { if (mounted.current) setImportNote({ text: error instanceof Error ? error.message : "추상화 기록을 읽지 못했어요.", failed: true }); } finally { if (mounted.current) setReading(false); }
   }
   async function recommend() {
-    const snapshot = structuredClone(recipeRef.current), signature = JSON.stringify(snapshot), generation = recipeGeneration.current; setRecipeError("");
+    const snapshot = structuredClone(recipeRef.current), signature = JSON.stringify(snapshot), generation = recipeGeneration.current; setRecipeError(""); setRecipeAdvice("");
     const { current, goal, conditions, core } = snapshot;
-    try { const reply = await controller.requestAi("flow-plan", "조건에 맞는 자연어 설계 카드를 제안해 주세요.", "free", crypto.randomUUID(), { current, goal, conditions, core }); if (!mounted.current || !recipeVisible.current || generation !== recipeGeneration.current) return; if (reply && JSON.stringify(recipeRef.current) === signature) { changeRecipe({ ...snapshot, ...reply.result.definition, cards: reply.result.cards.map(card => ({ ...card, id: crypto.randomUUID() })) }); setRecipeGenerated(true); } else setRecipeError("작성 내용이 바뀌었거나 저장을 완료하지 못했어요. 현재 입력을 확인하고 다시 요청해 주세요."); }
+    try { const reply = await controller.requestAi("flow-plan", "조건에 맞는 자연어 설계 카드를 제안해 주세요.", "free", crypto.randomUUID(), { current, goal, conditions, core }); if (!mounted.current || !recipeVisible.current || generation !== recipeGeneration.current) return; if (reply && JSON.stringify(recipeRef.current) === signature) { const suggested = reply.result.definition; fillRecipe({ ...snapshot, ...(suggested ? { goal: goal.trim() ? goal : suggested.goal, conditions: written(conditions) ? conditions : suggested.conditions, core: written(core) ? core : suggested.core } : {}), cards: reply.result.cards.map(card => ({ ...card, id: crypto.randomUUID() })) }); setRecipeGenerated(true); setRecipeAdvice(reply.result.message); } else setRecipeError("작성 내용이 바뀌었거나 저장을 완료하지 못했어요. 현재 입력을 확인하고 다시 요청해 주세요."); }
     catch (error) { if (mounted.current && recipeVisible.current && generation === recipeGeneration.current) setRecipeError(error instanceof Error ? error.message : "AI 제안을 받지 못했어요. 입력은 보존됩니다."); }
   }
   async function exportImage(trigger: HTMLElement) {
@@ -187,24 +223,33 @@ export function FlowchartStudio({ controller, mode }: { controller: ReviewContro
       </div>
       <div role="tabpanel" id={`${prefix}-recipe-panel-recommended`} aria-labelledby={`${prefix}-recipe-tab-recommended`} hidden={recipeTab !== "recommended"}>
         <p className={dialogStyles.intro}>익숙한 문제 하나를 고르세요. 목표·변수·조건을 읽고 내 상황에 맞게 수정할 수 있어요.</p>
-        <div className={dialogStyles.presets}>{flowchartPresets.map(preset => <button type="button" key={preset.id} className={dialogStyles.preset} aria-pressed={chosenPreset === preset.id} disabled={locked} onClick={() => { const { current, goal, conditions, core, cards } = preset; setChosenPreset(preset.id); setRecipeGenerated(false); setRecipeError(""); changeRecipe({ current, goal, conditions: [...conditions], core: [...core], cards: cards.map(card => ({ ...card, id: crypto.randomUUID() })) }); }}><strong>{preset.title}</strong><span>{preset.current}</span><small><b>핵심 변수</b> {preset.core.join(" · ")}</small><small><b>조건</b> {preset.conditions.join(" · ")}</small></button>)}</div>
+        <div className={dialogStyles.presets}>{flowchartPresets.map(preset => <button type="button" key={preset.id} className={dialogStyles.preset} aria-pressed={chosenPreset === preset.id} disabled={locked} onClick={() => { const { current, goal, conditions, core, cards } = preset; startRecipe({ current, goal, conditions: [...conditions], core: [...core], cards: cards.map(card => ({ ...card, id: crypto.randomUUID() })) }, preset.id); }}><strong>{preset.title}</strong><span>{preset.current}</span><small><b>핵심 변수</b> {preset.core.join(" · ")}</small><small><b>조건</b> {preset.conditions.join(" · ")}</small></button>)}</div>
       </div>
       <div role="tabpanel" id={`${prefix}-recipe-panel-custom`} aria-labelledby={`${prefix}-recipe-tab-custom`} hidden={recipeTab !== "custom"}>
         <p className={dialogStyles.intro}>어떤 상태에서 시작해 무엇을 이루고 싶은가요? 아래에서 직접 적거나 빠른 시작을 골라 보세요.</p>
-        <div className={dialogStyles.quickIdeas} aria-label="나만의 문제 빠른 시작">{flowchartQuickIdeas.map(idea => <Button key={idea.id} variant="outline" disabled={locked} onClick={() => { setChosenPreset(""); setRecipeGenerated(false); setRecipeError(""); changeRecipe({ current: idea.current, goal: idea.goal, conditions: [], core: [], cards: [] }); }}>{idea.title}</Button>)}</div>
+        <div className={dialogStyles.quickIdeas} aria-label="나만의 문제 빠른 시작">{flowchartQuickIdeas.map(idea => <Button key={idea.id} variant="outline" disabled={locked} onClick={() => startRecipe({ current: idea.current, goal: idea.goal, conditions: [], core: [], cards: [] }, "")}>{idea.title}</Button>)}</div>
       </div>
       <section className={dialogStyles.result} aria-label="처방전 결과 검토">
         <header><h3>처방전 결과 검토</h3><p>내 기획서에 반영하기 전에 문제 정의와 번호순 계획을 확인하세요.</p></header>
         <div className={styles.recipeFields}>{recipeField("current", "현재 상태")}{recipeField("goal", "목표 상태")}{recipeField("conditions", "필수 조건")}{recipeField("core", "핵심 요소")}</div>
-        <Button disabled={mode === "preview" || locked || controller.actionBlocked || !recipe.current.trim()} onClick={() => void recommend()}>{controller.aiBusy ? "기획서를 제안하는 중…" : `✨ AI 기획서 제안 받기${recipeError ? " · 다시 시도" : recipeGenerated ? " · 다시 생성" : ""}`}</Button>
+        <Button disabled={mode === "preview" || locked || controller.actionBlocked || !recipe.current.trim()} onClick={requestPlan}>{controller.aiBusy ? "기획서를 제안하는 중…" : `✨ AI 기획서 제안 받기${recipeError ? " · 다시 시도" : recipeGenerated ? " · 다시 생성" : ""}`}</Button>
         {mode === "preview" && <p className={styles.muted}>교사 미리보기에서는 예시와 직접 작성을 체험해요. AI와 학생 기록 가져오기는 사용하지 않아요.</p>}
+        {mode !== "preview" && !recipe.current.trim() && <p className={styles.muted}>현재 상태를 적으면 AI 제안을 받을 수 있어요.</p>}
         {recipeError && <p role="alert" className={styles.error}>{recipeError}</p>}
-        <details><summary>추상화 기록에서 가져오기</summary><label className={styles.field}>가져올 추상화 기록<select aria-label="가져올 추상화 기록" disabled={reading} value={sourceKind} onChange={event => { setSourceKind(event.target.value as typeof sourceKind); setImported(null); }}><option value="submission">최근 제출본</option><option value="draft">현재 작성본</option></select></label><Button variant="outline" disabled={mode === "preview" || reading || locked} onClick={() => void readAbstraction()}>{reading ? "기록을 읽는 중…" : "추상화 기록 살펴보기"}</Button>{imported && <><p>{imported.current} → {imported.goal}</p><Button onClick={() => { changeRecipe({ ...recipeRef.current, current: imported.current, goal: imported.goal, conditions: [...imported.conditions], core: [...imported.core] }); setImported(null); }}>이 정의를 내 작품에 복사</Button></>}</details>
+        {recipeAdvice && <p role="status" className={styles.muted}>💡 {recipeAdvice}</p>}
+        <details><summary>추상화 기록에서 가져오기</summary><label className={styles.field}>가져올 추상화 기록<select aria-label="가져올 추상화 기록" disabled={reading} value={sourceKind} onChange={event => { setSourceKind(event.target.value as typeof sourceKind); setImported(null); setImportNote(null); }}><option value="submission">최근 제출본</option><option value="draft">현재 작성본</option></select></label><Button variant="outline" disabled={mode === "preview" || reading || locked} onClick={() => void readAbstraction()}>{reading ? "기록을 읽는 중…" : "추상화 기록 살펴보기"}</Button>{importNote && <p role={importNote.failed ? "alert" : "status"} className={importNote.failed ? styles.error : styles.muted}>{importNote.text}</p>}{imported && <><p>{imported.current} → {imported.goal}</p><Button onClick={() => { changeRecipe({ ...recipeRef.current, current: imported.current, goal: imported.goal, conditions: [...imported.conditions], core: [...imported.core] }); setImported(null); setImportNote(null); }}>이 정의를 내 작품에 복사</Button></>}</details>
         <h3>번호순 실천 계획</h3><div className={styles.tools}>{(["sequence", "selection", "loop"] as const).map(type => <Button key={type} id={`${prefix}-recipe-add-${type}`} className={styles.addPlanCard} data-structure={type} variant="outline" disabled={locked || recipe.cards.length >= 50} onClick={() => { const id = crypto.randomUUID(); recipeFieldFocus.current = `${prefix}-recipe-${id}-text`; changeRecipe({ ...recipeRef.current, cards: [...recipeRef.current.cards, { id, type, text: "", yes: "", no: "" }] }); }}>{type === "sequence" ? <ListOrdered aria-hidden="true" /> : type === "selection" ? <GitBranch aria-hidden="true" /> : <Repeat2 aria-hidden="true" />}{type === "sequence" ? "순차" : type === "selection" ? "선택" : "반복"} 계획</Button>)}</div>
         <div className={styles.recipeCards}>{!recipe.cards.length && <p>추천 문제를 고르거나 계획을 추가하면 여기에 순서대로 보여요.</p>}{recipe.cards.map((card, index) => <NaturalCard key={card.id} card={card} index={index} count={recipe.cards.length} prefix={`${prefix}-recipe`} disabled={controller.busy} change={value => changeRecipe({ ...recipeRef.current, cards: recipeRef.current.cards.map(item => item.id === card.id ? value : item) })} remove={() => { const next = recipeRef.current.cards[index + 1] ?? recipeRef.current.cards[index - 1]; recipeFieldFocus.current = next ? `${prefix}-recipe-${next.id}-text` : `${prefix}-recipe-add-sequence`; changeRecipe({ ...recipeRef.current, cards: recipeRef.current.cards.filter(item => item.id !== card.id) }); }} reorder={direction => { const cards = [...recipeRef.current.cards]; [cards[index], cards[index + direction]] = [cards[index + direction], cards[index]]; recipeFieldFocus.current = `${prefix}-recipe-${card.id}-${index + direction === 0 ? "down" : index + direction === cards.length - 1 ? "up" : direction === -1 ? "up" : "down"}`; changeRecipe({ ...recipeRef.current, cards }); }} />)}</div>
       </section>
       <label className={styles.check}><input type="checkbox" disabled={locked} checked={resetCanvas} onChange={event => setResetCanvas(event.target.checked)} />기호와 화살표도 처음부터 다시 만들기 (이전 제출 기록은 유지)</label>
-      <div className={styles.dialogActions}><Button variant="outline" aria-label="처방전 닫기" onClick={() => { recipeVisible.current = false; setRecipeOpen(false); }}>닫기</Button><Button disabled={locked || !recipe.current.trim() || !recipe.goal.trim()} onClick={() => { const initial = initialReviewProject("flowchart") as FlowchartProject; recipeEdited.current = false; edit({ ...recipeRef.current, ...(resetCanvas ? { nodes: initial.nodes, edges: initial.edges, pan: initial.pan } : {}) }); recipeVisible.current = false; setRecipeOpen(false); }}>처방전으로 초안 채우기</Button></div>
+      <div className={styles.dialogActions}><Button variant="outline" aria-label="처방전 닫기" onClick={() => { recipeVisible.current = false; setRecipeOpen(false); }}>닫기</Button><Button disabled={locked || !recipe.current.trim() || !recipe.goal.trim()} onClick={adoptRecipe}>처방전으로 초안 채우기</Button></div>
+      {(!recipe.current.trim() || !recipe.goal.trim()) && <p className={styles.muted}>현재 상태와 목표 상태를 모두 적으면 기획서를 채울 수 있어요.</p>}
+      <AlertDialog open={!!replacing} onOpenChange={open => { if (!open) setReplacing(null); }}>
+        <AlertDialogContent className={dialogStyles.confirm} initialFocus={replaceCancel}>
+          <AlertDialogHeader><AlertDialogTitle>지금 내용을 바꿀까요?</AlertDialogTitle><AlertDialogDescription>{replacing?.message}</AlertDialogDescription></AlertDialogHeader>
+          <AlertDialogFooter><AlertDialogCancel ref={replaceCancel}>그대로 두기</AlertDialogCancel><AlertDialogAction onClick={() => { const run = replacing?.run; setReplacing(null); run?.(); }}>{replacing?.action}</AlertDialogAction></AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </DialogContent></Dialog>
     <Dialog open={reviewOpen} onOpenChange={setReviewOpen}><DialogContent className={styles.modal} initialFocus={reviewTitle} finalFocus={() => { if (reviewNodeFocus.current) { canvas.current?.querySelector<SVGGElement>(`[data-flow-node="${CSS.escape(reviewNodeFocus.current)}"]`)?.focus({ preventScroll: true }); return false; } return reviewTrigger.current?.isConnected ? reviewTrigger.current : plannerToggle.current; }}>
       <DialogTitle ref={reviewTitle} tabIndex={-1}>✨ Solar AI 설계 점검</DialogTitle><DialogDescription>기본 구조를 먼저 확인하고 목표·조건과 실제 연결에 대한 AI 의견을 요청할 수 있어요.</DialogDescription>
@@ -212,7 +257,7 @@ export function FlowchartStudio({ controller, mode }: { controller: ReviewContro
         <p>{structure.valid ? "시작·종료와 연결 구조를 확인했어요. 목표와 조건에 맞는지는 실제 실행과 설계 점검으로 살펴보세요." : "아래 항목을 선택하면 해당 기호로 이동해 수정할 수 있어요."}</p>
         {!structure.valid && <ul className={dialogStyles.issues}>{structure.issues.map((issue, index) => <li key={index}>{issue.blockId && p.nodes.some(node => node.id === issue.blockId) ? <Button variant="ghost" onClick={() => inspectNode(issue.blockId!)}>{issue.message} →</Button> : issue.message}</li>)}</ul>}
       </section>
-      <Button disabled={mode === "preview" || locked || controller.actionBlocked || !basicReviewCheck(p, "free").passed} onClick={() => void ai.ask("flow-review", "목표·필수 조건·실제 연결을 검토해 주세요.", "free")}>{controller.work.aiReview ? "AI 설계 다시 점검" : "AI 설계 리뷰 받기"}</Button>{ai.error && <p role="alert" className={styles.error}>{ai.error}</p>}
+      <Button disabled={mode === "preview" || locked || controller.actionBlocked || !basicReviewCheck(p, "free").passed} onClick={() => void ai.ask("flow-review", "목표·필수 조건·실제 연결을 검토해 주세요.", "free")}>{controller.work.aiReview ? "AI 설계 다시 점검" : "AI 설계 리뷰 받기"}</Button>{structure.valid && !basicReviewCheck(p, "free").passed && <p className={styles.muted}>{basicReviewCheck(p, "free").message}</p>}{ai.error && <p role="alert" className={styles.error}>{ai.error}</p>}
       {controller.work.aiReview && <div className={styles.reviewMessage} role="status"><strong>{sameReviewProject(p, controller.work.aiReview.project, "free") ? "현재 작품 리뷰" : "이전 작품 리뷰"}</strong><p>{controller.work.aiReview.message}</p></div>}{ai.remaining !== null && <p>오늘 AI 도움 {ai.remaining}회 남음</p>}<ReviewSubmit controller={controller} mode={mode} missionId="free" />
     </DialogContent></Dialog>
 

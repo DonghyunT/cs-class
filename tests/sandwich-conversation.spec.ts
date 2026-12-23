@@ -319,6 +319,9 @@ test("명령과 로봇 응답이 시간순으로 이어지고 읽던 위치·초
   await page.getByRole("button", { name: "실행", exact: true }).click();
   await expect(page.getByRole("region", { name: "최신 명령 결과" })).toContainText("합성 AI 피드백");
   await expect(turns).toHaveCount(commandCount);
+  // 로봇이 답한 명령은 실행되지 않았어도 입력창에 남지 않고, 저장할 변경도 만들지 않는다.
+  await expect(input).toHaveValue("");
+  await expect(page.getByText("저장 완료", { exact: true })).toBeVisible();
   await execute(page, "빵 봉지를 열어");
   await expect(feed).toContainText("합성 AI 피드백");
   await expect(feed).toContainText("알아서 샌드위치를 만들어");
@@ -335,4 +338,17 @@ test("명령과 로봇 응답이 시간순으로 이어지고 읽던 위치·초
     const work: Work = await (await page.request.get(endpoint)).json();
     return work.draft.reviewProject?.type === "sandwich" ? work.draft.reviewProject.commands.length : -1;
   }).toBe(0);
+});
+
+test("노트북 높이에서 실행되지 않은 명령이 쌓여도 입력창이 화면 안에 남는다", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 650 });
+  const consolePanel = page.getByRole("region", { name: "로봇에게 명령하기" });
+  for (let count = 1; count <= 4; count++) {
+    await page.getByLabel("자연어 명령").fill(`알아서 만들어 ${count}`); await page.getByLabel("자연어 명령").press("Enter");
+    await expect(page.getByRole("region", { name: "로봇과의 대화", exact: true }).getByText("합성 AI 피드백")).toHaveCount(count);
+  }
+  await consolePanel.evaluate(element => element.scrollIntoView({ block: "start" }));
+  const [feed, input] = await Promise.all([page.getByRole("region", { name: "로봇과의 대화", exact: true }).boundingBox(), page.getByLabel("자연어 명령").boundingBox()]);
+  expect(feed!.height).toBeLessThanOrEqual(242);
+  expect(input!.y + input!.height).toBeLessThanOrEqual(650);
 });

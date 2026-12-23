@@ -1,6 +1,6 @@
 "use client";
 import type { AssessmentScales, ClassSettings, ExcusedAbsences, ExcusedChange, ExcusedReason, InstructorClasses, SchoolYears, Session, StoredScale, StudentDashboard, TeacherAssessment, TeacherDashboard, Work, WorkAction, WorkDraft } from "./types";
-import type { AiReply, AiTask, FlowPlanning } from "./review/ai";
+import type { AiReply, AiTask, DoctorHistory, FlowPlanning } from "./review/ai";
 
 export class ApiError extends Error {
   constructor(public code: string, message: string, public status: number) { super(message); }
@@ -57,7 +57,7 @@ export const classroomApi = {
   saveWork: (lessonId: string, revision: number, draft: WorkDraft, expectedUid?: string, supersedePending = false) =>
     api<Work>(`classroom/work/${encodeURIComponent(lessonId)}`, { revision, draft, ...(supersedePending ? { supersedePending } : {}) }, "POST", expectedUid),
   act: (lessonId: string, revision: number, action: WorkAction, expectedUid?: string) => api<Work>(`classroom/work/${encodeURIComponent(lessonId)}/action`, { revision, action }, "POST", expectedUid),
-  ai: (lessonId: string, revision: number, task: AiTask, input: string, requestId: string, missionId?: string, expectedUid?: string, planning?: FlowPlanning) => api<AiReply>("classroom/ai", { lessonId, revision, task, input, requestId, ...(missionId ? { missionId } : {}), ...(planning ? { planning } : {}) }, "POST", expectedUid),
+  ai: (lessonId: string, revision: number, task: AiTask, input: string, requestId: string, missionId?: string, expectedUid?: string, planning?: FlowPlanning, history?: DoctorHistory) => api<AiReply>("classroom/ai", { lessonId, revision, task, input, requestId, ...(missionId ? { missionId } : {}), ...(planning ? { planning } : {}), ...(history?.length ? { history } : {}) }, "POST", expectedUid),
   detail: (uid: string, lessonId: string) => api<Work>(`classroom/students/${encodeURIComponent(uid)}/work/${encodeURIComponent(lessonId)}`),
   decideReview: (uid: string, lessonId: string, requestId: string, decision: "approve" | "changes", message: string, expectedUid?: string) => api<Work>(`classroom/students/${encodeURIComponent(uid)}/review/${encodeURIComponent(lessonId)}`, { requestId, decision, message }, "POST", expectedUid),
 };
