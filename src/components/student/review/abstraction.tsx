@@ -14,7 +14,7 @@ const styles = { ...base, ...studio };
 type DoctorTurn = { id: string; input: string; task: AiTask; initialKind?: "core" | "plan"; result?: AiResult; error?: string; pending?: boolean };
 // Answered turns only, newest last: what the doctor needs to follow up and to avoid repeating a suggestion.
 const recentTurns = (turns: DoctorTurn[]): DoctorHistory => turns.filter(turn => turn.result).slice(-3).map(turn => ({
-  student: turn.task === "abstraction-chat" ? turn.input : "후보를 추천해 주세요.",
+  student: turn.task === "abstraction-chat" || turn.task === "abstraction-review" ? turn.input : "후보를 추천해 주세요.",
   doctor: [turn.result!.message, ...turn.result!.options.map(value => `- ${value}`)].join("\n").slice(0, 1500),
 }));
 
@@ -65,7 +65,7 @@ export function Abstraction({ controller, practiceFocused = false, mode = "stude
     pending.current = true;
     const requested = controller.getDraft().reviewProject;
     if (requested?.type !== "abstraction") { pending.current = false; return false; }
-    const requestedStep = requested.step, snapshot = JSON.stringify(requested), id = crypto.randomUUID(), earlier = recentTurns(history[requestedStep] ?? []);
+    const requestedStep = requested.step, snapshot = JSON.stringify(requested), id = crypto.randomUUID(), earlier = task === "abstraction-review" ? undefined : recentTurns(history[requestedStep] ?? []); // A review judges the prescription alone.
     setHistory(previous => ({ ...previous, [requestedStep]: [...previous[requestedStep] ?? [], { id, input, task, initialKind, pending: true }] }));
     const finish = (fields: Partial<DoctorTurn>) => { if (active.current) setHistory(previous => ({ ...previous, [requestedStep]: (previous[requestedStep] ?? []).map(turn => turn.id === id ? { ...turn, ...fields, pending: false } : turn) })); };
     try {

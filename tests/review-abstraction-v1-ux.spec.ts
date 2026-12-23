@@ -337,3 +337,17 @@ test("글로 쓴 질문은 상담으로 보내 입력창에서 사라지고 다�
   await input.fill("fixture-network"); await input.press("Enter");
   await expect(chat.getByRole("alert")).toBeVisible(); await expect(input).toHaveValue("fixture-network");
 });
+
+test("닥터와 상담한 뒤에도 처방전 리뷰를 받고 리뷰는 상담 내용에 흔들리지 않는다", async ({ page }) => {
+  await openWorkbook(page, 4, "과제", { conditions: ["밤 10시 이전", "직접 해결하기"] });
+  const doctor = page.getByRole("complementary", { name: "추상화 닥터", exact: true }), input = doctor.getByRole("textbox");
+  const send = async (action: () => Promise<void>) => { const response = page.waitForResponse(item => item.url().endsWith("/api/classroom/ai")); await action(); const done = await response; return { sent: done.request().postDataJSON(), status: done.status() }; };
+  await input.fill("제 계획 어때요?");
+  expect((await send(() => input.press("Enter"))).status).toBe(200);
+  const review = await send(() => page.getByRole("button", { name: "AI 처방전 리뷰", exact: true }).click());
+  expect(review.status).toBe(200); expect(review.sent.task).toBe("abstraction-review"); expect(review.sent).not.toHaveProperty("history");
+  await input.fill("그럼 무엇부터 고쳐요?");
+  const next = await send(() => input.press("Enter"));
+  expect(next.status).toBe(200);
+  expect(next.sent.history.map((turn: { student: string }) => turn.student)).toEqual(["제 계획 어때요?", "처방전의 상태·조건·계획을 검토해 주세요."]);
+});
