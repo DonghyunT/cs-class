@@ -472,7 +472,8 @@ test("자유 캔버스·공방·키보드·추상화 복사·교사 승인은 �
   await page.getByRole("dialog", { name: /Solar AI 설계 점검/ }).press("Escape");
   await page.reload(); const restoredRecipe = await recipe(page); await expect(restoredRecipe.getByLabel("목표 상태", { exact: true })).toHaveValue("수정 중인 별도 목표"); await restoredRecipe.getByRole("button", { name: "이 계획으로 그리기", exact: true }).click();
   await page.setViewportSize({ width: 390, height: 844 }); await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); await page.screenshot({ path: "scratch/review-lessons/flowchart-mobile.png", fullPage: true });
-  expect((await page.getByRole("button", { name: "계획 카드 추가" }).boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  // The button grows from 34px over its 150ms transition after the width changes.
+  await expect.poll(async () => (await page.getByRole("button", { name: "계획 카드 추가" }).boundingBox())?.height).toBeGreaterThanOrEqual(44);
 });
 test("현재 검증·AI가 수정과 경합할 때 이전 제출을 유지하고 타 반 교사 요청을 거부한다", async ({ request, playwright }) => {
   let work = await prepare(request); if (work.draft.reviewProject?.type !== "flowchart") throw new Error("wrong lesson");
