@@ -220,11 +220,12 @@ test("큰 화면의 재료 크기와 주방·대화 배치", async ({ page }, te
   await page.getByRole("button", { name: "실습 집중 모드", exact: true }).click();
   const consolePanel = page.getByRole("region", { name: "로봇에게 명령하기" });
   const kitchen = page.getByRole("region", { name: "샌드위치 로봇의 주방" });
-  for (const viewport of [{ width: 1920, height: 1080 }, { width: 1854, height: 717 }]) {
+  // 낮은 창에서는 주방과 대화가 한 화면에 들어오도록 그림이 높이에 맞춰 줄어든다.
+  for (const viewport of [{ width: 1920, height: 1080, counter: 900 }, { width: 1854, height: 717, counter: 600 }]) {
     await page.setViewportSize(viewport);
     await kitchen.scrollIntoViewIfNeeded();
     const [left, right, counter] = await Promise.all([kitchen, consolePanel, kitchen.locator('svg > rect').first()].map(item => item.boundingBox()));
-    expect(counter!.width).toBeGreaterThan(900);
+    expect(counter!.width).toBeGreaterThan(viewport.counter);
     expect(right!.width).toBeGreaterThan(500);
     expect(left!.width / right!.width).toBeGreaterThan(1.8);
     expect(left!.width / right!.width).toBeLessThan(2.2);

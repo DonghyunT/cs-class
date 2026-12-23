@@ -104,6 +104,7 @@ export function FlowDiagram({ nodes, edges, selected, active, fit = false, activ
   const gesture = useRef<{ kind: "move" | "pan" | "connect"; id?: string; label?: Branch; side?: Port; x: number; y: number; originX: number; originY: number } | null>(null), completedLink = useRef<{ node: string; side: Port } | null>(null);
   const [editing, setEditing] = useState(""), [grid, setGrid] = useState(true), [notice, setNotice] = useState("");
   const [moving, setMoving] = useState<{ id: string; x: number; y: number } | null>(null), [viewPan, setViewPan] = useState<{ x: number; y: number } | null>(null), [trashActive, setTrashActive] = useState(false);
+  const [view, setView] = useState<{ width: number; height: number } | null>(null);
   const resolvedTrash = trashRef ?? trash;
   useEffect(() => { const element = resolvedTrash.current; element?.setAttribute("data-active", String(trashActive)); return () => element?.removeAttribute("data-active"); }, [resolvedTrash, trashActive]);
   const [connection, setConnection] = useState<{ from: string; label: Branch; side: Port; x: number; y: number; target?: string; targetSide?: Port } | null>(null);
@@ -111,7 +112,14 @@ export function FlowDiagram({ nodes, edges, selected, active, fit = false, activ
   const viewOrigin = fit ? { x: (displayedNodes.length ? Math.min(...displayedNodes.map(n => n.x)) : 0) - 24, y: (displayedNodes.length ? Math.min(...displayedNodes.map(n => n.y)) : 0) - 24 } : effectivePan;
   // Measure the far edge from the viewBox origin so negative panning cannot clip visible nodes.
   const width = Math.max(fit ? 280 : 1000, ...displayedNodes.map(n => n.x + flowNodeSize(n).width + (fit ? 24 : 150) - viewOrigin.x));
-  const height = Math.max(fit ? 160 : 800, ...displayedNodes.map(n => n.y + flowNodeSize(n).height + (fit ? 40 : 120) - viewOrigin.y));
+  const height = Math.max(fit ? 160 : 800, ...displayedNodes.map(n => n.y + flowNodeSize(n).height + (fit ? 28 : 120) - viewOrigin.y));
+  // A fitted diagram shrinks to its box, down to the size at which its text still reads; past that the box scrolls.
+  const scale = fit && view ? Math.min(1, Math.max(.75, Math.min(view.width / width, view.height / height))) : 1;
+  useEffect(() => {
+    const element = resolvedViewportRef.current; if (!fit || !element) return;
+    const observer = new ResizeObserver(() => { const { clientWidth, clientHeight } = element; if (clientWidth && clientHeight) setView(previous => previous?.width === clientWidth && previous.height === clientHeight ? previous : { width: clientWidth, height: clientHeight }); });
+    observer.observe(element); return () => observer.disconnect();
+  }, [fit, resolvedViewportRef]);
   function showStart() {
     const start = nodes.find(n => n.shape === "terminal" && /^(시작|출발)/.test(n.text)), element = resolvedViewportRef.current; if (!start || !element) return;
     manuallyViewed.current = false; const size = flowNodeSize(start);
@@ -122,10 +130,10 @@ export function FlowDiagram({ nodes, edges, selected, active, fit = false, activ
     if (previousPan.current.x !== pan.x || previousPan.current.y !== pan.y) manuallyViewed.current = true;
     previousPan.current = { x: pan.x, y: pan.y };
     const element = resolvedViewportRef.current, start = nodes.find(n => n.shape === "terminal" && /^(시작|출발)/.test(n.text));
-    startLocation.current = start ? { x: start.x - viewOrigin.x, width: flowNodeSize(start).width, label: `시작·종료 기호: ${start.text}` } : null;
+    startLocation.current = start ? { x: (start.x - viewOrigin.x) * scale, width: flowNodeSize(start).width * scale, label: `시작·종료 기호: ${start.text}` } : null;
     if (!centered.current && element && start) { if (!fit) element.scrollLeft = Math.max(0, start.x - pan.x - (element.clientWidth - flowNodeSize(start).width) / 2); centered.current = true; }
     if (restoreFocus.current) { const id = restoreFocus.current; restoreFocus.current = null; if (id === "canvas") element?.focus({ preventScroll: true }); else nodeElements.current.get(id)?.focus({ preventScroll: true }); }
-  }, [nodes, pan.x, pan.y, viewOrigin.x, editing, edges, resolvedViewportRef, fit]);
+  }, [nodes, pan.x, pan.y, viewOrigin.x, editing, edges, resolvedViewportRef, fit, scale]);
   useEffect(() => {
     const element = resolvedViewportRef.current; if (!element) return;
     let previousWidth = element.clientWidth, previousLeft = element.scrollLeft;
@@ -151,9 +159,9 @@ export function FlowDiagram({ nodes, edges, selected, active, fit = false, activ
     if (!element || !node) return;
     const size = flowNodeSize(node), below = (element.querySelector<HTMLElement>("[data-flow-interaction]")?.offsetHeight ?? 0) + 36;
     const reveal = (start: number, length: number, from: number, view: number) => start >= from && start + length <= from + view ? from : Math.max(0, length > view ? start : start - (view - length) / 2);
-    const top = reveal(node.y - viewOrigin.y - 24, size.height + 24 + below, element.scrollTop, element.clientHeight), left = reveal(node.x - viewOrigin.x - 24, size.width + 48, element.scrollLeft, element.clientWidth);
+    const top = reveal((node.y - viewOrigin.y - 24) * scale, (size.height + 24) * scale + below, element.scrollTop, element.clientHeight), left = reveal((node.x - viewOrigin.x - 24) * scale, (size.width + 48) * scale, element.scrollLeft, element.clientWidth);
     if (top !== element.scrollTop || left !== element.scrollLeft) element.scrollTo({ top, left, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  }, [active, interaction, output?.nodeId, nodes, viewOrigin.x, viewOrigin.y, resolvedViewportRef]);
+  }, [active, interaction, output?.nodeId, nodes, viewOrigin.x, viewOrigin.y, scale, resolvedViewportRef]);
   function point(clientX: number, clientY: number) { const box = svgRef.current!.getBoundingClientRect(); return { x: (clientX - box.left) * width / box.width + viewOrigin.x, y: (clientY - box.top) * height / box.height + viewOrigin.y }; }
   function overTrash(x: number, y: number) { const box = resolvedTrash.current?.getBoundingClientRect(); return !!box && x >= box.left && x <= box.right && y >= box.top && y <= box.bottom; }
   function deleteNode(id: string) { if (!remove) return; restoreFocus.current = "canvas"; remove(id); setEditing(""); setConnection(null); }
@@ -189,13 +197,13 @@ export function FlowDiagram({ nodes, edges, selected, active, fit = false, activ
   const anchorNode = displayedNodes.find(node => node.id === (interaction ? active : output?.nodeId));
   const overlay = interaction || (output && <div role="status" className={canvas.outputBubble}><strong>출력 결과</strong><p>{output.text}</p></div>);
   return <div className={canvas.canvas} data-flow-canvas data-fit={fit}>
-    <div className={canvas.canvasTools} data-flow-toolbar>
+    {!fit && <div className={canvas.canvasTools} data-flow-toolbar>
       <Button variant="outline" onClick={showStart}>시작으로 보기</Button>
       {panView && <Button variant="outline" disabled={!nodes.length} onClick={() => { const element = resolvedViewportRef.current; if (!element) return; element.scrollLeft = 0; element.scrollTop = 0; panView({ x: Math.round((Math.min(...nodes.map(n => n.x)) + Math.max(...nodes.map(n => n.x + flowNodeSize(n).width)) - element.clientWidth) / 2), y: Math.round((Math.min(...nodes.map(n => n.y)) + Math.max(...nodes.map(n => n.y + flowNodeSize(n).height)) - element.clientHeight) / 2) }); }}>화면 중앙</Button>}
       {align && <Button variant="outline" disabled={nodes.length < 2} onClick={align}>기호 세로 정렬</Button>}
       {remove && <Button ref={trash} className={canvas.trash} data-active={trashActive} variant="outline" disabled={!selected && !moving} aria-label="선택 기호 휴지통" onClick={() => { if (selected) deleteNode(selected); }}>휴지통</Button>}
       {changeText && <label className={canvas.gridControl}><input type="checkbox" checked={grid} onChange={event => setGrid(event.target.checked)} />모눈</label>}
-    </div>
+    </div>}
     {connect && (!compactNotice || notice || connection) && <div className={canvas.connectionNotice} data-compact={compactNotice} role="status"><span>{notice || "기호 안의 글을 눌러 고치고, 파란 점을 끌어 연결해요. 연결선은 두 번 눌러 지울 수 있어요."}</span><Button variant="ghost" disabled={!connection} onClick={cancelConnection}>연결 취소</Button></div>}
     <div ref={resolvedViewportRef} className={canvas.diagram} tabIndex={panView ? 0 : undefined} data-grid={controlledGrid ?? grid} aria-label="실제 순서도 연결" onWheel={() => { manuallyViewed.current = true; }} onKeyDown={event => { if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"].includes(event.key)) manuallyViewed.current = true; if (event.key === "Escape" && connection) { event.preventDefault(); cancelConnection(); } }}
         onClick={event => { if (!(event.target as Element).closest("[data-flow-node],[data-flow-edge],[data-flow-interaction]")) select?.(""); }}
@@ -213,8 +221,8 @@ export function FlowDiagram({ nodes, edges, selected, active, fit = false, activ
           else { const snapped = nearestPort(event.clientX, event.clientY, action.id!); if (snapped) { finishConnection(snapped.node.id, snapped.side, action.id, action.label, action.side); completedLink.current = { node: action.id!, side: action.side! }; } }
           if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
         }} onPointerCancel={event => { gesture.current = null; setMoving(null); setViewPan(null); setConnection(null); setTrashActive(false); if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); }}>
-      <div className={canvas.surface} style={{ width, height }}>
-      <svg ref={svgRef} style={{ width, height }} viewBox={`${viewOrigin.x} ${viewOrigin.y} ${width} ${height}`} role={select ? "group" : "img"} aria-label="기호와 화살표로 연결한 순서도">
+      <div className={canvas.surface} style={{ width: width * scale, height: height * scale }}>
+      <svg ref={svgRef} style={{ width: width * scale, height: height * scale }} viewBox={`${viewOrigin.x} ${viewOrigin.y} ${width} ${height}`} role={select ? "group" : "img"} aria-label="기호와 화살표로 연결한 순서도">
         <defs>{(["", "예", "아니오"] as const).map((label, index) => <marker key={label} id={`${marker}-${index}`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill={label === "예" ? "#10b981" : label === "아니오" ? "#f59e0b" : "#475569"} /></marker>)}</defs>
         {edges.map((saved, i) => {
           const edge = saved as RoutedEdge, from = displayedNodes.find(n => n.id === edge.from), to = displayedNodes.find(n => n.id === edge.to); if (!from || !to) return null;
@@ -258,7 +266,7 @@ export function FlowDiagram({ nodes, edges, selected, active, fit = false, activ
           </g>;
         })}
       </svg>
-      {anchorNode && overlay && <div className={canvas.interaction} data-flow-interaction data-node-id={anchorNode.id} style={{ left: Math.max(8, anchorNode.x - viewOrigin.x + flowNodeSize(anchorNode).width / 2 - 144), top: anchorNode.y - viewOrigin.y + flowNodeSize(anchorNode).height + 12 }} onPointerDown={event => event.stopPropagation()} onKeyDown={event => event.stopPropagation()}>{overlay}</div>}
+      {anchorNode && overlay && <div className={canvas.interaction} data-flow-interaction data-node-id={anchorNode.id} style={{ left: Math.max(8, (anchorNode.x - viewOrigin.x + flowNodeSize(anchorNode).width / 2) * scale - 144), top: (anchorNode.y - viewOrigin.y + flowNodeSize(anchorNode).height) * scale + 12 }} onPointerDown={event => event.stopPropagation()} onKeyDown={event => event.stopPropagation()}>{overlay}</div>}
       </div>
     </div>
   </div>;

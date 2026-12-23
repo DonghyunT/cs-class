@@ -81,7 +81,7 @@
 .scenarioCard small { color:#626d7c; font-size:12px; }
 .scenarioCard[aria-pressed=true] { background:#f5f3ff; border-color:#8b5cf6; box-shadow:0 0 0 1px #8b5cf6; }
 .categoryCards { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
-.categoryCards button { display:grid; text-align:left; gap:6px; border:1px solid #e2e8f0; border-radius:12px; padding:12px; font-size:12px; font-weight:700; }
+.categoryCards button { display:flex; align-items:center; text-align:left; gap:8px; border:1px solid #e2e8f0; border-radius:12px; padding:6px 12px; font-size:12px; font-weight:700; }
 .categoryCards span { font-size:22px; }
 .categoryCards button:hover { background:#f5f3ff; border-color:#8b5cf6; }
 .dietColumns { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
@@ -188,4 +188,45 @@
   .studio[data-practice=sandwich] .chat{height:240px;min-height:0;flex:none}
   .studio[data-practice=sandwich] .commandRow textarea{min-height:44px;height:44px;padding:8px 10px}
   .studio[data-practice=sandwich] .commandRow>button{padding:6px}
+}
+/* One screen (lesson-shell.module.css): columns take the height that is left and scroll inside. */
+@media screen and (min-width:1024px) and (min-height:600px){
+  [data-one-screen=true] .studio[data-practice=abstraction]{grid-template-rows:minmax(0,1fr)}
+  [data-one-screen=true] .studio[data-practice=abstraction] .columns{grid-template-columns:minmax(0,3fr) minmax(340px,2fr);min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch;gap:12px}
+  [data-one-screen=true] .studio[data-practice=abstraction] .panel{position:relative;padding:16px;gap:12px;overflow:auto}
+  [data-one-screen=true] .studio[data-practice=abstraction] .panel>*{flex-shrink:0}
+  [data-one-screen=true] .studio[data-practice=abstraction] h3{font-size:22px}
+  [data-one-screen=true] .studio[data-practice=abstraction] .wizardFooter{position:sticky;bottom:-16px;z-index:2;margin-bottom:-16px;padding-block:10px;background:#fff}
+  [data-one-screen=true] .studio[data-practice=abstraction] .columns>details{min-height:0;overflow:auto}
+  [data-one-screen=true] .studio[data-practice=sandwich]{display:flex;flex-direction:column;gap:8px}
+  [data-one-screen=true] .studio[data-practice=sandwich] .sandwichColumns{flex:1 1 0;min-height:0;grid-template-rows:minmax(0,1fr) auto;gap:8px}
+  [data-one-screen=true] .studio[data-practice=sandwich] .panel{padding:10px 14px;gap:8px}
+  [data-one-screen=true] .studio[data-practice=sandwich] .sandwichColumns>.panel{min-height:0;overflow:auto}
+  [data-one-screen=true] .studio[data-practice=sandwich] .panel>*{flex-shrink:0}
+  [data-one-screen=true] .studio[data-practice=sandwich] .kitchen{flex:1 1 0;min-height:200px;display:flex;flex-direction:column}
+  [data-one-screen=true] .studio[data-practice=sandwich] .kitchen svg{flex:1 1 0;height:0;max-height:none}
+  [data-one-screen=true] .studio[data-practice=sandwich] .caption{flex-shrink:0;padding:4px 8px;margin-bottom:8px}
+  [data-one-screen=true] .studio[data-practice=sandwich] .statusCards{grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+  [data-one-screen=true] .studio[data-practice=sandwich] .statusCards li{padding:4px 2px;gap:0}
+  [data-one-screen=true] .studio[data-practice=sandwich] .recipe{padding:8px 14px}
+  [data-one-screen=true] .studio[data-practice=sandwich] .console{align-self:stretch;contain:size}
+  [data-one-screen=true] .studio[data-practice=sandwich] .chat{flex:1 1 0;height:0;min-height:100px}
+  /* The record and the submit panel are one row each; the chat already shows every result message. */
+  [data-one-screen=true] .studio[data-practice=sandwich] .executionPanel{flex-direction:row;align-items:center;gap:12px;overflow:visible;padding-block:6px}
+  [data-one-screen=true] .studio[data-practice=sandwich] .executionPanel .stageHeader{flex-shrink:0;gap:0 10px}
+  [data-one-screen=true] .studio[data-practice=sandwich] :is(.executionPanel,[aria-label="작품 검증과 제출"]) h3{font-size:18px}
+  [data-one-screen=true] .studio[data-practice=sandwich] .queue{flex:1 1 0;min-width:0;margin:0;scrollbar-width:thin}
+  [data-one-screen=true] .studio[data-practice=sandwich] .queue:empty{display:none}
+  [data-one-screen=true] .studio[data-practice=sandwich] .queue li{flex:0 0 auto;max-width:260px;grid-template-columns:auto minmax(0,1fr);gap:0 8px;padding:4px 12px}
+  [data-one-screen=true] .studio[data-practice=sandwich] .queue li small{grid-column:1/-1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  [data-one-screen=true] .studio[data-practice=sandwich] .queue li small:last-child{display:none}
+  [data-one-screen=true] .studio[data-practice=sandwich] .recordTools{flex-shrink:0;display:flex;align-items:center;gap:8px}
+  [data-one-screen=true] .studio[data-practice=sandwich] .recordTools .actions{margin:0}
+  [data-one-screen=true] .studio[data-practice=sandwich] [aria-label="작품 검증과 제출"]{display:flex;flex-flow:row wrap;flex-shrink:0;align-items:center;gap:6px 16px;padding:6px 14px}
+  [data-one-screen=true] .studio[data-practice=sandwich] [aria-label="작품 검증과 제출"]>p{flex:1}
+  [data-one-screen=true] .studio[data-practice=sandwich] [id=review-action-feedback]:not(:empty){flex-basis:100%;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center}
+  [data-one-screen=true] .studio[data-practice=sandwich] [id=review-action-feedback] .feedback{padding:6px 12px}
+}
+@media screen and (min-width:1024px) and (min-height:600px) and (max-height:800px){
+  [data-one-screen=true] .studio[data-practice=sandwich] .eyebrow{display:none}
 }
