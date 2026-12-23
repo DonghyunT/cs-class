@@ -78,6 +78,11 @@ test("순서도의 다섯 단계가 집중 모드 없이 한 화면에 들어온
       expect(await page.getByLabel("실제 순서도 연결", { exact: true }).evaluate(element => element.clientHeight)).toBeGreaterThanOrEqual(page.viewportSize()!.height > 900 ? 480 : 240);
     });
   }
+  const plan = page.getByRole("navigation", { name: "기획 단계", exact: true });
+  await plan.getByRole("button", { name: "계획", exact: true }).click();
+  await fits(page, "flowchart-plan", async () => { await expect(page.getByRole("button", { name: "이 계획으로 그리기", exact: true })).toBeInViewport({ ratio: 1 }); });
+  await plan.getByRole("button", { name: "그리기", exact: true }).click();
+  await fits(page, "flowchart-draw", async () => { await expect(page.getByRole("region", { name: "자연어 기획서", exact: true })).toBeInViewport({ ratio: 1 }); });
 });
 
 test("작은 창에서는 예전처럼 쪽 전체를 스크롤한다", async ({ page }) => {

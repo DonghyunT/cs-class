@@ -91,8 +91,9 @@ test.describe("수업 피드백 자유 공방", () => {
     await expect(page.getByRole("button", { name: "AI 설계 점검 열기", exact: true })).toHaveCount(1);
     await expect(page.getByRole("button", { name: /^(시작으로 보기|화면 원점)$/ })).toHaveCount(0);
     const recipe = toolbar.getByRole("button", { name: "자연어 기획서 채우기", exact: true });
-    await recipe.click(); await expect(page.getByRole("dialog", { name: /추상화 처방전/ })).toBeVisible();
-    await page.keyboard.press("Escape"); await expect(recipe).toBeFocused();
+    await recipe.click(); await expect(page.getByRole("heading", { name: "내 계획 확인하기", exact: true })).toBeFocused();
+    await expect(page.getByRole("region", { name: "자유 기호 보관함", exact: true })).toBeHidden();
+    await page.getByRole("button", { name: "이 계획으로 그리기", exact: true }).click(); await expect(page.getByRole("region", { name: "자유 기호 보관함", exact: true })).toBeVisible();
     const review = toolbar.getByRole("button", { name: "AI 설계 점검 열기", exact: true });
     await review.click(); await expect(page.getByRole("dialog", { name: /Solar AI 설계 점검/ })).toBeVisible();
     await page.keyboard.press("Escape"); await expect(review).toBeFocused();

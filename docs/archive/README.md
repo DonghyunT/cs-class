@@ -4,6 +4,8 @@
 
 ## 보관 기록
 
+- **[2026-12-23 복습 실습 개선 계획 원문](cs-class/2026-12-23-review-practice-plan/manifest.json):** PR #186으로 넣은 추상화·샌드위치·순서도 실습 개선(답변과 오류, 한 화면 배치, 백지 기획서 칸)의 계획을 `docs/plans/`에서 `git mv`로 옮겨 내용 그대로 보존했습니다([안내](cs-class/2026-12-23-review-practice-plan/README.md)).
+
 - **[2026-12-23 완료 계획 원문](cs-class/2026-12-23-completed-plans/manifest.json):** PR #169(저장 응답 유실 뒤 충돌 안내)와 #112(개념 핵심 한 줄·벽돌 깨기 직접 눌러 보기)로 끝난 수정안·설계를 `docs/reference/`에서 `git mv`로 옮겨 내용 그대로 보존했습니다([안내](cs-class/2026-12-23-completed-plans/README.md)).
 
 - **[2026-12-18 완료 계획 원문](cs-class/2026-12-18-completed-plans/manifest.json):** PR #165로 넣은 강사 담당 반 배정과 7개 강좌 LMS 뼈대(학년도별 교육과정 판, 수업마다 1~3단계, 강좌 진도율, 강좌 카드 대시보드)의 구현 계획을 `docs/plans/`에서 `git mv`로 옮겨 내용 그대로 보존했습니다([안내](cs-class/2026-12-18-completed-plans/README.md)).

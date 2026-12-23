@@ -45,6 +45,21 @@ export function flowNodeLayout(node: Pick<FlowNode, "shape"> & { text?: string }
   const height = node.shape === "decision" ? Math.max(120, 2 * (lines.length * 20 + 24) + 16) : Math.max(80, lines.length * 20 + 50);
   return { width, height, inset, lines, contentTop: node.shape === "decision" ? height / 4 + 28 : 36 };
 }
+// Reading order for 정렬: along the arrows from 시작 (예 before 아니오), then unconnected symbols, then 종료.
+export function flowOrder(nodes: FlowNode[], edges: FlowchartProject["edges"]) {
+  const seen = new Set<string>(), finished: string[] = [];
+  const visit = (id: string) => {
+    if (seen.has(id)) return;
+    seen.add(id);
+    edges.filter(edge => edge.from === id).sort((a, b) => Number(a.label === "예") - Number(b.label === "예")).forEach(edge => visit(edge.to));
+    finished.push(id);
+  };
+  const start = nodes.find(node => node.shape === "terminal" && /^(시작|출발)/.test(node.text.trim()));
+  if (start) visit(start.id);
+  const rank = new Map(finished.reverse().map((id, index) => [id, index]));
+  const isEnd = (node: FlowNode) => Number(node.shape === "terminal" && /^(종료|끝|마침|도착)/.test(node.text.trim()));
+  return [...nodes].sort((a, b) => isEnd(a) - isEnd(b) || (rank.get(a.id) ?? nodes.length) - (rank.get(b.id) ?? nodes.length));
+}
 export function flowNodeSize(node: Pick<FlowNode, "shape"> & { text?: string }) { const { width, height } = flowNodeLayout(node); return { width, height }; }
 
 function slotPlaceholder(id: string, slotId: string, hint?: string): string {

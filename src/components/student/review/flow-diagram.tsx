@@ -113,11 +113,11 @@ export function FlowDiagram({ nodes, edges, selected, active, fit = false, activ
   // Measure the far edge from the viewBox origin so negative panning cannot clip visible nodes.
   const width = Math.max(fit ? 280 : 1000, ...displayedNodes.map(n => n.x + flowNodeSize(n).width + (fit ? 24 : 150) - viewOrigin.x));
   const height = Math.max(fit ? 160 : 800, ...displayedNodes.map(n => n.y + flowNodeSize(n).height + (fit ? 28 : 120) - viewOrigin.y));
-  // A fitted diagram shrinks to its box, down to the size at which its text still reads; past that the box scrolls.
-  const scale = fit && view ? Math.min(1, Math.max(.75, Math.min(view.width / width, view.height / height))) : 1;
+  // From 1024px a fitted diagram shrinks to its box, down to the size at which its text still reads; past that the box scrolls.
+  const scale = fit && view ? Math.min(1, Math.max(.8, Math.min(view.width / width, view.height / height))) : 1;
   useEffect(() => {
     const element = resolvedViewportRef.current; if (!fit || !element) return;
-    const observer = new ResizeObserver(() => { const { clientWidth, clientHeight } = element; if (clientWidth && clientHeight) setView(previous => previous?.width === clientWidth && previous.height === clientHeight ? previous : { width: clientWidth, height: clientHeight }); });
+    const observer = new ResizeObserver(() => { const { clientWidth, clientHeight } = element; if (!window.matchMedia("(min-width:1024px)").matches) setView(null); else if (clientWidth && clientHeight) setView(previous => previous?.width === clientWidth && previous.height === clientHeight ? previous : { width: clientWidth, height: clientHeight }); });
     observer.observe(element); return () => observer.disconnect();
   }, [fit, resolvedViewportRef]);
   function showStart() {

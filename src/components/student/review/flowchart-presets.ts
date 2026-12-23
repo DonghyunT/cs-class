@@ -13,7 +13,7 @@ type Preset = {
 const sequence = (text: string): Omit<FlowCard, "id"> => ({ type: "sequence", text, yes: "", no: "" });
 const selection = (text: string, yes: string, no: string): Omit<FlowCard, "id"> => ({ type: "selection", text, yes, no });
 
-// V1 처방전의 레시피를 기존 답안 형식으로 옮깁니다. 채택할 때 카드 ID를 새로 부여합니다.
+// V1 처방전의 레시피를 기존 답안 형식으로 옮깁니다. 고를 때 카드 ID를 새로 부여합니다.
 export const flowchartPresets: Preset[] = [
   {
     id: "weather", title: "오늘 날씨별 옷차림 추천",
@@ -56,5 +56,4 @@ export const flowchartQuickIdeas = [
   { id: "vending", title: "자판기 음료수", current: "목이 마른데 동전을 쥐고 자판기 앞에 서 있는 상태", goal: "동전을 투입하여 원하는 시원한 음료수를 뽑아 마시는 상태" },
   { id: "bus", title: "등교 버스", current: "아침 7시 40분에 일어나서 등교 버스 도착 시간을 모르는 상태", goal: "버스 도착 시간을 확인하고 지각하지 않고 등교 버스에 탑승하는 상태" },
   { id: "recycle", title: "페트병 분리수거", current: "다 마신 플라스틱 음료수 페트병에 라벨이 붙어 있는 상태", goal: "라벨을 떼어내고 세척 후 플라스틱 수거함에 올바르게 분리수거하는 상태" },
-  { id: "study", title: "25분 집중 공부", current: "공부를 시작하려는데 스마트폰 때문에 집중력이 흐트러지는 상태", goal: "25분 집중 타이머를 가동하고 알람이 울릴 때까지 공부를 마치는 상태" },
 ];
