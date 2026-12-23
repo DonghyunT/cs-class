@@ -175,13 +175,16 @@
 .studio[data-practice=sandwich] .robotBubble{padding:12px 14px;font-size:16px;align-self:start;margin-right:24px;border-radius:4px 16px 16px 16px}
 .studio[data-practice=sandwich] .robotBubble>small{color:#526173;font-size:14px;font-weight:700}
 .studio[data-practice=sandwich] .robotBubble[data-error=true]{background:#fff1f2;border-color:#fecdd3;color:#9f1239}
-.studio[data-practice=sandwich] .studentBubble{display:grid;gap:4px;margin-left:48px;padding:12px 14px;border:0;border-radius:16px 16px 4px 16px;background:#376fc8;color:#fff}
+.studio[data-practice=sandwich] .studentBubble{display:grid;gap:4px;margin-left:0;padding:12px 14px;border:0;border-radius:16px 16px 4px 16px;background:#376fc8;color:#fff}
+.sentCommand{display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px;align-items:center}
+.sentCommand>*{grid-row:1;grid-column:2}
+.studio[data-practice=sandwich] .sentCommand>button{grid-column:1;min-width:44px;padding:0;color:#526173}
 .studio[data-practice=sandwich] .studentBubble>small{font-size:14px;font-weight:700;color:#eaf2ff}
 .studio[data-practice=sandwich] :is(button,textarea,[tabindex]):focus-visible{outline-color:#376fc8}
 @media(min-width:1440px){.studio[data-practice=sandwich] .statusCards{grid-template-columns:repeat(8,minmax(0,1fr))}}
 @media(min-width:1440px) and (max-height:800px){.studio[data-practice=sandwich] .kitchen svg{max-height:400px}}
 @media(max-width:900px){.studio[data-practice=sandwich] .sandwichColumns{grid-template-columns:1fr}.studio[data-practice=sandwich] .console{contain:none}.studio[data-practice=sandwich] .chat{flex:none;height:320px;min-height:0}.executionPanel{grid-column:auto}}
-@media(max-width:480px){.studio[data-practice=sandwich] .statusCards{grid-template-columns:repeat(2,minmax(0,1fr))}.studio[data-practice=sandwich] .robotBubble{margin-right:12px}.studio[data-practice=sandwich] .studentBubble{margin-left:24px}}
+@media(max-width:480px){.studio[data-practice=sandwich] .statusCards{grid-template-columns:repeat(2,minmax(0,1fr))}.studio[data-practice=sandwich] .robotBubble{margin-right:12px}}
 @media(min-width:901px) and (max-width:1439px) and (max-height:800px){
   .studio[data-practice=sandwich] .kitchen svg{max-height:300px}
   .studio[data-practice=sandwich] .console{align-self:start;contain:none}

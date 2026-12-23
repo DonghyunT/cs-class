@@ -127,7 +127,7 @@ export const LESSON_MAPPINGS = {
   "review-sandwich": {
     lessonId: "review-sandwich",
     patterns: [
-      /^src\/components\/student\/review\/sandwich(?:\.tsx|\.module\.css|-stage\.tsx)$/,
+      /^src\/components\/student\/review\/sandwich(?:\.tsx|\.module\.css|-stage\.tsx|-sound\.ts)$/,
       /^src\/lib\/classroom\/review\/sandwich-engine\.mjs$/,
       REVIEW_SHARED,
       REVIEW_STUDIO
