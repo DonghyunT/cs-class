@@ -1,12 +1,12 @@
 import { expect, test } from "@playwright/test";
-import { initialReviewProject, type AbstractionProject } from "../src/lib/classroom/review/project";
+import { initialReviewProject, type AbstractionProject, type ReviewProject } from "../src/lib/classroom/review/project";
 
 type Sent = { messages: { role: string; content: string }[]; response_format: { json_schema: { schema: { properties: { options: { minItems?: number; maxItems?: number } } } } } };
 const answer = (fields: object) => ({ message: "합성 답변이에요.", options: [], actions: [], cards: [], verdict: "uncertain", ...fields });
 const project = (fields: Partial<AbstractionProject>) => ({ ...initialReviewProject("abstraction") as AbstractionProject, tutorialDone: true, topic: "지각", current: "아침마다 늦게 일어남", goal: "8시 전에 등교함", ...fields });
 
 // Calls the real request builder with a stubbed provider, so no paid request leaves this test.
-async function ask(task: string, work: AbstractionProject, reply: object, history?: { student: string; doctor: string }[]) {
+async function ask(task: string, work: ReviewProject, reply: object, history?: { student: string; doctor: string }[]) {
   // review-ai.ts is server-only; the marker package only throws outside Next, so stub it for this unit test.
   require.cache[require.resolve("server-only")] = { exports: {} } as NodeJS.Module;
   const { solar } = await import("../src/lib/server/review-ai");
@@ -46,6 +46,17 @@ test("상담 답변의 카드 가운데 채택할 수 없는 것은 버린다", 
   expect((await ask("abstraction-chat", project({ step: 2 }), answer({ options: ["알람 맞추기", " ", "알람 맞추기"] }))).result.options).toEqual(["알람 맞추기"]);
   const history = [{ student: "후보를 추천해 주세요.", doctor: "골라 보세요.\n- 알람 맞추기\n- 일찍 자기" }];
   expect((await ask("abstraction-chat", project({ step: 2 }), answer({ options: ["알람 맞추기", "25분 지키기"] }), history)).result.options).toEqual(["25분 지키기"]);
+});
+
+test("작품 검사 안내문은 순서도에만 보내 샌드위치 로봇이 대답으로 베끼지 않는다", async () => {
+  expect((await ask("sandwich-command", initialReviewProject("sandwich"), answer({}))).user).not.toHaveProperty("basicCheck");
+  expect((await ask("flow-help", initialReviewProject("flowchart"), answer({}))).user).toHaveProperty("basicCheck");
+});
+
+test("로봇이 학생 말을 되풀이하기만 하면 못 알아들었다고 답하고, 다른 되묻기는 그대로 둔다", async () => {
+  const robot = async (message: string) => (await ask("sandwich-command", initialReviewProject("sandwich"), answer({ message }))).result.message;
+  expect(await robot(" 왜 이렇게 나눠요? ")).toContain("알아듣지 못했어요");
+  expect(await robot("어떤 재료를 바를까요?")).toBe("어떤 재료를 바를까요?");
 });
 
 test("앞서 나눈 대화를 함께 보내고 대화가 없으면 넣지 않는다", async () => {
