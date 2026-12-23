@@ -163,8 +163,9 @@ test("네 단계 닥터의 Enter·줄바꿈·한글 조합과 단계별 입력 �
     await input.press("Enter");
     await sent;
     await expect(doctor.getByRole("region", { name: "닥터 대화", exact: true })).toContainText("합성 AI 피드백");
-    await expect(doctor.getByRole("button", { name: step === 4 ? "처방전 상담하기" : "전송", exact: true })).toBeEnabled();
+    await expect(input).toHaveValue("");
     await input.fill(`${step}단계 다음 입력`);
+    await expect(doctor.getByRole("button", { name: step === 4 ? "처방전 상담하기" : "전송", exact: true })).toBeEnabled();
     if (step < 4) await moveTo(page, step, step + 1);
   }
   await moveTo(page, 4, 1);
@@ -313,4 +314,55 @@ test("추상화 닥터의 단계별 대화와 실패 전 제안을 유지하고 
   await expect(chat).not.toContainText("fixture-network");
   await moveTo(page, 4, 2);
   await expect(page.getByRole("button", { name: "조건 다시 추천 받기", exact: true })).toBeVisible();
+});
+
+test("글로 쓴 질문은 상담으로 보내 입력창에서 사라지고 다음 요청에 앞 대화를 담는다", async ({ page }) => {
+  await openWorkbook(page, 2);
+  // 같은 질문의 답은 24시간 저장되므로 다시 돌려도 새 요청이 되게 한다.
+  const question = `조건이 왜 필요해요? ${Date.now()}`;
+  const doctor = page.getByRole("complementary", { name: "추상화 닥터", exact: true }), input = doctor.getByRole("textbox"), chat = doctor.getByRole("region", { name: "닥터 대화", exact: true });
+  const send = async (action: () => Promise<void>) => { const response = page.waitForResponse(item => item.url().endsWith("/api/classroom/ai")); await action(); const done = await response; return { sent: done.request().postDataJSON(), status: done.status(), reply: await done.json() }; };
+  await input.fill(question);
+  const first = await send(() => input.press("Enter"));
+  expect(first.sent).toMatchObject({ task: "abstraction-chat", input: question }); expect(first.sent).not.toHaveProperty("history");
+  await expect(chat).toContainText("합성 AI 피드백"); await expect(input).toHaveValue("");
+  const recommend = await send(() => doctor.getByRole("button", { name: "조건 추천 받기", exact: true }).click());
+  expect(recommend.sent.history).toEqual([{ student: question, doctor: "합성 AI 피드백" }]);
+  // 다시 받기는 저장해 둔 같은 답을 돌려주지 않고, 앞서 준 후보를 알려 새로 받는다.
+  const again = await send(() => doctor.getByRole("button", { name: "조건 다시 추천 받기", exact: true }).click());
+  expect(again.sent.history.at(-1)).toEqual({ student: "후보를 추천해 주세요.", doctor: "합성 AI 피드백\n- 조건을 지키기\n- 핵심을 확인하기\n- 목표에 도달하기" });
+  expect(again.reply.reused).toBe(false); expect(again.reply.remaining).toBe(67);
+  await expect(chat.getByRole("button", { name: "이 제안 채택", exact: true })).toHaveCount(6);
+  // 답을 받지 못한 질문은 다시 보낼 수 있게 입력창으로 돌아온다.
+  await input.fill("fixture-network"); await input.press("Enter");
+  await expect(chat.getByRole("alert")).toBeVisible(); await expect(input).toHaveValue("fixture-network");
+});
+
+test("닥터와 상담한 뒤에도 처방전 리뷰를 받고 리뷰는 상담 내용에 흔들리지 않는다", async ({ page }) => {
+  await openWorkbook(page, 4, "과제", { conditions: ["밤 10시 이전", "직접 해결하기"] });
+  const doctor = page.getByRole("complementary", { name: "추상화 닥터", exact: true }), input = doctor.getByRole("textbox");
+  const send = async (action: () => Promise<void>) => { const response = page.waitForResponse(item => item.url().endsWith("/api/classroom/ai")); await action(); const done = await response; return { sent: done.request().postDataJSON(), status: done.status() }; };
+  await input.fill("제 계획 어때요?");
+  expect((await send(() => input.press("Enter"))).status).toBe(200);
+  const review = await send(() => page.getByRole("button", { name: "AI 처방전 리뷰", exact: true }).click());
+  expect(review.status).toBe(200); expect(review.sent.task).toBe("abstraction-review"); expect(review.sent).not.toHaveProperty("history");
+  await input.fill("그럼 무엇부터 고쳐요?");
+  const next = await send(() => input.press("Enter"));
+  expect(next.status).toBe(200);
+  expect(next.sent.history.map((turn: { student: string }) => turn.student)).toEqual(["제 계획 어때요?", "처방전의 상태·조건·계획을 검토해 주세요."]);
+});
+
+test("고민 종류를 누르면 키워드를 채우고 바로 현재·목표 후보를 한 번 받는다", async ({ page }) => {
+  await openWorkbook(page, 1, "");
+  const sent: { task: string; input: string }[] = [];
+  page.on("request", request => { if (request.url().endsWith("/api/classroom/ai")) sent.push(request.postDataJSON()); });
+  const kind = page.getByRole("button", { name: "학교·행사" }), doctor = page.getByRole("complementary", { name: "추상화 닥터" });
+  await page.setViewportSize({ width: 390, height: 740 });
+  await kind.click();
+  await expect(page.getByLabel("고민 키워드")).toHaveValue("학교·행사");
+  await expect(doctor.getByRole("button", { name: "이 제안 채택" }).first()).toBeVisible();
+  // 한 열로 쌓이는 화면에서도 답이 나오는 곳이 보여야 한다.
+  await expect(doctor.getByRole("region", { name: "닥터 대화" })).toBeInViewport();
+  expect(sent.map(({ task, input }) => ({ task, input }))).toEqual([{ task: "abstraction-help", input: "학교·행사" }]);
+  await expect(page.getByLabel("현재 상태", { exact: true })).toHaveValue("과제가 남았어요");
 });

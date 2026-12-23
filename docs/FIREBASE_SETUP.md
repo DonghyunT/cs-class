@@ -141,7 +141,7 @@ cs-class Vercel 프로젝트(`prj_RUUtcTMukVY9kjudgDr6VA89KKxP`)의 Production �
 
 공개 전 실제 제공자 확인에는 로컬 PC의 Git 제외 `.env.local`(파일 접근 권한 제한) 또는 사용자가 지정한 비공개 로컬 설정 경로도 필요합니다. Vercel의 Secret은 저장 뒤 값을 다시 읽을 수 없어 로컬 검사에 가져올 수 없습니다. 실제 Solar 호출은 [AGENTS의 먼저 묻는 일](../AGENTS.md#검증-및-배포-규칙)을 따릅니다.
 
-서버는 [Upstage 공식 Chat API](https://console.upstage.ai/api/chat)의 `solar-pro4`와 구조화 JSON 출력을 사용합니다. 출력 토큰·호출 한도와 비보관 정책은 [PRD §4.3](PRD.md#43-선택-복습-수업-공통-정책)을 따릅니다. 시간 제한은 제공자 25초·전체 45초·브라우저 50초이며, 응답 잘림·형식 오류를 성공으로 처리하지 않습니다. `CS_AI_PAUSED=1`로 새 AI 요청을 중지할 수 있습니다.
+서버는 [Upstage 공식 Chat API](https://console.upstage.ai/api/chat)의 `solar-mini-4-5`와 구조화 JSON 출력을 사용합니다. 출력 토큰·호출 한도와 비보관 정책은 [PRD §4.3](PRD.md#43-선택-복습-수업-공통-정책)을 따릅니다. 시간 제한은 제공자 25초·전체 45초·브라우저 50초이며, 응답 잘림·형식 오류를 성공으로 처리하지 않습니다. `CS_AI_PAUSED=1`로 새 AI 요청을 중지할 수 있습니다.
 
 AI 캐시·요청 장부의 `expiresAt` TTL과 인덱스 적용은 [Firestore 규칙·인덱스·TTL 배포](#firestore-규칙인덱스ttl-배포)를 따릅니다.
 

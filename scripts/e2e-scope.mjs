@@ -127,7 +127,7 @@ export const LESSON_MAPPINGS = {
   "review-sandwich": {
     lessonId: "review-sandwich",
     patterns: [
-      /^src\/components\/student\/review\/sandwich(?:\.tsx|\.module\.css|-stage\.tsx)$/,
+      /^src\/components\/student\/review\/sandwich(?:\.tsx|\.module\.css|-stage\.tsx|-sound\.ts)$/,
       /^src\/lib\/classroom\/review\/sandwich-engine\.mjs$/,
       REVIEW_SHARED,
       REVIEW_STUDIO
@@ -136,6 +136,7 @@ export const LESSON_MAPPINGS = {
       "tests/review-sandwich.spec.ts",
       "tests/sandwich-conversation.spec.ts",
       "tests/review-practice-ui.spec.ts",
+      "tests/review-one-screen.spec.ts",
       "tests/lesson-feedback-workspace.spec.ts",
       "tests/teacher-lesson-preview.spec.ts"
     ]
@@ -143,7 +144,7 @@ export const LESSON_MAPPINGS = {
   "review-flowchart": {
     lessonId: "review-flowchart",
     patterns: [
-      /^src\/components\/student\/review\/flowchart(?:\.tsx|\.module\.css|-studio\.tsx|-concepts\.tsx|-concepts\.module\.css|-dialogs\.module\.css|-export\.ts|-presets\.ts)$/,
+      /^src\/components\/student\/review\/flowchart(?:\.tsx|\.module\.css|-studio\.tsx|-concepts\.tsx|-concepts\.module\.css|-dialogs\.module\.css|-export\.ts|-planner\.tsx|-planner\.module\.css|-presets\.ts)$/,
       /^src\/components\/student\/review\/flow-(?:diagram\.tsx|diagram\.module\.css|execution\.tsx)$/,
       /^src\/lib\/classroom\/review\/flow-(?:experience\.ts|expressions\.mjs|graph\.mjs|runner\.mjs)$/,
       /^src\/lib\/classroom\/review\/flowchart-data\.mjs$/,
@@ -158,6 +159,7 @@ export const LESSON_MAPPINGS = {
       "tests/review-flowchart-execution-fixes.spec.ts",
       "tests/flowchart-auto-completion.spec.ts",
       "tests/review-practice-ui.spec.ts",
+      "tests/review-one-screen.spec.ts",
       "tests/practice-focus.spec.ts",
       "tests/lesson-feedback-workspace.spec.ts",
       "tests/teacher-lesson-preview.spec.ts",
@@ -177,6 +179,7 @@ export const LESSON_MAPPINGS = {
       "tests/review-abstraction.spec.ts",
       "tests/review-abstraction-v1-ux.spec.ts",
       "tests/review-practice-ui.spec.ts",
+      "tests/review-one-screen.spec.ts",
       "tests/practice-focus.spec.ts",
       "tests/lesson-feedback-workspace.spec.ts",
       "tests/teacher-lesson-preview.spec.ts"

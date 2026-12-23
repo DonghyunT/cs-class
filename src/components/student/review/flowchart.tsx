@@ -34,9 +34,10 @@ function usePuzzleCompletion(controller: ReviewController, mode: LessonMode) {
   useEffect(() => {
     const run = attempt.current;
     if (!run) return;
+    const finish = () => { attempt.current = null; queueMicrotask(() => { if (!attempt.current) setNotice(""); }); };
     const notify = (message: string) => queueMicrotask(() => { if (attempt.current === run) setNotice(message); });
     if (controller.draft.stage !== "practice" || mission !== run.mission || !sameReviewProject(project, run.project, run.mission)) {
-      attempt.current = null; queueMicrotask(() => { if (!attempt.current) setNotice(""); }); return;
+      finish(); return;
     }
     if (run.phase === "running" || run.phase === "failed" || run.phase === "validating" || run.phase === "submitting") return;
     if (controller.busy || controller.aiBusy) return;
@@ -47,7 +48,7 @@ function usePuzzleCompletion(controller: ReviewController, mode: LessonMode) {
       notify(controller.actionFailure?.uncertain ? "완료 기록 확인이 필요해요. 위의 ‘결과 다시 확인’을 눌러 주세요." : "기록을 저장하지 못했어요. 입력은 보존되어 있어요. 저장을 확인하고 다시 실행해 주세요.");
       return;
     }
-    if (submitted) { attempt.current = null; return; }
+    if (submitted) { finish(); return; }
     const request = (type: "validate-practice" | "submit-practice") => {
       run.phase = type === "validate-practice" ? "validating" : "submitting";
       run.revision = controller.work.revision;
@@ -90,7 +91,9 @@ export function Flowchart({ controller, practiceFocused = false, mode = "student
     const element = practice.current; if (!element) return;
     const measure = () => {
       const stage = element.querySelector("[data-flow-canvas]")?.parentElement?.closest("section")?.parentElement;
-      if (stage) element.style.setProperty("--workspace-height", `${Math.max(300, window.innerHeight - Math.max(12, stage.getBoundingClientRect().top) - 20)}px`);
+      // What lies under the stage: the paddings of the practice panel and of the page.
+      const below = [element.closest("section"), element.closest("main")].reduce((sum, box) => sum + (box ? parseFloat(getComputedStyle(box).paddingBottom) : 0), 0);
+      if (stage) element.style.setProperty("--workspace-height", `${Math.max(300, window.innerHeight - Math.max(12, stage.getBoundingClientRect().top) - below)}px`);
     };
     measure(); window.addEventListener("resize", measure);
     const observer = new ResizeObserver(measure), shell = element.closest("[data-lesson-shell]");
@@ -151,8 +154,8 @@ export function Flowchart({ controller, practiceFocused = false, mode = "student
       <section className={styles.guideCanvas}>
         <FlowExecution onActive={setActive} startDisabled={locked} onReset={() => edit({ guideStep: 0 })} resetLabel="공방 다시 보기" onPrepare={() => { if (p.guideStep < 4) edit({ guideStep: 4 }); }} graph={guideGraph(4)} choiceLabels={{ "예": "07:20 · 예로 진행", "아니오": "07:45 · 아니오로 진행" }}>
           {(controls, _monitor, status, runtime) => <>
-            <header><h3>📐 표준 순서도 다이어그램</h3><div className={styles.guideTools}>{controls}<div className={styles.tools} role="group" aria-label="공방 조립"><Button variant="ghost" disabled={locked} onClick={() => edit({ guideStep: 4 })}>⚡ 전체 완성</Button><Button disabled={locked} onClick={() => navigate("free")}>나만의 백지로 이동</Button></div></div></header>
-            {status}<FlowDiagram {...graph} {...runtime} fit active={active} />
+            <header><div className={styles.guideTitle}><h3>📐 표준 순서도 다이어그램</h3>{status}</div><div className={styles.guideTools}>{controls}<div className={styles.tools} role="group" aria-label="공방 조립"><Button variant="ghost" disabled={locked} onClick={() => edit({ guideStep: 4 })}>⚡ 전체 완성</Button><Button disabled={locked} onClick={() => navigate("free")}>나만의 백지로 이동</Button></div></div></header>
+            <FlowDiagram {...graph} {...runtime} fit active={active} />
           </>}
         </FlowExecution>
       </section>

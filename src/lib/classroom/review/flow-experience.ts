@@ -25,15 +25,42 @@ export function placePuzzleBlock(id: string, placed: Record<string, string>, slo
   return next;
 }
 
-function calcNodeSize(node: { shape: FlowNode["shape"]; text: string }) {
+// One size for the drawing and for the mission layout: text wraps, so a guess without wrapping bends arrows.
+export function flowNodeLayout(node: Pick<FlowNode, "shape"> & { text?: string }) {
   const advance = (char: string) => /[\u0000-\u007f]/.test(char) ? /[MW@%]/.test(char) ? 12 : 8.5 : 14.5;
   const paragraphs = (node.text ?? "").replace(/\r/g, "").split("\n");
   const longest = Math.max(...paragraphs.map(line => [...line].reduce((sum, char) => sum + advance(char), 0)));
   const minimum = node.shape === "terminal" ? 200 : node.shape === "process" ? 210 : 220;
   const width = Math.min(280, Math.max(minimum, Math.ceil(node.shape === "decision" ? longest * 2 + 16 : longest + (node.shape === "io" ? 64 : 48))));
-  const height = node.shape === "decision" ? Math.max(120, 2 * (paragraphs.length * 20 + 24) + 16) : Math.max(80, paragraphs.length * 20 + 50);
-  return { width, height };
+  const inset = node.shape === "decision" ? width / 4 + 4 : node.shape === "io" ? 28 : 20, available = width - inset * 2;
+  const lines: string[] = [];
+  for (const paragraph of paragraphs) {
+    let line = "", length = 0;
+    for (const char of paragraph) {
+      if (line && length + advance(char) > available) { lines.push(line); line = ""; length = 0; }
+      line += char; length += advance(char);
+    }
+    lines.push(line);
+  }
+  const height = node.shape === "decision" ? Math.max(120, 2 * (lines.length * 20 + 24) + 16) : Math.max(80, lines.length * 20 + 50);
+  return { width, height, inset, lines, contentTop: node.shape === "decision" ? height / 4 + 28 : 36 };
 }
+// Reading order for 정렬: along the arrows from 시작 (예 before 아니오), then unconnected symbols, then 종료.
+export function flowOrder(nodes: FlowNode[], edges: FlowchartProject["edges"]) {
+  const seen = new Set<string>(), finished: string[] = [];
+  const visit = (id: string) => {
+    if (seen.has(id)) return;
+    seen.add(id);
+    edges.filter(edge => edge.from === id).sort((a, b) => Number(a.label === "예") - Number(b.label === "예")).forEach(edge => visit(edge.to));
+    finished.push(id);
+  };
+  const start = nodes.find(node => node.shape === "terminal" && /^(시작|출발)/.test(node.text.trim()));
+  if (start) visit(start.id);
+  const rank = new Map(finished.reverse().map((id, index) => [id, index]));
+  const isEnd = (node: FlowNode) => Number(node.shape === "terminal" && /^(종료|끝|마침|도착)/.test(node.text.trim()));
+  return [...nodes].sort((a, b) => isEnd(a) - isEnd(b) || (rank.get(a.id) ?? nodes.length) - (rank.get(b.id) ?? nodes.length));
+}
+export function flowNodeSize(node: Pick<FlowNode, "shape"> & { text?: string }) { const { width, height } = flowNodeLayout(node); return { width, height }; }
 
 function slotPlaceholder(id: string, slotId: string, hint?: string): string {
   if (id === "1") {
@@ -59,7 +86,7 @@ export function puzzleGraph(id: string, placed: Record<string, string>) {
     const block = mission.palette.find(item => item.id === placed[slot.id]);
     const shape = (block?.shape || slot.shape) as FlowNode["shape"];
     const text = slot.fixed ? slot.label! : block?.text || slotPlaceholder(id, slot.id, slot.hint);
-    const size = calcNodeSize({ shape, text });
+    const size = flowNodeSize({ shape, text });
     return { id: slot.id, shape, text, size };
   });
 
@@ -76,8 +103,10 @@ export function puzzleGraph(id: string, placed: Record<string, string>) {
     positionsY = { s1: 24, s2: 140, s3: 260, s4_yes: 430, s4_no: 430, s5: 600 };
   } else {
     const cx = 260;
-    centerXs = { s1: cx, s2: cx, s3: cx, s4_yes: cx, s4_no: 540, s5: cx };
-    positionsY = { s1: 24, s2: 140, s3: 260, s4_yes: 420, s4_no: 260, s5: 560 };
+    // Symbols grow with their text, so the "아니오" branch is placed from their real sizes to keep its arrow straight.
+    const size = (slot: string) => rawNodes.find(node => node.id === slot)!.size, check = size("s3"), no = size("s4_no");
+    centerXs = { s1: cx, s2: cx, s3: cx, s4_yes: cx, s4_no: cx + check.width / 2 + 40 + no.width / 2, s5: cx };
+    positionsY = { s1: 24, s2: 140, s3: 260, s4_yes: 440, s4_no: 260 + (check.height - no.height) / 2, s5: 564 };
   }
 
   const nodes: FlowNode[] = rawNodes.map(node => {
@@ -131,7 +160,9 @@ export function puzzleExecutionGraph(id: string, placed: Record<string, string>)
 }
 export function guideGraph(step: number): Pick<FlowchartProject, "nodes" | "edges"> {
   const steps = level2Walkthrough.steps;
-  const all: FlowNode[] = [{ id: "start", shape: "terminal", text: "시작", x: 250, y: 20 }, { id: "time", shape: "io", text: steps[0].blockText, x: 240, y: 140 }, { id: "wash", shape: "process", text: steps[1].blockText, x: 245, y: 260 }, { id: "check", shape: "decision", text: "7시 30분이거나 그 이전인가요?", x: 240, y: 380 }, { id: "yes", shape: "process", text: steps[2].yesBlockText!, x: 80, y: 560 }, { id: "no", shape: "process", text: steps[2].noBlockText!, x: 470, y: 560 }, { id: "bus", shape: "process", text: steps[3].blockText, x: 245, y: 680 }, { id: "end", shape: "terminal", text: "종료", x: 250, y: 800 }];
+  // Placed by centre so the arrows stay straight, and close enough together that all eight symbols fit an FHD window.
+  const at = (id: string, shape: FlowNode["shape"], text: string, center: number, y: number): FlowNode => ({ id, shape, text, x: Math.round(center - flowNodeSize({ shape, text }).width / 2), y });
+  const all = [at("start", "terminal", "시작", 380, 20), at("time", "io", steps[0].blockText, 380, 128), at("wash", "process", steps[1].blockText, 380, 236), at("check", "decision", "7시 30분이거나 그 이전인가요?", 380, 344), at("yes", "process", steps[2].yesBlockText!, 185, 520), at("no", "process", steps[2].noBlockText!, 575, 520), at("bus", "process", steps[3].blockText, 380, 628), at("end", "terminal", "종료", 380, 736)];
   const nodes = all.slice(0, [1, 2, 3, 6, 8][Math.min(4, step)]);
   const edges: FlowchartProject["edges"] = [{ from: "start", to: "time", label: "" }, { from: "time", to: "wash", label: "" }, { from: "wash", to: "check", label: "" }, { from: "check", to: "yes", label: "예" }, { from: "check", to: "no", label: "아니오" }, { from: "yes", to: "bus", label: "" }, { from: "no", to: "bus", label: "" }, { from: "bus", to: "end", label: "" }];
   return { nodes, edges: edges.filter(edge => nodes.some(n => n.id === edge.from) && nodes.some(n => n.id === edge.to)) };

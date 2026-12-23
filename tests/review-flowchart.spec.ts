@@ -22,8 +22,8 @@ function puzzleSlot(page: Page, missionId: number, slotId: string) {
 }
 async function recipe(page: Page) {
   await page.getByRole("button", { name: "자연어 기획서 채우기", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: /추상화 처방전/ });
-  await expect(dialog).toBeVisible(); return dialog;
+  const planner = page.getByRole("region", { name: "자연어 기획서", exact: true });
+  await expect(planner.getByRole("heading", { name: "내 계획 확인하기", exact: true })).toBeFocused(); return planner;
 }
 test.describe("V1 순서도 직접 조작", () => {
   let classBefore: FirebaseFirestore.DocumentData | undefined;
@@ -331,12 +331,12 @@ test("자유 캔버스 초기화는 퍼즐·기획서·공방을 보존하고 �
   await page.goto(`/classroom/${id}`); await page.getByRole("tab", { name: /실습/ }).click(); await page.getByRole("button", { name: "캔버스 초기화", exact: true }).click();
   await page.getByRole("dialog", { name: "캔버스를 비울까요?", exact: true }).getByRole("button", { name: "기호와 화살표 비우기", exact: true }).click();
   await expect(page.getByRole("button", { name: "🚀 5. 나만의 백지", exact: true })).toHaveAttribute("aria-pressed", "true");
-  const definition = await recipe(page); await expect(definition.getByLabel("현재 상태", { exact: true })).toHaveValue("현재 기록"); await definition.getByRole("button", { name: "처방전 닫기", exact: true }).click();
+  const definition = await recipe(page); await expect(definition.getByLabel("현재 상태", { exact: true })).toHaveValue("현재 기록"); await definition.getByRole("button", { name: "이 계획으로 그리기", exact: true }).click();
   await expect(page.getByRole("region", { name: "자연어 기획서", exact: true }).getByLabel("실행 계획", { exact: true })).toHaveValue("계획 보존"); await saveDraft(page); await expect(page.getByText("저장 완료", { exact: true })).toBeVisible();
   const fresh = (await (await page.request.get(`/api/classroom/work/${id}`)).json()).draft.reviewProject;
   expect(fresh).toMatchObject({ placements: p.placements, guideStep: 4, current: p.current, goal: p.goal, conditions: p.conditions, core: p.core, cards: p.cards, edges: [], pan: { x: 0, y: 0 } }); expect(fresh.nodes).toHaveLength(2);
   await page.getByRole("button", { name: "편집 되돌리기", exact: true }).click(); await expect(page.getByRole("button", { name: "처리 기호: 추가 처리", exact: true })).toBeVisible();
-  await saveDraft(page); await expect(page.getByText("저장 완료", { exact: true })).toBeVisible(); await page.reload(); const restoredDefinition = await recipe(page); await expect(restoredDefinition.getByLabel("현재 상태", { exact: true })).toHaveValue("현재 기록"); await restoredDefinition.getByRole("button", { name: "처방전 닫기", exact: true }).click();
+  await saveDraft(page); await expect(page.getByText("저장 완료", { exact: true })).toBeVisible(); await page.reload(); const restoredDefinition = await recipe(page); await expect(restoredDefinition.getByLabel("현재 상태", { exact: true })).toHaveValue("현재 기록"); await restoredDefinition.getByRole("button", { name: "이 계획으로 그리기", exact: true }).click();
   await page.getByRole("button", { name: "처리 기호: 추가 처리", exact: true }).focus(); await page.keyboard.press("Delete");
   await page.getByRole("button", { name: "처리 기호 추가", exact: true }).click();
   await page.getByRole("button", { name: "처리 기호: 내용 입력", exact: true }).focus(); await page.keyboard.press("F2");
@@ -451,12 +451,12 @@ test("자유 캔버스·공방·키보드·추상화 복사·교사 승인은 �
   Object.assign(abstraction.draft.reviewProject, { current: "지각함", goal: "정시에 등교함", conditions: ["7시 30분에 기상"], core: ["현재 시각"], plans: ["알람 설정"] });
   const saved = await page.request.post("/api/classroom/work/review-abstraction", { headers, data: { revision: abstraction.revision, draft: abstraction.draft } }); expect(saved.status()).toBe(200);
   await page.goto(`/classroom/${id}`); await page.getByRole("tab", { name: /실습/ }).click(); await page.getByRole("button", { name: "🛠️ 4. 예시 공방", exact: true }).click(); await page.getByRole("button", { name: /4단계: 순차 구조/ }).click(); await page.getByRole("button", { name: "나만의 백지로 이동" }).click();
-  const importedRecipe = await recipe(page); await importedRecipe.getByText("추상화 기록에서 가져오기", { exact: true }).click(); await importedRecipe.getByLabel("가져올 추상화 기록").selectOption("draft"); await importedRecipe.getByRole("button", { name: "추상화 기록 살펴보기" }).click(); await importedRecipe.getByRole("button", { name: "이 정의를 내 작품에 복사" }).click();
-  await expect(importedRecipe.getByLabel("현재 상태", { exact: true })).toHaveValue("지각함"); await importedRecipe.getByRole("button", { name: "처방전으로 초안 채우기", exact: true }).click(); await page.getByRole("button", { name: "계획 카드 추가" }).click(); await page.getByLabel("실행 계획", { exact: true }).fill("시각을 확인하고 조건에 맞춰 등교 준비와 버스 탑승을 한다");
+  const importedRecipe = await recipe(page); await importedRecipe.getByRole("button", { name: "문제", exact: true }).click(); await importedRecipe.getByRole("button", { name: "내 추상화 처방전으로 시작", exact: true }).click();
+  await expect(importedRecipe.getByLabel("현재 상태", { exact: true })).toHaveValue("지각함"); await importedRecipe.getByRole("button", { name: "이 계획으로 그리기", exact: true }).click(); await expect(page.getByLabel("실행 계획", { exact: true })).toHaveValue("알람 설정"); await page.getByRole("button", { name: "계획 카드 추가" }).click(); await page.getByLabel("실행 계획", { exact: true }).last().fill("시각을 확인하고 조건에 맞춰 등교 준비와 버스 탑승을 한다");
   const node = page.getByRole("button", { name: "처리 기호: 기상 및 세수하기", exact: true }); await node.focus(); await page.keyboard.press("ArrowRight"); await expect(node).toBeFocused();
   await page.getByRole("button", { name: "AI 설계 점검 열기", exact: true }).click(); await page.getByRole("button", { name: "AI 설계 리뷰 받기" }).click(); await page.getByRole("button", { name: "선생님 확인 요청" }).click(); await expect(page.getByText(/선생님 확인 대기 중이에요/)).toBeVisible();
   await expect(page.getByText("저장 완료", { exact: true })).toBeVisible(); const work = await (await page.request.get(`/api/classroom/work/${id}`)).json();
-  await page.getByRole("dialog", { name: /Solar AI 설계 점검/ }).press("Escape"); const changedRecipe = await recipe(page); await changedRecipe.getByLabel("목표 상태", { exact: true }).fill("수정 중인 별도 목표"); await changedRecipe.getByRole("button", { name: "처방전으로 초안 채우기", exact: true }).click();
+  await page.getByRole("dialog", { name: /Solar AI 설계 점검/ }).press("Escape"); const changedRecipe = await recipe(page); await changedRecipe.getByLabel("목표 상태", { exact: true }).fill("수정 중인 별도 목표"); await changedRecipe.getByRole("button", { name: "이 계획으로 그리기", exact: true }).click();
   await saveDraft(page);
   await expect.poll(async () => (await (await page.request.get(`/api/classroom/work/${id}`)).json()).draft.reviewProject.goal).toBe("수정 중인 별도 목표");
   const teacher = await playwright.request.newContext({ baseURL: "http://localhost:3000" }); await readyTeacher(teacher);
@@ -470,9 +470,10 @@ test("자유 캔버스·공방·키보드·추상화 복사·교사 승인은 �
   await page.getByRole("button", { name: "확인 결과 조회", exact: true }).click();
   await expect(page.locator("#review-action-feedback")).toContainText("이전 요청본에 대한 선생님의 승인");
   await page.getByRole("dialog", { name: /Solar AI 설계 점검/ }).press("Escape");
-  await page.reload(); const restoredRecipe = await recipe(page); await expect(restoredRecipe.getByLabel("목표 상태", { exact: true })).toHaveValue("수정 중인 별도 목표"); await restoredRecipe.getByRole("button", { name: "처방전 닫기", exact: true }).click();
+  await page.reload(); const restoredRecipe = await recipe(page); await expect(restoredRecipe.getByLabel("목표 상태", { exact: true })).toHaveValue("수정 중인 별도 목표"); await restoredRecipe.getByRole("button", { name: "이 계획으로 그리기", exact: true }).click();
   await page.setViewportSize({ width: 390, height: 844 }); await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); await page.screenshot({ path: "scratch/review-lessons/flowchart-mobile.png", fullPage: true });
-  expect((await page.getByRole("button", { name: "계획 카드 추가" }).boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  // The button grows from 34px over its 150ms transition after the width changes.
+  await expect.poll(async () => (await page.getByRole("button", { name: "계획 카드 추가" }).boundingBox())?.height).toBeGreaterThanOrEqual(44);
 });
 test("현재 검증·AI가 수정과 경합할 때 이전 제출을 유지하고 타 반 교사 요청을 거부한다", async ({ request, playwright }) => {
   let work = await prepare(request); if (work.draft.reviewProject?.type !== "flowchart") throw new Error("wrong lesson");

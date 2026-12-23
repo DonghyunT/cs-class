@@ -5,13 +5,18 @@ import { PracticeGuidance } from "../practice-guidance";
 import { Button } from "@/components/ui/button";
 import { TUT_SCENARIOS } from "@/lib/classroom/review/abstraction-data.mjs";
 import { abstractionSchema, basicReviewCheck, type AbstractionProject } from "@/lib/classroom/review/project";
-import type { AiResult, AiTask } from "@/lib/classroom/review/ai";
+import type { AiResult, AiTask, DoctorHistory } from "@/lib/classroom/review/ai";
 import { ReviewSubmit, type ReviewController } from "./shared";
 import base from "./review.module.css";
 import studio from "./studio.module.css";
 import layout from "./abstraction.module.css";
 const styles = { ...base, ...studio };
 type DoctorTurn = { id: string; input: string; task: AiTask; initialKind?: "core" | "plan"; result?: AiResult; error?: string; pending?: boolean };
+// Answered turns only, newest last: what the doctor needs to follow up and to avoid repeating a suggestion.
+const recentTurns = (turns: DoctorTurn[]): DoctorHistory => turns.filter(turn => turn.result).slice(-3).map(turn => ({
+  student: turn.task === "abstraction-chat" || turn.task === "abstraction-review" ? turn.input : "후보를 추천해 주세요.",
+  doctor: [turn.result!.message, ...turn.result!.options.map(value => `- ${value}`)].join("\n").slice(0, 1500),
+}));
 
 export function Abstraction({ controller, practiceFocused = false, mode = "student" }: { controller: ReviewController; practiceFocused?: boolean; mode?: LessonMode }) {
   const project = controller.draft.reviewProject;
@@ -56,15 +61,15 @@ export function Abstraction({ controller, practiceFocused = false, mode = "stude
     }
   }
   async function ask(task: AiTask, input: string, initialKind?: "core" | "plan") {
-    if (mode === "preview" || locked || controller.actionBlocked || pending.current) return;
+    if (mode === "preview" || locked || controller.actionBlocked || pending.current) return false;
     pending.current = true;
     const requested = controller.getDraft().reviewProject;
-    if (requested?.type !== "abstraction") { pending.current = false; return; }
-    const requestedStep = requested.step, snapshot = JSON.stringify(requested), id = crypto.randomUUID();
+    if (requested?.type !== "abstraction") { pending.current = false; return false; }
+    const requestedStep = requested.step, snapshot = JSON.stringify(requested), id = crypto.randomUUID(), earlier = task === "abstraction-review" ? undefined : recentTurns(history[requestedStep] ?? []); // A review judges the prescription alone.
     setHistory(previous => ({ ...previous, [requestedStep]: [...previous[requestedStep] ?? [], { id, input, task, initialKind, pending: true }] }));
     const finish = (fields: Partial<DoctorTurn>) => { if (active.current) setHistory(previous => ({ ...previous, [requestedStep]: (previous[requestedStep] ?? []).map(turn => turn.id === id ? { ...turn, ...fields, pending: false } : turn) })); };
     try {
-      const reply = await controller.requestAi(task, input);
+      const reply = await controller.requestAi(task, input, undefined, undefined, undefined, earlier);
       if (reply) {
         finish({ result: reply.result });
         if (active.current) {
@@ -72,16 +77,26 @@ export function Abstraction({ controller, practiceFocused = false, mode = "stude
           const current = controller.getDraft().reviewProject;
           if (initialKind && current?.type === "abstraction" && JSON.stringify(current) === snapshot && (initialKind === "core" ? !current.core.length && !current.noise.length : !current.plans.length)) adopt(initialKind, reply.result.options);
         }
+        return true;
       }
       else finish({ error: "작품이 바뀌었거나 저장을 완료하지 못했어요. 현재 입력을 확인하고 다시 요청해 주세요." });
     } catch (error) { finish({ error: error instanceof Error ? error.message : "AI 도움을 받지 못했어요. 입력과 이전 제안은 보존됩니다." }); }
     finally { pending.current = false; }
+    return false;
+  }
+  // A sent question leaves the box at once. It comes back if the doctor could not answer and nothing new was typed.
+  const replaceChat = (from: string, to: string) => setChats(previous => (previous[step] ?? "") === from ? { ...previous, [step]: to } : previous);
+  async function sendChat() {
+    const text = chat;
+    if (!text.trim() || mode === "preview" || locked || controller.actionBlocked) return;
+    replaceChat(text, "");
+    if (!await ask("abstraction-chat", text)) replaceChat("", text);
   }
   function listEditor(key: "conditions" | "plans") {
     const label = key === "conditions" ? "조건" : "실천 계획";
     return <><ol className={layout.itemList} aria-label={key === "conditions" ? "조건 목록" : "실천 계획"}>{p[key].map((value, index) => <li key={index}>
       <span className={layout.number} aria-hidden="true">{index + 1}</span>
-      <div className={styles.field}><label htmlFor={`${fieldId}-${key}-${index}`}>{label} {index + 1}</label><textarea id={`${fieldId}-${key}-${index}`} rows={2} maxLength={1000} disabled={controller.busy} value={value} onChange={event => change({ [key]: p[key].map((item, i) => i === index ? event.target.value : item) })} placeholder={key === "conditions" ? "반드시 지킬 기준을 적어요" : "실제로 할 일을 적어요"} /><p className={layout.printText}>{value || "작성 중"}</p></div>
+      <div className={styles.field}><label className={styles.srOnly} htmlFor={`${fieldId}-${key}-${index}`}>{label} {index + 1}</label><textarea id={`${fieldId}-${key}-${index}`} rows={1} maxLength={1000} disabled={controller.busy} value={value} onChange={event => change({ [key]: p[key].map((item, i) => i === index ? event.target.value : item) })} placeholder={key === "conditions" ? "반드시 지킬 기준을 적어요" : "실제로 할 일을 적어요"} /><p className={layout.printText}>{value || "작성 중"}</p></div>
       <Button className={layout.remove} variant="ghost" aria-label={`${label} ${index + 1} 삭제`} disabled={locked} onClick={() => { if (change({ [key]: p[key].filter((_, i) => i !== index) })) focusAfterUpdate(p[key].length > 1 ? `${fieldId}-${key}-${Math.min(index, p[key].length - 2)}` : `${fieldId}-${key}-add`); }}>삭제</Button>
     </li>)}</ol><Button id={`${fieldId}-${key}-add`} variant="outline" disabled={locked} onClick={() => { if (change({ [key]: [...p[key], ""] })) focusAfterUpdate(`${fieldId}-${key}-${p[key].length}`); }}>{key === "conditions" ? "조건 추가" : "실천 단계 추가"}</Button></>;
   }
@@ -129,9 +144,8 @@ export function Abstraction({ controller, practiceFocused = false, mode = "stude
     </section><PracticeGuidance focused={practiceFocused} label="상황 예시와 코치 안내"><aside className={styles.panel} aria-label="맛보기 튜토리얼 코치"><header className={styles.stageHeader}><span className={styles.avatar} aria-hidden="true">🎓</span><div><small className={styles.eyebrow}>처음 해 보기</small><h3>맛보기 튜토리얼 코치</h3></div></header><p className={styles.feedback}>일상의 고민으로 추상화를 연습해 볼까요? 상황 카드를 골라 왼쪽에서 현재·목표·조건·핵심을 살펴보세요.</p><div className={styles.scenarioCards}>{Object.values(TUT_SCENARIOS).map(item => <button key={item.id} className={styles.scenarioCard} disabled={locked} aria-pressed={p.tutorialScenario === item.id} onClick={() => change({ tutorialScenario: item.id as AbstractionProject["tutorialScenario"], tutorialNoise: [] })}><span aria-hidden="true">{item.icon}</span><strong>{item.name}</strong><small>{item.current}</small></button>)}</div><p className={styles.muted}>맛보기에서 고른 값은 실전 작품을 바꾸지 않아요. 완료한 뒤에는 저장된 워크북을 바로 이어가요.</p></aside></PracticeGuidance></div> : <>
       <div className={`${styles.columns} ${layout.columns}`}>
         <section className={`${styles.panel} ${styles.workbook}`}>
-          <span className={`${styles.badge} ${layout.stepBadge}`}>{p.step}/4단계 · 나의 문제 해결 워크북</span>
-          <h3 ref={heading} tabIndex={-1}>{["현재와 목표를 정의하기", "지킬 조건 찾기", "핵심과 노이즈 구분하기", "나의 추상화 처방전"][p.step - 1]}</h3>
-          {p.step === 1 && <><div className={styles.categoryCards}>{[["📚", "학습·공부계획"], ["💌", "연애·친구"], ["🏫", "학교·행사"], ["🏠", "일상·습관"]].map(([icon,name]) => <button key={name} disabled={locked} onClick={() => change({ topic: name })}><span aria-hidden="true">{icon}</span>{name}</button>)}</div>{field("고민 키워드", "topic")}{field("현재 상태", "current")}{field("목표 상태", "goal")}<p className={styles.muted}>지금 어떤 상태인가요? 해결 뒤 어떤 상태에 도달하고 싶은가요?</p>
+          <header className={styles.stageHeader}><h3 ref={heading} tabIndex={-1}>{["현재와 목표를 정의하기", "지킬 조건 찾기", "핵심과 노이즈 구분하기", "나의 추상화 처방전"][p.step - 1]}</h3><span className={`${styles.badge} ${layout.stepBadge}`}>{p.step}/4단계 · 나의 문제 해결 워크북</span></header>
+          {p.step === 1 && <><div className={styles.categoryCards}>{[["📚", "학습·공부계획"], ["💌", "연애·친구"], ["🏫", "학교·행사"], ["🏠", "일상·습관"]].map(([icon,name]) => <button key={name} disabled={locked} onClick={() => { if (change({ topic: name })) { conversation.current?.scrollIntoView({ block: "nearest" }); void ask("abstraction-help", name); } }}><span aria-hidden="true">{icon}</span>{name}</button>)}</div>{field("고민 키워드", "topic")}{field("현재 상태", "current")}{field("목표 상태", "goal")}<p className={styles.muted}>지금 어떤 상태인가요? 해결 뒤 어떤 상태에 도달하고 싶은가요?</p>
           </>}
           {p.step === 2 && <><p className={styles.muted}>시간·안전·관계처럼 반드시 지킬 기준을 등록해요. 닥터의 추천을 선택하거나 직접 추가하세요.</p>
             {listEditor("conditions")}
@@ -172,11 +186,11 @@ export function Abstraction({ controller, practiceFocused = false, mode = "stude
           <Button disabled={mode === "preview" || locked || controller.actionBlocked || p.step === 1 && !p.topic.trim()} onClick={() => void ask(recommendationTask, p.topic)}>{locked ? "닥터가 생각 중…" : recommendationLabel}</Button>
           {adoptionError && <p role="alert" className={styles.error}>{adoptionError}</p>}
           <div ref={conversation} role="region" tabIndex={0} aria-label="닥터 대화" className={layout.conversation} onScroll={event => { const element = event.currentTarget; followConversation.current = element.scrollHeight - element.scrollTop - element.clientHeight < 32; readPositions.current[step] = { top: element.scrollTop, follow: followConversation.current }; }}>
-          <div className={styles.robotBubble}><strong>💡 닥터의 한마디</strong><p>{["고민 키워드를 적고 현재·목표 후보를 받아 보세요. 마음에 드는 카드를 선택하거나 내 말로 적어도 좋아요.", "시간·예산·관계처럼 해결 과정에서 반드시 지킬 조건을 생각해 보세요.", "목표를 이루는 데 꼭 필요한 정보와 필요 없는 정보를 구분해 보세요.", "정의한 문제에 맞춰 실천 계획을 세워 볼까요? 처방전을 보며 궁금한 점도 물어보세요."][p.step - 1]}</p></div>
+          <div className={styles.robotBubble}><strong>💡 닥터의 한마디</strong><p>{["고민 종류를 누르면 현재·목표 후보를 바로 보여 드려요. 키워드를 직접 적고 받아도 돼요. 마음에 드는 카드를 선택하거나 내 말로 적어도 좋아요.", "시간·예산·관계처럼 해결 과정에서 반드시 지킬 조건을 생각해 보세요.", "목표를 이루는 데 꼭 필요한 정보와 필요 없는 정보를 구분해 보세요.", "정의한 문제에 맞춰 실천 계획을 세워 볼까요? 처방전을 보며 궁금한 점도 물어보세요."][p.step - 1]}</p></div>
           {turns.map(turn => <article key={turn.id} className={layout.turn}>
             <p className={styles.studentBubble}>{turn.input || (p.step === 2 ? "조건을 추천해 주세요." : p.step === 3 ? "생각 다이어트 단어를 추천해 주세요." : "해결 계획을 추천해 주세요.")}</p>
             {turn.pending && <p role="status" className={styles.feedback}>닥터가 생각 중이에요. 현재 입력과 이전 제안은 유지돼요.</p>}
-            {turn.error && <><p role="alert" className={styles.error}>{turn.error}</p><Button variant="outline" disabled={mode === "preview" || locked || controller.actionBlocked} onClick={() => void ask(turn.task, turn.input, turn.initialKind)}>이 요청 다시 시도</Button></>}
+            {turn.error && <><p role="alert" className={styles.error}>{turn.error}</p><Button variant="outline" disabled={mode === "preview" || locked || controller.actionBlocked} onClick={() => void ask(turn.task, turn.input, turn.initialKind).then(answered => { if (answered && turn.task === "abstraction-chat") replaceChat(turn.input, ""); })}>이 요청 다시 시도</Button></>}
             {turn.result && <div className={layout.doctorReply}><p role="status">{turn.result.message}</p>
             {turn.task === "abstraction-plan" && !!turn.result.options.length && <Button disabled={locked} variant="outline" onClick={() => adopt("plan", turn.result!.options)}>추천 계획 모두 채택</Button>}
             {p.step === 3 && !!turn.result.options.length && <Button disabled={locked} variant="outline" onClick={() => adopt("core", turn.result!.options)}>후보 단어 모두 가져오기</Button>}
@@ -189,10 +203,10 @@ export function Abstraction({ controller, practiceFocused = false, mode = "stude
             </li>)}</ul>
           </div>}</article>)}
           </div>
-          <form className={layout.chatForm} onSubmit={event => { event.preventDefault(); if (chat.trim()) void ask(p.step === 4 ? "abstraction-chat" : "abstraction-help", chat); }}>
-            <div className={styles.field}><label htmlFor={`${fieldId}-doctor-${p.step}`}>{p.step === 4 ? "처방전 상담 질문" : "닥터에게 보낼 고민"}</label><textarea id={`${fieldId}-doctor-${p.step}`} rows={2} maxLength={1000} value={chat} disabled={controller.busy} onChange={event => setChats(previous => ({ ...previous, [p.step]: event.target.value }))} onCompositionStart={() => { composing.current = true; }} onCompositionEnd={() => { composing.current = false; }} onKeyDown={event => {
+          <form className={layout.chatForm} onSubmit={event => { event.preventDefault(); void sendChat(); }}>
+            <div className={styles.field}><label className={styles.srOnly} htmlFor={`${fieldId}-doctor-${p.step}`}>{p.step === 4 ? "처방전 상담 질문" : "닥터에게 물어보기"}</label><textarea id={`${fieldId}-doctor-${p.step}`} rows={1} maxLength={1000} placeholder={p.step === 4 ? "궁금한 점을 적어요…" : "닥터에게 물어봐요…"} value={chat} disabled={controller.busy} onChange={event => setChats(previous => ({ ...previous, [p.step]: event.target.value }))} onCompositionStart={() => { composing.current = true; }} onCompositionEnd={() => { composing.current = false; }} onKeyDown={event => {
               if (event.key !== "Enter" || event.shiftKey || composing.current || event.nativeEvent.isComposing || event.keyCode === 229) return;
-              event.preventDefault(); if (chat.trim()) void ask(p.step === 4 ? "abstraction-chat" : "abstraction-help", chat);
+              event.preventDefault(); void sendChat();
             }} /></div>
             <Button type="submit" variant="outline" disabled={mode === "preview" || locked || controller.actionBlocked || !chat.trim()}>{p.step === 4 ? "처방전 상담하기" : "전송"}</Button>
           </form>

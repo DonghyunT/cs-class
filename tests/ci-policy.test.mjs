@@ -81,7 +81,7 @@ test("shared changes retain related lesson tests and all registered lesson smoke
   assert.equal(plan.base, sha);
   assert.deepEqual(plan.lessonIds, ["review-sandwich"]);
   assert.deepEqual(new Set(plan.testFiles), new Set(["tests/review-sandwich.spec.ts", "tests/sandwich-conversation.spec.ts",
-    "tests/review-practice-ui.spec.ts", "tests/lesson-feedback-workspace.spec.ts", "tests/teacher-lesson-preview.spec.ts",
+    "tests/review-practice-ui.spec.ts", "tests/review-one-screen.spec.ts", "tests/lesson-feedback-workspace.spec.ts", "tests/teacher-lesson-preview.spec.ts",
     "tests/lesson-smoke.spec.ts", "tests/manual-save.spec.ts", "tests/work-action-recovery.spec.ts", "tests/manual-save-entry.spec.ts"]));
   const common = await selectScope(env, async () => sha, () => ["src/components/student/use-work.ts"], unverified);
   assert.equal(common.mode, "smoke");

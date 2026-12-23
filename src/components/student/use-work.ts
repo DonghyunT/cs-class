@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigationGuard } from "@/components/navigation-provider";
 import { ApiError, classroomApi } from "@/lib/classroom/client";
 import type { Work, WorkAction, WorkDraft } from "@/lib/classroom/types";
-import type { AiReply, AiTask, FlowPlanning } from "@/lib/classroom/review/ai";
+import type { AiReply, AiTask, DoctorHistory, FlowPlanning } from "@/lib/classroom/review/ai";
 import { sameWorkContent } from "./work-draft";
 import { FunctionEditingError } from "./function-editing";
 import { hasActionResult, hasRecoveryFields, sameSavedDraft } from "./work-recovery";
@@ -292,7 +292,7 @@ export function useWork(initial: Work, uid: string, readEditorDraft?: (draft: Wo
     } finally { checkingAction.current = false; if (active.current) setCheckingResult(false); }
   }, [adopt, clearActionFailure, fail, hasUnsavedContent, initial.lessonId, uid]);
 
-  const requestAi = useCallback(async (task: AiTask, input: string, missionId?: string, requestId = crypto.randomUUID(), planning?: FlowPlanning): Promise<AiReply | null> => {
+  const requestAi = useCallback(async (task: AiTask, input: string, missionId?: string, requestId = crypto.randomUUID(), planning?: FlowPlanning, history?: DoctorHistory): Promise<AiReply | null> => {
     if (actionPending.current || pendingAi.current || preparingAi.current || !active.current) return null;
     preparingAi.current = true;
     let finishAi!: () => void;
@@ -313,7 +313,7 @@ export function useWork(initial: Work, uid: string, readEditorDraft?: (draft: Wo
       };
       const operation = (async () => {
         try {
-        const reply = await classroomApi.ai(initial.lessonId, server.current.revision, task, input, requestId, missionId, uid, planning);
+        const reply = await classroomApi.ai(initial.lessonId, server.current.revision, task, input, requestId, missionId, uid, planning, history);
         if (!active.current) return null;
         // AI appends a signed command while the student may already be typing the next one.
         // Merge only that server change; keep edits made both during preparation and the call.

@@ -13,6 +13,8 @@ test.beforeEach(async ({ page }) => {
   expect((await page.request.post("/api/auth/password", { headers, data: { password: studentPassword } })).status()).toBe(200);
   await db.collection("csClasses").doc(classId).update({ openedLessonIds: ["review-sandwich"], currentLessonId: "review-sandwich" });
   await workRef.delete();
+  // 검사들이 같은 계정을 이어 써서, 빠른 서버에서는 앞 검사의 호출까지 분당 한도에 든다.
+  await db.collection("csAiUsage").doc(`student-${studentId}`).delete();
   await page.goto("/classroom/review-sandwich");
   await page.getByRole("tab", { name: /실습/ }).click();
 });
@@ -220,11 +222,12 @@ test("큰 화면의 재료 크기와 주방·대화 배치", async ({ page }, te
   await page.getByRole("button", { name: "실습 집중 모드", exact: true }).click();
   const consolePanel = page.getByRole("region", { name: "로봇에게 명령하기" });
   const kitchen = page.getByRole("region", { name: "샌드위치 로봇의 주방" });
-  for (const viewport of [{ width: 1920, height: 1080 }, { width: 1854, height: 717 }]) {
+  // 낮은 창에서는 주방과 대화가 한 화면에 들어오도록 그림이 높이에 맞춰 줄어든다.
+  for (const viewport of [{ width: 1920, height: 1080, counter: 900 }, { width: 1854, height: 717, counter: 600 }]) {
     await page.setViewportSize(viewport);
     await kitchen.scrollIntoViewIfNeeded();
     const [left, right, counter] = await Promise.all([kitchen, consolePanel, kitchen.locator('svg > rect').first()].map(item => item.boundingBox()));
-    expect(counter!.width).toBeGreaterThan(900);
+    expect(counter!.width).toBeGreaterThan(viewport.counter);
     expect(right!.width).toBeGreaterThan(500);
     expect(left!.width / right!.width).toBeGreaterThan(1.8);
     expect(left!.width / right!.width).toBeLessThan(2.2);
@@ -319,6 +322,9 @@ test("명령과 로봇 응답이 시간순으로 이어지고 읽던 위치·초
   await page.getByRole("button", { name: "실행", exact: true }).click();
   await expect(page.getByRole("region", { name: "최신 명령 결과" })).toContainText("합성 AI 피드백");
   await expect(turns).toHaveCount(commandCount);
+  // 로봇이 답한 명령은 실행되지 않았어도 입력창에 남지 않고, 저장할 변경도 만들지 않는다.
+  await expect(input).toHaveValue("");
+  await expect(page.getByText("저장 완료", { exact: true })).toBeVisible();
   await execute(page, "빵 봉지를 열어");
   await expect(feed).toContainText("합성 AI 피드백");
   await expect(feed).toContainText("알아서 샌드위치를 만들어");
@@ -335,4 +341,80 @@ test("명령과 로봇 응답이 시간순으로 이어지고 읽던 위치·초
     const work: Work = await (await page.request.get(endpoint)).json();
     return work.draft.reviewProject?.type === "sandwich" ? work.draft.reviewProject.commands.length : -1;
   }).toBe(0);
+});
+
+test("노트북 높이에서 실행되지 않은 명령이 쌓여도 입력창이 화면 안에 남는다", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 650 });
+  const consolePanel = page.getByRole("region", { name: "로봇에게 명령하기" });
+  for (let count = 1; count <= 4; count++) {
+    await page.getByLabel("자연어 명령").fill(`알아서 만들어 ${count}`); await page.getByLabel("자연어 명령").press("Enter");
+    await expect(page.getByRole("region", { name: "로봇과의 대화", exact: true }).getByText("합성 AI 피드백")).toHaveCount(count);
+  }
+  await consolePanel.evaluate(element => element.scrollIntoView({ block: "start" }));
+  const [feed, input] = await Promise.all([page.getByRole("region", { name: "로봇과의 대화", exact: true }).boundingBox(), page.getByLabel("자연어 명령").boundingBox()]);
+  expect(feed!.height).toBeLessThanOrEqual(242);
+  expect(input!.y + input!.height).toBeLessThanOrEqual(650);
+});
+
+test("보낸 명령을 ↑·↓와 연필로 다시 쓰고, 쓰던 글은 잃지 않는다", async ({ page }) => {
+  const input = page.getByLabel("자연어 명령"), feed = page.getByRole("region", { name: "로봇과의 대화", exact: true });
+  await input.press("ArrowUp");
+  await expect(input).toHaveValue("");
+  for (const [index, command] of ["빵 봉지를 열어", "식빵 두 장을 꺼내"].entries()) {
+    await input.fill(command);
+    await expect(page.getByRole("button", { name: "실행", exact: true })).toBeEnabled();
+    await input.press("Enter");
+    await expect(feed.locator("[data-command-id]")).toHaveCount(index + 1);
+  }
+  await input.fill("알아서 샌드위치를 만들어");
+  await expect(page.getByRole("button", { name: "실행", exact: true })).toBeEnabled();
+  await input.press("Enter");
+  await expect(feed).toContainText("합성 AI 피드백");
+  // 이해하지 못한 명령도 고쳐 쓸 수 있어야 하므로 함께 불러온다.
+  for (const text of ["알아서 샌드위치를 만들어", "식빵 두 장을 꺼내", "빵 봉지를 열어", "빵 봉지를 열어"]) { await input.press("ArrowUp"); await expect(input).toHaveValue(text); }
+  for (const text of ["식빵 두 장을 꺼내", "알아서 샌드위치를 만들어", ""]) { await input.press("ArrowDown"); await expect(input).toHaveValue(text); }
+  await input.fill("쓰던 명령");
+  await input.press("ArrowUp");
+  await expect(input).toHaveValue("쓰던 명령");
+  await feed.getByRole("button", { name: "다시 쓰기: 알아서 샌드위치를 만들어", exact: true }).click();
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue("알아서 샌드위치를 만들어");
+  await input.press("ArrowDown");
+  await expect(input).toHaveValue("쓰던 명령");
+  await expect(feed.locator("[data-command-id]")).toHaveCount(2);
+});
+
+test("로봇 표정은 결과를 따라 바뀌고 효과음은 켠 뒤에만 난다", async ({ page }) => {
+  await page.addInitScript(() => {
+    const start = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (when?: number) { document.documentElement.dataset.sounds = String(Number(document.documentElement.dataset.sounds ?? 0) + 1); start.call(this, when); };
+  });
+  await page.reload();
+  await page.getByRole("tab", { name: /^실습/ }).click();
+  const input = page.getByLabel("자연어 명령"), kitchen = page.getByRole("region", { name: "샌드위치 로봇의 주방" }), face = kitchen.locator("[data-robot-face]");
+  const run = page.getByRole("button", { name: "실행", exact: true }), sound = page.getByRole("button", { name: "효과음", exact: true });
+  const sounds = () => page.evaluate(() => Number(document.documentElement.dataset.sounds ?? 0));
+  const send = async (text: string) => { await input.fill(text); await expect(run).toBeEnabled(); await input.press("Enter"); };
+  await expect(face).toHaveText("🤖");
+  await expect(sound).toHaveAttribute("aria-pressed", "false");
+  await send("빵 봉지를 열어");
+  await expect(face).toHaveText("😃");
+  await expect(face).toHaveText("🤖");
+  expect(await sounds()).toBe(0);
+  await sound.click();
+  await expect(sound).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(sounds).toBe(1);
+  await send("알아서 샌드위치를 만들어");
+  await expect(face).toHaveText("😕");
+  await expect(kitchen).toContainText("못 알아들었어요");
+  await expect.poll(sounds).toBe(2);
+  await send("식빵 두 장을 꺼내");
+  await expect(face).toHaveText("🤖");
+  const before = await sounds();
+  expect(before).toBeGreaterThan(2);
+  await sound.click();
+  await page.route("**/api/classroom/ai", route => route.fulfill({ status: 503, json: { message: "표정 검사 AI 실패", code: "UNAVAILABLE" } }));
+  await send("잼 뚜껑을 열어");
+  await expect(face).toHaveText("😵");
+  expect(await sounds()).toBe(before);
 });
