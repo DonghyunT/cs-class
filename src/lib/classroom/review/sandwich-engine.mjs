@@ -50,7 +50,7 @@ export function reviewSandwich(state) {
         else if (hasPB) title = "고소한 땅콩버터 샌드위치";
         else if (hasCheese) title = "클래식 체다 치즈 샌드위치";
 
-        review = "✨ 마주보게 깔끔하게 포개고 재료도 정석대로 도포된 완벽한 샌드위치입니다! 미슐랭 셰프가 인정합니다. 👏";
+        review = hasJam || hasPB ? "✨ 마주보게 깔끔하게 포개고 재료도 정석대로 도포된 완벽한 샌드위치입니다! 미슐랭 셰프가 인정합니다. 👏" : "✨ 비닐을 벗긴 치즈를 넣고 깔끔하게 포갠 완벽한 샌드위치입니다! 미슐랭 셰프가 인정합니다. 👏";
         badgeType = "perfect";
       }
 
@@ -59,7 +59,8 @@ export function reviewSandwich(state) {
 
 export function parseSandwichCommand(text) {
       // A bread knife ('빵칼', '식빵 칼') is the knife: its 빵 names no bread.
-      const t = text.trim().replace(/식?빵\s*칼/g, '칼');
+      // '치즈를 식빵 위에 놔' places the cheese, not a slice.
+      const t = text.trim().replace(/식?빵\s*칼/g, '칼').replace(/놔/g, '놓아').replace(/(치즈.*빵\s*[12]?\s*(?:위)?에\s*)놓아?/, '$1올려');
       const clauses = t.split(/(?:하고|한 뒤|한 후|다음에|그리고|,|\n)\s*/).filter(Boolean);
       if (clauses.length > 1) {
         const results = clauses.map(clause => parseSandwichCommand(clause));
@@ -105,7 +106,7 @@ export function parseSandwichCommand(text) {
         actions.push('UNWRAP_CHEESE');
       }
 
-      if ((t.includes('칼에') || t.includes('나이프에')) && (t.includes('묻') || t.includes('떠') || t.includes('발라') || t.includes('퍼'))) {
+      if ((t.includes('칼에') || t.includes('나이프에')) && (t.includes('묻') || t.includes('떠') || t.includes('발라') || t.includes('퍼')) || (/(?:칼|나이프)로/.test(t) || /잼|버터/.test(t) && !/빵|뚜껑/.test(t)) && /떠|뜨|퍼/.test(t) && !/발라|바르|칠해|도포|문질/.test(t)) {
         if (t.includes('땅콩') || t.includes('버터')) actions.push('SCOOP_PB');
         else actions.push('SCOOP_JAM');
       }
@@ -114,7 +115,7 @@ export function parseSandwichCommand(text) {
       const knifeOnly = (t.includes('칼에') || t.includes('나이프에')) && !t.includes('빵');
       if (!knifeOnly && (t.includes('발라') || t.includes('칠해') || t.includes('도포') || t.includes('문질'))) {
         const isTargetBread2 = t.includes('식빵2') || t.includes('식빵 2') || t.includes('오른쪽');
-        const isFlat = t.includes('넓은') || t.includes('표면') || t.includes('면적') || t.includes('골고루') || t.includes('가운데');
+        const isFlat = t.includes('넓은') || t.includes('넓게') || t.includes('표면') || t.includes('면적') || t.includes('골고루') || t.includes('가운데');
         const isPB = t.includes('땅콩') || t.includes('버터');
 
         if (isTargetBread2) {
@@ -154,7 +155,8 @@ export function stepSandwich(state, action) {
 
         case 'TAKE_BREAD':
           if (!state.bagOpened) return { success: false, name: "식빵 꺼내기", msg: "오류: 빵 봉지가 닫혀 있습니다! 먼저 빵 봉지를 여는 명령을 내려 주세요." };
-          state.breadOnPlate = Math.min(state.breadOnPlate + 1, 2);
+          if (state.breadOnPlate >= 2) return { success: false, name: "식빵 꺼내기", msg: "오류: 접시에 이미 식빵 두 장이 있습니다! 다음 동작을 명령해 주세요." };
+          state.breadOnPlate += 1;
           return { 
             success: true, 
             name: "식빵 꺼내기", 
@@ -244,8 +246,9 @@ export function stepSandwich(state, action) {
           state.cheeseOnBread = 1;
           if (!state.cheeseUnwrapped) {
             state.cheesePlasticIncluded = true;
-            return { success: true, name: "치즈 올리기", msg: "💥 [오류]: 비닐을 안 벗겨서 플라스틱째 식빵 1 위에 얹었습니다!" };
+            return { success: true, name: "치즈 올리기", msg: "⚠️ [글자 그대로 실행]: 비닐을 벗기라는 지시가 없어 비닐째 식빵 1 위에 얹었습니다!" };
           }
+          state.cheesePlasticIncluded = false;
           return { success: true, name: "치즈 올리기", msg: "치즈를 식빵 1 위에 얹었습니다." };
 
         case 'PUT_CHEESE_BREAD2':
@@ -253,8 +256,9 @@ export function stepSandwich(state, action) {
           state.cheeseOnBread = 2;
           if (!state.cheeseUnwrapped) {
             state.cheesePlasticIncluded = true;
-            return { success: true, name: "치즈 올리기", msg: "💥 [오류]: 비닐을 안 벗겨서 플라스틱째 식빵 2 위에 얹었습니다!" };
+            return { success: true, name: "치즈 올리기", msg: "⚠️ [글자 그대로 실행]: 비닐을 벗기라는 지시가 없어 비닐째 식빵 2 위에 얹었습니다!" };
           }
+          state.cheesePlasticIncluded = false;
           return { success: true, name: "치즈 올리기", msg: "치즈를 식빵 2 위에 얹었습니다." };
 
         case 'COVER_BREAD_NORMAL':

@@ -71,3 +71,21 @@ test('문자열을 반복해 이어 붙이면 500자를 넘기 전에 멈추고 
   assert.match(run.error, /글자/);
   assert.equal(run.vars['별'].length, 256);
 });
+
+test('실행할 수 없는 순서도는 고칠 기호의 이름을 알리고 그 기호를 가리킨다', () => {
+  const p={nodes:[{id:'start',shape:'terminal',text:'시작'},{id:'a',shape:'process',text:'알람 끄기'},{id:'b',shape:'process',text:''},{id:'end',shape:'terminal',text:'종료'}],edges:[{from:'start',to:'a',label:''},{from:'b',to:'end',label:''}]};
+  const r=createFlowRun(p);
+  assert.equal(r.current,'b'); assert.match(r.error,/처리 기호의 내용이 비어 있어요/); assert.match(r.error,/고칠 점이 \d+가지 더 있어요/);
+  const one=createFlowRun({nodes:p.nodes.filter(n=>n.id!=='b'),edges:[{from:'start',to:'a',label:''}]});
+  assert.equal(one.current,'a'); assert.match(one.error,/'알람 끄기' 처리 기호/);
+});
+
+test('빠진 화살표 하나는 그 뒤 기호 수만큼 세지 않고, 외딴 기호는 지워도 된다고 알린다', () => {
+  const nodes=[{id:'start',shape:'terminal',text:'시작'},{id:'d',shape:'decision',text:'졸린가?'},{id:'a',shape:'process',text:'세수'},{id:'b',shape:'process',text:'밥'},{id:'end',shape:'terminal',text:'종료'}];
+  const edges=[{from:'d',to:'a',label:'예'},{from:'a',to:'d',label:''},{from:'d',to:'b',label:'아니오'},{from:'b',to:'end',label:''}];
+  assert.match(createFlowRun({nodes,edges}).error,/고칠 점이 1가지 더 있어요/);
+  const joined=[...edges,{from:'start',to:'d',label:''}];
+  assert.ok(!createFlowRun({nodes,edges:joined}).error);
+  const stray=createFlowRun({nodes:[...nodes,{id:'x',shape:'decision',text:'음'}],edges:joined});
+  assert.equal(stray.current,'x'); assert.match(stray.error,/필요 없으면 지워 주세요\.$/);
+});

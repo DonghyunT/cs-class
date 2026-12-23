@@ -52,7 +52,7 @@ test("추상화는 색으로 구분한 핵심·노이즈 작업 영역을 제공
   await openPractice(page, "review-abstraction", 3);
   await expect(page.getByRole("region", { name: "남길 핵심" })).toBeVisible();
   await expect(page.getByRole("region", { name: "버릴 노이즈" })).toBeVisible();
-  await page.getByText("후보 단어 직접 편집", { exact: true }).click();
+  // 후보 단어가 아직 없으면 직접 편집 칸이 처음부터 열려 있다.
   await page.getByLabel("핵심 요소").fill("현재 시각\n");
   await page.getByRole("textbox", { name: "버릴 노이즈", exact: true }).fill("시계 색상");
   await saveDraft(page); await expect(page.getByText("저장 완료", { exact: true })).toBeVisible();

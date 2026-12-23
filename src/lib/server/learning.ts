@@ -92,7 +92,7 @@ export function applyAction(work: Work, action: WorkAction, lesson: Lesson): Wor
     const review = next.aiReview;
     const aiPassed = !needsAi || !!review && review.verdict === "pass" && review.missionId === missionId && sameReviewProject(project, review.project, missionId);
     if (action.type === "validate-practice") {
-      const validation = { ...checked, passed: checked.passed && aiPassed, order: [], reviewProject: snapshot, message: checked.passed && !aiPassed ? "기본 검사를 통과했어요. 현재 작품의 AI 설계 리뷰를 받아 주세요." : checked.message };
+      const validation = { ...checked, passed: checked.passed && aiPassed, order: [], reviewProject: snapshot, message: !checked.passed || aiPassed ? checked.message : review && review.missionId === missionId && sameReviewProject(project, review.project, missionId) ? "기본 검사를 통과했어요. AI 리뷰가 보완할 점을 알려 줬으니 고쳐서 다시 점검받거나 선생님께 확인을 요청해 주세요." : "기본 검사를 통과했어요. 현재 작품의 AI 설계 리뷰를 받아 주세요." };
       if (missionId) next.missions = { ...next.missions, [missionId]: { ...previous, validation, submission: previous.submission } };
       else next.validation = validation;
     } else if (action.type === "request-review") {

@@ -85,6 +85,37 @@ test.describe("순서도 표시와 연결 회귀", () => {
     expect(((await readWork(page.request)).draft.reviewProject as FlowchartProject).nodes.find(n => n.id === "multiline")?.text).toBe(text);
   });
 
+  test("글자 위에서도 끌어 옮기고, 움직이지 않은 클릭은 문구 편집을 연다", async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 900 });
+    await prepare(page, { mission: "free", nodes: [{ id: "start", shape: "terminal", text: "시작", x: 200, y: 40 }, { id: "drag", shape: "process", text: "움직이는 기호", x: 500, y: 200 }], edges: [], pan: { x: 0, y: 0 } });
+    const node = page.locator('[data-flow-node="drag"]'), label = node.locator("[data-flow-label]").first(), before = (await node.boundingBox())!, box = (await label.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 80, box.y + box.height / 2 + 60, { steps: 5 }); await page.mouse.up();
+    await expect.poll(async () => { const after = (await node.boundingBox())!; return Math.abs(after.x - before.x - 80) + Math.abs(after.y - before.y - 60); }).toBeLessThanOrEqual(21);
+    const editor = page.getByRole("textbox", { name: "처리 기호 문구 직접 편집", exact: true });
+    await expect(editor).toHaveCount(0);
+    await label.click(); await expect(editor).toBeFocused();
+  });
+
+  test("되돌아가거나 건너뛰는 화살표는 사이에 있는 기호 뒤로 지나가지 않는다", async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 900 });
+    const long = "아주 길게 적어 폭이 넓어진 처리 기호";
+    await prepare(page, { mission: "free", pan: { x: 0, y: 0 }, nodes: [{ id: "start", shape: "terminal", text: "시작", x: 440, y: 20 }, { id: "check", shape: "decision", text: "더 할까?", x: 430, y: 140 }, { id: "wide", shape: "process", text: long, x: 400, y: 320 }, { id: "last", shape: "process", text: "다시", x: 435, y: 460 }, { id: "end", shape: "terminal", text: "종료", x: 440, y: 600 }],
+      edges: [{ from: "start", to: "check", label: "" }, { from: "check", to: "wide", label: "예" }, { from: "check", to: "last", label: "아니오" }, { from: "wide", to: "end", label: "" }, { from: "last", to: "check", label: "" }] });
+    await expect(page.locator('[data-flow-node="wide"]')).toBeVisible();
+    const hidden = await page.evaluate(() => {
+      const boxes = [...document.querySelectorAll<SVGGElement>("[data-flow-node]")].map(node => { const shape = node.querySelector<SVGGraphicsElement>("[data-flow-shape]")!.getBBox(), at = node.transform.baseVal.consolidate()!.matrix; return { name: node.querySelector("title")!.textContent!, x: at.e, y: at.f, width: shape.width, height: shape.height }; });
+      // 이어진 두 기호의 테두리에는 닿는 것이 맞으므로 그 밖의 기호만 본다.
+      return [...document.querySelectorAll<SVGGElement>("[data-flow-edge]")].flatMap(edge => {
+        const label = edge.getAttribute("aria-label")!, path = [...edge.querySelectorAll("path")].at(-1)!, total = path.getTotalLength(), found = new Set<string>();
+        for (let length = 0; length <= total; length += 2) { const p = path.getPointAtLength(length); for (const box of boxes) if (!label.includes(box.name) && p.x > box.x && p.x < box.x + box.width && p.y > box.y && p.y < box.y + box.height) found.add(`${label} / ${box.name}`); }
+        return [...found];
+      });
+    });
+    await expect(page.locator("[data-flow-edge]")).toHaveCount(5);
+    expect(hidden).toEqual([]);
+  });
+
   test("입력 포트는 연결을 시작하지 않고 기존 측면 연결도 재접속 시 보존한다", async ({ page }) => {
     const edges: FlowchartProject["edges"] = [{ from: "start", to: "check", label: "", fromPort: "right", toPort: "left" }, { from: "check", to: "end", label: "예" }, { from: "check", to: "end", label: "아니오" }];
     await prepare(page, { mission: "free", nodes: [{ id: "start", shape: "terminal", text: "시작", x: 300, y: 30 }, { id: "check", shape: "decision", text: "준비됐나요?", x: 300, y: 180 }, { id: "end", shape: "terminal", text: "종료", x: 300, y: 400 }], edges });

@@ -69,7 +69,6 @@ test.describe("선별 수업 스모크 검증 (Lesson Smoke)", () => {
       const nav = page.getByRole("navigation", { name: "순서도 실습", exact: true });
       await nav.getByRole("button", { name: "🚀 5. 나만의 백지", exact: true }).click();
 
-      await page.getByRole("navigation", { name: "기획 단계", exact: true }).getByRole("button", { name: "계획", exact: true }).click();
       await page.getByRole("button", { name: "계획 카드 추가" }).click();
       await page.getByLabel("실행 계획", { exact: true }).fill("준비물을 챙긴다");
       await saveDraft(page);

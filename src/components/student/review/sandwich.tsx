@@ -26,10 +26,10 @@ export function Sandwich({ controller, practiceFocused = false, mode = "student"
   if (stepCount !== steps.length) { setStepCount(steps.length); setReplay(steps.length > stepCount ? stepCount : null); }
   const stepTexts = commands.flatMap(command => command.actions.map(() => command.text));
   const chat = useRef<HTMLDivElement>(null);
-  const followChat = useRef(true);
+  const followChat = useRef(true), chatHeight = useRef(0);
   const [request, setRequest] = useState<{ text: string; source: string; after: number } | null>(null);
   const [replies, setReplies] = useState<LocalReply[]>([]);
-  const activity = useRef<HTMLDivElement>(null);
+  const activity = useRef<HTMLDivElement>(null), pipeline = useRef<HTMLOListElement>(null);
   const completionShown = useRef(run.state.completed);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const summaryTitle = useRef<HTMLHeadingElement>(null);
@@ -49,8 +49,15 @@ export function Sandwich({ controller, practiceFocused = false, mode = "student"
   useEffect(() => { if (cue && audio.current) playCue(audio.current, cue); }, [replay, cue]);
   useEffect(() => { if (audio.current && (ai.error || ai.result && !ai.result.actions.length)) playCue(audio.current, ai.error ? "error" : "question"); }, [ai.error, ai.result]);
   useEffect(() => { if (focusCommand) commandInput.current?.focus(); }, [focusCommand]);
+  useEffect(() => { pipeline.current?.scrollTo({ left: pipeline.current.scrollWidth, top: pipeline.current.scrollHeight }); }, [steps.length]);
   // 이전 대화를 읽는 동안에는 새 응답이 와도 읽던 위치를 유지한다.
   useEffect(() => { if (followChat.current) chat.current?.scrollTo({ top: chat.current.scrollHeight }); }, [commands.length, controller.aiBusy, ai.error, ai.result]);
+  // The chat box changes height while the screen settles; that is not the student scrolling away.
+  useEffect(() => {
+    const element = chat.current; if (!element) return;
+    const observer = new ResizeObserver(() => { chatHeight.current = element.clientHeight; if (followChat.current) element.scrollTo({ top: element.scrollHeight }); });
+    observer.observe(element); return () => observer.disconnect();
+  }, []);
   useEffect(() => { if (replay === null) return; const timer = setTimeout(() => setReplay(replay >= steps.length ? null : replay + 1), 650); return () => clearTimeout(timer); }, [replay, steps.length]);
   useEffect(() => {
     if (!run.state.completed) { completionShown.current = false; return; }
@@ -86,7 +93,9 @@ export function Sandwich({ controller, practiceFocused = false, mode = "student"
     if (request && (ai.error || ai.result && !ai.result.actions.length)) setReplies(previous => [...previous, { ...request, id: crypto.randomUUID(), message: ai.error || ai.result!.message, failed: !!ai.error }]);
     setRequest({ text: project.input, source: task === "sandwich-rules" ? "규칙 해석" : "AI 해석", after: commands.length });
     setFocusCommand(value => value + 1);
-    void ai.ask(task, project.input);
+    // A sent command leaves the box at once, so the next one starts clean. It comes back if no answer came and nothing new was typed.
+    const text = project.input; change("");
+    void ai.ask(task, text).then(answered => { const now = controller.getDraft().reviewProject; if (!answered && now?.type === "sandwich" && !now.input) change(text); });
   };
   function reset() { setResetOpen(false); setReplay(null); setSummaryOpen(false); setCopyStatus(null); ai.clear(); setReplies([]); setRequest(null); followChat.current = true; controller.update({ ...controller.getDraft(), reviewProject: { type: "sandwich", runId: crypto.randomUUID(), input: "", commands: [] } }); setFocusCommand(value => value + 1); }
   const answeredWithoutAction = !!ai.result && !ai.result.actions.length;
@@ -134,7 +143,7 @@ export function Sandwich({ controller, practiceFocused = false, mode = "student"
   // Preview keeps its rule answers in the chat list instead of the AI result.
   const unclear = answeredWithoutAction || mode === "preview" && replies.at(-1)?.after === commands.length;
   const failed = !!step && !step.success;
-  const [face, mood] = controller.aiBusy ? ["🤔", "해석 중"] : replay !== null ? [!step ? "🤖" : failed ? "😵" : state.completed ? "🥳" : "😃", "다시 실행 중"] : ai.error ? ["😵", "연결 실패"] : unclear ? ["😕", "못 알아들었어요"] : failed ? ["😵", "오류 관찰"] : state.completed ? ["🥳", "조립 완료"] : ["🤖", "지시 대기"];
+  const [face, mood] = controller.aiBusy ? ["🤔", "해석 중"] : replay !== null ? [!step ? "🤖" : failed ? "😵" : state.completed ? "🥳" : "😃", "다시 실행 중"] : ai.error ? ["😵", "답을 못 받았어요"] : unclear ? ["😕", "못 알아들었어요"] : failed ? ["😵", "오류 관찰"] : state.completed ? ["🥳", "조립 완료"] : ["🤖", "지시 대기"];
   const status = [
     ["식빵 봉지", state.bagOpened ? "🔓 열림" : "🔒 닫힘", state.bagOpened], ["접시 위 빵", `${state.breadOnPlate} 장`, state.breadOnPlate > 0],
     ["딸기잼 뚜껑", state.jamOpened ? "🔓 열림" : "🔒 닫힘", state.jamOpened], ["땅콩버터", state.pbOpened ? "🔓 열림" : "🔒 닫힘", state.pbOpened],
@@ -150,7 +159,7 @@ export function Sandwich({ controller, practiceFocused = false, mode = "student"
     </section>
     <section className={`${styles.panel} ${styles.console}`} aria-label="로봇에게 명령하기">
       <header className={styles.stageHeader}><span className={styles.chatAvatar} aria-hidden="true">{face}</span><div><h3>로봇과 대화</h3>{mode === "preview" && <p>미리보기에서는 AI 없이 규칙 해석을 체험해요.</p>}</div><Button variant="ghost" className={styles.auxControl} aria-label="효과음" aria-pressed={soundOn} title={soundOn ? "효과음 끄기" : "효과음 켜기"} onClick={toggleSound}>{soundOn ? <Volume2 aria-hidden="true" /> : <VolumeX aria-hidden="true" />}</Button><Button ref={resetButton} variant="ghost" className={styles.auxControl} disabled={locked || !commands.length && !project.input && !request} onClick={() => { if (commands.length) setResetOpen(true); else reset(); }} title="현재 명령과 대화를 비우고 새 레시피 시작"><RotateCcw size={16} aria-hidden="true" />새 레시피</Button></header>
-      <div ref={chat} className={styles.chat} role="region" tabIndex={0} aria-label="로봇과의 대화" onScroll={event => { const element = event.currentTarget; followChat.current = element.scrollHeight - element.scrollTop - element.clientHeight < 32; }}>
+      <div ref={chat} className={styles.chat} role="region" tabIndex={0} aria-label="로봇과의 대화" onScroll={event => { const element = event.currentTarget; if (element.clientHeight === chatHeight.current) followChat.current = element.scrollHeight - element.scrollTop - element.clientHeight < 32; }}>
         <div className={styles.robotBubble}><small>🤖 샌드위치 로봇</small><p>재료 준비가 끝났어요! 첫 명령은 ‘빵 봉지를 열어’로 시작해 보세요. 결과를 보고 다음 명령을 내려 주세요.</p></div>
         {repliesAfter(0)}
         {commands.length > 1 && <section className={styles.chatHistory} aria-label="이전 명령 기록">{turns.slice(0, -1)}</section>}
@@ -158,7 +167,7 @@ export function Sandwich({ controller, practiceFocused = false, mode = "student"
           {turns.at(-1)}
           {(controller.aiBusy && (!request || commands.length <= request.after) || ai.error || ai.result && !ai.result.actions.length) && <div className={styles.chatTurn}>
             {request && sentBubble(request.text)}
-            <div className={styles.robotBubble} data-error={!!ai.error}><small>🤖 샌드위치 로봇{request && ` · ${request.source}`}</small>{controller.aiBusy && <p role="status">명령을 해석하고 있어요. 다음 입력을 작성해도 유지돼요.</p>}{ai.error && <p role="alert">{ai.error}</p>}{!controller.aiBusy && !ai.error && ai.result && <p role="status">{ai.result.message}</p>}</div>
+            <div className={styles.robotBubble} data-error={!!ai.error}><small>🤖 샌드위치 로봇{request && ` · ${request.source}`}</small>{controller.aiBusy && <p role="status">명령을 해석하고 있어요. 다음 명령을 미리 써도 돼요.</p>}{ai.error && <p role="alert">{ai.error}</p>}{!controller.aiBusy && !ai.error && ai.result && <p role="status">{ai.result.message}</p>}</div>
           </div>}
         </section>
       </div>
@@ -168,7 +177,7 @@ export function Sandwich({ controller, practiceFocused = false, mode = "student"
         <div className={styles.commandTools}>{ai.error && <Button variant="ghost" className={styles.auxControl} disabled={locked || controller.actionBlocked || !project.input.trim()} onClick={() => ask("sandwich-rules")} title="제한된 규칙으로 현재 입력을 해석합니다">AI 없이 실행</Button>}<details className={styles.commandHelp}><summary>입력 도움말</summary><p className={styles.muted}>Enter로 보내고 Shift+Enter로 줄을 바꿔요. 빈 입력창에서 ↑를 누르거나 내 명령 옆 연필을 누르면 보낸 명령을 다시 쓸 수 있어요. 구체적인 동작을 한 문장씩 써 보세요. {mode === "preview" ? "미리보기에서는 제한된 규칙으로 명령을 해석해요." : "AI 연결 실패 때만 ‘AI 없이 실행’으로 제한된 규칙 해석을 사용할 수 있어요."}</p>{ai.remaining !== null && <p className={styles.muted}>오늘 남은 AI 요청: {ai.remaining}회</p>}</details></div>
       </form>
     </section>
-    <PracticeGuidance focused={practiceFocused} label="알고리즘 실행 기록 보기"><section className={`${styles.panel} ${styles.executionPanel}`} aria-label="알고리즘 실행 기록"><header className={styles.stageHeader}><h3>알고리즘 실행 기록</h3><small>{steps.length}개 단계 실행됨</small></header><ol className={styles.queue} aria-label="누적 알고리즘 파이프라인">{steps.map((item,index) => <li key={index} data-error={!item.success} data-active={replay === index + 1}><span>{index + 1}</span><strong>{item.success ? "✓" : "!"} {item.name}</strong><small>{stepTexts[index]}</small><small>{item.msg}</small></li>)}</ol>{!commands.length ? <p className={styles.muted}>명령을 내리면 실행한 단계가 순서대로 쌓여요.</p> : <details className={styles.recordTools}><summary>기록 도구</summary><div className={styles.actions}><Button variant="ghost" className={styles.auxControl} disabled={!steps.length || controller.aiBusy || controller.busy} onClick={() => setReplay(replay === null ? 0 : null)}>{replay === null ? "명령 다시 실행" : "다시 실행 멈추기"}</Button><Button variant="ghost" className={styles.auxControl} disabled={!commands.length || locked} onClick={() => { ai.clear(); setRequest(null); setReplies(previous => previous.filter(reply => reply.after < commands.length)); controller.update({ ...controller.getDraft(), reviewProject: { ...project, commands: commands.slice(0, -1) } }); setFocusCommand(value => value + 1); }}>마지막 명령 되돌리기</Button></div></details>}</section></PracticeGuidance>
+    <PracticeGuidance focused={practiceFocused} label="알고리즘 실행 기록 보기"><section className={`${styles.panel} ${styles.executionPanel}`} aria-label="알고리즘 실행 기록"><header className={styles.stageHeader}><h3>알고리즘 실행 기록</h3><small>{steps.length}개 단계 실행됨</small></header><ol ref={pipeline} className={styles.queue} aria-label="누적 알고리즘 파이프라인">{steps.map((item,index) => <li key={index} data-error={!item.success} data-active={replay === index + 1}><span>{index + 1}</span><strong>{item.success ? "✓" : "!"} {item.name}</strong><small>{stepTexts[index]}</small><small>{item.msg}</small></li>)}</ol>{!commands.length ? <p className={styles.muted}>명령을 내리면 실행한 단계가 순서대로 쌓여요.</p> : <details className={styles.recordTools}><summary>기록 도구</summary><div className={styles.actions}><Button variant="ghost" className={styles.auxControl} disabled={!steps.length || controller.aiBusy || controller.busy} onClick={() => setReplay(replay === null ? 0 : null)}>{replay === null ? "명령 다시 실행" : "다시 실행 멈추기"}</Button><Button variant="ghost" className={styles.auxControl} disabled={!commands.length || locked} onClick={() => { ai.clear(); setRequest(null); setReplies(previous => previous.filter(reply => reply.after < commands.length)); controller.update({ ...controller.getDraft(), reviewProject: { ...project, commands: commands.slice(0, -1) } }); setFocusCommand(value => value + 1); }}>마지막 명령 되돌리기</Button></div></details>}</section></PracticeGuidance>
   </div><ReviewSubmit mode={mode} controller={controller} />
     <AlertDialog open={resetOpen} onOpenChange={setResetOpen}>
       <AlertDialogContent className={resultStyles.confirm} initialFocus={resetCancel} finalFocus={() => resetButton.current?.disabled ? commandInput.current : resetButton.current}>

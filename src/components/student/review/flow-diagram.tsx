@@ -1,14 +1,14 @@
 "use client";
-import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import { flowNodeLayout, flowNodeSize } from "@/lib/classroom/review/flow-experience";
+import { flowRoutes, type Port } from "@/lib/classroom/review/flow-route";
 import type { FlowchartProject, FlowNode } from "@/lib/classroom/review/project";
 import canvas from "./flow-diagram.module.css";
 
 const shapeName = (shape: FlowNode["shape"]) => shape === "terminal" ? "시작·종료" : shape === "io" ? "입출력" : shape === "decision" ? "판단" : "처리";
 const shapeBadge = (shape: FlowNode["shape"]) => shape === "terminal" ? "⬭ 단말" : shape === "io" ? "▱ 입출력" : shape === "decision" ? "◇ 판단" : "▭ 처리";
 type Branch = "" | "예" | "아니오";
-type Port = "top" | "right" | "bottom" | "left";
 type Ports = { fromPort?: Port; toPort?: Port };
 type RoutedEdge = FlowchartProject["edges"][number] & Ports;
 type Props = Pick<FlowchartProject, "nodes" | "edges"> & {
@@ -26,37 +26,20 @@ function portPoint(node: FlowNode, side: Port) {
   const { width, height } = flowNodeSize(node);
   return { x: node.x + (side === "left" ? 0 : side === "right" ? width : width / 2), y: node.y + (side === "top" ? 0 : side === "bottom" ? height : height / 2) };
 }
+/** Where one arrow leaves and arrives. Older work has no saved sides, so a branch to the side leaves from that side. */
+function routedEdge(edge: RoutedEdge, nodes: FlowNode[]) {
+  const from = nodes.find(n => n.id === edge.from), to = nodes.find(n => n.id === edge.to); if (!from || !to) return null;
+  const fromSize = flowNodeSize(from), toSize = flowNodeSize(to), fromCenter = from.x + fromSize.width / 2, toCenter = to.x + toSize.width / 2;
+  const branchSide = from.shape === "decision" && !!edge.label && to.y >= from.y + fromSize.height && Math.abs(toCenter - fromCenter) > 32;
+  const fromPort = edge.fromPort ?? (branchSide ? toCenter < fromCenter ? "left" : "right" : edge.label === "아니오" ? "right" : "bottom"), toPort = edge.toPort ?? "top";
+  return { edge, from, to, fromPort, toPort, source: portPoint(from, fromPort), target: portPoint(to, toPort) };
+}
 function nodePorts(node: FlowNode): Port[] {
   const start = node.shape === "terminal" && /^(시작|출발)/.test(node.text), end = node.shape === "terminal" && /^(종료|끝|마침|도착)/.test(node.text);
   return [...(!start ? ["top" as const] : []), ...(!end ? ["bottom" as const] : []), "left", "right"];
 }
 function portLabel(node: FlowNode, side: Port): Branch { return node.shape !== "decision" || side === "top" ? "" : side === "bottom" ? "예" : "아니오"; }
 function receivesConnection(node: FlowNode, side: Port) { return side !== "bottom" && !(node.shape === "terminal" && /^(시작|출발)/.test(node.text)); }
-function pathBetween(source: { x: number; y: number }, fromPort: Port, target: { x: number; y: number }, toPort: Port) {
-  const { x: x1, y: y1 } = source, { x: x2, y: y2 } = target, start = `M${x1},${y1}`, loop = y2 <= y1 + 14;
-  // V1's orthogonal routing, using the persisted side rather than changing the graph.
-  if (fromPort === "bottom") {
-    if (toPort === "top") {
-      if (loop) { const x = x2 < x1 - 30 ? Math.min(x1 - 40, x2 - 55) : Math.max(x1 + 40, x2 + 55); return `${start} V${y1 + 16} H${x} V${y2 - 20} H${x2} V${y2}`; }
-      return `${start} V${(y1 + y2) / 2} H${x2} V${y2}`;
-    }
-    if (toPort === "left") return x2 < x1 ? `${start} V${(y1 + y2) / 2} H${x2 - 25} V${y2} H${x2}` : `${start} V${y2} H${x2}`;
-    if (toPort === "right") return x2 > x1 ? `${start} V${(y1 + y2) / 2} H${x2 + 25} V${y2} H${x2}` : `${start} V${y2} H${x2}`;
-    return `${start} V${Math.max(y1, y2) + 25} H${x2} V${y2}`;
-  }
-  if (fromPort === "right" || fromPort === "left") {
-    const sign = fromPort === "right" ? 1 : -1, ahead = sign * (x2 - x1) > 25, outside = sign > 0 ? Math.max : Math.min;
-    if (toPort === "top") {
-      if (loop) return sign * (x2 - x1) < -25 ? `${start} H${x1 + sign * 22} V${Math.min(y1, y2) - 22} H${x2} V${y2}` : `${start} H${outside(x1 + sign * 35, x2 + sign * 55)} V${y2 - 20} H${x2} V${y2}`;
-      return ahead ? `${start} H${x2} V${y2}` : `${start} H${outside(x1 + sign * 35, x2 + sign * 45)} V${(y1 + y2) / 2} H${x2} V${y2}`;
-    }
-    if (toPort === (sign > 0 ? "left" : "right")) return ahead ? `${start} H${(x1 + x2) / 2} V${y2} H${x2}` : `${start} H${x1 + sign * 35} V${(y1 + y2) / 2} H${x2 - sign * 25} V${y2} H${x2}`;
-    if (toPort === fromPort) return `${start} H${outside(x1, x2) + sign * 45} V${y2} H${x2}`;
-    return `${start} H${x2} V${y2}`;
-  }
-  if (toPort === "right" && x1 > x2 && y1 > y2 || toPort === "left" && x1 < x2 && y1 > y2) return `${start} V${y2} H${x2}`;
-  return toPort === "top" ? `${start} V${Math.min(y1, y2) - 25} H${x2} V${y2}` : `${start} V${y1 - 20} H${(x1 + x2) / 2} V${y2} H${x2}`;
-}
 
 function EditableLabel({ node, change, done }: { node: FlowNode; change: (text: string) => void; done: (restore: boolean) => void }) {
   const editor = useRef<HTMLDivElement>(null), mounted = useRef(false), composing = useRef(false), { width, height, inset, contentTop, lines } = flowNodeLayout(node);
@@ -69,9 +52,11 @@ function EditableLabel({ node, change, done }: { node: FlowNode; change: (text: 
     } else if (document.activeElement !== element) element.textContent = node.text;
   }, [node.text]);
   function save(element: HTMLDivElement) { const text = element.innerText.replace(/\r/g, "").slice(0, 1000); if (element.innerText.length > 1000) element.textContent = text; change(text); }
+  // The starting text is only a prompt, so a click inside it keeps all of it selected. The browser places its caret after the click event.
+  const selectPrompt = (element: HTMLDivElement) => requestAnimationFrame(() => { if (element.isConnected && element.textContent === "내용 입력") window.getSelection()?.selectAllChildren(element); });
   return <foreignObject x={inset} y={contentTop - 4} width={width - inset * 2} height={Math.max(lines.length * 20 + 8, node.shape === "decision" ? height / 2 - 28 : height - contentTop - 10)}>
     <div ref={editor} className={canvas.nodeEditor} contentEditable="plaintext-only" suppressContentEditableWarning role="textbox" aria-label={`${shapeName(node.shape)} 기호 문구 직접 편집`} aria-multiline="true"
-      onPointerDown={event => event.stopPropagation()} onClick={event => event.stopPropagation()}
+      onPointerDown={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); selectPrompt(event.currentTarget); }}
       onCompositionStart={() => { composing.current = true; }} onCompositionEnd={event => { composing.current = false; save(event.currentTarget); }}
       onInput={event => { if (!composing.current) save(event.currentTarget); }} onBlur={event => { save(event.currentTarget); done(false); }}
       onKeyDown={event => {
@@ -101,14 +86,23 @@ export function FlowDiagram({ nodes, edges, selected, active, fit = false, activ
   const svgRef = useRef<SVGSVGElement>(null), trash = useRef<HTMLButtonElement>(null), centered = useRef(false), followed = useRef("");
   const nodeElements = useRef(new Map<string, SVGGElement>()), portElements = useRef(new Map<string, SVGGElement>()), restoreFocus = useRef<string | null>(null);
   const startLocation = useRef<{ x: number; width: number; label: string } | null>(null), manuallyViewed = useRef(Boolean(pan.x || pan.y)), previousPan = useRef(pan);
-  const gesture = useRef<{ kind: "move" | "pan" | "connect"; id?: string; label?: Branch; side?: Port; x: number; y: number; originX: number; originY: number } | null>(null), completedLink = useRef<{ node: string; side: Port } | null>(null);
-  const [editing, setEditing] = useState(""), [grid, setGrid] = useState(true), [notice, setNotice] = useState("");
+  const gesture = useRef<{ kind: "move" | "pan" | "connect"; onText?: boolean; id?: string; label?: Branch; side?: Port; x: number; y: number; originX: number; originY: number } | null>(null), completedLink = useRef<{ node: string; side: Port } | null>(null);
+  const [editing, setEditing] = useState(""), [grid, setGrid] = useState(true), [noticed, setNoticed] = useState({ text: "", nodes, edges, active });
+  // A hint belongs to the step it was given for: the next change to the chart, or a run, retires it.
+  const setNotice = (text: string) => setNoticed({ text, nodes, edges, active });
   const [moving, setMoving] = useState<{ id: string; x: number; y: number } | null>(null), [viewPan, setViewPan] = useState<{ x: number; y: number } | null>(null), [trashActive, setTrashActive] = useState(false);
   const [view, setView] = useState<{ width: number; height: number } | null>(null);
   const resolvedTrash = trashRef ?? trash;
   useEffect(() => { const element = resolvedTrash.current; element?.setAttribute("data-active", String(trashActive)); return () => element?.removeAttribute("data-active"); }, [resolvedTrash, trashActive]);
   const [connection, setConnection] = useState<{ from: string; label: Branch; side: Port; x: number; y: number; target?: string; targetSide?: Port } | null>(null);
+  const notice = connection || noticed.nodes === nodes && noticed.edges === edges && noticed.active === active ? noticed.text : "";
   const effectivePan = viewPan ?? pan, displayedNodes = moving ? nodes.map(node => node.id === moving.id ? { ...node, x: moving.x, y: moving.y } : node) : nodes;
+  const { lines, paths } = useMemo(() => {
+    const at = moving ? nodes.map(node => node.id === moving.id ? { ...node, x: moving.x, y: moving.y } : node) : nodes;
+    const lines = edges.map(edge => routedEdge(edge, at)), drawn = lines.filter(line => line !== null);
+    const routes = flowRoutes(drawn, at.map(node => ({ x: node.x, y: node.y, ...flowNodeSize(node) })), !!moving);
+    return { lines, paths: lines.map(line => line ? routes[drawn.indexOf(line)] : "") };
+  }, [nodes, edges, moving]);
   const viewOrigin = fit ? { x: (displayedNodes.length ? Math.min(...displayedNodes.map(n => n.x)) : 0) - 24, y: (displayedNodes.length ? Math.min(...displayedNodes.map(n => n.y)) : 0) - 24 } : effectivePan;
   // Measure the far edge from the viewBox origin so negative panning cannot clip visible nodes.
   const width = Math.max(fit ? 280 : 1000, ...displayedNodes.map(n => n.x + flowNodeSize(n).width + (fit ? 24 : 150) - viewOrigin.x));
@@ -158,35 +152,63 @@ export function FlowDiagram({ nodes, edges, selected, active, fit = false, activ
     followed.current = key;
     if (!element || !node) return;
     const size = flowNodeSize(node), below = (element.querySelector<HTMLElement>("[data-flow-interaction]")?.offsetHeight ?? 0) + 36;
-    const reveal = (start: number, length: number, from: number, view: number) => start >= from && start + length <= from + view ? from : Math.max(0, length > view ? start : start - (view - length) / 2);
+    // A question taller than the view shows its last answer first: a hidden choice reads as the only choice.
+    const reveal = (start: number, length: number, from: number, view: number) => start >= from && start + length <= from + view ? from : Math.max(0, length > view ? interaction ? start + length - view : start : start - (view - length) / 2);
     const top = reveal((node.y - viewOrigin.y - 24) * scale, (size.height + 24) * scale + below, element.scrollTop, element.clientHeight), left = reveal((node.x - viewOrigin.x - 24) * scale, (size.width + 48) * scale, element.scrollLeft, element.clientWidth);
+    if (interaction) element.scrollIntoView({ block: "nearest" });
     if (top !== element.scrollTop || left !== element.scrollLeft) element.scrollTo({ top, left, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }, [active, interaction, output?.nodeId, nodes, viewOrigin.x, viewOrigin.y, scale, resolvedViewportRef]);
   function point(clientX: number, clientY: number) { const box = svgRef.current!.getBoundingClientRect(); return { x: (clientX - box.left) * width / box.width + viewOrigin.x, y: (clientY - box.top) * height / box.height + viewOrigin.y }; }
   function overTrash(x: number, y: number) { const box = resolvedTrash.current?.getBoundingClientRect(); return !!box && x >= box.left && x <= box.right && y >= box.top && y <= box.bottom; }
   function deleteNode(id: string) { if (!remove) return; restoreFocus.current = "canvas"; remove(id); setEditing(""); setConnection(null); }
-  function editNode(node: FlowNode) { if (!changeText) return; select?.(node.id); setConnection(null); setEditing(node.id); }
-  function cancelConnection() { setConnection(null); setNotice("연결을 취소했어요."); }
+  function editNode(node: FlowNode) { if (!changeText) return; select?.(node.id); setConnection(null); setNotice(""); setEditing(node.id); }
+  const cancelConnection = useCallback(() => {
+    // A drag still under way must neither connect on release nor start again from its click.
+    const action = gesture.current; if (action?.kind === "connect") { gesture.current = null; completedLink.current = { node: action.id!, side: action.side! }; }
+    setConnection(null); setNoticed(previous => ({ ...previous, text: "" }));
+  }, []);
+  useEffect(() => {
+    if (!connection) return;
+    // The pointer holds the drag, so Escape has to be heard wherever the focus is.
+    const cancel = (event: KeyboardEvent) => { if (event.key === "Escape") cancelConnection(); };
+    window.addEventListener("keydown", cancel); return () => window.removeEventListener("keydown", cancel);
+  }, [connection, cancelConnection]);
   function startConnection(node: FlowNode, side: Port) {
     if (!connect) return;
     if (side === "top") { setNotice("상단은 입력 연결점이에요. 출발 기호의 하단이나 측면 연결점을 먼저 고르세요."); return; }
     if (node.shape === "terminal" && /^(종료|끝|마침|도착)/.test(node.text)) { setNotice("종료 기호에서는 다른 기호로 연결할 수 없어요. 출발 기호의 연결점을 먼저 고르세요."); return; }
     const label = portLabel(node, side), location = portPoint(node, side); setConnection({ from: node.id, label, side, x: location.x + (side === "right" ? 50 : side === "left" ? -50 : 0), y: location.y + (side === "bottom" ? 50 : 0) });
-    setNotice(`${node.text}에서 ${label || "다음"}으로 이어질 기호의 연결점을 고르세요.`);
+    setNotice(label ? `${node.text}의 ‘${label}’ 화살표를 받을 기호의 연결점을 고르세요.` : `${node.text}에서 다음으로 이어질 기호의 연결점을 고르세요.`);
+  }
+  // The input point of a symbol placed close below covers the exit above it; starting a line there means the exit.
+  function exitUnder(clientX: number, clientY: number, id: string) {
+    return displayedNodes.find(node => { const box = node.id !== id && portElements.current.get(`${node.id}:bottom`)?.getBoundingClientRect(); return box && Math.hypot(clientX - (box.left + box.width / 2), clientY - (box.top + box.height / 2)) < 22 * scale; });
+  }
+  function startDrag(event: PointerEvent, node: FlowNode, side: Port) {
+    if (event.button !== 0 || side === "top" || (connection && connection.from !== node.id) || (node.shape === "terminal" && /^(종료|끝|마침|도착)/.test(node.text))) return;
+    completedLink.current = null; startConnection(node, side); gesture.current = { kind: "connect", id: node.id, label: portLabel(node, side), side, x: event.clientX, y: event.clientY, originX: node.x, originY: node.y };
+    portElements.current.get(`${node.id}:${side}`)?.setPointerCapture(event.pointerId);
   }
   function finishConnection(to: string, toPort: Port, from = connection?.from, label = connection?.label, fromPort = connection?.side) {
     if (!from || from === to || label === undefined || !connect) return;
     const target = nodes.find(node => node.id === to);
     if (!target || !receivesConnection(target, toPort)) { setNotice("화살표를 받을 기호의 상단이나 측면 입력 연결점을 고르세요."); return; }
-    connect(from, to, label, { fromPort, toPort }); setConnection(null); setNotice("연결할 기호를 골랐어요.");
+    connect(from, to, label, { fromPort, toPort }); setConnection(null); setNotice("");
   }
   function nearestPort(clientX: number, clientY: number, source: string) {
     const frame = resolvedViewportRef.current?.getBoundingClientRect(); if (!frame || clientX < frame.left || clientX > frame.right || clientY < frame.top || clientY > frame.bottom) return;
     let nearest: { node: FlowNode; side: Port; point: { x: number; y: number }; distance: number } | undefined;
-    for (const node of displayedNodes) if (node.id !== source) for (const side of nodePorts(node).filter(side => receivesConnection(node, side))) {
-      const box = portElements.current.get(`${node.id}:${side}`)?.getBoundingClientRect(); if (!box) continue;
-      const distance = Math.hypot(clientX - (box.left + box.width / 2), clientY - (box.top + box.height / 2));
-      if (distance < 36 && (!nearest || distance < nearest.distance)) nearest = { node, side, point: portPoint(node, side), distance };
+    const from = displayedNodes.find(node => node.id === source), below = (node: FlowNode) => !!from && node.y >= from.y + flowNodeSize(from).height;
+    // Letting go anywhere on a symbol means that symbol, and the top one where they overlap.
+    const over = displayedNodes.findLast(node => { const body = node.id !== source && nodeElements.current.get(node.id)?.querySelector("[data-flow-shape]")?.getBoundingClientRect(); return body && clientX > body.left && clientX < body.right && clientY > body.top && clientY < body.bottom; });
+    for (const node of over ? [over] : displayedNodes) if (node.id !== source) {
+      for (const side of nodePorts(node).filter(side => receivesConnection(node, side))) {
+        const box = portElements.current.get(`${node.id}:${side}`)?.getBoundingClientRect(); if (!box) continue;
+        const distance = Math.hypot(clientX - (box.left + box.width / 2), clientY - (box.top + box.height / 2));
+        // On the body of a lower symbol, away from its points, the line goes in at the top as the flow reads.
+        const reach = over && distance >= 36 && side !== "top" && below(node) ? distance + 1000 : distance;
+        if ((over || distance < 36) && (!nearest || reach < nearest.distance)) nearest = { node, side, point: portPoint(node, side), distance: reach };
+      }
     }
     return nearest;
   }
@@ -212,41 +234,39 @@ export function FlowDiagram({ nodes, edges, selected, active, fit = false, activ
         onPointerMove={event => {
           const action = gesture.current; if (!action) return;
           if (action.kind === "pan") setViewPan({ x: Math.max(-10000, Math.min(10000, Math.round(action.originX - event.clientX + action.x))), y: Math.max(-10000, Math.min(10000, Math.round(action.originY - event.clientY + action.y))) });
-          else if (action.kind === "move") { const location = point(event.clientX, event.clientY); setMoving({ id: action.id!, x: Math.round(action.originX + location.x - action.x), y: Math.round(action.originY + location.y - action.y) }); setTrashActive(overTrash(event.clientX, event.clientY)); }
+          else if (action.kind === "move") { const location = point(event.clientX, event.clientY); if (!moving && Math.hypot(location.x - action.x, location.y - action.y) < 4) return; setMoving({ id: action.id!, x: Math.round(action.originX + location.x - action.x), y: Math.round(action.originY + location.y - action.y) }); setTrashActive(overTrash(event.clientX, event.clientY)); }
           else { const snapped = nearestPort(event.clientX, event.clientY, action.id!), location = snapped?.point ?? point(event.clientX, event.clientY); setConnection({ from: action.id!, label: action.label!, side: action.side!, ...location, target: snapped?.node.id, targetSide: snapped?.side }); }
         }} onPointerUp={event => {
           const action = gesture.current; if (!action) return; gesture.current = null;
           if (action.kind === "pan") { if (viewPan) panView?.(viewPan); setViewPan(null); }
-          else if (action.kind === "move") { if (overTrash(event.clientX, event.clientY)) deleteNode(action.id!); else if (moving) move?.(moving.id, moving.x, moving.y); setMoving(null); setTrashActive(false); }
+          else if (action.kind === "move") { if (overTrash(event.clientX, event.clientY)) deleteNode(action.id!); else if (moving) move?.(moving.id, moving.x, moving.y); else if (action.onText) { const node = nodes.find(item => item.id === action.id); if (node) editNode(node); } setMoving(null); setTrashActive(false); }
           else { const snapped = nearestPort(event.clientX, event.clientY, action.id!); if (snapped) { finishConnection(snapped.node.id, snapped.side, action.id, action.label, action.side); completedLink.current = { node: action.id!, side: action.side! }; } }
           if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
         }} onPointerCancel={event => { gesture.current = null; setMoving(null); setViewPan(null); setConnection(null); setTrashActive(false); if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); }}>
       <div className={canvas.surface} style={{ width: width * scale, height: height * scale }}>
       <svg ref={svgRef} style={{ width: width * scale, height: height * scale }} viewBox={`${viewOrigin.x} ${viewOrigin.y} ${width} ${height}`} role={select ? "group" : "img"} aria-label="기호와 화살표로 연결한 순서도">
         <defs>{(["", "예", "아니오"] as const).map((label, index) => <marker key={label} id={`${marker}-${index}`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill={label === "예" ? "#10b981" : label === "아니오" ? "#f59e0b" : "#475569"} /></marker>)}</defs>
-        {edges.map((saved, i) => {
-          const edge = saved as RoutedEdge, from = displayedNodes.find(n => n.id === edge.from), to = displayedNodes.find(n => n.id === edge.to); if (!from || !to) return null;
-          const fromSize = flowNodeSize(from), toSize = flowNodeSize(to), fromCenter = from.x + fromSize.width / 2, toCenter = to.x + toSize.width / 2;
-          const branchSide = from.shape === "decision" && !!edge.label && to.y >= from.y + fromSize.height && Math.abs(toCenter - fromCenter) > 32;
-          const fromPort = edge.fromPort ?? (branchSide ? toCenter < fromCenter ? "left" : "right" : edge.label === "아니오" ? "right" : "bottom"), toPort = edge.toPort ?? "top", source = portPoint(from, fromPort), target = portPoint(to, toPort), path = pathBetween(source, fromPort, target, toPort);
+        {edges.map((_, i) => {
+          const drawn = lines[i]; if (!drawn) return null;
+          const { edge, from, to, fromPort, source, target } = drawn, path = paths[i];
           const sideLabel = fromPort === "left" || fromPort === "right", labelX = sideLabel ? source.x + (fromPort === "left" ? -1 : 1) * Math.min(60, Math.max(24, Math.abs(target.x - source.x) / 2)) : source.x + 12;
-          const deleteEdge = () => { if (!disconnect) return; restoreFocus.current = "canvas"; disconnect(edge.from, edge.to, edge.label); setNotice("화살표를 지웠어요."); };
+          const deleteEdge = () => { if (!disconnect) return; restoreFocus.current = "canvas"; disconnect(edge.from, edge.to, edge.label); setNotice(""); };
           return <g key={`${edge.from}-${edge.to}-${edge.label}-${i}`} className={canvas.edge} data-flow-edge data-branch={edge.label} data-active={activeEdge?.from === edge.from && activeEdge.to === edge.to && activeEdge.label === edge.label} role={disconnect ? "button" : undefined} tabIndex={disconnect ? 0 : undefined} aria-label={disconnect ? `${from.text}에서 ${to.text} ${edge.label || "다음"} 연결선 삭제` : undefined} onPointerDown={event => event.stopPropagation()} onDoubleClick={event => { event.stopPropagation(); deleteEdge(); }} onKeyDown={event => { if (["Delete", "Backspace", "Enter", " "].includes(event.key)) { event.preventDefault(); event.stopPropagation(); deleteEdge(); } }}>
             <title>{disconnect ? "두 번 눌러 연결선 삭제" : `${from.text} → ${to.text}`}</title><path className={canvas.edgeHit} data-flow-controls d={path} /><path className={canvas.edgeLine} d={path} markerEnd={`url(#${marker}-${edge.label === "예" ? 1 : edge.label === "아니오" ? 2 : 0})`} /><text className={canvas.edgeLabel} x={labelX} y={source.y + (sideLabel || fromPort === "top" ? -10 : 22)} textAnchor={sideLabel ? "middle" : undefined}>{edge.label}</text>
           </g>;
         })}
-        {connection && (() => { const source = displayedNodes.find(n => n.id === connection.from); return source ? <path className={canvas.pendingEdge} data-flow-controls data-pending-edge d={pathBetween(portPoint(source, connection.side), connection.side, connection, connection.targetSide ?? "top")} markerEnd={`url(#${marker}-0)`} /> : null; })()}
+        {connection && (() => { const source = displayedNodes.find(n => n.id === connection.from); return source ? <path className={canvas.pendingEdge} data-flow-controls data-pending-edge d={flowRoutes([{ source: portPoint(source, connection.side), fromPort: connection.side, target: connection, toPort: connection.targetSide ?? "top" }], [])[0]} markerEnd={`url(#${marker}-0)`} /> : null; })()}
         {displayedNodes.map(node => {
           const { width: w, height: h, inset, lines, contentTop } = flowNodeLayout(node), headerY = node.shape === "decision" ? h / 4 + 12 : 24;
           return <g key={node.id} ref={element => { if (element) nodeElements.current.set(node.id, element); else nodeElements.current.delete(node.id); }} transform={`translate(${node.x},${node.y})`} data-flow-node={node.id} data-shape={node.shape} data-empty={node.text === "빈 기호" || emptyNodes.includes(node.id)} data-selected={selected === node.id} data-active={active === node.id} role={select ? "button" : undefined} tabIndex={select ? 0 : undefined} aria-label={`${shapeName(node.shape)} 기호: ${node.text}`}
             onDragOver={event => { if (drop) { event.preventDefault(); event.dataTransfer.dropEffect = "move"; } }} onDrop={event => { if (drop) { event.preventDefault(); event.stopPropagation(); drop(node.id, event.dataTransfer.getData("text/plain")); } }} onClick={() => select?.(node.id)} onDoubleClick={() => editNode(node)}
             onKeyDown={event => {
               if (event.target !== event.currentTarget || event.nativeEvent.isComposing || event.keyCode === 229) return;
-              if (event.key === "Enter" || event.key === " ") { event.preventDefault(); select?.(node.id); }
+              if (event.key === "Enter" || event.key === " ") { event.preventDefault(); if (event.key === "Enter" && changeText && selected === node.id) editNode(node); else select?.(node.id); }
               if (changeText && event.key === "F2") { event.preventDefault(); editNode(node); }
               if (remove && (event.key === "Delete" || event.key === "Backspace")) { event.preventDefault(); deleteNode(node.id); }
               if (move && ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) { event.preventDefault(); select?.(node.id); move(node.id, node.x + (event.key === "ArrowRight" ? 20 : event.key === "ArrowLeft" ? -20 : 0), node.y + (event.key === "ArrowDown" ? 20 : event.key === "ArrowUp" ? -20 : 0)); }
-            }} onPointerDown={event => { if (!move || event.button !== 0 || (event.target as Element).closest('[contenteditable],[data-flow-edit],[data-flow-delete]')) return; event.preventDefault(); event.stopPropagation(); event.currentTarget.focus({ preventScroll: true }); select?.(node.id); const location = point(event.clientX, event.clientY); gesture.current = { kind: "move", id: node.id, ...location, originX: node.x, originY: node.y }; event.currentTarget.setPointerCapture(event.pointerId); }}>
+            }} onPointerDown={event => { if (!move || event.button !== 0 || (event.target as Element).closest('[contenteditable],[data-flow-edit][role=button],[data-flow-delete]')) return; event.preventDefault(); event.stopPropagation(); event.currentTarget.focus({ preventScroll: true }); select?.(node.id); const location = point(event.clientX, event.clientY); gesture.current = { kind: "move", id: node.id, onText: !!(event.target as Element).closest("[data-flow-edit]"), ...location, originX: node.x, originY: node.y }; event.currentTarget.setPointerCapture(event.pointerId); }}>
             {renderShape(node)}<title>{node.text}</title>
             {changeText && <>
               <text className={canvas.shapeLabel} x={inset} y={headerY}>{shapeBadge(node.shape)}</text>
@@ -255,14 +275,14 @@ export function FlowDiagram({ nodes, edges, selected, active, fit = false, activ
             </>}
             {!changeText && (node.text === "빈 기호" || emptyNodes.includes(node.id)) && <g className={canvas.dropBadge} transform={`translate(${w - inset - 36},${headerY - 14})`} aria-hidden="true"><rect width="38" height="20" rx="6" fill="#f1f5f9" stroke="#cbd5e1" /><text x="19" y="14" textAnchor="middle" fontSize="11" fontWeight="700" fill="#64748b">놓기</text></g>}
             {clearNode && clearableNodes.includes(node.id) && <g className={`${canvas.nodeAction} ${canvas.deleteAction}`} data-flow-controls data-flow-delete role="button" tabIndex={0} aria-label={`${node.text} 기호 제거`} transform={`translate(${w - 16},16)`} onPointerDown={event => event.stopPropagation()} onClick={event => { event.stopPropagation(); restoreFocus.current = node.id; clearNode(node.id); }} onKeyDown={event => { if (["Enter", " "].includes(event.key)) { event.preventDefault(); event.stopPropagation(); restoreFocus.current = node.id; clearNode(node.id); } }}><circle r="16" /><text textAnchor="middle" y="5">×</text></g>}
-            {editing === node.id && changeText ? <EditableLabel node={node} change={text => changeText(node.id, text)} done={restore => { if (restore) restoreFocus.current = node.id; setEditing(""); }} /> : <g data-flow-edit={changeText ? true : undefined} className={changeText ? canvas.editableText : undefined} onPointerDown={event => { if (changeText) event.stopPropagation(); }} onClick={event => { if (changeText) { event.stopPropagation(); editNode(node); } }}>
+            {editing === node.id && changeText ? <EditableLabel node={node} change={text => changeText(node.id, text)} done={restore => { if (restore) restoreFocus.current = node.id; setEditing(""); }} /> : <g data-flow-edit={changeText ? true : undefined} className={changeText ? canvas.editableText : undefined} onPointerDown={event => { if (changeText && !move) event.stopPropagation(); }} onClick={event => { if (changeText && !move) { event.stopPropagation(); editNode(node); } }}>
               {changeText && <rect className={canvas.textHit} data-flow-controls x={inset} y={contentTop - 4} width={w - inset * 2} height={lines.length * 20 + 8} />}
               {lines.map((line, index) => <text className={canvas.nodeText} data-flow-label key={index} x={w / 2} y={(changeText ? contentTop + 12 : h / 2 + 5 - (lines.length - 1) * 10) + index * 20} textAnchor="middle" xmlSpace="preserve">{line}</text>)}
             </g>}
             {connect && <FlowPorts node={node} source={connection?.from} target={connection?.target && connection.targetSide ? `${connection.target}:${connection.targetSide}` : undefined}
               register={(side, element) => { const key = `${node.id}:${side}`; if (element) portElements.current.set(key, element); else portElements.current.delete(key); }}
               choose={(side, pointerClick) => { const completed = completedLink.current; completedLink.current = null; if (pointerClick && completed?.node === node.id && completed.side === side) return; if (connection && connection.from !== node.id) finishConnection(node.id, side); else startConnection(node, side); }}
-              pointer={(event, side) => { event.stopPropagation(); if (event.button !== 0 || side === "top" || (connection && connection.from !== node.id) || (node.shape === "terminal" && /^(종료|끝|마침|도착)/.test(node.text))) return; completedLink.current = null; startConnection(node, side); gesture.current = { kind: "connect", id: node.id, label: portLabel(node, side), side, x: event.clientX, y: event.clientY, originX: node.x, originY: node.y }; event.currentTarget.setPointerCapture(event.pointerId); }} cancel={cancelConnection} />}
+              pointer={(event, side) => { event.stopPropagation(); if (side === "top" && !connection) { const above = exitUnder(event.clientX, event.clientY, node.id); if (above) startDrag(event, above, "bottom"); } else startDrag(event, node, side); }} cancel={cancelConnection} />}
           </g>;
         })}
       </svg>

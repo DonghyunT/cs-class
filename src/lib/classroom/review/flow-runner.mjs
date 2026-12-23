@@ -1,11 +1,12 @@
-import { validateFlowGraph } from './flow-graph.mjs';
+import { flowGraphMessage, validateFlowGraph } from './flow-graph.mjs';
 import { parseFlowchartAssign, parseFlowchartCond, evalFlowchartAST, evalFlowchartCond } from './flow-expressions.mjs';
 /** @typedef {{current:string,vars:Record<string,number|string>,previousVars:Record<string,number|string>,activeEdge?:{from:string,to:string,label:string},output?:{nodeId:string,text:string},log:string[],steps:number,done:boolean,waiting:null|{kind:'input'|'choice',name:string,inputMode?:'text'|'decimal'},error:string}} FlowRun */
 
 /** @returns {FlowRun} */
 export function createFlowRun(project) {
   const graph = validateFlowGraph(project.nodes, project.edges.map(e=>({...e,fromPort:e.label==='예'?'yes':e.label==='아니오'?'no':'out'})));
-  return { current: graph.startId ?? '', vars: {}, previousVars: {}, log: [], steps: 0, done: false, waiting: null, error: graph.valid ? '' : graph.issues.map(i=>i.message).join(' ') };
+  // A chart that cannot run points at the symbol to fix, not at 시작.
+  return { current: graph.issues.find(issue=>issue.blockId)?.blockId ?? graph.startId ?? '', vars: {}, previousVars: {}, log: [], steps: 0, done: false, waiting: null, error: flowGraphMessage(graph.issues) };
 }
 /** @param {FlowRun} previous @param {string} [answer] @returns {FlowRun} */
 export function stepFlowRun(project, previous, answer) {
@@ -36,7 +37,7 @@ export function stepFlowRun(project, previous, answer) {
       const auto = project.inputPolicy === 'auto';
       if (answer === undefined) { run.waiting={kind:'input',name,inputMode:isText || auto?'text':'decimal'}; return run; }
       const numeric = String(answer).trim() !== '' && Number.isFinite(Number(answer));
-      if (!isText && !auto && !numeric) throw Error('유한한 숫자를 입력해 주세요.');
+      if (!isText && !auto && !numeric) throw Error('숫자를 입력해 주세요.');
       assignVariable(name, isText || auto && !numeric ? String(answer) : Number(answer)); run.log.push(`${name} 입력: ${answer}`);
     } else if (node.shape === 'decision') {
       const comparison = project.textComparisons?.[node.id];
