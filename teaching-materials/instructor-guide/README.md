@@ -7,6 +7,6 @@
 문구만 바꾸면 기존 캡처를 재사용해 3~4단계만 진행합니다. 화면이나 버튼 이름이 바뀌면 캡처와 PDF를 다시 만듭니다. 캡처는 로컬 데모(에뮬레이터)에서만 찍고, 운영 사이트나 실제 학생 정보는 쓰지 않습니다. `capture.mjs`는 로컬 `demo-cs-class` 에뮬레이터 연결을 확인한 뒤 **2학년 10반 수업 설정과 가상 학생 `21001`·`21002`·`21003`의 프로그래밍 데모 기록을 초기화**하고 촬영합니다. 클라우드 데이터는 건드리지 않습니다.
 
 1. `npm run dev:emulator`로 로컬 데모를 켭니다.
-2. `node teaching-materials/instructor-guide/capture.mjs`로 `images/`의 화면을 다시 찍습니다.
+2. `node teaching-materials/instructor-guide/capture.mjs`로 `images/`의 화면을 다시 찍습니다(`02-login.png`은 찍지 않으므로 로그인 화면이 바뀌면 따로 바꿉니다).
 3. `guide.html`의 문구를 맞춘 뒤 `node teaching-materials/instructor-guide/build-pdf.mjs`로 PDF를 만듭니다.
 4. PDF를 페이지 이미지로 열어 잘림·깨짐이 없는지 확인합니다.

@@ -140,7 +140,7 @@ flowchart LR
 | **[`docs/FIREBASE_SETUP.md`](docs/FIREBASE_SETUP.md)** | Vercel·Firebase 설정, 배포 게이트와 공개 후 확인, 명부·첫 수업 운영, 장애 복구, 운영 환경 현황 |
 | **[`docs/HANDOFF.md`](docs/HANDOFF.md)** | 현재 작업 상태, 최근 반영과 검증, 다음 작업, 남은 한계 |
 
-`docs/plans/`에는 진행 중인 작업 계획만 두고, 끝난 계획과 지난 원문은 [`docs/archive/`](docs/archive/README.md)에 보관합니다. `docs/reference/`는 보관 원문과 HANDOFF가 가리키는 근거 자료(화면 캡처·날짜 붙은 검토 보고서)입니다.
+`docs/plans/`에는 진행 중인 작업 계획만 두고, 끝난 계획과 지난 원문은 [`docs/archive/`](docs/archive/README.md)에 보관합니다. `docs/reference/`는 보관 원문·HANDOFF·수업 자료 안내가 가리키는 근거 자료(화면 캡처·날짜 붙은 검토 보고서)입니다.
 
 진행 상황과 남은 작업은 [HANDOFF](docs/HANDOFF.md#다음에-이어갈-작업), 수업 당일 확인 순서는 [첫 실제 수업 확인 순서](docs/FIREBASE_SETUP.md#첫-실제-수업-확인-순서)에 있습니다.
 
@@ -168,7 +168,7 @@ cs-class/
 │  │  ├─ teacher/         # 교사 대시보드, 학생 관리, 수업 공개, 미리보기
 │  │  ├─ community/       # 우리 반 질문(Q&A)
 │  │  ├─ classroom/       # 손들기
-│  │  └─ settings/        # 닉네임·비밀번호 설정, 선생님의 학년도 관리
+│  │  └─ settings/        # 닉네임·비밀번호 설정, 선생님의 학년도·강사 담당 반 관리
 │  └─ lib/
 │     ├─ classroom/       # 도메인 타입, 진도 측정, 수업 메타데이터, 학년도별 반·계정 ID 규칙
 │     └─ server/          # 인증 장부, Firestore 서비스, Q&A 서버 로직
@@ -176,7 +176,7 @@ cs-class/
 ├─ public/entryjs/        # 엔트리 작업실 연결 파일과 공식 오브젝트 그림
 ├─ public/concepts/       # 개념·퀴즈 화면의 블록 캡처와 햄스터S 일러스트
 ├─ cloudflare/entry-cdn/  # 엔트리 작업실용 정적 CDN 설정(Cloudflare Workers)
-├─ scripts/               # 에뮬레이터 시드, 선별 검증기, 문서 검사, README 캡처
+├─ scripts/               # 에뮬레이터 시드, 선별 검증기, 문서 검사, 명부·계정 도구, 엔트리 파일 준비, README 캡처
 ├─ teaching-materials/    # 독립 수업·복습·안내 자료 (로그인·DB 미사용)
 │  ├─ hamster-board/      # 햄스터S 말판 수업 슬라이드와 A4 출력용 말판
 │  ├─ hamster-line/       # 햄스터S 자율주행 수업 슬라이드와 출력용 보물지도 트랙
@@ -187,7 +187,7 @@ cs-class/
 │  ├─ readme/             # 이 README의 화면 캡처
 │  ├─ plans/              # 진행 중인 작업 계획 (있을 때만 생기며, 끝나면 보관)
 │  ├─ archive/            # 지난 문서 원문 스냅샷 (수정 금지)
-│  └─ reference/          # 보관 원문·HANDOFF가 가리키는 근거 자료
+│  └─ reference/          # 보관 원문·HANDOFF·수업 자료 안내가 가리키는 근거 자료
 ├─ outputs/design-review/ # 보관 원문이 가리키는 초기 화면 캡처 (보관용)
 └─ archive/               # V1 소스 참고본 (실행·배포 대상 아님, 수정 금지)
 ```

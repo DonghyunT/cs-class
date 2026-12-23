@@ -1,0 +1,18 @@
+{
+  "archivedAt": "2026-12-23 Asia/Seoul",
+  "sourceCommit": "c546b28b01382fe85de7a9b67368f104fb8f9030",
+  "files": [
+    {
+      "source": "docs/reference/2026-11-06-save-conflict.md",
+      "archived": "2026-11-06-save-conflict.md",
+      "bytes": 3934,
+      "sha256": "d4d2ecb857a29122106bf22574e6123f311ea700cee0f80d3ca72cd5bd6d59b3"
+    },
+    {
+      "source": "docs/reference/2026-11-08-concept-key-point.md",
+      "archived": "2026-11-08-concept-key-point.md",
+      "bytes": 6379,
+      "sha256": "981b80e0ed10a0e6c7db25559a289c8fb1033068f026d6bc704deb9c908db220"
+    }
+  ]
+}
