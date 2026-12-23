@@ -15,6 +15,7 @@
 .problem h4 svg { width:18px; height:18px; color:#475569; }
 .problem h4 button[aria-expanded=true] svg { transform:rotate(180deg); }
 .problem > p { display:grid; gap:2px; margin:0; padding:0 12px 10px; color:#3730a3; font-size:14px; font-weight:700; line-height:1.45; overflow-wrap:anywhere; }
+.problem > p > span { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
 .problem > p small { color:#475569; font-size:12px; font-weight:500; }
 .fields { display:grid; gap:10px; padding:2px 12px 12px; }
 .fields[hidden] { display:none; }
@@ -30,7 +31,8 @@
 .examples > div { display:flex; flex-wrap:wrap; gap:6px; }
 .examples :global([data-slot=button]) { height:auto; border-radius:999px; }
 .offer { display:grid; gap:12px; min-width:0; padding:16px; border:1px solid #ddd6fe; border-radius:16px; background:#faf8ff; overflow-wrap:anywhere; }
-.offer > :global([data-slot=button]) { position:sticky; bottom:0; min-height:44px; font-size:14px; }
+.adopt { position:sticky; bottom:-24px; display:grid; gap:8px; margin:0 -16px -16px; padding:12px 16px 16px; border-top:1px solid #ddd6fe; border-radius:0 0 16px 16px; background:#faf8ff; }
+.adopt :global([data-slot=button]) { min-height:44px; font-size:14px; }
 .offer dl { display:grid; gap:8px; margin:0; }
 .offer dt { display:flex; align-items:center; gap:6px; color:#475569; font-size:12px; font-weight:700; }
 .offer dt span { padding:1px 7px; border-radius:999px; background:#ede9fe; color:#5b21b6; font-size:11px; }
@@ -49,4 +51,5 @@
   .content[data-defining=true] { overflow:visible; }
   .problem h4 button { min-height:44px; }
   .help { grid-template-columns:minmax(0,1fr); }
+  .adopt { bottom:-20px; }
 }

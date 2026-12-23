@@ -231,7 +231,7 @@ test.describe("순서도 연구소 V1 작업실", () => {
     work = await perform(page.request, work, "validate-practice"); work = await perform(page.request, work, "submit-practice");
     const submission = work.missions!.free.submission, original = work.draft.reviewProject as FlowchartProject;
     await openPractice(page);
-    await page.getByRole("button", { name: "AI 설계 점검 열기", exact: true }).click();
+    await page.getByRole("button", { name: "AI 설계 점검·제출 열기", exact: true }).click();
     await expect(page.getByRole("button", { name: "이 작품 제출 완료", exact: true })).toBeDisabled();
     await page.getByRole("dialog", { name: /Solar AI 설계 점검/ }).press("Escape");
     await page.getByRole("button", { name: "처리 기호: 준비물을 챙긴다", exact: true }).focus(); await page.keyboard.press("ArrowRight");

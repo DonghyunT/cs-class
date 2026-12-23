@@ -44,7 +44,7 @@ test.describe("순서도 자유 공방 복원 보강", () => {
       if (route.request().method() !== "POST") return route.continue();
       const response = await route.fetch(); started(); await gate; await route.fulfill({ response });
     });
-    await page.getByRole("button", { name: "AI 설계 점검 열기", exact: true }).click();
+    await page.getByRole("button", { name: "AI 설계 점검·제출 열기", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: /Solar AI 설계 점검/ });
     const aiResponse = page.waitForResponse(response => new URL(response.url()).pathname === "/api/classroom/ai" && response.request().method() === "POST");
     try {
@@ -64,7 +64,7 @@ test.describe("순서도 자유 공방 복원 보강", () => {
     await expect(page.getByText("키보드 편집 · 기호와 연결 설정", { exact: true })).toHaveCount(0);
     await page.getByRole("button", { name: "시작 다음 연결점", exact: true }).focus(); await page.keyboard.press("Enter");
     await page.getByRole("button", { name: "종료 연결 받기", exact: true }).focus(); await page.keyboard.press("Enter");
-    await expect(page.getByRole("status").filter({ hasText: "기존 화살표를 먼저 삭제" })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "기존 화살표를 두 번 눌러 지운 뒤" })).toBeVisible();
     expect((await readWork(page.request)).draft.reviewProject).toMatchObject({ edges: [{ from: "start", to: "step", label: "" }, { from: "step", to: "end", label: "" }] });
     await page.getByRole("button", { name: "시작·종료 기호: 시작", exact: true }).focus(); await page.keyboard.press("Delete");
     await page.getByRole("button", { name: "시작·종료 기호 추가", exact: true }).click();
@@ -128,16 +128,95 @@ test.describe("순서도 자유 공방 복원 보강", () => {
     expect((await nodes()).toSorted((a, b) => a.y - b.y).slice(0, 2).map(node => node.id)).toEqual(["start", "step"]);
   });
 
+  test("비우기 뒤 시작·종료가 화면에 보이고, 기호 문구를 쓴 한 번은 한 번에 되돌린다", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 650 });
+    await prepare(page, { nodes: [{ id: "start", shape: "terminal", text: "시작", x: 120, y: 40 }, { id: "low", shape: "process", text: "먼 곳", x: 120, y: 1500 }, { id: "end", shape: "terminal", text: "종료", x: 120, y: 1700 }], edges: [] });
+    const node = page.getByRole("button", { name: /^처리 기호:/ });
+    await node.focus(); await page.keyboard.press("Enter"); await page.keyboard.press("Enter");
+    const editor = page.getByRole("textbox", { name: "처리 기호 문구 직접 편집", exact: true });
+    await expect(editor).toBeFocused(); await page.keyboard.type("new text"); await page.keyboard.press("Enter");
+    await expect(node).toHaveAttribute("aria-label", "처리 기호: new text");
+    await page.getByRole("button", { name: "편집 되돌리기", exact: true }).click();
+    await expect(node).toHaveAttribute("aria-label", "처리 기호: 먼 곳");
+    await page.getByRole("button", { name: "캔버스 초기화", exact: true }).click(); await page.getByRole("button", { name: "기호와 화살표 비우기", exact: true }).click();
+    for (const text of ["시작", "종료"]) await expect(page.getByRole("button", { name: `시작·종료 기호: ${text}`, exact: true })).toBeInViewport();
+  });
+
+  test("기호 한가운데에 놓아도 화살표가 이어지고, 끌어 놓은 새 기호에서 바로 글을 쓸 수 있다", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 }); await prepare(page, { edges: [] });
+    const box = async (name: string) => (await page.getByRole("button", { name, exact: true }).boundingBox())!;
+    const from = await box("시작 다음 연결점"), to = await box("처리 기호: 준비하기");
+    // 끄는 중에 Escape를 누르면 놓아도 이어지지 않는다.
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2); await page.mouse.down(); await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 8 }); await page.keyboard.press("Escape"); await page.mouse.up();
+    await expect(page.getByRole("button", { name: "시작에서 준비하기 다음 연결선 삭제", exact: true })).toHaveCount(0);
+    await expect(page.locator("[data-pending-edge]")).toHaveCount(0);
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2); await page.mouse.down(); await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 8 }); await page.mouse.up();
+    await expect(page.getByRole("button", { name: "시작에서 준비하기 다음 연결선 삭제", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "처리 기호 추가", exact: true }).dragTo(page.getByLabel("실제 순서도 연결", { exact: true }), { targetPosition: { x: 520, y: 260 } });
+    const added = page.getByRole("button", { name: "처리 기호: 내용 입력", exact: true });
+    await expect(added).toBeFocused(); await page.keyboard.press("Enter"); await page.keyboard.type("new step"); await page.keyboard.press("Enter");
+    await expect(page.getByRole("button", { name: "처리 기호: new step", exact: true })).toBeVisible();
+  });
+
+  test("바짝 붙인 두 기호 사이에서도 위 기호의 나가는 점으로 화살표를 그린다", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    for (const gap of [6, 14]) {
+      await prepare(page, { nodes: [{ id: "start", shape: "terminal", text: "시작", x: 120, y: 40 }, { id: "check", shape: "decision", text: "비가 오나?", x: 88, y: 160 }, { id: "step", shape: "process", text: "준비하기", x: 120, y: 276 + gap }, { id: "end", shape: "terminal", text: "종료", x: 120, y: 520 }], edges: [] });
+      const exit = (await page.getByRole("button", { name: "비가 오나? 예 연결점", exact: true }).locator("circle").last().boundingBox())!, body = (await page.getByRole("button", { name: "처리 기호: 준비하기", exact: true }).boundingBox())!;
+      await page.mouse.move(exit.x + exit.width / 2, exit.y + exit.height / 2); await page.mouse.down(); await page.mouse.move(body.x + 60, body.y + body.height / 2, { steps: 8 }); await page.mouse.up();
+      await expect(page.getByRole("button", { name: "비가 오나?에서 준비하기 예 연결선 삭제", exact: true })).toBeVisible();
+      await expect(page.locator("[data-pending-edge]")).toHaveCount(0);
+    }
+  });
+
+  test("AI 리뷰가 오면 검증을 다시 누르지 않아도 안내가 리뷰 결과로 바뀐다", async ({ page }) => {
+    await prepare(page, { cards: [{ id: "c", type: "sequence", text: "준비하기", yes: "", no: "" }] });
+    await page.getByRole("button", { name: "AI 설계 점검·제출 열기", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: /Solar AI 설계 점검/ }), feedback = dialog.locator("#review-action-feedback");
+    await dialog.getByRole("button", { name: "작품 검증", exact: true }).click();
+    await expect(feedback).toContainText("AI 설계 리뷰를 받아 주세요");
+    await dialog.getByRole("button", { name: "AI 설계 리뷰 받기" }).click();
+    await expect(feedback).toContainText("AI 리뷰가 보완할 점을 알려 줬으니");
+    await expect(dialog.getByText(/현재 작품 리뷰 · 보완해 보세요/)).toBeVisible();
+  });
+
+  test("카드 종류를 바꿔도 행동은 행동 칸에 남고, AI 계획 뒤에도 내가 쓴 문제를 바꾸기 전에 묻는다", async ({ page }) => {
+    await prepare(page, { cards: [{ id: "c", type: "sequence", text: "가방을 챙긴다", yes: "", no: "" }] });
+    const planner = page.getByRole("region", { name: "자연어 기획서", exact: true });
+    await planner.getByLabel("구조", { exact: true }).selectOption("loop");
+    await expect(planner.getByLabel("반복할 행동", { exact: true })).toHaveValue("가방을 챙긴다"); await expect(planner.getByLabel("반복 지속 조건", { exact: true })).toHaveValue("");
+    await planner.getByLabel("구조", { exact: true }).selectOption("sequence");
+    await expect(planner.getByLabel("실행 계획", { exact: true })).toHaveValue("가방을 챙긴다");
+    const open = page.getByRole("button", { name: /AI 도움·예시/ }), help = page.getByRole("dialog"), insert = help.getByRole("button", { name: "내 기획서에 넣기", exact: true });
+    await open.click(); await help.getByRole("button", { name: /AI에게 계획 제안받기/ }).click(); await insert.click(); await expect(help).toBeHidden();
+    await open.click(); await help.getByRole("button", { name: /지각 방지 등교 작전/ }).click();
+    await expect(help.getByText("지금 적어 둔 문제와 계획이 이 예시로 바뀌어요.")).toBeVisible();
+  });
+
+  test("낮은 창의 예시 공방에서도 예와 아니오가 모두 보인다", async ({ page }) => {
+    for (const size of [{ width: 1366, height: 650 }, { width: 1024, height: 650 }]) {
+      await page.setViewportSize(size); await prepare(page);
+      await page.getByRole("navigation", { name: "순서도 실습", exact: true }).getByRole("button", { name: /4\. 예시 공방/ }).click();
+      await page.getByRole("button", { name: /전체 완성/ }).click(); await page.getByRole("button", { name: "자동 실행", exact: true }).click();
+      const no = page.getByRole("button", { name: /아니오로 진행/ });
+      await expect(no).toBeVisible({ timeout: 15000 }); await expect(no).toBeInViewport({ ratio: 1 });
+      await expect(page.getByRole("button", { name: /예로 진행/ })).toBeInViewport({ ratio: 1 });
+      // Enter를 한 번 더 눌러도 자동 실행이 멈추지 않는다.
+      await no.focus(); await page.keyboard.press("Enter"); await page.keyboard.press("Enter");
+      await expect(page.getByRole("button", { name: /^(자동 실행 일시정지|다시 실행)$/ })).toBeVisible();
+    }
+  });
+
   test("구조 점검은 AI 요청 없이 결손 기호로 이동한다", async ({ page }) => {
     await prepare(page);
     const node = page.getByRole("button", { name: "처리 기호: 준비하기", exact: true });
     await node.focus(); await page.keyboard.press("F2");
     await page.getByRole("textbox", { name: "처리 기호 문구 직접 편집", exact: true }).fill(""); await page.keyboard.press("Enter");
     let aiCalls = 0; page.on("request", request => { if (request.url().includes("/ai")) aiCalls++; });
-    await page.getByRole("button", { name: "AI 설계 점검 열기", exact: true }).click();
+    await page.getByRole("button", { name: "AI 설계 점검·제출 열기", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: /Solar AI 설계 점검/ });
     await expect(dialog.getByRole("region", { name: "기본 구조 점검", exact: true })).toBeVisible();
-    await dialog.getByRole("button", { name: /이 기호의 내용이 비어 있습니다/ }).click();
+    await dialog.getByRole("button", { name: /처리 기호의 내용이 비어 있어요/ }).click();
     await expect(dialog).toBeHidden();
     await expect(page.locator('[data-flow-node="step"]')).toBeFocused();
     await page.keyboard.press("F2"); await expect(page.getByRole("textbox", { name: "처리 기호 문구 직접 편집", exact: true })).toBeFocused();

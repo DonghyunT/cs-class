@@ -25,6 +25,7 @@ test('AI가 명시하지 않은 봉지·뚜껑 열기나 재료 뜨기를 추가
   assert.equal(hasExplicitPreparation('식빵 꺼내', ['OPEN_BAG', 'TAKE_BREAD']), false);
   assert.equal(hasExplicitPreparation('빵 봉지를 열고 식빵을 꺼내', ['OPEN_BAG', 'TAKE_BREAD']), true);
   assert.equal(hasExplicitPreparation('봉지를 열고 잼을 빵에 발라', ['OPEN_JAM']), false);
+  assert.equal(hasExplicitPreparation('땅콩버터 뚜껑 돌려', ['OPEN_PB']), true);
   assert.equal(hasExplicitPreparation('잼 뚜껑을 열고 칼에 잼을 묻혀', ['OPEN_JAM', 'SCOOP_JAM']), true);
   assert.equal(hasExplicitPreparation('빵에 잼을 발라', ['SCOOP_JAM']), false);
 });

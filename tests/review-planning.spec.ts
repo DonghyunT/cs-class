@@ -16,6 +16,7 @@ test("반복 기획서는 지속 조건과 반복 행동으로 완성되고 기�
   expect(basicReviewCheck(project, "free").passed).toBe(true);
   // Only what is still empty is named, so the student knows which box to go to.
   expect(basicReviewCheck({ ...project, goal: " ", cards: [] }, "free").message).toBe("아직 비어 있는 칸을 채워 주세요: 목표 상태 · 자연어 기획서");
+  expect(basicReviewCheck({ ...project, cards: [...project.cards, { id: "half", type: "selection", text: "비가 오나?", yes: "우산", no: "" }] }, "free").message).toBe(`아직 비어 있는 칸을 채워 주세요: 자연어 기획서 ${project.cards.length + 1}번 카드`);
   expect(basicReviewCheck({ ...initialReviewProject("abstraction"), current: "늦잠", conditions: ["", "7시 전"] } as Parameters<typeof basicReviewCheck>[0]).message).toBe("아직 비어 있는 칸을 채워 주세요: 목표 상태 · 핵심 요소 · 해결 계획");
   const previous = structuredClone(project); previous.cards[0].no = "등교한다";
   expect(flowchartSchema.parse(previous).cards[0]).toEqual(previous.cards[0]);

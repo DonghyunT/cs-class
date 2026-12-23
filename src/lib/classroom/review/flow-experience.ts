@@ -68,12 +68,12 @@ function slotPlaceholder(id: string, slotId: string, hint?: string): string {
   }
   if (id === "2") {
     if (slotId === "s2") return "입출력 ▱ (키 입력받기)";
-    if (slotId === "s3") return "판단 ◇ (조건 검사)";
+    if (slotId === "s3") return "판단 ◇ (조건)";
     if (slotId === "s4_yes") return "출력 ▱ [예] (결과 안내)";
     if (slotId === "s4_no") return "출력 ▱ [아니오] (결과 안내)";
   } else if (id === "3") {
     if (slotId === "s2") return "입출력 ▱ (비밀번호 입력받기)";
-    if (slotId === "s3") return "판단 ◇ (조건 검사)";
+    if (slotId === "s3") return "판단 ◇ (조건)";
     if (slotId === "s4_yes") return "출력 ▱ [예] (성공 안내)";
     if (slotId === "s4_no") return "처리 ▭ [아니오] (불일치 처리)";
   }
@@ -152,6 +152,7 @@ export function puzzleExecutionGraph(id: string, placed: Record<string, string>)
   const expressions: Record<string, string> = { "b-m2-1": "키 입력", "b-m2-2": "키 >= 150", "b-m3-chk": "비밀번호 == 7777" };
   return {
     ...graph,
+    unavailableNode: empty?.id,
     unavailable: empty ? `빈 기호를 먼저 채워 주세요. ‘${empty.hint}’ 자리가 비어 있어요. 보관함에서 맞는 기호를 골라 넣어 주세요.` : !check ? "배치를 다시 확인해 주세요. 기호의 순서와 갈래가 미션의 조건에 맞아야 실행할 수 있어요." : "",
     nodes: graph.nodes.map(node => expressions[placed[node.id]] ? { ...node, text: expressions[placed[node.id]] } : node),
     textInputs: graph.nodes.filter(node => placed[node.id] === "b-m3-in").map(node => node.id),

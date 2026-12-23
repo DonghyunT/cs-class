@@ -119,7 +119,6 @@ test("최초 요소 생성의 늦은 응답은 기다리며 직접 입력한 핵
   const started = page.waitForRequest(request => request.url().endsWith("/api/classroom/ai"));
   await page.getByRole("button", { name: "AI로 요소 만들고 다음", exact: true }).click();
   await started;
-  await page.getByText("후보 단어 직접 편집", { exact: true }).click();
   await page.getByLabel("핵심 요소", { exact: true }).fill("직접 쓴 핵심\n");
   await expect(page.getByRole("region", { name: "닥터 대화", exact: true }).getByRole("alert")).toContainText(/작품이 바뀌|보존/);
   await expect(page.getByLabel("핵심 요소", { exact: true })).toHaveValue("직접 쓴 핵심\n");
@@ -367,4 +366,23 @@ test("고민 종류는 키워드만 채우고 AI는 후보 받기를 눌러야 �
   await expect(doctor.getByRole("button", { name: "이 제안 채택" }).first()).toBeVisible();
   expect(sent.map(({ task, input }) => ({ task, input }))).toEqual([{ task: "abstraction-help", input: "학교·행사" }]);
   await expect(page.getByLabel("현재 상태", { exact: true })).toHaveValue("축제 준비를 혼자 하고 있음");
+});
+
+test("고민 종류는 직접 쓴 키워드를 지우지 않고 앞의 종류만 바꾼다", async ({ page }) => {
+  await openWorkbook(page, 1, "축제 준비가 늦음");
+  await page.getByRole("button", { name: "학교·행사" }).click();
+  await expect(page.getByLabel("고민 키워드")).toHaveValue("학교·행사: 축제 준비가 늦음");
+  await page.getByRole("button", { name: "일상·습관" }).click();
+  await expect(page.getByLabel("고민 키워드")).toHaveValue("일상·습관: 축제 준비가 늦음");
+});
+
+test("현재·목표가 비면 뒤 단계에서 AI를 막고 1단계로 안내하며 빈 단어 상자 대신 적는 칸을 연다", async ({ page }) => {
+  await openWorkbook(page, 3, "과제", { goal: "", core: [], noise: [], plans: [] });
+  const doctor = page.getByRole("complementary", { name: "추상화 닥터" });
+  await expect(doctor.getByRole("button", { name: "생각 다이어트 단어 받기" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "AI로 처방전 초안 만들기" })).toBeDisabled();
+  await expect(page.getByLabel("생각 다이어트 후보 단어")).toBeHidden();
+  await expect(page.locator("details", { has: page.getByText("후보 단어 직접 편집", { exact: true }) })).toHaveAttribute("open", "");
+  await page.getByRole("button", { name: "현재·목표 적으러 가기" }).click();
+  await expect(page.getByLabel("목표 상태", { exact: true })).toBeFocused();
 });

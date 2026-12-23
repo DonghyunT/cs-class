@@ -51,7 +51,7 @@ test("맛보기 최초 완료를 유지하며 실전의 불완전 입력과 처�
   await finishTutorial(page);
   await page.getByLabel("현재 상태", { exact: true }).fill("과제를 미루고 있어요"); await page.getByLabel("목표 상태", { exact: true }).fill("마감 전에 제출함");
   await moveTo(page, 1, 2); await page.getByText("조건 한 번에 편집", { exact: true }).click(); await page.getByLabel("지킬 조건", { exact: true }).fill("밤 10시 이전\n");
-  await moveTo(page, 2, 3); await page.getByText("후보 단어 직접 편집", { exact: true }).click(); await page.getByLabel("핵심 요소", { exact: true }).fill("현재 시각\n남은 과제");
+  await moveTo(page, 2, 3); await page.getByLabel("핵심 요소", { exact: true }).fill("현재 시각\n남은 과제");
   await moveTo(page, 3, 4); await page.getByText("실천 계획 한 번에 편집", { exact: true }).click(); await page.getByLabel("해결 계획", { exact: true }).fill("남은 과제를 확인한다\n작게 나눠 해결한다");
   await saveDraft(page); await expect(page.getByText("저장 완료", { exact: true })).toBeVisible(); await page.reload();
   await expect(page.getByLabel("해결 계획", { exact: true })).toHaveValue("남은 과제를 확인한다\n작게 나눠 해결한다", { timeout: 15000 });
@@ -286,7 +286,8 @@ test("빈 요소·중복 요소·빈 계획·503·시간 초과를 성공 초안
 });
 
 test("31줄의 불완전 편집은 AI 채택과 재접속 뒤에도 보존하며 직접 입력 상한을 안내한다", async ({ page }) => {
-  await prepare(page.request); await page.goto(`/classroom/${id}`); await page.getByRole("tab", { name: /실습/ }).click(); await finishTutorial(page); await moveTo(page, 1, 2);
+  await prepare(page.request); await page.goto(`/classroom/${id}`); await page.getByRole("tab", { name: /실습/ }).click(); await finishTutorial(page);
+  await page.getByLabel("현재 상태", { exact: true }).fill("과제를 미루고 있어요"); await page.getByLabel("목표 상태", { exact: true }).fill("마감 전에 제출함"); await moveTo(page, 1, 2);
   await page.getByText("조건 한 번에 편집", { exact: true }).click();
   const input = page.getByLabel("지킬 조건", { exact: true }), lines = Array.from({ length: 31 }, (_, i) => `조건${i}`).join("\n");
   await input.fill(lines); await saveDraft(page); await expect(page.getByText("저장 완료", { exact: true })).toBeVisible(); await page.reload(); await expect(input).toHaveValue(lines);

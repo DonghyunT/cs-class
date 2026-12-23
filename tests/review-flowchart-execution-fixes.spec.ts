@@ -85,7 +85,7 @@ test.describe("순서도 실행 정확성과 입력 복구", () => {
     await step(page); await step(page);
     const input = canvas(page).getByRole("textbox", { name: "키 입력값", exact: true });
     await expect(input).toBeFocused(); await input.fill("백오십"); await input.press("Enter");
-    await expect(canvas(page).getByRole("alert")).toHaveText("유한한 숫자를 입력해 주세요.");
+    await expect(canvas(page).getByRole("alert")).toHaveText("숫자를 입력해 주세요.");
     await expect(input).toHaveValue("백오십"); await expect(input).toBeFocused();
     await expect(toolbar(page).getByRole("button", { name: "한 단계 실행", exact: true })).toBeDisabled();
     expect((await read(page.request)).draft.reviewProject).toEqual(saved.draft.reviewProject);

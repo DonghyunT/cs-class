@@ -47,8 +47,8 @@ export function groundFlowReview(result, checks, project) {
 export function hasExplicitPreparation(input, actions) {
   const explicit = {
     OPEN_BAG: /(?:봉지|봉다리|빵\s*포장)[^,.!?\n]{0,15}(?:열|뜯|까|개봉|풀)/,
-    OPEN_JAM: /잼[^,.!?\n]{0,15}(?:열|따|개봉)/,
-    OPEN_PB: /(?:버터|땅콩)[^,.!?\n]{0,15}(?:열|따|개봉)/,
+    OPEN_JAM: /잼[^,.!?\n]{0,15}(?:열|따|개봉|돌[려리])/,
+    OPEN_PB: /(?:버터|땅콩)[^,.!?\n]{0,15}(?:열|따|개봉|돌[려리])/,
     SCOOP_JAM: /잼[^,.!?\n]{0,15}(?:묻|떠|뜨|퍼|푸)/,
     SCOOP_PB: /(?:버터|땅콩)[^,.!?\n]{0,15}(?:묻|떠|뜨|퍼|푸)/,
     UNWRAP_CHEESE: /치즈[^,.!?\n]{0,15}(?:벗|까|뜯|제거)/,

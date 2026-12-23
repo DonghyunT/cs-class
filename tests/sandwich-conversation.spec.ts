@@ -32,7 +32,7 @@ test("단계 왕복에도 명령 대화·실패·확인 질문과 읽던 위치�
     await expect(page.getByRole("button", { name: "실행", exact: true })).toBeEnabled();
     await input.press("Enter");
     await expect(feed.locator("[data-command-id]")).toHaveCount(++count);
-    await expect(feed.getByText("명령을 해석하고 있어요. 다음 입력을 작성해도 유지돼요.")).toHaveCount(0);
+    await expect(feed.getByText("명령을 해석하고 있어요. 다음 명령을 미리 써도 돼요.")).toHaveCount(0);
   }
   await input.fill("알아서 샌드위치를 만들어");
   await expect(page.getByRole("button", { name: "실행", exact: true })).toBeEnabled();
@@ -356,6 +356,17 @@ test("노트북 높이에서 실행되지 않은 명령이 쌓여도 입력창�
   expect(input!.y + input!.height).toBeLessThanOrEqual(650);
 });
 
+test("보낸 명령은 바로 입력칸에서 사라지고 답을 못 받았을 때만 돌아온다", async ({ page }) => {
+  const input = page.getByLabel("자연어 명령");
+  let release!: () => void; const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/api/classroom/ai", async route => { await gate; await route.fulfill({ status: 503, json: { message: "연결 검사 실패", code: "UNAVAILABLE" } }); });
+  await input.fill("빵 봉지를 열어"); await page.getByRole("button", { name: "실행", exact: true }).click();
+  await expect(input).toHaveValue("");
+  release();
+  await expect(page.getByRole("alert").filter({ hasText: "연결 검사 실패" })).toBeVisible();
+  await expect(input).toHaveValue("빵 봉지를 열어");
+});
+
 test("보낸 명령을 ↑·↓와 연필로 다시 쓰고, 쓰던 글은 잃지 않는다", async ({ page }) => {
   const input = page.getByLabel("자연어 명령"), feed = page.getByRole("region", { name: "로봇과의 대화", exact: true });
   await input.press("ArrowUp");
@@ -417,4 +428,23 @@ test("로봇 표정은 결과를 따라 바뀌고 효과음은 켠 뒤에만 난
   await send("잼 뚜껑을 열어");
   await expect(face).toHaveText("😵");
   expect(await sounds()).toBe(before);
+});
+
+test("낮은 창에서 다시 열어도 새 답이 바로 보이고, 완성한 샌드위치 그림이 읽을 만한 크기로 남는다", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 650 });
+  const input = page.getByLabel("자연어 명령"), feed = page.getByRole("region", { name: "로봇과의 대화", exact: true });
+  const hidden = () => feed.evaluate(element => element.scrollHeight - element.scrollTop - element.clientHeight);
+  let count = 0;
+  const send = async (command: string) => {
+    await input.fill(command); await expect(page.getByRole("button", { name: "실행", exact: true })).toBeEnabled(); await input.press("Enter");
+    await expect(feed.locator("[data-command-id]")).toHaveCount(++count);
+  };
+  for (const command of ["빵 봉지를 열어", "식빵 두 장을 꺼내", "잼 뚜껑을 열어", "칼에 잼을 묻혀"]) await send(command);
+  await page.reload(); await page.getByRole("tab", { name: /실습/ }).click(); await expect(feed.locator("[data-command-id]")).toHaveCount(count);
+  await expect.poll(hidden).toBeLessThan(4);
+  await send("식빵 1 넓은 면에 잼을 발라"); await expect.poll(hidden).toBeLessThan(4);
+  await send("식빵 2를 뒤집어 식빵 1 위에 덮어"); await page.keyboard.press("Escape");
+  const kitchen = page.getByRole("region", { name: "샌드위치 로봇의 주방", exact: true });
+  await expect(kitchen.getByRole("button", { name: "완성 결과 다시 보기", exact: true })).toBeInViewport({ ratio: 1 });
+  expect((await kitchen.locator("svg").first().boundingBox())!.height).toBeGreaterThan(80);
 });

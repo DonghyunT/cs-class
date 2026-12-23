@@ -15,8 +15,9 @@ export function useReviewAi(controller: ReviewController, mode: LessonMode = "st
   async function ask(task: AiTask, input: string, missionId?: string) {
     setError(""); setResult(null);
     if (mode === "preview") { setError("교사 미리보기에서는 AI를 호출하지 않아요. 직접 입력과 기본 구조 검사를 체험할 수 있어요."); return; }
-    try { const reply = await controller.requestAi(task, input, missionId); if (reply) { setResult(reply.result); setRemaining(reply.remaining); } else setError("작품이 바뀌었거나 저장을 완료하지 못했어요. 현재 입력을 확인하고 다시 요청해 주세요."); }
+    try { const reply = await controller.requestAi(task, input, missionId); if (reply) { setResult(reply.result); setRemaining(reply.remaining); return true; } else setError("작품이 바뀌었거나 저장을 완료하지 못했어요. 현재 입력을 확인하고 다시 요청해 주세요."); }
     catch (error) { setError(error instanceof Error ? error.message : "AI 도움을 받지 못했어요. 입력은 보존됩니다."); }
+    return false;
   }
   const clear = useCallback(() => { setResult(null); setError(""); }, []);
   return { result, error, remaining, ask, clear };
@@ -62,7 +63,7 @@ export function ReviewSubmit({ controller, missionId, mode = "student" }: { cont
       {canRequest && <Button variant="outline" disabled={unavailable} onClick={() => void action("request-review")}>{pending ? "수정한 작품으로 요청 변경" : review ? "선생님께 다시 확인 요청" : "선생님 확인 요청"}</Button>}
     </div>
     <div id="review-action-feedback" ref={feedback} tabIndex={-1} role="status">
-      {saved?.validation && sameReviewProject(project, saved.validation.reviewProject, missionId) && <p className={styles.feedback}>{saved.validation.message}</p>}
+      {saved?.validation && sameReviewProject(project, saved.validation.reviewProject, missionId) && (saved.validation.passed || !(pending && sameRequest)) && <p className={styles.feedback}>{saved.validation.message}</p>}
       {submitted && <p>{mode === "preview" ? "체험 제출을 확인했어요. 학생 기록에는 반영되지 않아요." : regular ? "작품을 제출했어요." : "복습 작품을 제출했어요."}</p>}
       {saved?.submission && !submitted && <p className={styles.muted}>이전 제출본은 보존되어 있어요. 현재 작품을 다시 검증해 제출할 수 있어요.</p>}
       {pending && <p className={styles.muted}>선생님 확인 대기 중이에요. {sameRequest ? "요청본을 유지하며 수정본을 계속 편집할 수 있어요." : "선생님께는 이전 요청본만 전달됐어요."}</p>}

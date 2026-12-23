@@ -28,6 +28,34 @@ test('샌드위치 규칙: 치즈 올리기·칼에 바르기는 한 동작으�
   assert.equal(parseSandwichCommand('칼에 묻은 잼을 식빵에 발라').type, 'CLARIFY');
   assert.deepEqual(parseSandwichCommand('식빵 두 장을 접시에 올려').actions, ['TAKE_BREAD', 'TAKE_BREAD']);
 });
+test('샌드위치: 이미 두 장이면 식빵을 더 꺼내지 않고, 치즈만 넣은 샌드위치에는 도포를 칭찬하지 않는다', () => {
+  const state = initialSandwich();
+  for (const action of ['OPEN_BAG', 'TAKE_BREAD', 'TAKE_BREAD']) assert.equal(stepSandwich(state, action).success, true);
+  assert.equal(stepSandwich(state, 'TAKE_BREAD').success, false);
+  assert.equal(state.breadOnPlate, 2);
+  for (const action of ['UNWRAP_CHEESE', 'PUT_CHEESE_BREAD1', 'COVER_BREAD_NORMAL']) assert.equal(stepSandwich(state, action).success, true);
+  assert.equal(reviewSandwich(state).isFlawless, true);
+  assert.doesNotMatch(reviewSandwich(state).review, /도포/);
+});
+test('샌드위치 규칙: 칼로 잼을 떠는 뜨기로, 칼로 빵에 발라는 뜨기로 읽지 않는다', () => {
+  assert.deepEqual(parseSandwichCommand('칼로 딸기잼을 떠').actions, ['SCOOP_JAM']);
+  assert.deepEqual(parseSandwichCommand('나이프로 땅콩버터를 떠').actions, ['SCOOP_PB']);
+  assert.notDeepEqual(parseSandwichCommand('칼로 식빵 1의 넓은 면에 잼을 발라')?.actions, ['SCOOP_JAM']);
+});
+test('샌드위치: 비닐째 넣은 치즈는 비닐을 벗겨 다시 올리면 고쳐진다', () => {
+  const state = initialSandwich();
+  for (const action of ['OPEN_BAG', 'TAKE_BREAD', 'TAKE_BREAD', 'PUT_CHEESE_BREAD1', 'COVER_BREAD_NORMAL']) stepSandwich(state, action);
+  assert.equal(reviewSandwich(state).isFlawless, false);
+  stepSandwich(state, 'UNWRAP_CHEESE'); assert.equal(reviewSandwich(state).isFlawless, false);
+  stepSandwich(state, 'PUT_CHEESE_BREAD1'); assert.equal(reviewSandwich(state).isFlawless, true);
+});
+test('샌드위치 규칙: 놔·잼 떠 같은 짧은 말도 한 동작으로 읽는다', () => {
+  assert.deepEqual(parseSandwichCommand('식빵 두장 접시에 놔').actions, ['TAKE_BREAD', 'TAKE_BREAD']);
+  assert.deepEqual(parseSandwichCommand('잼 떠').actions, ['SCOOP_JAM']);
+  assert.deepEqual(parseSandwichCommand('땅콩버터 떠줘').actions, ['SCOOP_PB']);
+  assert.deepEqual(parseSandwichCommand('치즈를 식빵 2 위에 놔').actions, ['PUT_CHEESE_BREAD2']);
+  assert.notDeepEqual(parseSandwichCommand('잼을 떠서 식빵에 발라')?.actions, ['SCOOP_JAM']);
+});
 test('샌드위치 규칙: 빵칼은 칼로, 올려놓기는 치즈 동작으로 읽고 30개를 넘는 동작은 나누어 달라고 안내한다', () => {
   assert.deepEqual(parseSandwichCommand('빵칼에 딸기잼을 발라').actions, ['SCOOP_JAM']);
   assert.deepEqual(parseSandwichCommand('식빵 칼에 땅콩버터를 묻혀').actions, ['SCOOP_PB']);

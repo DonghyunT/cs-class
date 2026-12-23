@@ -454,7 +454,7 @@ test("자유 캔버스·공방·키보드·추상화 복사·교사 승인은 �
   const importedRecipe = await recipe(page); await importedRecipe.getByRole("button", { name: "📋 추상화에서 가져오기", exact: true }).click();
   await expect(importedRecipe.getByText("🎯 정시에 등교함")).toBeVisible(); await expect(page.getByLabel("실행 계획", { exact: true })).toHaveValue("알람 설정"); await page.getByRole("button", { name: "계획 카드 추가" }).click(); await page.getByLabel("실행 계획", { exact: true }).last().fill("시각을 확인하고 조건에 맞춰 등교 준비와 버스 탑승을 한다");
   const node = page.getByRole("button", { name: "처리 기호: 기상 및 세수하기", exact: true }); await node.focus(); await page.keyboard.press("ArrowRight"); await expect(node).toBeFocused();
-  await page.getByRole("button", { name: "AI 설계 점검 열기", exact: true }).click(); await page.getByRole("button", { name: "AI 설계 리뷰 받기" }).click(); await page.getByRole("button", { name: "선생님 확인 요청" }).click(); await expect(page.getByText(/선생님 확인 대기 중이에요/)).toBeVisible();
+  await page.getByRole("button", { name: "AI 설계 점검·제출 열기", exact: true }).click(); await page.getByRole("button", { name: "AI 설계 리뷰 받기" }).click(); await page.getByRole("button", { name: "선생님 확인 요청" }).click(); await expect(page.getByText(/선생님 확인 대기 중이에요/)).toBeVisible();
   await expect(page.getByText("저장 완료", { exact: true })).toBeVisible(); const work = await (await page.request.get(`/api/classroom/work/${id}`)).json();
   await page.getByRole("dialog", { name: /Solar AI 설계 점검/ }).press("Escape"); const changedRecipe = await recipe(page); await changedRecipe.getByLabel("목표 상태", { exact: true }).fill("수정 중인 별도 목표");
   await saveDraft(page);
@@ -466,7 +466,7 @@ test("자유 캔버스·공방·키보드·추상화 복사·교사 승인은 �
   } });
   expect(duplicate.status()).toBe(409);
   expect((await duplicate.json()).code).toBe("REVIEW_CHANGED");
-  await page.getByRole("button", { name: "AI 설계 점검 열기", exact: true }).click();
+  await page.getByRole("button", { name: "AI 설계 점검·제출 열기", exact: true }).click();
   await page.getByRole("button", { name: "확인 결과 조회", exact: true }).click();
   await expect(page.locator("#review-action-feedback")).toContainText("이전 요청본에 대한 선생님의 승인");
   await page.getByRole("dialog", { name: /Solar AI 설계 점검/ }).press("Escape");
