@@ -1,6 +1,6 @@
 # 개발 환경 및 엔지니어링 가이드 (Development Guide)
 
-갱신: 2026-12-21(Asia/Seoul). 빠른 실행과 저장소 소개는 [README](../README.md), 에이전트 핵심 행동 지침은 [AGENTS](../AGENTS.md), 기능 요구사항은 [PRD](PRD.md), 엔트리 실습 구현은 [ENTRY](ENTRY.md), 화면 디자인 시스템은 [DESIGN](DESIGN.md), 인계 상태는 [HANDOFF](HANDOFF.md)를 따릅니다. 모든 명령어는 저장소 루트에서 실행합니다.
+갱신: 2026-12-24(Asia/Seoul). 빠른 실행과 저장소 소개는 [README](../README.md), 에이전트 핵심 행동 지침은 [AGENTS](../AGENTS.md), 기능 요구사항은 [PRD](PRD.md), 엔트리 실습 구현은 [ENTRY](ENTRY.md), 화면 디자인 시스템은 [DESIGN](DESIGN.md), 인계 상태는 [HANDOFF](HANDOFF.md)를 따릅니다. 모든 명령어는 저장소 루트에서 실행합니다.
 
 ---
 
@@ -10,7 +10,7 @@
 
 ### 1.1 시스템 요구사항
 - **Node.js:** `v24.x` (LTS) 중 24.12 이상(`firebase` 13의 `@firebase/app`·`@firebase/auth`가 `>=24.12.0` 요구)
-- **npm:** `12.2.3`(`npm install -g npm@12.2.3`). Node 24에 딸려 오는 npm 11은 `allowScripts`에 없는 설치 스크립트를 경고만 하고 실행하므로 PC와 CI([CI 구성](#검증)), Vercel 빌드(`vercel.json`의 `installCommand`)를 같은 버전으로 맞춥니다. 버전을 올릴 때는 두 workflow의 `npm install -g npm@` 줄, `vercel.json`, 이 줄을 함께 고칩니다(앞의 둘이 어긋나면 `tests/ci-policy.test.mjs`가 실패). Vercel은 기본 설치와 같은 `install`을 써서 빌드 캐시의 `node_modules`를 그대로 씁니다. 잠금 파일을 다시 계산하는 명령(`npm install --package-lock-only`·`npm audit fix`)이 `EALLOWREMOTE`로 멈추면 `--allow-remote=all`을 붙입니다(`@tailwindcss/oxide-wasm32-wasi` 꾸러미를 받아 안에 묶인 의존성을 읽어야 해서 납니다).
+- **npm:** `12.2.3`(`npm install -g npm@12.2.3`). Node 24에 딸려 오는 npm 11은 `allowScripts`에 없는 설치 스크립트를 경고만 하고 실행하므로 PC와 CI([CI 구성](#검증)), Vercel 빌드(`vercel.json`의 `installCommand`)를 같은 버전으로 맞춥니다. 버전을 올릴 때는 두 workflow의 `npm install -g npm@` 줄, `vercel.json`, 이 줄, AGENTS의 설치 명령 줄을 함께 고칩니다(앞의 둘이 어긋나면 `tests/ci-policy.test.mjs`가 실패). Vercel은 기본 설치와 같은 `install`을 써서 빌드 캐시의 `node_modules`를 그대로 씁니다. 잠금 파일을 다시 계산하는 명령(`npm install --package-lock-only`·`npm audit fix`)이 `EALLOWREMOTE`로 멈추면 `--allow-remote=all`을 붙입니다(`@tailwindcss/oxide-wasm32-wasi` 꾸러미를 받아 안에 묶인 의존성을 읽어야 해서 납니다).
 - **Java:** `JDK 21+` (Firebase Auth/Firestore 에뮬레이터 구동용, `java -version` 확인). Windows는 PC마다 `winget install EclipseAdoptium.Temurin.21.JDK`로 설치한 뒤 터미널과 에이전트 앱을 다시 엽니다.
 - **Chromium(E2E):** `npx playwright install --only-shell chromium`
 - **Git & PowerShell / Bash**
@@ -113,7 +113,7 @@ node --input-type=module -e "import { spawn } from 'node:child_process'; import 
 
 #### 1단계: 컴포넌트 분리 (`src/components/student/...`)
 - **컴포넌트 위치:** `src/components/student/<수업ID>.tsx` 또는 전용 하위 폴더(`review/<수업ID>.tsx`)에 둡니다.
-- **공통 셸 구성:** [`LessonWorkspace`](../src/components/student/lesson-workspace.tsx) 또는 [`LessonEditor`](../src/components/student/lesson-editor.tsx)로 감싸 공통 헤더·진도율 바·저장 상태 배지 영역을 확보합니다.
+- **화면 연결:** 공통 헤더·진도율 바·저장 상태 배지는 [`LessonWorkspace`](../src/components/student/lesson-workspace.tsx)가 모든 수업에 붙이므로 새 컴포넌트에서 다시 감싸지 않습니다. 새 컴포넌트는 실습 부분만 만들고, [`LessonEditor`](../src/components/student/lesson-editor.tsx)가 `practice.type`에 따라 그리도록 연결합니다. 새 실습 종류면 기존 종류 이름(예: `"sandwich"`)을 `src`에서 검색해 필요한 자리에 함께 넣습니다(종류 선언, 저장 형식, 서버 검사, 교사 화면 등). `isReviewType`에는 작품을 `draft.reviewProject`에 저장하는 복습 연구소 종류만 넣습니다.
 - **수업 정의 형식:** 복습 연구소 수업(AI 리뷰를 쓰는 수업)은 수업 정의에 `mode: "review"`를 둡니다. 학생·교사 화면에서 그 수업이 정규인지 선택 복습인지와 어느 강좌인지는 [교육과정 판](#교육과정-판과-강좌-진도)이 정하므로, 새 수업은 [`curriculum.ts`](../src/lib/classroom/curriculum.ts)의 판마다 강좌 하나의 `lessonIds`(가르치는 순서)나 `reviewIds`에 넣습니다(빠뜨리면 `tests/curriculum.test.ts`가 실패). 개념·퀴즈·실습 가운데 없는 단계는 `concepts: []`·`quiz: []`·`practice.type: "none"`으로 적으며 공통 틀이 있는 단계만 보여 줍니다([PRD §3.1](PRD.md#수업에-있는-단계), 표본은 `catalog.ts`의 `STAGE_SAMPLE_LESSONS`). 미션이 여러 개인 수업은 작업의 `missions[미션 ID]`에, 한 작품인 실습은 최상위 `submission`에 결과를 저장합니다([`types.ts`](../src/lib/classroom/types.ts)).
 - **엔트리 수업:** 새 컴포넌트 없이 `practice.type: "programming"` 수업 정의(예: [`conditionals-lesson.ts`](../src/lib/classroom/conditionals-lesson.ts))를 만들면 공통 개념·퀴즈 화면과 엔트리 실습 화면을 씁니다. 아래 자리에 모두 등록하며, 빠뜨리지 않으려면 기존 엔트리 수업 ID(`loops`)를 저장소 전체에서 검색해 같은 자리에 넣습니다(`seed-emulator.mjs`, `tests/e2e-scope.test.mjs` 포함).
   1. 수업 정의: `catalog.ts`의 `LESSONS`(공개 시 `RELEASED_LESSONS`)에 가르치는 순서대로 정규 수업 맨 뒤(복습 앞)에 넣고, `curriculum.ts`에는 `2027` 판이 쓰는 `ENTRY`(햄스터 수업은 `HAMSTER`)와 `2026` 판 강좌의 `lessonIds`에 각각 같은 순서로 넣습니다(공개 수업은 두 판에 모두 있어야 `tests/curriculum.test.ts`가 통과). `2026` 판의 정규 수업은 [`assessment-items.ts`](../src/lib/classroom/assessment-items.ts)의 `items2026`에도 평가 항목을 적습니다(없으면 수행평가 조회가 실패). 학생 목록의 '최신 수업 먼저'와 `만점 행진` 배지가 이 순서를 씁니다.
@@ -126,13 +126,11 @@ node --input-type=module -e "import { spawn } from 'node:child_process'; import 
 - **수업 내용 점검:** 개념·퀴즈·미션 문구와 피드백은 [PRD §3.1](PRD.md#31-수업-3단계-라이프사이클-및-진도-측정)·[§3.4](PRD.md#수업-내용-기준)와 [DESIGN §2.2·§5.1](DESIGN.md#22-타이포그래피-스케일-typography-rules)로 점검합니다.
 
 #### 2단계: 저장 상태 연동 (`useWork`)
-- [`LessonWorkspace`의 `StudentWorkEditor`](../src/components/student/lesson-workspace.tsx)처럼 서버에서 받은 `initial: Work`와 로그인한 계정의 `uid`로 공통 훅 [`useWork`](../src/components/student/use-work.ts)를 초기화합니다:
+- 공통 훅 [`useWork`](../src/components/student/use-work.ts)는 [`LessonWorkspace`의 `StudentWorkEditor`](../src/components/student/lesson-workspace.tsx)가 이미 만들어 둡니다(교사 미리보기는 `usePreviewWork`). 새 수업 컴포넌트는 `LessonEditor`가 넘기는 `controller`를 받아 쓰고, 같은 작품에 `useWork`를 다시 만들지 않습니다:
   ```typescript
-  const controller = useWork(initial, uid);
   const { draft, update, save, saveState } = controller;
   ```
-- Entry 작업실은 기존 `StudentWorkEditor`처럼 네이티브 작품을 읽는 함수를 준비해 `useWork(initial, uid, readEditorDraft, editorBusy, openStage)`로 전달합니다(`editorBusy`는 함수 편집 중인지, `openStage`는 처음 열 단계).
-- **수업 컴포넌트 연결:** 하위 수업 컴포넌트는 이미 생성한 `controller`를 전달받아 사용합니다. 같은 작품에 `useWork`를 중복 생성하지 않습니다.
+- `StudentWorkEditor`는 `useWork(initial, uid, readEditorDraft, editorBusy, openStage)`로 부릅니다. `readEditorDraft`는 네이티브 작품을 읽는 함수로 엔트리 실습에만 넘기고, `editorBusy`는 함수 편집 중인지, `openStage`는 처음 열 단계입니다.
 - **수동 저장 연동:** 상단 '저장' 버튼에는 `save`를 전달하며, 키보드 `Ctrl+S` / `Cmd+S`도 같은 `save()`를 호출합니다.
 - **이탈 가드:** `useWork`가 `NavigationProvider`에 현재 작품의 가드를 등록합니다. 미저장 내용이 있으면 외부 이동 전에 `저장 후 나가기`, `저장하지 않고 나가기`, `취소`를 선택합니다.
 - **금지:** 컴포넌트 내부에 독자적인 `debounce` 자동 저장 타이머를 신설하지 않습니다.
@@ -305,7 +303,7 @@ E2E는 검사 계정(학생 `student-20101`·학급 `2-1`·교사)을 매번 초
 - **코드 구조:** `src/lib/classroom/review/`에 순수 엔진(샌드위치, 순서도 실행기, 추상화 데이터)을 두고, 화면 컴포넌트는 `src/components/student/review/`에 배치합니다.
 - **순서도 (`flowchart.tsx`):** 퍼즐 실습(3열), 예시 공방(2열), 자유 공방(4열). 임의 JS 실행 없이 순수 표현식 인터프리터(`flow-runner.mjs`)로 동작합니다.
 - **축제 복습 게임 (`festival.tsx`):** 게임 번들 `public/festival-romance.html`은 `teaching-materials/festival-romance/build.cjs`로 다시 빌드하고([게임 README](../teaching-materials/festival-romance/README.md)) 학생 화면은 그것을 iframe으로 엽니다. iframe 주소·sandbox는 [`festival-embed.ts`](../src/lib/classroom/review/festival-embed.ts)의 `festivalFrame`이 고릅니다. 운영 빌드에서 엔트리 작업실 호스트가 정해져 있으면 그 호스트(`allow-same-origin` 허용, 다른 사이트라 쿠키에 닿지 못함), 아니면 같은 주소의 `allow-scripts allow-forms`입니다. 교사 화면은 [`festival-report.ts`](../src/lib/classroom/review/festival-report.ts)가 게임의 장 정의에서 문항 이름을 읽습니다.
-- **AI 엔드포인트 (`POST /api/classroom/ai`):** 샌드위치 명령 기록의 HMAC 서명 확인, 학생별 사용량 장부(`csAiUsage/{uid}`, 한도는 [PRD §4.3](PRD.md#43-선택-복습-수업-공통-정책)), 결과 TTL 캐시(24시간, 추상화 상담 답변 제외)를 적용합니다. 추상화 닥터의 지시문은 `src/lib/server/doctor-prompt.mjs`에 있으며, 지시문을 바꾸면 `review-ai.ts`의 `promptVersion`도 올려 옛 캐시를 쓰지 않게 합니다.
+- **AI 엔드포인트 (`POST /api/classroom/ai`):** 샌드위치 명령 기록의 HMAC 서명 확인, 학생별 사용량 장부(`csAiUsage/{uid}`, 한도는 [PRD §4.3](PRD.md#43-선택-복습-수업-공통-정책)), 결과 TTL 캐시(24시간, 추상화 상담 답변 제외)를 적용합니다. 세 실습 가운데 어느 것이든 지시문이나 모델을 바꾸거나, 모델에 보내는 내용을 답이 달라질 만큼 바꾸면 `src/lib/server/review-ai.ts`의 `promptVersion`도 올려 옛 캐시를 쓰지 않게 합니다. 지시문이 있는 파일은 `review-ai.ts`의 `rolePrompt`에서 찾습니다.
 - **실제 AI 품질 검사:** 유료 Solar 호출은 [AGENTS의 먼저 묻는 일](../AGENTS.md#검증-및-배포-규칙)을 따릅니다.
 
 ### 4.3 대시보드 및 교사 미리보기
@@ -441,5 +439,5 @@ Firestore 컬렉션·필드와 서버가 쓰기 전에 하는 검사입니다. �
 - **계획 문서는 진행 중일 때만 둡니다.** 진행 중인 작업 계획은 도구의 기본 저장 경로와 관계없이 `docs/plans/`에 두고(폴더는 필요할 때 만듭니다) HANDOFF 현재 작업 상태에서 링크하며, 끝나면 보관 스냅샷으로 옮깁니다. HANDOFF에서 링크되지 않은 계획이 있으면 `check-docs`가 실패합니다. 현재 동작의 기준으로 계획 문서를 가리키지 않습니다.
 - **진행 중 브랜치를 남깁니다.** 진행 중 브랜치가 있으면 HANDOFF 현재 작업 상태에 이름과 남은 일을 적습니다.
 - **구조를 바꿀 때는 원문을 남깁니다.** 문서의 절을 크게 추가·삭제·이동하거나 문서를 옮길 때, 다른 문서가 고정 경로로 가리킬 수 있도록 원문을 `docs/archive/cs-class/<날짜>-<이름>/`에 README와 manifest(sha256 포함)와 함께 남기고 [보관함 목록](archive/README.md)에 항목을 추가합니다.
-- **갱신일은 규칙이 바뀔 때만 고칩니다.** 각 문서 첫머리의 "갱신:" 날짜는 규칙·정책·절차의 내용이 바뀔 때만 고치고, 표현만 다듬을 때는 두지 않습니다.
+- **갱신일은 규칙이 바뀔 때만 고칩니다.** 각 문서 첫머리의 "갱신:" 날짜는 규칙·정책·절차의 내용이 바뀔 때만 고치고, 표현만 다듬을 때는 그대로 둡니다.
 - **도구 중립으로 씁니다.** 여러 에이전트가 함께 읽으므로 특정 도구 이름에 기대는 규칙을 쓰지 않습니다. 도구 전용 설정은 그 도구의 폴더(예: `.claude/`)에 두고 §5.3처럼 따로 설명합니다.
