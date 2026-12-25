@@ -1,6 +1,6 @@
 # Firebase·Vercel 운영 설정과 배포
 
-갱신: 2026-12-24(Asia/Seoul). 운영 Firebase·Vercel의 설정·배포·복구 절차와 실제 학생 명부·첫 수업 운영 절차입니다. 승인 대상은 `cs-class-f74c4`, 기본 Firestore Standard DB는 서울(`asia-northeast3`)입니다. V1이나 도구가 이전에 가리키던 다른 프로젝트를 사용하지 않습니다. 지금 설정이 어떤 상태인지는 끝의 [운영 환경 현황](#운영-환경-현황)에 모읍니다.
+갱신: 2026-12-25(Asia/Seoul). 운영 Firebase·Vercel의 설정·배포·복구 절차와 실제 학생 명부·첫 수업 운영 절차입니다. 승인 대상은 `cs-class-f74c4`, 기본 Firestore Standard DB는 서울(`asia-northeast3`)입니다. V1이나 도구가 이전에 가리키던 다른 프로젝트를 사용하지 않습니다. 지금 설정이 어떤 상태인지는 끝의 [운영 환경 현황](#운영-환경-현황)에 모읍니다.
 
 ## 연결 기준
 
@@ -94,7 +94,11 @@ main push는 CI와 Vercel 빌드를 병행합니다. Vercel 프로젝트의 Depl
 - 익명 확인을 Windows Git Bash의 `curl`로 하면 인증서 폐기 확인 오류(`CRYPT_E_NO_REVOCATION_CHECK`)로 실패할 수 있습니다. 검사를 끄지 말고 Node의 `fetch`나 PowerShell로 요청합니다.
 - READY·익명 응답만으로 실제 계정 로그인·저장/재접속 성공을 주장하지 않습니다. CI와 Vercel의 검사 SHA가 같은지 확인하며 Force Promote는 기본 절차로 사용하지 않습니다.
 - 게이트를 우회하는 수동 Promote나 검사 제거는 사용자의 명시 요청이 있을 때만 하고, 우회한 릴리스는 `app` 검사 없이 공개했다고 HANDOFF에 기록합니다.
-- 오류 복구는 확인된 이전 운영 배포로 되돌리고, 재발 방지를 코드에 반영해 검사 후 공개합니다. 검사 명령은 [DEVELOPMENT](DEVELOPMENT.md#검증)를 따릅니다.
+- **오류 복구:** 급하면 Vercel Instant Rollback으로 **직전** Production 배포로 되돌리고, 재발 방지를 코드에 반영해 검사 후 공개합니다. 검사 명령은 [DEVELOPMENT](DEVELOPMENT.md#검증)를 따릅니다. Rollback과 Promote는 각각 [먼저 묻는 일](../AGENTS.md#검증-및-배포-규칙)입니다.
+  - Hobby는 직전 배포 하나로만 되돌릴 수 있습니다. 그 배포에도 같은 문제가 있으면 `git revert`로 고칩니다.
+  - 되돌리면 Vercel이 운영 도메인의 자동 연결을 끕니다. 그 뒤에는 `main`에 병합해 `app`이 성공해도 운영이 바뀌지 않습니다. `Waiting for checks`와 달리 `app`을 다시 돌려도 풀리지 않습니다.
+  - 고친 커밋의 `app` 성공과 배포 READY를 확인한 뒤 그 배포를 Promote합니다(대시보드 운영 배포의 **Manage**에서 배포를 골라 **Confirm**, 또는 `vercel promote <배포 ID나 URL>`). 그래야 자동 연결이 다시 켜집니다. `app`을 통과한 배포이므로 게이트 우회가 아닙니다. 끝나면 운영 SHA를 확인합니다.
+  - 되돌린 배포는 빌드 당시의 환경변수와 cron 설정으로 돕니다. Firestore 데이터와 규칙은 되돌아가지 않습니다. 근거: [Vercel Instant Rollback](https://vercel.com/docs/instant-rollback)(2026-12-25 확인).
 
 ### 수동 Preview
 
