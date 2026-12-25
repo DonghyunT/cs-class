@@ -1,6 +1,6 @@
 # CS Class — 에이전트 작업 지침
 
-중학교 정보 수업을 위한 Next.js·TypeScript, Firebase Auth·Firestore 기반 웹 프로젝트입니다. 이 파일은 모든 에이전트가 먼저 읽는 짧은 규칙과 색인이며, 자세한 기준은 아래 문서를 따릅니다. `archive/`의 V1 소스는 실행 대상이 아닌 참고본이며 필요할 때만 모듈화해 재사용합니다.
+중학교 정보 수업을 위한 Next.js·TypeScript, Firebase Auth·Firestore 기반 웹 프로젝트입니다. 이 파일은 모든 에이전트가 먼저 읽는 짧은 규칙과 색인이며, 자세한 기준은 아래 문서를 따릅니다. `archive/`의 V1 소스는 실행 대상이 아닌 참고본이며 필요할 때만 모듈화해 재사용합니다. `docs/archive/`의 문서는 지난 원문이라 지금 기준이 아닙니다. 루트 `.ignore`가 그 원문을 검색에서 빼므로, 필요하면 `docs/archive/cs-class`를 직접 지정해 찾습니다(상위 폴더 `docs/archive`를 지정하면 나오지 않음).
 
 ## 핵심 실행 명령 (Commands)
 - 설치: `npm ci` (npm 12.2.3, [DEVELOPMENT §1.1](docs/DEVELOPMENT.md#다른-pc에서-시작). 다른 PC·앱이 올린 커밋을 받은 뒤 `npm ls --depth=0`에 `invalid`가 있으면 다시 실행)
@@ -36,7 +36,7 @@
 ## 아키텍처 & 수업 개발 규칙
 - **환경 분리:** 테스트 및 개발은 `demo-cs-class` 및 에뮬레이터(Auth 9099 / Firestore 8080)만 사용합니다.
 - **컴포넌트 구조:** 화면별 폴더에 둡니다(폴더 목록은 [README 저장소 구조](README.md#저장소-구조), 복습 수업은 `student/review/`). 앱 전체 틀과 공용 화면 조각(`app-shell`, 세션·이동·로그인, 수업 진입 `classroom.tsx`, `visuals`, `dashboard-art`)은 `src/components/` 바로 아래에 둡니다.
-- **수업 수동 저장:** 학생 작업은 반드시 공통 훅 [`useWork`](src/components/student/use-work.ts)를 사용합니다([코드 계약](docs/DEVELOPMENT.md#학생-수업-수동-저장-아키텍처-및-계약), 모범 코드: `src/components/student/review/flowchart.tsx`).
+- **수업 수동 저장:** 학생 작업의 저장은 공통 훅 [`useWork`](src/components/student/use-work.ts)만 합니다. 이 훅은 공통 틀(`LessonWorkspace`)이 한 번 만들므로, 수업 컴포넌트는 새로 만들지 않고 넘겨받은 `controller`를 씁니다([코드 계약](docs/DEVELOPMENT.md#학생-수업-수동-저장-아키텍처-및-계약), 모범 코드: `src/components/student/review/flowchart.tsx`).
 - **신규 수업 추가:** [수업 추가 체크리스트](docs/DEVELOPMENT.md#신규-수업-추가-및-선별-검증-연동-체크리스트) 4단계를 모두 따릅니다.
 - **구현 원칙:** 가장 단순한 구현을 우선하고, 외부 라이브러리·API는 공식 문서와 대조합니다. 같은 방법이 2회 연속 실패하면 가설을 다시 세웁니다.
 

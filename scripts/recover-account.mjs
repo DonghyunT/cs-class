@@ -6,8 +6,8 @@ import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { parseSchoolSettings, parseStudentId, SCHOOL_YEAR_LIMITS, studentUid } from "../src/lib/classroom/school-year.mjs";
 
-// Operator recovery, not a public endpoint. Stop the app before applying so an
-// old provider request cannot finish after the recovery reset.
+// Operator recovery, not a public endpoint. Before applying, stop a local app or, on Vercel, wait out the
+// function limit (FIREBASE_SETUP) so an old provider request cannot finish after the recovery reset.
 const studentId = process.argv[2];
 // The same number belongs to a different account in each school year. Without --year it is the operating year's
 // account, the one a student signs in to now.
