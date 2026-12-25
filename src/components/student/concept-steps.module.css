@@ -1,5 +1,6 @@
 /* The step-by-step concept frame: a rail of concepts, one activity a screen, and a result bar that stays in view. */
-.panel { max-width: 1120px; margin-inline: auto; }
+/* The page's 100px scroll-padding is for a header that lessons do not keep on top, so what scrolls here takes most of it back. */
+.panel { max-width: 1120px; margin-inline: auto; scroll-margin-top: -92px; }
 .rail { display: flex; gap: 10px; margin: 10px 0 14px; }
 .rail button { flex: 1 1 0; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 12px; }
 .rail button:not(:disabled):hover { background: var(--stage-concept-soft); }
@@ -10,7 +11,9 @@
 .dots { flex: 1; display: flex; gap: 4px; min-width: 0; }
 .dots i { flex: 1; height: 8px; border-radius: 4px; background: #e2e8f1; transition: background .25s; }
 .dots i[data-state="done"] { background: var(--stage-concept); }
-.dots i[data-state="now"] { background: #a9c2ec; }
+/* Where the student is now, whether that screen is done or not. */
+.dots i[data-now] { outline: 2px solid #7ea3dd; outline-offset: 2px; }
+.dots i[data-now]:not([data-state]) { background: #a9c2ec; }
 
 /* Clips the sideways arrival, with room for focus rings and the bar shadow. */
 .article { min-width: 0; margin-inline: -12px; padding-inline: 12px; overflow-x: clip; }
@@ -94,7 +97,9 @@
 .table tbody b { font-weight: 750; }
 .table tr[data-now] { background: var(--stage-concept-soft); }
 .sentence { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 8px; margin: 0; padding: 20px; border-radius: 16px; background: #f1f5fc; font-size: 19px; font-weight: 650; }
+.sentence > span { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .slot { min-width: 118px; min-height: 48px; padding: 4px 12px; border: 2px dashed #7f9ccb; border-radius: 11px; background: #fff; color: #234c92; font-size: 17px; font-weight: 700; }
+.slot:not(:empty) { border-style: solid; }
 .words { display: flex; flex-wrap: wrap; gap: 8px; }
 .words button { min-height: 48px; padding: 0 18px; border: 2px solid #a9bee2; border-radius: 11px; background: #fff; font-size: 17px; font-weight: 650; }
 .words button:disabled { border-color: #dbe2ec; color: #68758a; background: #f6f8fb; }
@@ -112,6 +117,8 @@
 .check { display: grid; gap: 4px; max-width: 760px; }
 .check > * { margin-block: 0; }
 .check > [role="status"] { margin-block: 8px; scroll-margin-block: 90px 150px; }
+/* An opened summary scrolls into view above the bar. */
+.summary { scroll-margin-block: -88px 110px; }
 .summary summary { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; cursor: pointer; list-style: none; color: #4c6281; font-size: 14px; font-weight: 600; }
 .summary summary::-webkit-details-marker { display: none; }
 .summary[open] summary svg { transform: rotate(180deg); }
@@ -142,6 +149,7 @@ body:has(.bar) { --toast-lift: 92px; }
   .bar { flex-wrap: wrap; }
   .bar > p { order: -1; flex-basis: 100%; font-size: 16px; }
   .bar > p:empty { display: none; }
+  .summary { scroll-margin-bottom: 150px; }
   .barActions { flex: 1; }
 }
 @media (max-width: 600px) {
@@ -149,6 +157,7 @@ body:has(.bar) { --toast-lift: 92px; }
   .rail button { flex-direction: column; gap: 5px; padding: 4px; }
   .dots { width: 100%; flex: none; gap: 2px; }
   .dots i { height: 6px; }
+  .dots i[data-now] { outline-offset: 1px; }
   .heading p { font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .screen { animation: none; } .dots i, .block { transition: none; } }

@@ -22,16 +22,16 @@ const Pointer = ({ x, y, heading }: { x: number; y: number; heading: number }) =
 
 // ---- 1. 같은 일을 줄여 주는 반복 ----
 
-const COLUMN = 62;
+const COLUMN = 62, GOAL = 4;
 /** Stars on a line, the flag they should reach, and the pointer. Long rows shrink to fit. */
-function StampRow({ stamps, at, goal }: { stamps: number[]; at: number; goal: number }) {
-  const scale = Math.min(1, 330 / (Math.max(at, goal, ...stamps) * COLUMN + 40));
+function StampRow({ stamps, at }: { stamps: number[]; at: number }) {
+  const scale = Math.min(1, 330 / (Math.max(at, GOAL, ...stamps) * COLUMN + 40));
   const x = (column: number) => 36 + column * COLUMN * scale;
   return <svg className={styles.stage} viewBox="0 0 380 150" role="img" aria-label={`도장 ${new Set(stamps).size}자리, 지금 ${at + 1}번째 자리`}>
     <path d="M20 112H360" stroke="#c9d9f2" strokeWidth="3" strokeLinecap="round" />
-    <g transform={`translate(${x(goal)} 112)`}><path d="M0 0V-58" stroke="#526173" strokeWidth="4" strokeLinecap="round" /><path d="M2 -58L30 -47L2 -36Z" fill="#268673" /></g>
+    <g transform={`translate(${x(GOAL)} 112)`}><path d="M0 0V-58" stroke="#526173" strokeWidth="4" strokeLinecap="round" /><path d="M2 -58L30 -47L2 -36Z" fill="#268673" /></g>
     {stamps.map((column, i) => <Star key={i} x={x(column)} y={88} size={Math.max(scale, .55)} />)}
-    <Pointer x={x(at)} y={40} heading={180} />
+    <Pointer x={x(at)} y={40} heading={90} />
   </svg>;
 }
 
@@ -45,12 +45,12 @@ function StampByHand() {
     if (block === "stamp" && used.at(-1) === "stamp") return setNote(again("이 자리에는 이미 찍었어요. 옆으로 옮긴 다음 찍어 보세요."));
     if (block === "move" && used.at(-1) !== "stamp") return setNote(again("이 자리에 아직 도장이 없어요. 먼저 찍고 옮겨 보세요."));
     setUsed([...used, block]);
-    if (used.length < 7) return setNote(idle(`블록을 ${used.length + 1}개 썼어요.`));
+    if (used.length < 7) return setNote(idle(used.length === 6 ? "도장 4개를 다 찍었어요. 한 번 더 움직여 깃발에 도착해 보세요." : `블록을 ${used.length + 1}개 썼어요.`));
     setNote(good("깃발에 도착했어요. 블록을 8개나 썼네요. 도장이 100개라면 어떨까요?")); pass();
   }
   return <StepScreen title="깃발까지 도장 4개를 찍어 보세요" lead="블록을 누를 때마다 바로 실행돼요." note={note}>
     <div className={styles.split}>
-      <StampRow stamps={stamps} at={at} goal={4} />
+      <StampRow stamps={stamps} at={at} />
       <div className={styles.pane}>
         <div className={styles.palette}>
           <button type="button" className={styles.block} data-kind="brush" disabled={done} onClick={() => press("stamp")}>도장 찍기</button>
@@ -83,14 +83,14 @@ function FindBundle() {
     setTried(true); setNote(idle("고른 묶음을 4번 되풀이하고 있어요."));
     const kinds = picked.map((i) => i % 2 ? "move" : "stamp");
     run(picked.length * 4, Math.min(3200, 400 + picked.length * 520), () => {
-      if (kinds.join() === "stamp,move") { setFolded(true); setNote(good("묶음을 4번 하니 같은 그림이 나왔어요. 블록 8개가 3개로 줄었어요.")); return pass(); }
+      if (kinds.join() === "stamp,move") { setFolded(true); setNote(good("‘찍고 움직이기’ 묶음을 4번 하니 같은 그림이 나왔어요. 블록 8개가 3개로 줄었어요.")); return pass(); }
       setNote(again(!kinds.includes("move") ? "한자리에만 찍었어요. 옆으로 가려면 무엇이 더 필요할까요?" : !kinds.includes("stamp") ? "움직이기만 했어요. 도장을 남기려면 무엇이 더 필요할까요?" :
         kinds.join() === "move,stamp" ? "첫 자리에 도장이 없어요. 어느 블록부터 시작해야 할까요?" : "깃발에 맞게 찍히지 않았어요. 되풀이되는 가장 짧은 묶음을 찾아보세요."));
     });
   }
   return <StepScreen title="되풀이되는 묶음을 골라 보세요" lead={folded ? "이런 블록을 반복 블록이라고 해요. 횟수도 바꿔 보세요." : "고른 묶음을 4번 했을 때 깃발까지 도장 4개가 찍히면 성공이에요."} note={note} run={folded ? undefined : { label: "4번 해 보기", disabled: running || !picked.length, onClick: start }}>
     <div className={styles.split}>
-      <StampRow {...shown} goal={folded ? times : 4} />
+      <StampRow {...shown} />
       <div className={styles.pane}>{folded ? <>
         <StepLoop head={<><StepValue>{times}</StepValue>번 반복하기</>}><StepBlock kind="brush">도장 찍기</StepBlock><StepBlock kind="moving">이동 방향으로 50만큼 움직이기</StepBlock></StepLoop>
         <Stepper label="반복 횟수" value={times} min={1} max={10} unit="번" onChange={(value) => { setTimes(value); setNote(good(`숫자 하나만 바꿔 도장이 ${value}개가 됐어요. 블록은 그대로 3개예요.`)); }} />
@@ -121,7 +121,7 @@ function PredictStairs() {
   const chosen = GUESSES.find((item) => item.id === guess);
   function start() {
     setRan(true); setNote(idle("한 블록씩 차례로 실행하고 있어요."));
-    run(6, 3400, () => { setDone(true); setNote(good(guess === "stairs" ? "예상한 대로예요. 묶음을 끝까지 하고, 처음으로 돌아가 다시 해요." : `예상과 달랐네요. ${chosen!.why}`)); pass(); });
+    run(6, 3400, () => { setDone(true); setNote(guess === "stairs" ? good("예상한 대로예요. 묶음을 끝까지 하고, 처음으로 돌아가 다시 해요.") : idle(`예상과 달랐네요. ${chosen!.why}`)); pass(); });
   }
   return <StepScreen title="3번 반복하면 어떤 선이 그려질까요?" lead="먼저 예상하고, 실행해서 비교해 보세요. 틀려도 괜찮아요." note={note} run={done ? undefined : { label: "실행해서 비교하기", disabled: !guess || running, onClick: start }}>
     <div className={styles.split}>
@@ -236,7 +236,7 @@ function CloseTriangle() {
   </StepScreen>;
 }
 
-const OCTAGON = [30, 135, 45, 60].map((angle) => ({ id: angle, label: `${angle}°` }));
+const OCTAGON = [30, 135, 45, 90].map((angle) => ({ id: angle, label: `${angle}°` }));
 function OctagonTable() {
   const { pass } = useStep();
   const [angle, setAngle] = useState<number | null>(null), [done, setDone] = useState(false);
@@ -247,14 +247,14 @@ function OctagonTable() {
     setAngle(next); setNote(idle(`${next}°씩 8번 돌며 그리고 있어요.`));
     run(8, 2200, () => {
       const sum = next * 8;
-      if (sum === 360) { setDone(true); setNote(good("45° × 8 = 360°, 딱 한 바퀴예요. 몇 번을 돌든 모두 더해 360°면 도형이 닫혀요.")); return pass(); }
-      setNote(again(sum < 360 ? `모두 ${sum}°만 돌았어요. 한 바퀴가 안 돼서 틈이 남았어요.` : next === 135 ? `모두 ${sum}°, 세 바퀴나 돌아서 별 모양이 됐어요.` : `모두 ${sum}°를 돌았어요. 한 바퀴를 넘어서 선이 겹쳤어요.`));
+      if (sum === 360) { setDone(true); setNote(good("45° × 8 = 360°, 딱 한 바퀴예요. 같은 길이, 같은 각도로 돌아 모두 360°가 되면 정다각형이 돼요.")); return pass(); }
+      setNote(again(sum < 360 ? `모두 ${sum}°만 돌았어요. 한 바퀴가 안 돼서 틈이 남았어요.` : next === 135 ? `모두 ${sum}°, 세 바퀴나 돌아서 별 모양이 됐어요.` : `모두 ${sum}°, 두 바퀴를 돌아서 네모를 두 번 그렸어요.`));
     });
   }
-  return <StepScreen title="표를 보고 팔각형의 각도를 찾아보세요" lead="닫힌 도형에는 같은 비밀이 숨어 있어요. 각도를 고르면 그려 볼게요." note={note}>
+  return <StepScreen title="표를 보고 팔각형의 각도를 찾아보세요" lead="딱 한 바퀴를 돌아 팔각형이 되려면 한 번에 몇 도씩 돌아야 할까요? 고르면 그려 볼게요." note={note}>
     <div className={styles.split}>
       <div className={styles.pane}>
-        <table className={styles.table}><thead><tr><th scope="col">도형</th><th scope="col">횟수</th><th scope="col">각도</th><th scope="col">모두 돈 각도</th></tr></thead><tbody>
+        <table className={styles.table}><thead><tr><th scope="col">목표 도형</th><th scope="col">횟수</th><th scope="col">각도</th><th scope="col">모두 돈 각도</th></tr></thead><tbody>
           <tr><th scope="row">세모</th><td>3번</td><td>120°</td><td><b>360°</b></td></tr><tr><th scope="row">네모</th><td>4번</td><td>90°</td><td><b>360°</b></td></tr>
           <tr data-now=""><th scope="row">팔각형</th><td>8번</td><td><b>{angle ? `${angle}°` : "?"}</b></td><td><b>{angle ? `${angle * 8}°` : "?"}</b></td></tr></tbody></table>
         <StepChoices label="팔각형을 그릴 각도" items={OCTAGON} value={angle} disabled={running || done} onChange={choose} />
@@ -267,22 +267,26 @@ function OctagonTable() {
 const WORDS = ["변의 수", "변의 길이", "360°", "한 번에 도는 각도"];
 function BuildRule() {
   const { pass } = useStep();
-  const [slots, setSlots] = useState<number[]>([]), [ran, setRan] = useState(false), [done, setDone] = useState(false);
+  const [slots, setSlots] = useState<(number | null)[]>([null, null, null]), [ran, setRan] = useState(false), [done, setDone] = useState(false);
   const [note, setNote] = useState(idle("낱말을 누르면 빈칸에 차례로 들어가요."));
   const { t, running, run } = useRun();
   const picture = polygon(10, 36, ran ? t : 0), rule = slots.join() === "2,0,3", turned = slots.join() === "2,3,0";
   function start() {
-    if (slots.includes(1)) return setNote(again("변의 길이는 도형의 크기만 바꿔요. 닫히게 하는 것은 무엇이었나요?"));
-    if (!rule && !turned) return setNote(again("네모에 넣어 볼까요? 360, 4, 90에서 무엇을 무엇으로 나눠야 맞을까요?"));
+    if (slots.includes(1)) return setNote(again("변의 길이는 도형의 크기만 바꿔요. 채운 칸을 누르면 낱말을 뺄 수 있어요."));
+    if (!rule && !turned) return setNote(again("네모에 넣어 볼까요? 360, 4, 90에서 무엇을 무엇으로 나눠야 맞을까요? 채운 칸을 누르면 낱말을 뺄 수 있어요."));
     setRan(true); setNote(idle("내가 만든 규칙으로 십각형을 그리고 있어요."));
     run(10, 2400, () => { setDone(true); setNote(good(rule ? "360 ÷ 10 = 36°. 규칙대로 하니 십각형도 한 번에 닫혔어요." : "360 ÷ 36 = 10번. 맞아요, 거꾸로 변의 수도 구할 수 있어요.")); pass(); });
   }
-  const slot = (i: number) => <button type="button" className={styles.slot} disabled={ran || slots[i] === undefined} aria-label={slots[i] === undefined ? `${i + 1}번째 빈칸` : `${i + 1}번째 칸 ${WORDS[slots[i]]}, 눌러서 빼기`} onClick={() => { setSlots(slots.slice(0, i)); setNote(idle("빈칸을 다시 채워 보세요.")); }}>{slots[i] === undefined ? "" : WORDS[slots[i]]}</button>;
-  return <StepScreen title="찾은 규칙을 한 문장으로 만들어 보세요" lead="완성하면 그 규칙으로 십각형을 그려 볼게요." note={note} run={done ? undefined : { label: "십각형에 써 보기", disabled: running || slots.length < 3, onClick: start }}>
+  const slot = (i: number) => <button type="button" className={styles.slot} disabled={ran || slots[i] === null} aria-label={slots[i] === null ? `${i + 1}번째 빈칸` : `${i + 1}번째 칸 ${WORDS[slots[i]]}, 눌러서 빼기`} onClick={() => { setSlots(slots.map((word, n) => n === i ? null : word)); setNote(idle("빈칸을 다시 채워 보세요.")); }}>{slots[i] === null ? "" : WORDS[slots[i]]}</button>;
+  function fill(word: number) {
+    const empty = slots.indexOf(null), next = slots.map((old, n) => n === empty ? word : old);
+    setSlots(next); setNote(idle(next.includes(null) ? "칸을 누르면 낱말을 뺄 수 있어요." : "문장이 완성됐어요. 십각형에 써 보세요."));
+  }
+  return <StepScreen title="찾은 규칙을 한 문장으로 만들어 보세요" lead="완성하면 그 규칙으로 십각형을 그려 볼게요." note={note} run={done ? undefined : { label: "십각형에 써 보기", disabled: running || slots.includes(null), onClick: start }}>
     <div className={styles.split}>
       <div className={styles.pane}>
-        <p className={styles.sentence}>{slot(0)}<span>를</span>{slot(1)}<span>로 나누면</span>{slot(2)}<span>가 돼요.</span></p>
-        <div className={styles.words}>{WORDS.map((word, i) => <button key={word} type="button" disabled={ran || slots.includes(i) || slots.length > 2} onClick={() => { setSlots([...slots, i]); setNote(idle(slots.length === 2 ? "문장이 완성됐어요. 십각형에 써 보세요." : "칸을 누르면 낱말을 뺄 수 있어요.")); }}>{word}</button>)}</div>
+        <p className={styles.sentence}><span>{slot(0)}를</span><span>{slot(1)}로 나누면</span><span>{slot(2)}가 돼요.</span></p>
+        <div className={styles.words}>{WORDS.map((word, i) => <button key={word} type="button" disabled={ran || slots.includes(i) || !slots.includes(null)} onClick={() => fill(i)}>{word}</button>)}</div>
       </div>
       <svg className={styles.stage} viewBox="0 0 360 270" role="img" aria-label={done ? "닫힌 십각형" : "십각형이 그려질 자리"}>{ran ? <><path className={styles.line} data-closed={done ? "" : undefined} d={picture.d} /><Pointer x={picture.x} y={picture.y} heading={picture.heading} /></> : <text className={styles.hintText} x="180" y="140" textAnchor="middle">십각형이 여기에 그려져요</text>}</svg>
     </div>
@@ -292,11 +296,12 @@ function BuildRule() {
 // ---- 4. ‘될 때까지 반복하기’와 ‘계속 반복하기’ ----
 
 const WALL = 9;
-/** A robot walking to the wall; `at` counts its steps from the start. */
-function Walk({ at, says, stamps = 0, back }: { at: number; says?: string; stamps?: number; back?: boolean }) {
+/** A robot walking to the wall; `at` counts its steps from the start. `between` adds the wall it turns at on the way back. */
+function Walk({ at, says, stamps = 0, back, between }: { at: number; says?: string; stamps?: number; back?: boolean; between?: boolean }) {
   const x = 52 + at * 26;
   return <svg className={styles.stage} viewBox="0 0 360 170" role="img" aria-label={`로봇이 ${at >= WALL ? "벽 앞에" : at <= 0 ? "출발점에" : "길 가운데"} 있어요.${says ? ` ‘${says}’라고 말해요.` : ""}`}>
-    <path d="M16 138H344" stroke="#c9d9f2" strokeWidth="4" strokeLinecap="round" /><rect x="312" y="42" width="18" height="96" rx="4" fill="#8a6a4a" /><text className={styles.hintText} x="321" y="32" textAnchor="middle">벽</text>
+    <path d="M16 138H344" stroke="#c9d9f2" strokeWidth="4" strokeLinecap="round" /><rect x="309" y="42" width="21" height="96" rx="4" fill="#8a6a4a" /><text className={styles.hintText} x="321" y="32" textAnchor="middle">벽</text>
+    {between && <><rect x="8" y="42" width="21" height="96" rx="4" fill="#8a6a4a" /><text className={styles.hintText} x="17" y="32" textAnchor="middle">벽</text></>}
     {Array.from({ length: stamps }, (_, i) => <Star key={i} x={286 - i % 3 * 5} y={70 - i * 3} size={.8} />)}
     <g transform={`translate(${x} 110)`}><rect x="-22" y="-22" width="44" height="42" rx="10" fill="#fbbf24" stroke="#7c4a03" strokeWidth="3" /><path d="M0 -22V-32" stroke="#7c4a03" strokeWidth="3" /><circle cy="-35" r="4" fill="#e0662f" /><g transform={back ? "scale(-1 1)" : undefined}><circle cx="2" cy="-4" r="3.5" fill="#202b3a" /><circle cx="14" cy="-4" r="3.5" fill="#202b3a" /></g><circle cx="-11" cy="23" r="6" fill="#526173" /><circle cx="11" cy="23" r="6" fill="#526173" /></g>
     {says && <g transform={`translate(${Math.min(Math.max(x, 56), 240)} 44)`}><rect x="-42" y="-22" width="84" height="34" rx="12" fill="#fff" stroke="#be185d" strokeWidth="2.5" /><text x="0" y="2" textAnchor="middle" fontSize="17" fontWeight="700" fill="#9d174d">{says}</text></g>}
@@ -353,7 +358,7 @@ function BreakForever() {
       <div className={styles.pane}>
         <div className={styles.code}><StepLoop on={running} head="계속 반복하기"><StepBlock kind="moving">이동 방향으로 10만큼 움직이기</StepBlock><StepLoop head={<>만일 <StepValue>벽에 닿았는가?</StepValue>(이)라면</>}>{chosen ? <StepBlock kind={inside === "turn" ? "moving" : inside === "stamp" ? "brush" : "flow"} on={running && atWall && inside === "stamp"}>{chosen.label}</StepBlock> : <div className={styles.blank}>빈칸</div>}</StepLoop></StepLoop><StepBlock kind="looks" on={ended}>‘도착!’ 말하기</StepBlock></div>
       </div>
-      <div className={styles.pane}><Walk at={ran ? at : 0} back={ran && back} stamps={ran && inside === "stamp" ? Math.max(0, Math.floor(t) - WALL) : 0} says={ended ? "도착!" : undefined} />
+      <div className={styles.pane}><Walk between at={ran ? at : 0} back={ran && back} stamps={ran && inside === "stamp" ? Math.max(0, Math.floor(t) - WALL) : 0} says={ended ? "도착!" : undefined} />
         <StepChoices label="빈칸에 넣을 블록" items={INSIDES} value={inside} disabled={running || done} onChange={(id) => { reset(); setRan(false); setInside(id); setNote(idle("블록을 넣었어요. 실행해 보세요.")); }} /></div>
     </div>
   </StepScreen>;
@@ -361,43 +366,45 @@ function BreakForever() {
 
 // ---- 5. 변수로 세고, 모양 바꾸기 ----
 
-function TreeStage({ clicks, grown, disabled, onClick }: { clicks: number; grown: boolean; disabled: boolean; onClick: () => void }) {
+function TreeStage({ name, clicks, grown, disabled, onClick }: { name: string; clicks: number; grown: boolean; disabled: boolean; onClick: () => void }) {
   const [crown, trunk] = grown ? [38, 56] : [17, 32];
-  return <button type="button" className={styles.treeStage} disabled={disabled} aria-label={`무대 클릭하기. 클릭 수 ${clicks}, ${grown ? "나무가 자랐어요" : "작은 나무"}`} onClick={onClick}>
-    <span className={styles.variable}>클릭 수 <b>{clicks}</b></span>
+  return <button type="button" className={styles.treeStage} disabled={disabled} aria-label={`무대 클릭하기. ${name} ${clicks}, ${grown ? "나무가 자랐어요" : "작은 나무"}`} onClick={onClick}>
+    <span className={styles.variable}>{name} <b>{clicks}</b></span>
     <svg viewBox="0 0 220 170" aria-hidden="true"><ellipse cx="110" cy="152" rx="66" ry="11" fill="#d9c3a4" /><rect x="102" y={150 - trunk} width="16" height={trunk} rx="4" fill="#8a6a4a" /><circle cx="110" cy={150 - trunk - crown + 10} r={crown} fill="#4fae7b" />{grown && <><circle cx="80" cy="80" r="22" fill="#4fae7b" /><circle cx="140" cy="80" r="22" fill="#4fae7b" /></>}</svg>
     <span>{disabled ? "무대" : "여기를 클릭해요"}</span>
   </button>;
 }
-const TreeCode = ({ by, target }: { by: number; target: number }) => <div className={styles.code}><StepBlock kind="event">마우스를 클릭했을 때</StepBlock><StepBlock kind="variable">클릭 수에 <StepValue>{by}</StepValue>만큼 더하기</StepBlock><StepLoop head={<>만일 <StepValue>클릭 수 값 = {target}</StepValue>(이)라면</>}><StepBlock kind="looks">다음 모양으로 바꾸기</StepBlock></StepLoop></div>;
+const TreeCode = ({ name, by, target }: { name: string; by: number; target: number }) => <div className={styles.code}><StepBlock kind="event">마우스를 클릭했을 때</StepBlock><StepBlock kind="variable">{name}에 <StepValue>{by}</StepValue>만큼 더하기</StepBlock><StepLoop head={<>만일 <StepValue>{name} 값 = {target}</StepValue>(이)라면</>}><StepBlock kind="looks">다음 모양으로 바꾸기</StepBlock></StepLoop></div>;
 
 function CountClicks() {
   const { pass } = useStep();
   const [clicks, setClicks] = useState(0), grown = clicks >= 5;
   function click() { setClicks(clicks + 1); if (clicks === 4) pass(); }
-  return <StepScreen title="무대를 클릭해 나무를 키워 보세요" lead="클릭할 때마다 코드가 위에서 아래로 한 번씩 실행돼요." note={grown ? good("클릭 수가 5가 되는 순간 조건이 참이 돼서 나무가 자랐어요.") : clicks ? idle(`클릭 수 ${clicks}. ‘${clicks} = 5’는 거짓이라 나무는 그대로예요.`) : idle("클릭 수가 어떻게 바뀌는지 보면서 눌러 보세요.")}>
-    <div className={styles.split}><TreeCode by={1} target={5} /><TreeStage clicks={clicks} grown={grown} disabled={grown} onClick={click} /></div>
+  return <StepScreen title="무대를 클릭해 나무를 키워 보세요" lead="클릭할 때마다 코드가 위에서 아래로 한 번씩 실행돼요." note={clicks > 5 ? good(`‘${clicks} = 5’는 거짓이라 더는 바뀌지 않아요. 나무는 5가 되는 순간 한 번 자랐어요.`) : grown ? good("클릭 수가 5가 되는 순간 조건이 참이 돼서 나무가 자랐어요.") : clicks ? idle(`클릭 수 ${clicks}. ‘${clicks} = 5’는 거짓이라 나무는 그대로예요.`) : idle("클릭 수가 어떻게 바뀌는지 보면서 눌러 보세요.")}>
+    <div className={styles.split}><TreeCode name="클릭 수" by={1} target={5} /><TreeStage name="클릭 수" clicks={clicks} grown={grown} disabled={false} onClick={click} /></div>
   </StepScreen>;
 }
 
 function FixCount() {
   const { pass } = useStep();
+  // Not named a click count: it grows by 3 a click.
+  const name = "물의 양";
   const [guess, setGuess] = useState<"yes" | "no" | null>(null), [clicks, setClicks] = useState(0), [target, setTarget] = useState(5), [fixing, setFixing] = useState(false);
   const [note, setNote] = useState(idle("먼저 예상을 골라 보세요."));
   const grown = clicks === target;
   function click() {
     const now = clicks + 3; setClicks(now);
     if (now === target) { setNote(good(`3씩 더하면 ${eul(now)} 딱 만나요. 그래서 나무가 자랐어요.`)); return pass(); }
-    if (now < target) return setNote(idle(`클릭 수 ${now}. 아직 ${iga(target)} 아니에요.`));
+    if (now < target) return setNote(idle(`${name} ${now}. 아직 ${iga(target)} 아니에요.`));
     if (fixing) return setNote(again(`${now - 3} 다음이 ${ira(now)} ${eul(target)} 건너뛰었어요. 조건의 숫자를 바꿔 보세요.`));
     setFixing(true); setNote(again(`${guess === "no" ? "예상한 대로예요. " : ""}3 다음이 6이라 5를 건너뛰었어요. 조건의 숫자를 바꿔 나무를 키워 보세요.`));
   }
-  return <StepScreen title={fixing ? "조건을 고쳐 나무를 키워 보세요" : "3씩 더해도 5에서 나무가 자랄까요?"} lead={fixing ? "숫자를 바꾸면 클릭 수가 0부터 다시 시작해요." : "예상을 고른 다음 무대를 클릭해 확인해 보세요."} note={note}>
+  return <StepScreen title={fixing ? "조건을 고쳐 나무를 키워 보세요" : "3씩 더해도 5에서 나무가 자랄까요?"} lead={fixing ? "숫자를 바꾸면 물의 양이 0부터 다시 시작해요." : "이번에는 클릭할 때마다 ‘물의 양’이 3씩 늘어요. 예상을 고르고 확인해 보세요."} note={note}>
     <div className={styles.split}>
-      <div className={styles.pane}><TreeCode by={3} target={target} />
-        {fixing ? <Stepper label="조건의 숫자" value={target} min={1} max={12} disabled={grown} onChange={(value) => { setTarget(value); setClicks(0); setNote(idle("클릭 수를 0으로 되돌렸어요. 다시 클릭해 보세요.")); }} />
+      <div className={styles.pane}><TreeCode name={name} by={3} target={target} />
+        {fixing ? <Stepper label="조건의 숫자" value={target} min={1} max={12} disabled={grown} onChange={(value) => { setTarget(value); setClicks(0); setNote(idle("물의 양을 0으로 되돌렸어요. 다시 클릭해 보세요.")); }} />
           : <StepChoices label="내 예상" items={[{ id: "yes", label: "자라요" }, { id: "no", label: "안 자라요" }] as const} value={guess} disabled={clicks > 0} onChange={(id) => { setGuess(id); setNote(idle("이제 무대를 클릭해 확인해 보세요.")); }} />}</div>
-      <TreeStage clicks={clicks} grown={grown} disabled={!guess || grown || clicks > target} onClick={click} />
+      <TreeStage name={name} clicks={clicks} grown={grown} disabled={!guess || grown || clicks > target} onClick={click} />
     </div>
   </StepScreen>;
 }

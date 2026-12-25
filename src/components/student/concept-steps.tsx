@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { ArrowLeft, ArrowRight, Check, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Lesson, Work } from "@/lib/classroom/types";
@@ -38,12 +38,18 @@ export function ConceptSteps({ lesson, controller, mode, locked, actionLocked, r
   // After a check the focus can be on the bar's button, so the reason is brought into view above the bar.
   const feedback = work.conceptFeedback[concept.id];
   useEffect(() => { if (feedback) { const frame = requestAnimationFrame(() => document.getElementById(`concept-feedback-${concept.id}`)?.scrollIntoView({ block: "nearest" })); return () => cancelAnimationFrame(frame); } }, [feedback, concept.id]);
+  // In a window too low for the header and an activity together, a screen starts at the rail so its choices are not under the bar.
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const box = panel.current!.getBoundingClientRect();
+    if (box.top < 0 || box.bottom > innerHeight) panel.current!.scrollIntoView();
+  }, [concept.id, at]);
   // The new screen's title takes focus, as it does for a new concept.
   const go = (next: number) => { onPlaces((all) => ({ ...all, [concept.id]: { at: next, open: Math.max(open, next) } })); onSelectConcept(concept.id); };
   const before = lesson.concepts[index - 1];
   const previous = at > 0 ? { label: "이전", onClick: () => go(at - 1) } : before ? { label: "이전 개념", onClick: () => onSelectConcept(before.id) } : undefined;
   const Activity = steps[at];
-  return <section id="panel-concept" role="tabpanel" aria-labelledby="tab-concept" tabIndex={0} className={`${studentStyles.stagePanel} ${styles.panel}`}>
+  return <section ref={panel} id="panel-concept" role="tabpanel" aria-labelledby="tab-concept" tabIndex={0} className={`${studentStyles.stagePanel} ${styles.panel}`}>
     <h2 id="stage-heading-concept" tabIndex={-1} className={studentStyles.srOnly}>직접 해 보고 바로 확인해요</h2>
     <nav className={styles.rail} aria-label="개념 목록">{lesson.concepts.map((item, i) => {
       const done = work.conceptSolved.includes(item.id), current = item.id === concept.id;
@@ -51,8 +57,8 @@ export function ConceptSteps({ lesson, controller, mode, locked, actionLocked, r
       const state = done ? "확인 완료" : work.conceptFeedback[item.id]?.correct === false ? "다시 생각해 보기" : current ? "지금 보는 개념" : "확인 전";
       return <button key={item.id} type="button" title={item.title} aria-current={current ? "step" : undefined} data-done={done ? "" : undefined} disabled={locked || !(mode === "preview" || done || current || firstUnsolved < 0 || i <= firstUnsolved)} onClick={() => onSelectConcept(item.id)}>
         <span className={styles.mark} aria-hidden="true">{done ? <Check size={16} /> : i + 1}</span>
-        <span className={studentStyles.srOnly}><strong>{item.title}</strong> <small>{state}</small></span>
-        <span className={styles.dots} aria-hidden="true">{Array.from({ length: (activities[item.id] ?? []).length + 1 }, (_, n) => <i key={n} data-state={done || n < place.open ? "done" : current && n === at ? "now" : undefined} />)}</span>
+        <span className={studentStyles.srOnly}><strong>{item.title}</strong> <small>{state}{current && ` · 화면 ${check + 1}개 중 ${at + 1}번째`}</small></span>
+        <span className={styles.dots} aria-hidden="true">{Array.from({ length: (activities[item.id] ?? []).length + 1 }, (_, n) => <i key={n} data-state={done || n < place.open ? "done" : undefined} data-now={current && n === at ? "" : undefined} />)}</span>
       </button>;
     })}</nav>
     <article id={`concept-${concept.id}`} className={styles.article}>
@@ -62,7 +68,7 @@ export function ConceptSteps({ lesson, controller, mode, locked, actionLocked, r
           <header className={styles.heading}><h3 id={`concept-title-${concept.id}`} tabIndex={-1}>배운 것을 확인해요</h3></header>
           <div className={styles.check}>
             <ConceptAnswer concept={concept} controller={controller} mode={mode} locked={locked} />
-            <details className={styles.summary}><summary>개념 정리 보기<ChevronDown size={16} aria-hidden="true" /></summary><div>
+            <details key={concept.id} className={styles.summary} onToggle={(event) => { if (event.currentTarget.open) event.currentTarget.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }}><summary>개념 정리 보기<ChevronDown size={16} aria-hidden="true" /></summary><div>
               <p className={studentStyles.keyPoint}>{concept.keyPoint ?? concept.explanation}</p><ConceptVisual conceptId={concept.id} />
               {concept.keyPoint && <p className={studentStyles.explanation}>{concept.explanation}</p>}
               {concept.example && <div className={studentStyles.example}><span>예를 들어 볼까요?</span><p>{concept.example}</p></div>}

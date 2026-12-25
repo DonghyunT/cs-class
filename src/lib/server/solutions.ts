@@ -31,6 +31,7 @@ export interface LessonSolution {
   // `incorrect` is one message, or a message per wrong option id.
   quizFeedback?: Record<string, { correct: string; incorrect?: string | Readonly<Record<string, string>> }>;
   conceptRetry?: Readonly<Record<string, string>>;
+  conceptRight?: Readonly<Record<string, string | undefined>>;
   practice: OrderingSolution | EntrySolution;
 }
 
@@ -44,6 +45,7 @@ const releasedLesson = (lessonId: string): LessonSolution => {
     quizAnswers: Object.fromEntries(Object.entries(quiz).map(([id, answer]) => [id, String(answer.correct)])),
     quizFeedback: Object.fromEntries(Object.entries(quiz).map(([id, answer]) => [id, { correct: answer.explanation, incorrect: answer.why }])),
     conceptRetry: Object.fromEntries(Object.entries(concepts).map(([id, answer]) => [id, answer.retry])),
+    conceptRight: Object.fromEntries(Object.entries(concepts).map(([id, answer]) => [id, answer.explanation])),
     practice: { type: "entryjs", criteria: [], successMessage: "미션 조건을 확인했어요.", failureMessage: "미션 조건을 확인해 주세요." },
   };
 };

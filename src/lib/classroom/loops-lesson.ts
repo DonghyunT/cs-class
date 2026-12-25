@@ -2,7 +2,7 @@ import type { Lesson } from "./types";
 import { loopConcepts, loopQuestions } from "./loops-data";
 
 // Every answer is option 0 in the data, so show options in this order instead; ids keep the data index so saved answers do not move.
-const SHOWN: Record<string, number[]> = { lc0: [1, 0, 2], lc1: [1, 2, 0], lc2: [2, 0, 1], distance: [2, 1, 0], pentagon: [2, 0, 1], until: [1, 0, 2], nested: [2, 1, 0] };
+const SHOWN: Record<string, number[]> = { lc0: [1, 0, 2], lc1: [1, 2, 0], lc2: [2, 0, 1], lc4: [1, 0, 2], distance: [2, 1, 0], pentagon: [2, 0, 1], until: [1, 0, 2], nested: [2, 1, 0] };
 const options = (id: string, labels: readonly string[]) => (SHOWN[id] ?? labels.map((_, i) => i)).map((i) => ({ id: String(i), label: labels[i] }));
 
 export const LOOPS_LESSON: Lesson = {
