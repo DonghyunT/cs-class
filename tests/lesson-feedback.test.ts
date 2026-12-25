@@ -152,6 +152,15 @@ test("반복 lc2 예시와 그림은 개념 확인(정육각형)·퀴즈(정오�
   expect(readFileSync("src/components/student/concept-visual.tsx", "utf8")).not.toMatch(/n=\{[56]\}/);
 });
 
+test("반복 개념 활동은 확인 문제·퀴즈의 답과 미션 조립을 미리 보여 주지 않고, 개념마다 활동이 있다", () => {
+  const source = readFileSync("src/components/student/loops-steps.tsx", "utf8").replace(/^\s*\/\/.*$/gm, "");
+  // 60° appears only as the octagon's wrong choice and the triangle's inner angle.
+  expect(source).not.toMatch(/정육각형|정오각형|육각형|오각형|72°|1234|비밀번호|금고|100만큼|5, 10|10만큼 더하기/);
+  expect(source).not.toMatch(/polygon\([456],/);
+  const steps = source.slice(source.indexOf("export const LOOP_STEPS"));
+  for (const c of loopConcepts) expect(steps).toMatch(new RegExp(`\\b${c.id}: \\[[A-Z]\\w+, `));
+});
+
 test("반복 lc1·lc3·lc4 그림은 미션 조립(정사각형 4번·100·90°, 금고 1234, 나무 5·10·15·20·25)을 그대로 보여 주지 않는다", () => {
   // Each label is the text mirror of its picture (the capture itself has alt="").
   const labels = Object.fromEntries([...readFileSync("src/components/student/concept-visual.tsx", "utf8").matchAll(/^\s*(lc\d): \{ label: "([^"]+)"/gm)].map((m) => [m[1], m[2]]));
