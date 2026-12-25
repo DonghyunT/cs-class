@@ -22,6 +22,7 @@ test("shared progress, save and login files add the specs that pin them to autom
     ["src/lib/server/school-years.ts", ["school-year"]],
     ["src/components/settings/instructor-classes.tsx", ["school-year"]],
     ["scripts/student-roster.mjs", ["school-year"]],
+    ["firestore.rules", ["classroom-api", "dashboard-pilot"]],
   ];
   for (const [file, specs] of groups) {
     assert.deepEqual(new Set(smokeRelatedTests([file])), new Set(specs.map(spec => `tests/${spec}.spec.ts`)), file);
@@ -222,6 +223,12 @@ test("timetable changes add its spec to the smoke fallback without narrowing loc
   }
 });
 
+test("the flowchart line router maps to the flowchart lesson", () => {
+  const result = selectE2E(["src/lib/classroom/review/flow-route.ts"]);
+  assert.equal(result.mode, "affected");
+  assert.deepEqual(result.lessonIds, ["review-flowchart"]);
+});
+
 test("selectE2E elevates to full if unmapped or shared code is modified", () => {
   const shared = selectE2E([
     "src/components/student/review/sandwich.tsx",
@@ -330,6 +337,30 @@ test("local runs ignore a leftover default plan and recompute the scope", () => 
   assert.doesNotMatch(result.stdout, /firestore\.indexes\.json/);
   assert.match(result.stdout, /Mode: affected/);
   assert.deepEqual(observedArgs(result), ["test", ...new Set([...expected.testFiles, "tests/lesson-smoke.spec.ts"])]);
+});
+
+test("local scope counts new files git does not track yet, but not ignored ones", () => {
+  const git = (directory, ...args) => execFileSync("git", ["-c", "user.name=test", "-c", "user.email=test@example.com", ...args], { cwd: directory, stdio: "ignore" });
+  const lesson = "src/components/student/review/sandwich.tsx";
+  const runWith = (newFile) => runRunner({ event: null, setup(directory) {
+    writeFileSync(path.join(directory, ".gitignore"), "scratch/\n");
+    mkdirSync(path.join(directory, path.dirname(lesson)), { recursive: true });
+    writeFileSync(path.join(directory, lesson), "export {};");
+    for (const file of selectE2E([lesson]).testFiles) writeFileSync(path.join(directory, file), "");
+    git(directory, "init", "-q");
+    git(directory, "add", "-A");
+    git(directory, "commit", "-q", "-m", "base");
+    writeFileSync(path.join(directory, lesson), "export const changed = true;");
+    mkdirSync(path.join(directory, path.dirname(newFile)), { recursive: true });
+    writeFileSync(path.join(directory, newFile), "export {};");
+  } });
+  const shared = runWith("src/lib/server/새 파일.ts");
+  assert.equal(shared.status, 1, shared.stdout);
+  assert.match(shared.stderr, /unmapped file: src\/lib\/server\/새 파일\.ts/);
+
+  const ignored = runWith("scratch/notes.ts");
+  assert.equal(ignored.status, 0, ignored.stderr);
+  assert.match(ignored.stdout, /Mode: affected/);
 });
 
 test("local full scope stops before testing unless --full is given", () => {
