@@ -4,7 +4,7 @@ import { db, headers, initialPassword, loginStudent, resetStudent, studentPasswo
 import type { Work } from "../src/lib/classroom/types";
 import { REVIEW_LESSONS } from "../src/lib/classroom/review/lessons";
 import { LESSONS } from "../src/lib/classroom/catalog";
-import { UNIT_QUIZ_DATA } from "../src/lib/server/review-quiz.mjs";
+import { LESSON_ANSWERS } from "../src/lib/server/lesson-answers";
 
 const studentId = "20102", uid = `student-${studentId}`;
 const lessonIds = ["review-sandwich", "review-abstraction", "review-flowchart", "programming-13", "entry-bot-lab"];
@@ -316,8 +316,8 @@ test("quiz-nav: 단일 문항·미답변 이동·채점·오답만 재도전·�
   expect((await savedWork(page, endpoint)).quizRoundIds).toEqual(wrong);
   for (let index = 0; index < wrong.length; index++) {
     await nav.getByRole("button").nth(index).click();
-    const original = UNIT_QUIZ_DATA.algorithm.questions.find(question => String(question.id) === wrong[index])!;
-    await page.getByRole("radio").nth(original.options.findIndex(option => option.correct)).check();
+    const right = String(LESSON_ANSWERS["review-sandwich"].quiz[wrong[index]].correct);
+    await page.getByRole("radio").nth(questions.find(question => question.id === wrong[index])!.options.findIndex(option => option.id === right)).check();
   }
   await page.getByRole("button", { name: "이번 회차 결과 확인", exact: true }).click();
   await expect(page.locator("#quiz-next-action")).toBeFocused();

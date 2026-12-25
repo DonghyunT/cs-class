@@ -9,22 +9,19 @@ import { hamsterConcepts, hamsterQuestions } from "../src/lib/classroom/hamster-
 import { boardQuestions } from "../src/lib/classroom/hamster-board-data";
 import { lineQuestions } from "../src/lib/classroom/hamster-line-data";
 import { petQuestions } from "../src/lib/classroom/hamster-pet-data";
-import { UNIT_QUIZ_DATA } from "../src/lib/server/review-quiz.mjs";
+import { abstractionQuestions, flowchartQuestions, sandwichQuestions } from "../src/lib/classroom/review/lessons-data";
 import { missionById } from "../src/lib/classroom/programming-entry";
 import { BRICK_ASSEMBLY } from "../src/lib/server/brick-assembly";
 import { LESSON_ANSWERS } from "../src/lib/server/lesson-answers";
 import { existsSync, readFileSync } from "node:fs";
 
-const UNITS = { "review-abstraction": "abstraction", "review-sandwich": "algorithm", "review-flowchart": "flowchart" } as const;
-
 // Saved answers are option ids, so option counts, order and answers must not move when wording changes.
 test("공개 수업의 개념 확인·퀴즈 선택지 수와 정답 번호는 그대로다", () => {
   const correct: Record<string, number> = {};
   for (const [lesson, answers] of Object.entries(LESSON_ANSWERS)) for (const [id, answer] of Object.entries({ ...answers.concepts, ...answers.quiz })) if (answer.correct !== undefined) correct[`${lesson}:${id}`] = answer.correct;
-  const reviewCorrect = (lesson: string, id: string) => UNIT_QUIZ_DATA[UNITS[lesson as keyof typeof UNITS]].questions.find((q) => String(q.id) === id)!.options.findIndex((o) => o.correct);
   const rows = RELEASED_LESSONS.map((lesson) => [lesson.id,
     lesson.concepts.map((c) => [c.id, c.question.options.length, correct[`${lesson.id}:${c.id}`] ?? 0]),
-    lesson.quiz.map((q) => [q.id, q.options.length, correct[`${lesson.id}:${q.id}`] ?? reviewCorrect(lesson.id, q.id)])]);
+    lesson.quiz.map((q) => [q.id, q.options.length, correct[`${lesson.id}:${q.id}`] ?? 0])]);
   expect(rows).toEqual([
     ["programming-13", [["pc4", 3, 0], ["pc0", 3, 0], ["pc1", 3, 2], ["pc2", 3, 1], ["pc3", 3, 1]], [["language", 3, 0], ["flow", 3, 2], ["variable", 3, 1], ["answer", 3, 0], ["signal", 3, 1]]],
     ["conditionals", [["cc0", 3, 0], ["cc1", 3, 1], ["cc2", 2, 0], ["cc3", 3, 1], ["cc4", 3, 0]], [["order", 3, 0], ["pass", 3, 0], ["and", 2, 1], ["multi", 3, 1], ["bug", 3, 0]]],
@@ -35,16 +32,16 @@ test("공개 수업의 개념 확인·퀴즈 선택지 수와 정답 번호는 �
     ["hamster-board", [["mc0", 3, 0], ["mc1", 3, 0], ["mc2", 3, 0], ["mc3", 3, 0], ["mc4", 3, 0]], [["mq1", 3, 0], ["mq2", 3, 0], ["mq3", 3, 0], ["mq4", 3, 0], ["mq5", 3, 0]]],
     ["hamster-line", [["sc0", 3, 0], ["sc1", 3, 0], ["sc2", 3, 0], ["sc3", 3, 0], ["sc4", 3, 0]], [["sq1", 3, 0], ["sq2", 3, 0], ["sq3", 3, 0], ["sq4", 3, 0], ["sq5", 3, 0]]],
     ["hamster-pet", [["tc0", 3, 0], ["tc1", 3, 0], ["tc2", 3, 0], ["tc3", 3, 0], ["tc4", 3, 0]], [["tq1", 3, 0], ["tq2", 3, 0], ["tq3", 3, 0], ["tq4", 3, 0], ["tq5", 3, 0]]],
-    ["review-abstraction", [["essential", 2, 0], ["state", 2, 0], ["decompose", 2, 0]], [["1", 4, 1], ["2", 4, 2], ["3", 4, 0], ["4", 4, 0]]],
-    ["review-sandwich", [["clear", 2, 0], ["finite", 2, 0], ["structure", 2, 0]], [["1", 4, 1], ["2", 4, 0], ["3", 4, 0], ["4", 4, 1]]],
-    ["review-flowchart", [["symbols", 2, 0], ["branches", 2, 0], ["loop", 2, 0]], [["1", 4, 0], ["2", 4, 1], ["3", 4, 2], ["4", 4, 0]]],
+    ["review-abstraction", [["essential", 3, 0], ["state", 3, 0], ["decompose", 3, 0]], [["aq1", 3, 0], ["aq2", 3, 0], ["aq3", 3, 0], ["aq4", 3, 0], ["aq5", 3, 0]]],
+    ["review-sandwich", [["clear", 3, 0], ["finite", 3, 0], ["structure", 3, 0]], [["dq1", 3, 0], ["dq2", 3, 0], ["dq3", 3, 0], ["dq4", 3, 0], ["dq5", 3, 0]]],
+    ["review-flowchart", [["symbols", 3, 0], ["branches", 3, 0], ["loop", 3, 0]], [["cq1", 3, 0], ["cq2", 3, 0], ["cq3", 3, 0], ["cq4", 3, 0], ["cq5", 3, 0]]],
     ["review-festival", [], []],
   ]);
 });
 
-test("엔트리 수업의 개념 확인·퀴즈 정답은 화면에서 같은 자리에만 있지 않고, 보기는 빠짐없이 한 번씩 보인다", () => {
+test("공개 수업의 개념 확인·퀴즈 정답은 화면에서 같은 자리에만 있지 않고, 보기는 빠짐없이 한 번씩 보인다", () => {
   const correct = new Map<string, number>(Object.values(LESSON_ANSWERS).flatMap((answers) => Object.entries({ ...answers.concepts, ...answers.quiz }).flatMap(([id, answer]) => answer.correct === undefined ? [] : [[id, answer.correct] as const])));
-  for (const lesson of RELEASED_LESSONS.filter((item) => item.practice.type === "programming")) {
+  for (const lesson of RELEASED_LESSONS) {
     for (const items of [lesson.concepts.map((c) => c.question).filter((q) => !q.assemble), lesson.quiz].filter((list) => list.length)) {
       for (const item of items) expect([...item.options.map((o) => o.id)].sort(), `${lesson.id}:${item.id}`).toEqual(item.options.map((_, i) => String(i)));
       const shown = items.map((item) => item.options.findIndex((o) => o.id === String(correct.get(item.id))));
@@ -60,9 +57,9 @@ const noAnswer = (text: string, label: string) => {
   expect(text.length, label).toBeLessThanOrEqual(170);
 };
 
-test("엔트리 수업 퀴즈의 모든 오답 보기에는 힌트·보기와 다른 이유 문구가 있고 정답 보기에는 없다", () => {
+test("공개 수업 퀴즈의 모든 오답 보기에는 힌트·보기와 다른 이유 문구가 있고 정답 보기에는 없다", () => {
   const answers = Object.assign({}, ...Object.values(LESSON_ANSWERS).map((lesson) => lesson.quiz)) as (typeof LESSON_ANSWERS)[string]["quiz"];
-  for (const q of [...questions, ...conditionalQuestions, ...loopQuestions, ...functionQuestions, ...brickBreakerQuestions, ...hamsterQuestions, ...boardQuestions, ...lineQuestions, ...petQuestions]) {
+  for (const q of [...questions, ...conditionalQuestions, ...loopQuestions, ...functionQuestions, ...brickBreakerQuestions, ...hamsterQuestions, ...boardQuestions, ...lineQuestions, ...petQuestions, ...abstractionQuestions, ...sandwichQuestions, ...flowchartQuestions]) {
     const why: Record<string, string> = answers[q.id].why;
     expect(Object.keys(why).sort(), q.id).toEqual(q.options.map((_, i) => String(i)).filter((id) => id !== String(answers[q.id].correct)));
     for (const [id, text] of Object.entries(why)) {
@@ -101,12 +98,9 @@ test("개념 화면의 핵심 줄은 한눈에 읽히는 길이다", () => {
   for (const lesson of RELEASED_LESSONS.filter((item) => item.id !== "programming-13")) for (const concept of lesson.concepts) expect((concept.keyPoint ?? concept.explanation).length, concept.id).toBeLessThanOrEqual(60);
 });
 
-test("복습 퀴즈 12문항의 오답 문구는 서로 다르고 미리 보이는 힌트와 다르다", () => {
-  const wrong = Object.values(UNIT_QUIZ_DATA).flatMap((unit) => unit.questions.map((q) => q.wrong));
-  expect(wrong).toHaveLength(12);
-  expect(new Set(wrong).size).toBe(12);
-  const hints = new Set(RELEASED_LESSONS.filter((lesson) => lesson.mode === "review").flatMap((lesson) => lesson.quiz.map((q) => q.hint)));
-  for (const text of wrong) { noAnswer(text, text); expect(hints.has(text), text).toBe(false); }
+test("알고리즘 수업 퀴즈는 문항마다 힌트가 다르다", () => {
+  const hints = [...abstractionQuestions, ...sandwichQuestions, ...flowchartQuestions].map((q) => q.hint);
+  expect(new Set(hints).size).toBe(hints.length);
 });
 
 test("답하기 전 힌트는 계산·규칙을 그대로 주지 않고 볼 곳만 알려 준다", () => {

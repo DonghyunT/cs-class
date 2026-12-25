@@ -176,7 +176,8 @@ test("개념 기준선과 체험 초기화 위치·선택 표현을 맞추고 �
   expect(Math.abs(resetBounds!.y - titleBounds!.y)).toBeLessThan(90);
   const choice = experience.getByRole("group", { name: "바르는 면 비교", exact: true }).getByRole("button", { name: /^넓은 면에 골고루 발라/ });
   await choice.click(); await expect(choice).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("radio").first().check();
+  const answer = page.getByRole("radio", { name: "식빵 두 장을 접시에 놓는다", exact: true });
+  await answer.check();
   await page.getByRole("button", { name: "정답 확인", exact: true }).click();
   await expect(article).toContainText("완료");
   // 완료 표시 이후 정답 확인의 Effect가 다음 버튼으로 초점을 옮긴 뒤 다음 조작을 시작한다.
@@ -184,7 +185,7 @@ test("개념 기준선과 체험 초기화 위치·선택 표현을 맞추고 �
   await reset.click();
   await expect(reset).toBeFocused();
   await expect(experience.locator('[data-jam]')).toHaveCount(0);
-  await expect(page.getByRole("radio").first()).toBeChecked();
+  await expect(answer).toBeChecked();
   await expect(article).toContainText("완료");
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: testInfo.outputPath("concept-controls.png"), fullPage: true });

@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
 import { BoardMap, Hamster } from "./board-map";
 import { BrickConceptPlay } from "./brick-concept-play";
+import { REVIEW_QUIZ_VISUALS } from "./review/quiz-visuals";
 import styles from "./concept-visual.module.css";
 
 // Small pictures for the common concept screen of the conditionals and loops lessons; brick-breaker's are small things to play with.
 // The functions lesson shows hands-on experiences instead (function-concepts.tsx).
-// Keyed by concept id; lessons without an entry (reviews, programming-13) show nothing.
+// Keyed by concept id; lessons without an entry (the algorithm lessons, programming-13) show nothing.
 const Tile = ({ tone = "blue", sub, children }: { tone?: "blue" | "true" | "false" | "purple"; sub?: string; children: ReactNode }) => <b className={styles.tile} data-tone={tone}>{children}{sub && <small>{sub}</small>}</b>;
 // `word` ops (AND, OR) are words: a `+` there read like addition.
 const Op = ({ children, word }: { children: ReactNode; word?: true }) => <span className={word ? styles.opWord : styles.op}>{children}</span>;
@@ -338,6 +339,8 @@ const QuizBoard = ({ layout }: { layout: Parameters<typeof BoardMap>[0]["layout"
   <div className={styles.quizBoard}><BoardMap layout={layout} /></div>;
 
 export const QUIZ_VISUALS: Record<string, { label: string; node: ReactNode }> = {
+  // The algorithm lessons keep their quiz pictures in their own folder.
+  ...REVIEW_QUIZ_VISUALS,
   hq3: {
     label: "① 가까이 온 손을 알아채요, ② 코드가 확인해요, ③ 빨간 LED를 켜요 순서",
     node: <div className={styles.quizFlow}>

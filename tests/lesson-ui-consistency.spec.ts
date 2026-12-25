@@ -4,7 +4,6 @@ import { REVIEW_LESSONS } from "../src/lib/classroom/review/lessons";
 import { RELEASED_LESSONS } from "../src/lib/classroom/catalog";
 import { emptyWork } from "../src/lib/classroom/progress";
 import { LESSON_ANSWERS } from "../src/lib/server/lesson-answers";
-import { UNIT_QUIZ_DATA } from "../src/lib/server/review-quiz.mjs";
 import type { Work } from "../src/lib/classroom/types";
 // Every lesson a class can open, so a new lesson is checked without being listed here.
 const lessons = RELEASED_LESSONS;
@@ -60,15 +59,13 @@ test("공개 수업의 개념 확인·퀴즈 오답은 힌트와 다른 문구�
   const correct: Record<string, number> = {};
   for (const answers of Object.values(LESSON_ANSWERS)) for (const [id, answer] of Object.entries({ ...answers.concepts, ...answers.quiz })) if (answer.correct !== undefined) correct[id] = answer.correct;
   for (const lesson of staged(RELEASED_LESSONS)) {
-    const unit = Object.values(UNIT_QUIZ_DATA)[["review-abstraction", "review-sandwich", "review-flowchart"].indexOf(lesson.id)];
-    const right = (id: string, kind: "concept" | "quiz") => unit ? kind === "concept" ? 0 : unit.questions.find((q) => String(q.id) === id)!.options.findIndex((o) => o.correct) : correct[id];
-    const wrong = (id: string, kind: "concept" | "quiz", count: number) => String((right(id, kind) + 1) % count);
+    const wrong = (id: string, count: number) => String((correct[id] + 1) % count);
     const concept = lesson.concepts[0];
     const endpoint = `/api/classroom/work/${lesson.id}`;
     await db.doc(`csWork/student-20101__${lesson.id}`).delete();
     let work: Work = await (await page.request.get(endpoint)).json();
-    const quizAnswers = Object.fromEntries(work.quizRoundIds.map((id) => [id, wrong(id, "quiz", lesson.quiz.find((q) => q.id === id)!.options.length)]));
-    let response = await page.request.post(endpoint, { headers, data: { revision: work.revision, draft: { ...work.draft, conceptAnswers: { [concept.id]: concept.question.assemble ? concept.question.assemble.blocks.slice(0, concept.question.assemble.slots.length).map((block) => block.id).join(",") : wrong(concept.id, "concept", concept.question.options.length) }, quizAnswers } } });
+    const quizAnswers = Object.fromEntries(work.quizRoundIds.map((id) => [id, wrong(id, lesson.quiz.find((q) => q.id === id)!.options.length)]));
+    let response = await page.request.post(endpoint, { headers, data: { revision: work.revision, draft: { ...work.draft, conceptAnswers: { [concept.id]: concept.question.assemble ? concept.question.assemble.blocks.slice(0, concept.question.assemble.slots.length).map((block) => block.id).join(",") : wrong(concept.id, concept.question.options.length) }, quizAnswers } } });
     expect(response.status(), lesson.id).toBe(200); work = await response.json();
     for (const action of [{ type: "check-concept", conceptId: concept.id }, { type: "grade-quiz" }]) {
       response = await page.request.post(`${endpoint}/action`, { headers, data: { revision: work.revision, action } });
