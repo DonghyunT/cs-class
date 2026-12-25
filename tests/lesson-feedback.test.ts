@@ -154,7 +154,7 @@ test("반복 lc2 예시와 그림은 개념 확인(정육각형)·퀴즈(정오�
 
 test("반복 개념 활동은 확인 문제·퀴즈의 답과 미션 조립을 미리 보여 주지 않고, 개념마다 활동이 있다", () => {
   const source = readFileSync("src/components/student/loops-steps.tsx", "utf8").replace(/^\s*\/\/.*$/gm, "");
-  // 60° appears only as the octagon's wrong choice and the triangle's inner angle.
+  // 60°, the hexagon question's answer, appears only as the triangle's inner angle.
   expect(source).not.toMatch(/정육각형|정오각형|육각형|오각형|72°|1234|비밀번호|금고|100만큼|5, 10|10만큼 더하기/);
   expect(source).not.toMatch(/polygon\([456],/);
   const steps = source.slice(source.indexOf("export const LOOP_STEPS"));
