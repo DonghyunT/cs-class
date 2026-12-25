@@ -113,6 +113,10 @@ export const SMOKE_RELATED = [{
     /^tests\/school-year\.spec\.ts$/
   ],
   tests: ["tests/school-year.spec.ts"]
+}, {
+  // Only these specs call Firestore directly and expect the rules to refuse it; the app itself bypasses the rules.
+  patterns: [/^firestore\.rules$/],
+  tests: ["tests/classroom-api.spec.ts", "tests/dashboard-pilot.spec.ts"]
 }];
 
 export function smokeRelatedTests(files) {
@@ -146,7 +150,7 @@ export const LESSON_MAPPINGS = {
     patterns: [
       /^src\/components\/student\/review\/flowchart(?:\.tsx|\.module\.css|-studio\.tsx|-concepts\.tsx|-concepts\.module\.css|-dialogs\.module\.css|-export\.ts|-planner\.tsx|-planner\.module\.css|-presets\.ts)$/,
       /^src\/components\/student\/review\/flow-(?:diagram\.tsx|diagram\.module\.css|execution\.tsx)$/,
-      /^src\/lib\/classroom\/review\/flow-(?:experience\.ts|expressions\.mjs|graph\.mjs|runner\.mjs)$/,
+      /^src\/lib\/classroom\/review\/flow-(?:experience\.ts|route\.ts|expressions\.mjs|graph\.mjs|runner\.mjs)$/,
       /^src\/lib\/classroom\/review\/flowchart-data\.mjs$/,
       REVIEW_SHARED
     ],

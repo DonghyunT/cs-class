@@ -38,7 +38,11 @@ export function changedFilesLocal(baseRef = "origin/main") {
     for (const f of git("diff", "--cached", "--name-only", "--no-renames", "-z").split("\0").filter(Boolean)) {
       files.add(f);
     }
-    // 3. Committed changes compared to baseRef (or HEAD~1 if baseRef unavailable)
+    // 3. New files not added to git yet
+    for (const f of git("ls-files", "--others", "--exclude-standard", "--full-name", "-z", ":/").split("\0").filter(Boolean)) {
+      files.add(f);
+    }
+    // 4. Committed changes compared to baseRef (or HEAD~1 if baseRef unavailable)
     let comparisonBase = baseRef;
     try {
       git("rev-parse", "--verify", comparisonBase);

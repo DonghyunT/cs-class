@@ -1,6 +1,6 @@
 # 개발 환경 및 엔지니어링 가이드 (Development Guide)
 
-갱신: 2026-12-24(Asia/Seoul). 빠른 실행과 저장소 소개는 [README](../README.md), 에이전트 핵심 행동 지침은 [AGENTS](../AGENTS.md), 기능 요구사항은 [PRD](PRD.md), 엔트리 실습 구현은 [ENTRY](ENTRY.md), 화면 디자인 시스템은 [DESIGN](DESIGN.md), 인계 상태는 [HANDOFF](HANDOFF.md)를 따릅니다. 모든 명령어는 저장소 루트에서 실행합니다.
+갱신: 2026-12-25(Asia/Seoul). 빠른 실행과 저장소 소개는 [README](../README.md), 에이전트 핵심 행동 지침은 [AGENTS](../AGENTS.md), 기능 요구사항은 [PRD](PRD.md), 엔트리 실습 구현은 [ENTRY](ENTRY.md), 화면 디자인 시스템은 [DESIGN](DESIGN.md), 인계 상태는 [HANDOFF](HANDOFF.md)를 따릅니다. 모든 명령어는 저장소 루트에서 실행합니다.
 
 ---
 
@@ -116,7 +116,7 @@ node --input-type=module -e "import { spawn } from 'node:child_process'; import 
 - **화면 연결:** 공통 헤더·진도율 바·저장 상태 배지는 [`LessonWorkspace`](../src/components/student/lesson-workspace.tsx)가 모든 수업에 붙이므로 새 컴포넌트에서 다시 감싸지 않습니다. 새 컴포넌트는 실습 부분만 만들고, [`LessonEditor`](../src/components/student/lesson-editor.tsx)가 `practice.type`에 따라 그리도록 연결합니다. 새 실습 종류면 기존 종류 이름(예: `"sandwich"`)을 `src`에서 검색해 필요한 자리에 함께 넣습니다(종류 선언, 저장 형식, 서버 검사, 교사 화면 등). `isReviewType`에는 작품을 `draft.reviewProject`에 저장하는 복습 연구소 종류만 넣습니다.
 - **수업 정의 형식:** 복습 연구소 수업(AI 리뷰를 쓰는 수업)은 수업 정의에 `mode: "review"`를 둡니다. 학생·교사 화면에서 그 수업이 정규인지 선택 복습인지와 어느 강좌인지는 [교육과정 판](#교육과정-판과-강좌-진도)이 정하므로, 새 수업은 [`curriculum.ts`](../src/lib/classroom/curriculum.ts)의 판마다 강좌 하나의 `lessonIds`(가르치는 순서)나 `reviewIds`에 넣습니다(빠뜨리면 `tests/curriculum.test.ts`가 실패). 개념·퀴즈·실습 가운데 없는 단계는 `concepts: []`·`quiz: []`·`practice.type: "none"`으로 적으며 공통 틀이 있는 단계만 보여 줍니다([PRD §3.1](PRD.md#수업에-있는-단계), 표본은 `catalog.ts`의 `STAGE_SAMPLE_LESSONS`). 미션이 여러 개인 수업은 작업의 `missions[미션 ID]`에, 한 작품인 실습은 최상위 `submission`에 결과를 저장합니다([`types.ts`](../src/lib/classroom/types.ts)).
 - **엔트리 수업:** 새 컴포넌트 없이 `practice.type: "programming"` 수업 정의(예: [`conditionals-lesson.ts`](../src/lib/classroom/conditionals-lesson.ts))를 만들면 공통 개념·퀴즈 화면과 엔트리 실습 화면을 씁니다. 아래 자리에 모두 등록하며, 빠뜨리지 않으려면 기존 엔트리 수업 ID(`loops`)를 저장소 전체에서 검색해 같은 자리에 넣습니다(`seed-emulator.mjs`, `tests/e2e-scope.test.mjs` 포함).
-  1. 수업 정의: `catalog.ts`의 `LESSONS`(공개 시 `RELEASED_LESSONS`)에 가르치는 순서대로 정규 수업 맨 뒤(복습 앞)에 넣고, `curriculum.ts`에는 `2027` 판이 쓰는 `ENTRY`(햄스터 수업은 `HAMSTER`)와 `2026` 판 강좌의 `lessonIds`에 각각 같은 순서로 넣습니다(공개 수업은 두 판에 모두 있어야 `tests/curriculum.test.ts`가 통과). `2026` 판의 정규 수업은 [`assessment-items.ts`](../src/lib/classroom/assessment-items.ts)의 `items2026`에도 평가 항목을 적습니다(없으면 수행평가 조회가 실패). 학생 목록의 '최신 수업 먼저'와 `만점 행진` 배지가 이 순서를 씁니다.
+  1. 수업 정의: `catalog.ts`의 `LESSONS`(공개 시 `RELEASED_LESSONS`)에 가르치는 순서대로 정규 수업 맨 뒤(복습 앞)에 넣고, `curriculum.ts`에는 `2027` 판이 쓰는 `ENTRY`(햄스터 수업은 `HAMSTER`)와 `2026` 판 강좌의 `lessonIds`에 각각 같은 순서로 넣습니다(공개 수업은 두 판에 모두 있어야 `tests/curriculum.test.ts`가 통과). <a id="2027-전용-수업"></a>**2027학년도에만 쓸 정규 수업은 만들기 전에 사용자에게 묻습니다.** 지금 구조로 공개하면 고정해 둔 `2026` 판의 강좌와 수행평가에도 들어가므로, 판을 나눌지부터 정해야 합니다. `2026` 판의 정규 수업은 [`assessment-items.ts`](../src/lib/classroom/assessment-items.ts)의 `items2026`에도 평가 항목을 적습니다(없으면 수행평가 조회가 실패). 학생 목록의 '최신 수업 먼저'와 `만점 행진` 배지가 이 순서를 씁니다.
   2. 미션: `PROGRAMMING_MISSIONS`·`LESSON_MISSIONS`([ENTRY §5](ENTRY.md#entry-채점)의 수업별 미션), 미션별 허용 블록 `MISSION_BLOCKS`, 강아지 없는 미션 `FREE_MISSIONS`에 등록합니다.
   3. 채점 규칙: `programming-grader.ts`. 규칙이 없는 미션은 통과하지 않습니다.
   4. 개념·퀴즈 정답: 정답 번호(`correct`)·오답 되묻기(`retry`)·퀴즈 해설(`explanation`·`why`)은 서버 [`lesson-answers.ts`](../src/lib/server/lesson-answers.ts)에 문항 ID로 넣습니다(알고리즘 3개 수업은 [`review-answers.ts`](../src/lib/server/review-answers.ts)). 블록 조립형 개념 확인(벽돌 깨기)의 정답 순서는 [`brick-assembly.ts`](../src/lib/server/brick-assembly.ts)에 둡니다. 학생 브라우저가 내려받는 `*-data.ts`에는 문제·보기·힌트만 둡니다(`tests/lesson-answers.test.ts`가 확인). 공개한 문항을 지우거나 ID·보기를 바꾸면 저장돼 있던 그 답은 읽을 때 걸러져 학생이 다시 답합니다.
@@ -250,8 +250,9 @@ node --input-type=module -e "import { spawn } from 'node:child_process'; import 
 
 <a id="미분류-파일-로컬-검사"></a>**미분류 파일이 있을 때의 로컬 검사:** 로컬 선별 도구(`npm run test:e2e:scope`)는 수업에 매핑되지 않은 파일(서버·공통·설정·검사 파일 등)이 하나라도 있으면 `full`을 내고 멈춥니다. CI는 같은 경우 `smoke`로 낮춥니다. 이때는 전체 E2E를 돌리지 않고 아래 순서로 검사 파일을 직접 골라 돌립니다.
 
-1. 바꾼 코드를 직접 쓰는 검사와, 바꾼 파일 이름·API 경로(예: `/api/classroom/classes`)를 `git grep -l "<이름>" -- tests`로 찾아 나온 검사를 모두 고릅니다(예: `src/lib/server/auth.ts` → `auth-security`·`settings`·`guest-login`·`first-entry`·`roster-off-list`·`school-year`, 수업 설정 → `classroom-api`·`teacher-class-management`).
-2. 에뮬레이터가 실행 중인 상태에서 `npm run test:e2e:running -- tests/<파일>.spec.ts tests/lesson-smoke.spec.ts`로 공통 스모크와 함께 돌립니다. **파일을 지정하지 않으면 전체 E2E가 실행되므로** 반드시 파일을 지정합니다.
+1. 먼저 [`scripts/e2e-scope.mjs`](../scripts/e2e-scope.mjs)의 `SMOKE_RELATED`에서 바꾼 파일을 찾아, 정해 둔 검사가 있으면 모두 고릅니다(예: `firestore.rules` → 직접 접근 거절을 확인하는 `classroom-api`·`dashboard-pilot`).
+2. 이어서 바꾼 코드를 직접 쓰는 검사와, 바꾼 파일 이름·API 경로(예: `api/classroom/classes`)를 `git grep -l "<이름>" -- tests`로 찾아 나온 검사를 더합니다. 경로는 맨 앞 `/`를 빼고 찾습니다(Git Bash가 `/`로 시작하는 말을 폴더 경로로 바꿔 아무것도 나오지 않음). 공용 도우미 `tests/emulator.ts`가 나오면 그 함수 이름(`loginStudent` 등)으로 한 번 더 찾되, 준비 단계에서 지나가기만 하는 검사는 뺍니다. 예: `src/lib/server/auth.ts` → `auth-security`·`settings`·`guest-login`·`first-entry`·`roster-off-list`·`school-year`, 수업 설정 → `classroom-api`·`teacher-class-management`.
+3. 에뮬레이터가 실행 중인 상태에서 `npm run test:e2e:running -- tests/<파일>.spec.ts tests/lesson-smoke.spec.ts`로 공통 스모크와 함께 돌립니다. **파일을 지정하지 않으면 전체 E2E가 실행되므로** 반드시 파일을 지정합니다.
 
 `:running` 명령은 3000번에 떠 있는 앱을 그대로 씁니다. 로컬에서는 `:running`이 아니어도 3000번에 무엇이든 떠 있으면 Playwright가 그 서버를 재사용하므로, 다른 프로그램이 3000번을 쓰고 있으면 검사가 전부 실패합니다(먼저 [포트를 확인](#포트-충돌)). `npm run dev:emulator`로 띄운 앱은 `CS_TIMETABLE_FIXTURE` 없이 가짜 시간표 서버를 켜지 않아 `timetable` 검사가 실패하고 실제 시간표 사이트로 요청이 갈 수 있습니다. 직접 고른 검사에 `timetable`이 있으면 앱과 에뮬레이터를 모두 끄고(3000·8080·9099 비움) `npx.cmd firebase emulators:exec --only auth,firestore --project demo-cs-class "npx playwright test tests/<파일>.spec.ts"`로 돌립니다(Playwright가 가짜 시간표 서버와 함께 앱을 띄웁니다).
 
@@ -306,13 +307,18 @@ E2E는 검사 계정(학생 `student-20101`·학급 `2-1`·교사)을 매번 초
 - **AI 엔드포인트 (`POST /api/classroom/ai`):** 샌드위치 명령 기록의 HMAC 서명 확인, 학생별 사용량 장부(`csAiUsage/{uid}`, 한도는 [PRD §4.3](PRD.md#43-선택-복습-수업-공통-정책)), 결과 TTL 캐시(24시간, 추상화 상담 답변 제외)를 적용합니다. 세 실습 가운데 어느 것이든 지시문이나 모델을 바꾸거나, 모델에 보내는 내용을 답이 달라질 만큼 바꾸면 `src/lib/server/review-ai.ts`의 `promptVersion`도 올려 옛 캐시를 쓰지 않게 합니다. 지시문이 있는 파일은 `review-ai.ts`의 `rolePrompt`에서 찾습니다.
 - **실제 AI 품질 검사:** 유료 Solar 호출은 [AGENTS의 먼저 묻는 일](../AGENTS.md#검증-및-배포-규칙)을 따릅니다.
 
-### 4.3 대시보드 및 교사 미리보기
+### 4.3 학년도·교육과정·수행평가·대시보드
+<a id="43-대시보드-및-교사-미리보기"></a>
 <a id="대시보드-파일럿"></a>
 <a id="교실-입장대시보드-조회-성능"></a>
 <a id="대시보드-및-화면-셸"></a>
 
+#### 학년도와 담당 반
 - **반 선택 세션:** `SessionProvider`의 `useTeacherClass`는 탭 단위 `sessionStorage`로 선택 반을 관리하며 URL 쿼리(`?classId=...`)와 연동됩니다. 화면이 보던 반이 세션 재확인으로 `classIds`에서 빠지면(다른 탭의 학년도 변경, 강사 담당 반 변경) 반을 고른 것처럼 세션이 가진 반으로 옮기고 주소도 바꿉니다. 처음부터 담당이 아닌 반을 적은 주소는 그대로 요청해 서버의 거절(403)을 보여 줍니다. 이 훅을 쓰는 화면은 반이 바뀌면 앞 반에서 읽은 기록을 화면에 남기지 않습니다(반을 `key`로 다시 만들거나, 응답의 반이 고른 반과 같을 때만 보이거나, 수행평가처럼 상태를 비움. `tests/school-year.spec.ts`의 `열어 둔` 검사 2개).
 - **학년도와 보기 전용:** 정책은 [PRD §6.1](PRD.md#학년도)입니다. 서버 `auth.ts`의 `member`가 요청마다 계정의 담당 반 가운데 한 학년도의 반만 남기고(운영 학년도, 교사는 `viewYear`가 있으면 그 학년도), 세션 응답에 `schoolYear`(보는 학년도)와 `activeYear`(운영 학년도)를 싣습니다. 지난 학년도(`schoolYear < activeYear`)를 보는 교사가 쓰기 요청(`authorized`)을 보내면 담당 반을 비워 넘기므로 반에 묶인 변경은 각 함수의 담당 반 검사에서 막히고, `authorized`가 그 403을 `YEAR_READ_ONLY`로 바꿔 돌려줍니다. 담당 반 검사가 없는 쓰기(시간표 `지금 갱신`, 강사 담당 반, 강좌 배점)는 `requireWritableYear`를 직접 부릅니다. 반의 기록을 바꾸는 새 서버 함수는 이 둘 중 하나에 걸리게 만듭니다. 다음 학년도(`schoolYear > activeYear`)는 미리 준비하는 학년도라 담당 반을 그대로 넘기고, 학생이 로그인하는 데 쓰는 것을 만드는 함수(`updateFirstEntry`, `resetStudentPassword`)만 `requireOperatingYear`를 불러 운영 학년도가 아니면 `YEAR_NOT_OPERATING`(403)으로 거절합니다(명부 스크립트의 `issue` 모드도 같은 이유로 거절). 화면은 `useYearLock`의 `locked`(지난 학년도)와 `signInLocked`(운영 학년도가 아닌 모든 학년도)로 그 버튼을 끄고 `aria-describedby`로 `AppShell`의 알림(`school-year-notice`)을 가리킵니다. 반·학생 ID는 직접 조립하지 않고 `src/lib/classroom/school-year.mjs`의 함수로 만듭니다(서버·화면·운영 스크립트 공용).
+- **강사 담당 반 배정:** 정책은 [PRD §5.5](PRD.md#강사-담당-반)입니다. `school-years.ts`의 `readInstructorClasses`·`saveInstructorClasses`가 `GET`·`POST /api/classroom/instructor-classes`를 처리합니다. 저장은 `csAccounts/instructor.classIds`에서 보는 학년도의 반 ID만 고른 반으로 바꾸고(`withYearClasses`) 다른 학년도 몫은 그대로 둡니다. 계정 문서에 revision이 없어 화면이 읽은 배정(`expected`)을 대신 확인하며, 확인 순서는 교사 여부(403 `TEACHER_ONLY`) → 지난 학년도(403 `YEAR_READ_ONLY`) → 보는 학년도가 요청과 다름(409 `YEAR_CHANGED`) → 그 학년도에 없는 반(400 `INVALID_CLASS`) → 강사 계정 없음(404 `INSTRUCTOR_NOT_FOUND`) → 결과가 저장된 값과 같으면 쓰지 않고 성공 → 읽은 배정과 다름(409 `REVISION_CONFLICT`)입니다. 화면(`settings/instructor-classes.tsx`)은 저장하지 않은 선택이 있으면 `SchoolYearsPanel`의 `hold`로 학년도 조작을 멈춥니다.
+
+#### 교육과정과 수행평가
 - **교육과정 판과 강좌 진도:** <a id="교육과정-판과-강좌-진도"></a>정책은 [PRD §4.5](PRD.md#학년도별-교육과정-판과-강좌)입니다. 판(강좌·선택 복습·진도율 공식·대시보드 모양, `2026` 판의 배점)은 `src/lib/classroom/curriculum.ts`에 코드로 있고 DB에 저장하지 않습니다. `2027` 판의 배점만 학년도별로 `csAssessmentScales`에 저장합니다. 언제나 반 ID의 학년도로 고릅니다(`curriculumOfClass(classId)`).
   - **수행평가 기준 보존:** 2026학년도는 `curriculum.ts`의 강좌·배점과 [평가 항목](../src/lib/classroom/assessment-items.ts)을 고정합니다. 이후 판에서 수업을 바꿀 때 과거 항목을 재생성하지 않습니다. 조회 목록·미션 제출 필드·집계는 같은 항목을 사용합니다. 2026학년도 수업 운영 중에는 평가 항목이 달라지는 개편을 별도 수업으로 준비합니다.
   - **수업 목록:** `catalog.ts`의 `lessonsFor(curriculum)`가 강좌 순서의 정규 수업과 선택 복습을 돌려줍니다. 수업 정의 객체는 고치지 않고, 판에서 구분이 달라지는 수업만 `mode`·`category`를 바꾼 복사본으로 줍니다(`2026` 판의 결과는 `RELEASED_LESSONS`의 객체 그대로). `lessonIn(curriculum, id)`는 판 목록의 수업을, 목록에 없는 수업(공개 전 수업)은 `findLesson`의 정의를 줍니다. 학생 대시보드·반 정보, 학생 수업 화면(`app/classroom/[id]/page.tsx`), 교사 대시보드·미리보기·수행평가·인정결석이 판을 거치고, 수업 내용만 쓰는 채점·저장·AI 리뷰는 `findLesson`을 그대로 씁니다. 화면에서 정규·복습을 가를 때는 전역 정의가 아니라 서버가 준 목록의 `mode`를 봅니다.
@@ -320,11 +326,14 @@ E2E는 검사 계정(학생 `student-20101`·학급 `2-1`·교사)을 매번 초
   - **계산:** `lesson-mean`은 `lessonMeanPercent`(단계별 `완료 수/전체 수`만 받아 BigInt 분수로 계산하고 마지막에 한 번 내림), `stage-sum`은 지금의 `overallPercent`입니다. 학생 강좌 카드는 `course-progress.ts`의 `courseProgress`(강좌별 진도율·완료 수·이어갈 수업·지난 학기 여부)가 만들고 수행평가의 `courseResult`와 같은 계산을 씁니다. 반올림한 표시용 `percent`를 다시 평균하지 않습니다.
   - **단계:** `progress.ts`의 `stagesOf`·`hasPractice`·`nextStageOf`·`stageIn`이 있는 단계의 단일 기준입니다. 단계 탭·진도 고리·도장(`stampsOf`)·`남은 활동`은 이 함수들을 쓰고, 저장된 단계는 읽을 때(`dropStaleAnswers`)와 저장할 때(`validateDraft`) `stageIn`으로 바로잡습니다(읽기만으로 DB를 고쳐 쓰지 않음).
   - **검사:** `tests/curriculum.test.ts`(판 불변식, `2026` 판이 예전 목록·구분과 같음, 경계값, 단계, 강좌 카드)와 `tests/curriculum.spec.ts`(2027학년도 학생·교사 화면, 두 단계 표본 수업)입니다. E2E는 2027학년도를 준비·전환했다가 되돌립니다. 개발 서버는 페이지와 API가 학년도 설정 기억을 따로 가져 전환을 모르는 서버처럼 굴지만, 지금 운영 학년도의 학생은 거절 전에 설정을 다시 읽으므로([§4.5](#45-데이터-구조)) 따로 기다리지 않습니다(`tests/school-year.spec.ts`가 설정 문서를 직접 바꿔 이 경로를 확인).
-- **강사 담당 반 배정:** 정책은 [PRD §5.5](PRD.md#강사-담당-반)입니다. `school-years.ts`의 `readInstructorClasses`·`saveInstructorClasses`가 `GET`·`POST /api/classroom/instructor-classes`를 처리합니다. 저장은 `csAccounts/instructor.classIds`에서 보는 학년도의 반 ID만 고른 반으로 바꾸고(`withYearClasses`) 다른 학년도 몫은 그대로 둡니다. 계정 문서에 revision이 없어 화면이 읽은 배정(`expected`)을 대신 확인하며, 확인 순서는 교사 여부(403 `TEACHER_ONLY`) → 지난 학년도(403 `YEAR_READ_ONLY`) → 보는 학년도가 요청과 다름(409 `YEAR_CHANGED`) → 그 학년도에 없는 반(400 `INVALID_CLASS`) → 강사 계정 없음(404 `INSTRUCTOR_NOT_FOUND`) → 결과가 저장된 값과 같으면 쓰지 않고 성공 → 읽은 배정과 다름(409 `REVISION_CONFLICT`)입니다. 화면(`settings/instructor-classes.tsx`)은 저장하지 않은 선택이 있으면 `SchoolYearsPanel`의 `hold`로 학년도 조작을 멈춥니다.
-- **교사 수업 미리보기 (`/teacher/preview/[id]`):** `LessonPreview`와 `usePreviewWork`는 실제 `LessonShell`(`preview` 속성)과 `LessonEditor`(`mode="preview"`)로 렌더링하며, 학생 학습 컬렉션 쓰기를 엄격히 차단하고 컴포넌트 메모리에서만 동작합니다.
-- **조회 전용 서버 함수:** 읽기만 하는 요청은 `authorizedRead`(읽기 전용 트랜잭션)로 세션을 확인합니다. `authorized`의 읽기·쓰기 트랜잭션은 읽은 문서를 끝날 때까지 잠가, 교사의 반 전체 조회가 학생 저장을 기다리게 합니다. 읽기 전용 안에서 쓰면 오류가 나므로 쓰기가 있는 함수만 `authorized`를 씁니다.
 - **수행평가 진행률 (`/teacher/assessment`):** 정책은 [PRD §5.6](PRD.md#수행평가-진행률)입니다. 서버 `teacherAssessment`는 세션·담당 반 확인 트랜잭션이 끝난 뒤, 트랜잭션 밖에서 명단 질의와 `getAll(..., { fieldMask })`로 진도 필드만 읽습니다(읽기·쓰기 트랜잭션이면 학생 저장과 잠금이 겹침). 평가 구분은 그 반 [교육과정 판](#교육과정-판과-강좌-진도)의 강좌이고(이름·수업·진도율 공식. 배점은 `2026` 판만 강좌에 있고 나머지는 응답의 `scales`), 인정결석을 뺀 학생별 결과(`courseResult`)·점수(`scoreOn`)·엑셀 시트 내용(`courseSheet`)은 `src/lib/classroom/assessment.ts`가 강좌의 공식과 배점으로 계산합니다(`stage-sum`은 진행률 고리와 같은 `overallPercent`, `lesson-mean`은 `lessonMeanPercent`). 배점이 없는 강좌는 점수가 `null`입니다. 시트 모양은 공식이 정하며, `lesson-mean`이면 단계별 합계 대신 수업별 진도율을 싣습니다. 2026학년도 기준인 `ASSESSMENT_PARTS`·`assessmentPart`·`assessmentResult`·`assessmentSheet`는 `2026` 판의 강좌와 같은 값으로 남아 있고(`tests/curriculum.test.ts`가 둘이 같은지 확인) 화면 안내 문구는 그 강좌에 적용되는 배점으로 만듭니다. 서버는 고른 수업(`lessons=`)과 인정결석으로 빼는 수업이 그 반의 판에서 정규 수업인지 확인하는데, 어느 수업이 정규인지가 반에 달려 있어 이 확인은 세션·담당 반 확인 뒤에 합니다(비로그인 401·남의 반 403이 `INVALID_LESSON` 400보다 먼저). 또 진도 필드 목록(`progressFieldPaths`)에 프로그래밍 미션과 순서도 미션 제출을 넣습니다(골라 읽은 진도가 문서 전체로 낸 진도와 같은지 단위 검사). 엑셀 파일은 패키지 없이 `src/lib/classroom/xlsx.ts`가 만듭니다(압축하지 않은 ZIP에 시트·정해 둔 서식 8가지를 담음). 이 파일의 XML을 바꾸면 검사가 구조만 확인하므로 만든 파일을 실제 엑셀에서 열어 복구 안내가 없는지 봅니다. 서버는 구분을 모르고 고른 수업을 한 번에 읽으며, 화면이 구분에 맞는 수업만 골라 계산합니다. 인정결석 저장은 `saveExcusedAbsences`(`POST /api/classroom/assessment/{반}/excused`, 바꿀 학생·수업 목록과 revision)이고, 화면은 저장 응답으로 표를 다시 계산할 뿐 학생 기록을 다시 읽지 않습니다. 이 기능의 파일(교사 화면 `teacher/assessment`·`teacher/assessment-scale`·`teacher/assessment-excused`·`teacher-toolbar`, `assessment.ts`·`assessment-items.ts`·`xlsx.ts`·`progress.ts`, 서버 `teacherAssessment`·`saveAssessmentScale`·`saveExcusedAbsences`)은 로컬 선별 도구에 매핑이 없으므로, 바꿀 때는 [미분류 파일 절차](#미분류-파일-로컬-검사)로 `tests/assessment.test.ts`·`tests/curriculum.test.ts`·`teacher-assessment`·`curriculum`과 진행률 고리 검사(`student-progress`·`classroom-connected-ui`)를 고릅니다.
+
+#### 교사 화면
+- **교사 수업 미리보기 (`/teacher/preview/[id]`):** `LessonPreview`와 `usePreviewWork`는 실제 `LessonShell`(`preview` 속성)과 `LessonEditor`(`mode="preview"`)로 렌더링하며, 학생 학습 컬렉션 쓰기를 엄격히 차단하고 컴포넌트 메모리에서만 동작합니다.
 - **교사 제출 작품 열람 및 인라인 실행 (`SubmissionViewer` · `EntryProjectPreview`):** 화면·폭·`Escape` 순서는 [DESIGN §4.4](DESIGN.md#학생교사-대시보드)를 따르며, 파싱 실패 시에만 번호 목록으로 폴백합니다. E2E 검사에서는 iframe 언마운트 경합을 막기 위해 `무대 처음 위치로` 버튼이 활성화된 뒤 `Escape`를 입력합니다.
+
+#### 조회와 읽기 횟수
+- **조회 전용 서버 함수:** 읽기만 하는 요청은 `authorizedRead`(읽기 전용 트랜잭션)로 세션을 확인합니다. `authorized`의 읽기·쓰기 트랜잭션은 읽은 문서를 끝날 때까지 잠가, 교사의 반 전체 조회가 학생 저장을 기다리게 합니다. 읽기 전용 안에서 쓰면 오류가 나므로 쓰기가 있는 함수만 `authorized`를 씁니다.
 - **읽기 최적화·손들기 중지 검사:** `tests/help-paused.spec.ts`는 손들기 중지·교사 수동 조회를, `tests/read-polling.spec.ts`는 [PRD §5.1 학생 화면 갱신](PRD.md#51-학생-대시보드-및-이번-수업-전환)·[§5.5 손들기](PRD.md#설정과-손들기)·[§6.2 활동 기록](PRD.md#62-세션-및-다중-접속-제어)의 간격과 권한·느린 응답 경합(PC 시계가 어긋난 경우 포함)을 확인합니다. 간격을 바꾸면 PRD와 이 검사를 함께 고칩니다. 교사 화면의 `최근 4분 활동` 인원은 교사 PC 시계가 아니라 서버가 답한 조회 시각(`checkedAt`)에서 `src/lib/classroom/features.ts`의 `RECENT_ACTIVITY_MS`(활동 보고 간격 `SESSION_ACTIVITY_MS` + 1분)로 세므로 보고 간격을 바꾸면 함께 따라가고, 문구는 `tests/classroom-connected-ui.spec.ts`가 확인합니다.
 - **손들기 활성 모드 검사:** `help-requests`·`help-races`와 관련 UI 검사는 지우지 않고, 공유 설정(`src/lib/classroom/features.ts`의 `CLASSROOM_HELP_ENABLED`)이 false이면 명시적으로 건너뛰며 통과로 세지 않습니다. 재개할 때는 설정을 true로 바꾸고 다시 빌드해 이 검사를 실행합니다.
 - **읽기 횟수 표본:** `tests/read-usage.spec.ts`는 공개 수업 전부·학생 27명·담당 반 11개의 10분 가상 시간 요청 샘플이며 과금 실측이 아닙니다. 다른 Playwright 실행과 병렬로 돌릴 때는 `--output` 경로를 분리해야 합니다. 활동 갱신 응답은 계정 쓰기를 표본에서 빼려고 fixture로 두고 세션 비용은 별도 모형으로 계산합니다.
@@ -409,7 +418,7 @@ Firestore 컬렉션·필드와 서버가 쓰기 전에 하는 검사입니다. �
 | 반영 경로·검증 방법·명령 | 이 문서 §2~3 |
 | 제품 정책·사용 한도·권한, 학생이 보는 수업 구성·통과 기준 | [PRD](PRD.md) |
 | 엔트리 작업실·채점기·팔레트 구현과 내부 처리 한도 | [ENTRY](ENTRY.md) |
-| 그 밖의 구현(데이터 구조·복습 연구소·대시보드·시간표) | 이 문서 §4 |
+| 그 밖의 구현(데이터 구조·복습 연구소·학년도·수행평가·대시보드·시간표) | 이 문서 §4 |
 | 화면·토큰·접근성 | [DESIGN](DESIGN.md) |
 | 배포 게이트·운영 절차(명부·첫 수업 포함)·운영 환경 현황 | [FIREBASE_SETUP](FIREBASE_SETUP.md) |
 | 현재 진행·최근 반영·다음 작업·남은 한계 | [HANDOFF](HANDOFF.md) |
@@ -426,10 +435,10 @@ Firestore 컬렉션·필드와 서버가 쓰기 전에 하는 검사입니다. �
 ### 6.2 쓰기 규칙
 - **절차와 상태를 나눕니다.** 절차 문서에는 절차만 씁니다. "현재 ~되어 있다" 같은 상태 중 운영 설정 상태는 FIREBASE_SETUP 끝의 운영 환경 현황 표(마지막 확인일 포함)에만, 작업 진행 상태는 HANDOFF에만 씁니다. HANDOFF는 운영 상태를 되풀이하지 않고 링크와 사용자 할 일만 둡니다.
 - **HANDOFF는 짧게 유지합니다.**
-  - "최근 반영"에는 PR 경로 변경과 사용자에게 보이는 변경을 적습니다. 5개까지 두고, 항목마다 무엇·검증·한계를 2~3줄로 씁니다. 항목은 PR 번호(직접 push는 커밋 제목)로 식별하고, 전체 E2E를 돌렸는지 반드시 적습니다.
+  - "최근 반영"에는 PR 경로 변경과 사용자에게 보이는 변경을 적습니다. 5개까지 두고, 새로 적는 항목은 무엇·검증·한계를 세 문장, 약 300자 안으로 씁니다. 자세한 내용은 PR 설명에 둡니다. 항목은 PR 번호(직접 push는 커밋 제목)로 식별하고, 전체 E2E를 돌렸는지 반드시 적습니다.
   - 5개를 넘거나 아래 크기 한도에 걸리면 가장 오래된 항목을 지웁니다. 지우기 전에 아직 유효한 한계는 "남은 한계"로 옮깁니다. 원문은 Git과 PR에 남습니다.
   - HANDOFF 전체는 약 10KB 이내로 유지합니다. 12,000바이트(줄바꿈 LF 기준)를 넘거나 최근 반영이 5개를 넘으면 `node scripts/check-docs.mjs`가 실패합니다.
-- **PR 경로 작업은 같은 PR에서 문서를 정리합니다.** HANDOFF 최근 반영을 추가하고, 끝난 다음 작업·해소된 남은 한계를 지우고, 끝난 계획은 보관 스냅샷으로 옮깁니다. 이번에 바꾼 규칙·수치·파일 이름은 `git grep`으로 찾아 다른 문서의 사본을 고치거나 단일 위치 링크로 바꿉니다.
+- **PR 경로 작업은 같은 PR에서 문서를 정리합니다.** HANDOFF 최근 반영을 추가하고, 끝난 다음 작업·해소된 남은 한계를 지우고, 끝난 계획은 보관 스냅샷으로 옮깁니다. 이번에 바꾼 규칙·수치·파일 이름은 `git grep -n "<값>" -- . ':!archive' ':!docs/archive'`로 찾아(`git grep`은 `.ignore`를 따르지 않으므로 보관 원문을 직접 뺌) 다른 문서의 사본을 고치거나 단일 위치 링크로 바꿉니다.
 - **기록은 반영과 함께 씁니다.**
   - HANDOFF 기록은 반영하는 같은 PR·커밋 안에서, 병합 전에 알 수 있는 검증만으로 씁니다.
   - [공개 후 확인](FIREBASE_SETUP.md#ci와-운영-공개)에서 이상이 없으면 커밋하지 않고, 병합된 PR 설명 끝에 '공개 후 확인:' 한 줄(확인한 SHA와 범위)을 덧붙입니다.
