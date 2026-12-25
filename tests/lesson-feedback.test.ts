@@ -108,7 +108,7 @@ test("답하기 전 힌트는 계산·규칙을 그대로 주지 않고 볼 곳�
   expect(hint("cc0")).toBe("나머지는 나누고 ‘남는’ 수예요. 몫과 헷갈리지 않게 보세요.");
   expect(hint("cc2")).toBe("두 조건을 각각 참·거짓으로 바꾼 뒤, 개념 설명에서 ‘또는’이 언제 참인지 찾아보세요.");
   expect(hint("lc2")).toBe("한 바퀴를 다 돌면 모두 몇 도인지, 정육각형은 몇 번 꺾이는지 세어 보세요.");
-  expect(hint("lc4")).toBe("‘더하기’는 원래 값에 더해요. 실행할 때마다 클릭 수가 어떻게 바뀌는지 차례로 적어 보세요.");
+  expect(hint("lc4")).toBe("‘더하기’는 원래 값에 더해요. 클릭할 때마다 점수가 얼마가 되는지 차례로 적어 보세요.");
   expect(hint("order")).toBe("두 식에서 괄호가 있는 곳과 없는 곳을 비교하고, 먼저 계산할 부분에 표시해 보세요.");
   expect(hint("and")).toBe("두 조건을 하나씩 참·거짓으로 따진 뒤, 개념 ‘논리 연산자’에서 ‘그리고’가 언제 참인지 확인해 보세요.");
   expect(hint("pentagon")).toBe("다섯 번 꺾어서 처음 방향으로 돌아오려면 모두 몇 도를 돌아야 할까요?");
@@ -150,6 +150,15 @@ test("반복 lc2 예시와 그림은 개념 확인(정육각형)·퀴즈(정오�
   const lc2 = loopConcepts.find((c) => c.id === "lc2")!;
   expect(lc2.example).not.toMatch(/정육각형|정오각형/);
   expect(readFileSync("src/components/student/concept-visual.tsx", "utf8")).not.toMatch(/n=\{[56]\}/);
+});
+
+test("반복 개념 활동은 확인 문제·퀴즈의 답과 미션 조립을 미리 보여 주지 않고, 개념마다 활동이 있다", () => {
+  const source = readFileSync("src/components/student/loops-steps.tsx", "utf8").replace(/^\s*\/\/.*$/gm, "");
+  // 60°, the hexagon question's answer, appears only as the triangle's inner angle.
+  expect(source).not.toMatch(/정육각형|정오각형|육각형|오각형|72°|1234|비밀번호|금고|100만큼|5, 10|10만큼 더하기/);
+  expect(source).not.toMatch(/polygon\([456],/);
+  const steps = source.slice(source.indexOf("export const LOOP_STEPS"));
+  for (const c of loopConcepts) expect(steps).toMatch(new RegExp(`\\b${c.id}: \\[[A-Z]\\w+, `));
 });
 
 test("반복 lc1·lc3·lc4 그림은 미션 조립(정사각형 4번·100·90°, 금고 1234, 나무 5·10·15·20·25)을 그대로 보여 주지 않는다", () => {

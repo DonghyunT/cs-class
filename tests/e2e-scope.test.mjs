@@ -265,7 +265,7 @@ test("selectE2E maps concept pictures, Entry specs and logic-only tests", () => 
   const picture = selectE2E(["src/components/student/concept-visual.tsx", "public/concepts/loops-repeat-until.png", "tests/lesson-feedback.test.ts"]);
   assert.equal(picture.mode, "affected");
   assert.deepEqual(picture.lessonIds, ["brick-breaker", "conditionals", "functions", "hamster-board", "hamster-line", "hamster-pet", "hamster-robot", "loops"]);
-  assert.deepEqual(picture.testFiles, ["tests/brick-breaker.spec.ts", "tests/conditionals.spec.ts", "tests/functions.spec.ts", "tests/hamster-board.spec.ts", "tests/hamster-line.spec.ts", "tests/hamster-pet.spec.ts", "tests/hamster-robot.spec.ts", "tests/loops.spec.ts", "tests/teacher-lesson-preview.spec.ts"]);
+  assert.deepEqual(picture.testFiles, ["tests/brick-breaker.spec.ts", "tests/concept-steps.spec.ts", "tests/conditionals.spec.ts", "tests/functions.spec.ts", "tests/hamster-board.spec.ts", "tests/hamster-line.spec.ts", "tests/hamster-pet.spec.ts", "tests/hamster-robot.spec.ts", "tests/loops.spec.ts", "tests/teacher-lesson-preview.spec.ts"]);
   assert.deepEqual(matchLessons("src/lib/classroom/brick-breaker-data.ts"), ["brick-breaker"]);
   assert.deepEqual(matchLessons("public/concepts/brick-quiz-ball.png"), ["brick-breaker"]);
   // The manifest pins the Entry library version, and the answers file grades every Entry lesson's concept checks and quizzes.
@@ -280,6 +280,10 @@ test("selectE2E maps concept pictures, Entry specs and logic-only tests", () => 
   assert.deepEqual(matchLessons("src/components/student/function-concepts.tsx"), ["functions"]);
   assert.deepEqual(matchLessons("src/components/student/function-concepts.module.css"), ["functions"]);
   assert.deepEqual(matchLessons("tests/fixtures/entry-function-export.json"), ["functions"]);
+
+  // The step-by-step concept frame belongs to the loops lesson only.
+  for (const file of ["loops-steps.tsx", "concept-step-screen.tsx", "concept-steps.tsx", "concept-steps.module.css"]) assert.deepEqual(matchLessons(`src/components/student/${file}`), ["loops"], file);
+  assert.ok(selectE2E(["src/components/student/loops-steps.tsx"]).testFiles.includes("tests/concept-steps.spec.ts"));
 
   // A logic test alone selects no lesson, so it stays on the conservative full path.
   assert.equal(selectE2E(["tests/lesson-feedback.test.ts"]).mode, "full");

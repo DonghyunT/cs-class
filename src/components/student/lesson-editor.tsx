@@ -27,6 +27,7 @@ import { CompletionBanner, CompletionCelebration } from "./lesson-complete";
 import { badgeTitle, lessonBadgesFor, type BadgeId } from "@/lib/classroom/achievements";
 import { draftDifferences, STAGE_LABELS } from "./draft-differences";
 import { LessonConceptPanel } from "./lesson-concept-panel";
+import type { ConceptPlaces } from "./concept-steps";
 import { LessonQuizPanel } from "./lesson-quiz-panel";
 
 const stages = [{ id: "concept", label: STAGE_LABELS.concept, icon: BookOpen }, { id: "quiz", label: STAGE_LABELS.quiz, icon: CheckCircle2 }, { id: "practice", label: STAGE_LABELS.practice, icon: Layers3 }] as const;
@@ -71,6 +72,8 @@ export const LessonEditor = memo(function LessonEditor({ lesson, initial, contro
   const [switchingTo, setSwitchingTo] = useState<Stage | null>(null);
   const [focusRequest, setFocusRequest] = useState<{ id: string | readonly string[]; preventScroll?: boolean } | null>(null);
   const [conceptId, setConceptId] = useState(() => lesson.concepts.find((item) => !initial.conceptSolved.includes(item.id))?.id ?? lesson.concepts[0]?.id);
+  // Kept here so a look at the quiz does not send the student back to the first screen of a concept.
+  const [conceptPlaces, setConceptPlaces] = useState<ConceptPlaces>({});
   const displayedConcept = useRef(conceptId);
   useEffect(() => { displayedConcept.current = conceptId; }, [conceptId]);
   const [quizQuestionId, setQuizQuestionId] = useState(() => shownQuizIds(lesson, initial).find((id) => initial.quizRoundGraded ? !initial.quizFeedback[id]?.correct : !initial.draft.quizAnswers[id]) ?? shownQuizIds(lesson, initial)[0] ?? lesson.quiz[0]?.id);
@@ -190,7 +193,7 @@ export const LessonEditor = memo(function LessonEditor({ lesson, initial, contro
 
     {lesson.practice.type === "programming" && <ProgrammingLearningStage mode={mode} practiceFocused={practiceFocused} lesson={lesson} controller={controller} locked={locked} exportRef={entryExport} runAction={runAction} focus={(id) => setFocusRequest({ id })} next={(stage) => void switchStage(stage)} conceptId={conceptId} onConceptChange={setConceptId} workspaceWide={workspaceWide} onWorkspaceWideChange={onWorkspaceWideChange} saveLabel={saveLabel} onEditorReady={setNativeReady} onFunctionEditingChange={setFunctionEditing} />}
 
-    {!(lesson.practice.type === "programming" && hasCustomLearning(lesson)) && draft.stage === "concept" && <LessonConceptPanel lesson={lesson} controller={controller} mode={mode} locked={locked} actionLocked={actionLocked} runAction={runAction} switchStage={switchStage} conceptId={conceptId} experienceVersion={experienceVersion} onResetExperience={resetExperience} onSelectConcept={selectConcept} />}
+    {!(lesson.practice.type === "programming" && hasCustomLearning(lesson)) && draft.stage === "concept" && <LessonConceptPanel lesson={lesson} controller={controller} mode={mode} locked={locked} actionLocked={actionLocked} runAction={runAction} switchStage={switchStage} conceptId={conceptId} places={conceptPlaces} onPlaces={setConceptPlaces} experienceVersion={experienceVersion} onResetExperience={resetExperience} onSelectConcept={selectConcept} />}
 
     {draft.stage === "quiz" && <LessonQuizPanel lesson={lesson} controller={controller} mode={mode} locked={locked} actionLocked={actionLocked} runAction={runAction} switchStage={switchStage} quizQuestionId={quizQuestionId} moveQuestion={moveQuestion} />}
 

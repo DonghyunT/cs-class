@@ -3,7 +3,8 @@ import { REVIEW_ANSWERS } from "./review-answers";
 // The right answers of the regular lessons' concept checks and quizzes, and the feedback shown only after an answer.
 // Server code only: no page imports this file (tests/lesson-answers.test.ts), so the browser never downloads it.
 // Questions, options and before-answer hints stay in src/lib/classroom/*-data.ts. Keys are the question ids.
-type ConceptAnswer = { correct?: number; retry: string };
+// A right check shows the concept's own explanation unless the answer has one.
+type ConceptAnswer = { correct?: number; retry: string; explanation?: string };
 type QuizAnswer = { correct: number; explanation: string; why: Readonly<Record<string, string>> };
 export type LessonAnswers = { concepts: Readonly<Record<string, ConceptAnswer>>; quiz: Readonly<Record<string, QuizAnswer>> };
 // brick-breaker concept checks are assembled, so their answers are block orders in brick-assembly.ts.
@@ -47,11 +48,11 @@ export const LESSON_ANSWERS: Readonly<Record<string, LessonAnswers>> = {
       "lc1": { correct: 0, retry: "반복 안의 움직이기 블록은 모두 몇 번 실행되나요? 실행될 때마다 움직인 거리를 하나씩 더해 보세요." },
       "lc2": { correct: 0, retry: "정육각형을 한 바퀴 다 그리면 모두 몇 도를 돈 걸까요? 그만큼을 몇 번에 나누어 돌았는지 세어 보세요." },
       "lc3": { correct: 0, retry: "‘될 때까지 반복하기’는 조건이 참이 되면 멈춰요. (대답 = 1234)가 참이 되는 때는 어떤 값을 입력했을 때인가요?" },
-      "lc4": { correct: 0, retry: "처음 클릭 수는 0이에요. ‘1만큼 더하기’를 한 번 실행한 뒤의 값을 적고, 두 번째 실행 뒤에는 얼마가 되는지 이어서 적어 보세요." },
+      "lc4": { correct: 0, retry: "점수는 0에서 2씩 커져요. 클릭할 때마다 점수가 얼마가 되는지 이어서 적고, 고른 수를 지나가는지 건너뛰는지 확인해 보세요.", explanation: "점수는 0 → 2 → 4 → 6으로 늘어서 세 번째 클릭에 6이 돼요. 5와 7은 건너뛰어서 참이 되지 않아요." },
     },
     quiz: {
       "distance": { correct: 0, explanation: "안쪽 블록이 4번 실행되어 10 × 4 = 40만큼 움직여요.", why: { "1": "14는 4와 10을 더한 값이에요. ‘4번 반복하기’ 안의 블록은 한 번만 실행될까요? 실행될 때마다 움직인 거리를 모두 모아 보세요.", "2": "10은 안쪽 블록을 한 번 실행했을 때 움직인 거리예요. 반복이 끝날 때까지 안쪽 블록이 몇 번 실행되는지 세어 보세요." } },
-      "pentagon": { correct: 0, explanation: "360 ÷ 5 = 72°씩 회전해요. 108°는 정오각형의 안쪽 각이라 회전 각도와 달라요.", why: { "1": "108°는 정오각형 안쪽의 각이에요. 이동 방향을 돌리는 각은 바깥에서 꺾이는 각이라 안쪽 각과 달라요. 다섯 번 돌고 나면 처음 방향으로 돌아와야 한다는 점을 떠올려 보세요.", "2": "50°씩 5번 돌면 모두 250°라 처음 방향으로 돌아오지 못해요. 다섯 번 돌았을 때 모두 몇 도가 되어야 한 바퀴일까요?" } },
+      "pentagon": { correct: 0, explanation: "360 ÷ 5 = 72°씩 회전해요. 108°는 정오각형의 안쪽 각이라 회전 각도와 달라요.", why: { "1": "108°는 정오각형 안쪽의 각이에요. 이동 방향을 돌리는 각은 안쪽 각이 아니라 바깥에서 꺾이는 각이에요. 다섯 번 돌고 나면 처음 방향으로 돌아와야 한다는 점을 떠올려 보세요.", "2": "50°씩 5번 돌면 모두 250°라 처음 방향으로 돌아오지 못해요. 다섯 번 돌았을 때 모두 몇 도가 되어야 한 바퀴일까요?" } },
       "counter": { correct: 0, explanation: "0에서 시작해 2를 3번 더하므로 6이에요.", why: { "1": "3은 반복한 횟수예요. 안쪽 블록은 점수에 얼마씩 더하나요? 0에서 시작해 한 번씩 더한 값을 차례로 적어 보세요.", "2": "2는 한 번 더했을 때의 값이에요. 반복은 한 번으로 끝나지 않아요. 반복할 때마다 값이 어떻게 바뀌는지 차례로 적어 보세요." } },
       "until": { correct: 0, explanation: "1111을 넣으면 조건이 거짓이라 다시 묻고, 1234를 넣으면 조건이 참이 되어 반복이 끝나요. 그래서 2번 물어요.", why: { "1": "1111을 넣었을 때 (대답 = 1234)는 참인가요, 거짓인가요? 거짓이면 반복이 끝나지 않고 다시 물어요. 입력할 때마다 조건을 차례로 확인해 보세요.", "2": "1234를 넣은 순간 조건 (대답 = 1234)가 참이 돼요. 조건이 참이 된 뒤에도 반복이 계속될지 확인해 보세요." } },
       "nested": { correct: 0, explanation: "안쪽에서 3번씩, 바깥에서 2번 반복하므로 3 × 2 = 6번 찍혀요.", why: { "1": "5는 2와 3을 더한 값이에요. 바깥 반복이 한 번 돌 때 안쪽 ‘3번 반복하기’는 처음부터 끝까지 다 돌아요. 바깥 반복이 두 번 도는 동안 도장이 몇 번 찍히는지 세어 보세요.", "2": "3은 안쪽 반복이 한 번 다 돌았을 때의 횟수예요. 바깥 반복은 안쪽 반복을 몇 번 다시 시작하게 하나요?" } },

@@ -153,7 +153,7 @@ export function applyAction(work: Work, action: WorkAction, lesson: Lesson): Wor
     const retry = solution.conceptRetry?.[concept.id] ?? concept.question.hint, expected = assembledIds(solution.conceptAnswers[concept.id]);
     // Naming the first wrong slot keeps a student from being stuck without giving the block away.
     const wrongSlot = concept.question.assemble && !correct ? assembledIds(answer).findIndex((id, i) => id !== expected[i]) : -1;
-    next.conceptFeedback[concept.id] = { correct, message: correct ? concept.explanation : wrongSlot >= 0 ? `${wrongSlot + 1}번 칸부터 다시 볼까요? ${retry}` : retry };
+    next.conceptFeedback[concept.id] = { correct, message: correct ? solution.conceptRight?.[concept.id] ?? concept.explanation : wrongSlot >= 0 ? `${wrongSlot + 1}번 칸부터 다시 볼까요? ${retry}` : retry };
     if (correct && !next.conceptSolved.includes(concept.id)) next.conceptSolved.push(concept.id);
   } else if (action.type === "grade-quiz") {
     requireCondition(!next.quizRoundGraded, 409, "ROUND_GRADED", "이미 확인한 풀이예요. 틀린 문제 다시 풀기를 선택해 주세요.");

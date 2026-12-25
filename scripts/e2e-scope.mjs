@@ -243,12 +243,15 @@ export const LESSON_MAPPINGS = {
     patterns: [
       ...ENTRY_SHARED,
       /^src\/lib\/classroom\/loops-(?:lesson|data)\.ts$/,
-      /^tests\/loops\.spec\.ts$/,
+      // The step-by-step concept frame; only this lesson has its screens so far.
+      /^src\/components\/student\/(?:loops-steps\.tsx|concept-step-screen\.tsx|concept-steps(?:\.tsx|\.module\.css))$/,
+      /^tests\/(?:loops|concept-steps)\.spec\.ts$/,
       CONCEPT_VISUAL,
       /^public\/concepts\/loops-[\w-]+\.png$/
     ],
     tests: [
       "tests/loops.spec.ts",
+      "tests/concept-steps.spec.ts",
       "tests/teacher-lesson-preview.spec.ts"
     ]
   },

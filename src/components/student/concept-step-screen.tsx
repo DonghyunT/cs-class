@@ -1,0 +1,96 @@
+"use client";
+
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { ArrowLeft, ArrowRight, Check, Minus, Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import styles from "./concept-steps.module.css";
+
+// One screen of the step-by-step concept frame (concept-steps.tsx): a title, one activity, and a bar with the result and the way on.
+
+export type StepNote = { tone: "idle" | "try" | "good"; text: string };
+export type StepFrame = {
+  titleId: string;
+  /** The next screen is open: this activity was finished, or the student or teacher may skip it. */
+  open: boolean;
+  /** Opens the next screen; the activity calls it when the student has done what the screen asks. */
+  pass: () => void;
+  previous?: { label: string; onClick: () => void };
+  onNext: () => void;
+  locked: boolean;
+};
+export const StepContext = createContext<StepFrame | null>(null);
+export function useStep() {
+  const frame = useContext(StepContext);
+  if (!frame) throw new Error("StepContext is missing");
+  return frame;
+}
+
+export function StepScreen({ title, lead, note, run, children }: {
+  title: string; lead: string; note: StepNote;
+  /** The button that tries the student's choice. Leave it out once there is nothing left to try. */
+  run?: { label: string; disabled?: boolean; onClick: () => void };
+  children: ReactNode;
+}) {
+  const { titleId, open, previous, onNext, locked } = useStep();
+  const root = useRef<HTMLDivElement>(null), next = useRef<HTMLButtonElement>(null), wasOpen = useRef(open);
+  // Focus moves to the next button only if it was lost or is still on this screen, and never off a slider in use.
+  useEffect(() => {
+    const active = document.activeElement;
+    if (open && !wasOpen.current && (!active || active === document.body || root.current?.contains(active) && !active.matches("input"))) next.current?.focus({ preventScroll: true });
+    wasOpen.current = open;
+  }, [open]);
+  return <div ref={root} className={styles.screen}>
+    <header className={styles.heading}><h3 id={titleId} tabIndex={-1}>{title}</h3><p>{lead}</p></header>
+    <div className={styles.activity}>{children}</div>
+    <div className={styles.bar} data-tone={note.tone}>
+      {previous && <Button variant="ghost" disabled={locked} onClick={previous.onClick}><ArrowLeft size={16} aria-hidden="true" />{previous.label}</Button>}
+      <p role="status">{note.tone === "good" && <Check size={18} aria-hidden="true" />}<span>{note.text}</span></p>
+      <div className={styles.barActions}>
+        {run && <Button disabled={run.disabled} onClick={run.onClick}>{run.label}</Button>}
+        {(open || !run) && <Button ref={next} variant={run ? "outline" : "default"} disabled={!open || locked} onClick={onNext}>다음<ArrowRight size={16} aria-hidden="true" /></Button>}
+      </div>
+    </div>
+  </div>;
+}
+
+// Plays from 0 to `total` steps in `ms`; `t` keeps the last position so the finished picture stays.
+export function useRun() {
+  const [t, setT] = useState(0), [running, setRunning] = useState(false), frame = useRef(0);
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+  function reset() { cancelAnimationFrame(frame.current); setRunning(false); setT(0); }
+  function run(total: number, ms: number, onEnd: () => void) {
+    cancelAnimationFrame(frame.current);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { setT(total); onEnd(); return; }
+    const started = performance.now();
+    setT(0); setRunning(true);
+    const tick = (now: number) => {
+      const part = Math.min(1, Math.max(0, (now - started) / ms));
+      setT(total * part);
+      if (part < 1) { frame.current = requestAnimationFrame(tick); return; }
+      setRunning(false); onEnd();
+    };
+    frame.current = requestAnimationFrame(tick);
+  }
+  return { t, running, run, reset };
+}
+
+// Entry-looking blocks, in darker shades of Entry's category colours so white text stays readable. `on` marks the one running now.
+export type BlockKind = "event" | "flow" | "moving" | "looks" | "brush" | "variable" | "ask";
+export const StepBlock = ({ kind, on, children }: { kind: BlockKind; on?: boolean; children: ReactNode }) => <div className={styles.block} data-kind={kind} data-on={on ? "" : undefined}>{children}</div>;
+export const StepLoop = ({ head, on, children }: { head: ReactNode; on?: boolean; children: ReactNode }) => <div className={styles.loop} data-on={on ? "" : undefined}><div className={styles.loopHead}>{head}</div><div className={styles.loopBody}>{children}</div></div>;
+export const StepValue = ({ children }: { children: ReactNode }) => <b className={styles.value}>{children}</b>;
+
+export function Stepper({ label, value, min, max, unit = "", disabled, onChange }: { label: string; value: number; min: number; max: number; unit?: string; disabled?: boolean; onChange: (value: number) => void }) {
+  return <div className={styles.stepper} role="group" aria-label={label}><span>{label}</span>
+    <button type="button" aria-label={`${label} 줄이기`} disabled={disabled || value <= min} onClick={() => onChange(value - 1)}><Minus size={18} aria-hidden="true" /></button>
+    <output aria-live="polite">{value}{unit}</output>
+    <button type="button" aria-label={`${label} 늘리기`} disabled={disabled || value >= max} onClick={() => onChange(value + 1)}><Plus size={18} aria-hidden="true" /></button>
+  </div>;
+}
+
+/** Choices that look like cards; the chosen one is pressed. */
+export function StepChoices<T extends string | number>({ label, items, value, disabled, onChange }: { label: string; items: readonly { id: T; label: string; picture?: string }[]; value: T | null; disabled?: boolean; onChange: (id: T) => void }) {
+  return <div className={styles.choices} role="group" aria-label={label} data-pictures={items.some((item) => item.picture) ? "" : undefined}>{items.map((item) => <button key={item.id} type="button" aria-pressed={value === item.id} disabled={disabled} onClick={() => onChange(item.id)}>
+    {item.picture && <svg viewBox="0 0 100 80" aria-hidden="true"><path d={item.picture} fill="none" stroke="#202b3a" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" /></svg>}<span>{item.label}</span>
+  </button>)}</div>;
+}

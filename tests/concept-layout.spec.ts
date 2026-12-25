@@ -30,7 +30,8 @@ test("모든 수업 개념은 같은 목록·본문 배치로 읽고 좁은 창�
   test.setTimeout(120_000);
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
-  for (const lesson of withConcepts) {
+  // The loops lesson has the step-by-step frame, which concept-steps.spec.ts checks at the same widths.
+  for (const lesson of withConcepts.filter(item => item.id !== "loops")) {
     await enter(page, lesson.id);
     const nav = page.getByRole("navigation", { name: "개념 목록" });
     // Only the first programming lesson has its own concept screen; later ones use the shared panel.
