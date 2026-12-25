@@ -90,11 +90,13 @@ export function answerFits(question: Question | undefined, answer: string): bool
 export function dropStaleAnswers<T extends Pick<Work, "draft" | "quizRoundIds" | "quizRoundGraded" | "quizSolved">>(lesson: Lesson, work: T): T {
   const current = (answers: Record<string, string>, questions: Question[]) => Object.fromEntries(Object.entries(answers).filter(([id, answer]) => answerFits(questions.find((question) => question.id === id), answer)));
   const round = work.quizRoundIds.filter((id) => lesson.quiz.some((question) => question.id === id));
+  // A round left with no question shows nothing to answer, so it reopens ungraded with what is still unsolved.
+  const unsolved = round.length ? [] : lesson.quiz.map((question) => question.id).filter((id) => !work.quizSolved.includes(id));
   return {
     ...work,
     draft: { ...work.draft, stage: stageIn(lesson, work.draft.stage), conceptAnswers: current(work.draft.conceptAnswers, lesson.concepts.map((concept) => concept.question)), quizAnswers: current(work.draft.quizAnswers, lesson.quiz) },
-    // An ungraded round left with no question could never be graded, so it reopens with what is still unsolved.
-    quizRoundIds: round.length || work.quizRoundGraded ? round : lesson.quiz.map((question) => question.id).filter((id) => !work.quizSolved.includes(id)),
+    quizRoundIds: round.length ? round : unsolved,
+    quizRoundGraded: work.quizRoundGraded && !unsolved.length,
   };
 }
 export function practiceMatches(draft: WorkDraft, saved: Pick<ValidationResult, "order" | "entryProject" | "reviewProject"> | null | undefined): boolean {

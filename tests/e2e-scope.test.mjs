@@ -145,9 +145,10 @@ test("selectE2E classifies documentation-only changes as docs", () => {
 
 test("files only the review lessons share select each review lesson that uses them", () => {
   const all = ["review-abstraction", "review-flowchart", "review-sandwich"];
-  for (const name of ["shared.tsx", "concepts.tsx", "concepts.module.css"]) {
+  for (const name of ["shared.tsx", "concepts.tsx", "concepts.module.css", "quiz-visuals.tsx"]) {
     assert.deepEqual(matchLessons(`src/components/student/review/${name}`).sort(), all, name);
   }
+  for (const file of ["src/lib/classroom/review/lessons-data.ts", "src/lib/server/review-answers.ts"]) assert.deepEqual(matchLessons(file).sort(), all, file);
   assert.deepEqual(matchLessons("src/components/student/review/studio.module.css").sort(), ["review-abstraction", "review-sandwich"]);
   // The lesson editor uses this one for every lesson, so it keeps the full/smoke fallback.
   assert.deepEqual(matchLessons("src/components/student/review/review.module.css"), []);

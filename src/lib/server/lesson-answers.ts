@@ -1,10 +1,14 @@
+import { REVIEW_ANSWERS } from "./review-answers";
+
 // The right answers of the regular lessons' concept checks and quizzes, and the feedback shown only after an answer.
 // Server code only: no page imports this file (tests/lesson-answers.test.ts), so the browser never downloads it.
 // Questions, options and before-answer hints stay in src/lib/classroom/*-data.ts. Keys are the question ids.
 type ConceptAnswer = { correct?: number; retry: string };
 type QuizAnswer = { correct: number; explanation: string; why: Readonly<Record<string, string>> };
+export type LessonAnswers = { concepts: Readonly<Record<string, ConceptAnswer>>; quiz: Readonly<Record<string, QuizAnswer>> };
 // brick-breaker concept checks are assembled, so their answers are block orders in brick-assembly.ts.
-export const LESSON_ANSWERS: Readonly<Record<string, { concepts: Readonly<Record<string, ConceptAnswer>>; quiz: Readonly<Record<string, QuizAnswer>> }>> = {
+// The three algorithm lessons keep theirs in review-answers.ts.
+export const LESSON_ANSWERS: Readonly<Record<string, LessonAnswers>> = {
   "programming-13": {
     concepts: {
       "pc0": { correct: 0, retry: "실험에서 블록과 텍스트를 바꿔 가며 실행해 보세요. 두 방법의 결과가 같다면, 두 코드가 함께 하고 있는 일은 무엇일까요?" },
@@ -223,4 +227,5 @@ export const LESSON_ANSWERS: Readonly<Record<string, { concepts: Readonly<Record
     } },
     },
   },
+  ...REVIEW_ANSWERS,
 };

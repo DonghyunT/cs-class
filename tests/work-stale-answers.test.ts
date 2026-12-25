@@ -18,11 +18,15 @@ test("수업에서 없어진 문항·보기의 답과 풀이 회차는 저장본
   expect(current.quizRoundIds).toEqual([firstQuiz.id, secondQuiz.id]);
 });
 
-test("회차의 문항이 모두 없어지면 아직 못 푼 문항으로 회차를 다시 열고, 확인을 마친 회차는 비워 둔다", () => {
+test("회차의 문항이 모두 없어지면 아직 못 푼 문항으로 회차를 다시 열고, 확인을 마친 회차도 풀 수 있게 연다", () => {
   const work = { ...emptyWork(loops), quizRoundIds: ["gone"], quizSolved: [firstQuiz.id] };
-  expect(dropStaleAnswers(loops, work).quizRoundIds).toEqual(loops.quiz.slice(1).map((question) => question.id));
-  // After grading, 틀린 문제 다시 풀기 builds the next round from the lesson itself.
-  expect(dropStaleAnswers(loops, { ...work, quizRoundGraded: true }).quizRoundIds).toEqual([]);
+  const unsolved = loops.quiz.slice(1).map((question) => question.id);
+  expect(dropStaleAnswers(loops, work).quizRoundIds).toEqual(unsolved);
+  // The new questions have no result yet, so a graded round would show an empty screen.
+  expect(dropStaleAnswers(loops, { ...work, quizRoundGraded: true })).toMatchObject({ quizRoundIds: unsolved, quizRoundGraded: false });
+  // Nothing is left to solve: the finished round stays graded.
+  const solved = { ...work, quizRoundGraded: true, quizSolved: loops.quiz.map((question) => question.id) };
+  expect(dropStaleAnswers(loops, solved)).toMatchObject({ quizRoundIds: [], quizRoundGraded: true });
 });
 
 test("조립형 답에 없어진 블록이 있으면 그 답을 버린다", () => {
