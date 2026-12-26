@@ -235,7 +235,14 @@ test("반복 수업 무대 초기화: 옮긴 오브젝트가 모두 미션의 �
   // The soil behind everything is easy to grab by mistake.
   await dragObject(page, "soil", -30, 50); expect((await picturesOf(page)).soil).not.toEqual(seen.soil);
   const moved = await placesOf(page); expect(moved.can).not.toEqual(start.can); expect(moved.soil).not.toEqual(start.soil);
+  // On a short window the words must show with the button, and must not push the workspace down.
+  const size = page.viewportSize()!; await page.setViewportSize({ width: 1366, height: 620 });
+  await entryReset(page).evaluate((button) => button.scrollIntoView({ block: "start", behavior: "instant" }));
+  const gap = async () => (await page.locator("iframe").boundingBox())!.y - (await entryReset(page).boundingBox())!.y, before = await gap();
   await entryReset(page).click(); await said("무대를 처음 위치로 돌렸어요. 되돌리려면 Ctrl+Z를 누르세요.");
+  await expect(entryReset(page)).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("status").filter({ hasText: "되돌리려면 Ctrl+Z를 누르세요." })).toBeInViewport({ ratio: 1 });
+  expect(await gap()).toBe(before); await page.setViewportSize(size);
   expect(await placesOf(page)).toEqual(start); expect(await picturesOf(page)).toEqual(seen);
   await page.keyboard.press("Control+z"); await expect.poll(() => placesOf(page)).toEqual(moved);
   await page.keyboard.press("Control+Shift+z"); await expect.poll(() => placesOf(page)).toEqual(start); expect(await picturesOf(page)).toEqual(seen);

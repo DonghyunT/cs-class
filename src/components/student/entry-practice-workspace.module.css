@@ -3,6 +3,8 @@
 .workspace :global([data-slot="button"]){min-height:44px;height:auto;font-size:16px;line-height:1.5;white-space:normal}
 .toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 16px;border-bottom:1px solid #e3e8ef}.toolbar>div{display:flex;gap:8px;flex-wrap:wrap}
 .toolbar>strong{font-size:18px;flex-shrink:0}
+/* Beside the reset button; two lines fit in the button's height, so the workspace below does not move. */
+.resetNote{flex:1;min-width:0;margin:0;font-size:15px;font-weight:600;line-height:1.45;text-align:right;color:#2e5fab;word-break:keep-all;overflow-wrap:anywhere}
 .toolbar>strong:focus-visible{outline:3px solid #376fc8;outline-offset:3px}
 .workspace .toolbar .auxControl:global([data-slot="button"]){min-height:44px;min-width:44px;font-size:14px;padding:8px 10px;border-radius:10px;color:#526173}
 .help{font-size:14px;line-height:1.7;color:#526173;margin:0;padding:0 16px;border-top:1px solid #e3e8ef;background:#f6f8fb}.help summary{min-height:44px;align-content:center;cursor:pointer}.help p{margin:0;padding-block:0 12px;font-size:16px}
@@ -18,7 +20,7 @@
 .criteria{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:8px;font-size:16px;line-height:1.7}.criteria li{display:flex;align-items:start;gap:8px}.criteria svg{flex-shrink:0;color:#376fc8;margin-top:5px}
 .actions{display:flex;flex-direction:column;align-items:stretch;gap:12px}.actions p{margin:0}
 .keyPad{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:14px}
-@media(max-width:700px){.toolbar{align-items:start;flex-direction:column;padding:12px 16px}.result,.error{padding:12px 16px}.validation{grid-template-columns:1fr;gap:18px}.frame{height:620px}}
+@media(max-width:700px){.toolbar{align-items:start;flex-direction:column;padding:12px 16px}.resetNote{flex:none;order:1;text-align:left}.resetNote:empty{margin-top:-12px}.result,.error{padding:12px 16px}.validation{grid-template-columns:1fr;gap:18px}.frame{height:620px}}
 @media(max-width:600px){.result,.error,.validation p{font-size:16px}.validation h3{font-size:20px}}
 .spriteDialog{max-width:min(560px,calc(100vw - 32px))}
 .spriteList{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
