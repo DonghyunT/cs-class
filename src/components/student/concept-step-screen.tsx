@@ -33,10 +33,13 @@ export function useStep() {
   return frame;
 }
 
-export function StepScreen({ title, lead, note, run, children }: {
+const off = (element: Element) => element.matches(":disabled, [aria-disabled='true']");
+export function StepScreen({ title, lead, note, run, waiting, children }: {
   title: string; lead: string; note: StepNote;
   /** The button that tries the student's choice. Leave it out once there is nothing left to try. */
   run?: { label: string; disabled?: boolean; onClick: () => void };
+  /** A choice without a run button is still playing, so its controls come back in a moment. */
+  waiting?: boolean;
   children: ReactNode;
 }) {
   const { titleId, open, previous, onNext, locked } = useStep();
@@ -52,10 +55,10 @@ export function StepScreen({ title, lead, note, run, children }: {
   const pressed = useRef<HTMLElement | null>(null), retry = useRef<HTMLButtonElement>(null), hasRun = !!run, canRun = !!run && !run.disabled, finished = note.tone === "good";
   useEffect(() => {
     const last = pressed.current, active = document.activeElement;
-    if (!last || active && active !== document.body && !(active === last && last.matches(":disabled"))) return;
-    const target = last.isConnected && !last.matches(":disabled") ? last : canRun ? retry.current : hasRun ? null : finished && open ? next.current : finished ? null : document.getElementById(titleId);
+    if (!last || active && active !== document.body && !(active === last && off(last))) return;
+    const target = last.isConnected && !off(last) ? last : canRun ? retry.current : finished && open ? next.current : finished !== hasRun || waiting ? null : document.getElementById(titleId);
     target?.focus({ preventScroll: true });
-  }, [note.text, hasRun, canRun, finished, open, titleId]);
+  }, [note.text, hasRun, canRun, waiting, finished, open, titleId]);
   return <div ref={root} className={styles.screen} onFocusCapture={(event) => { pressed.current = event.target as HTMLElement; }}>
     <header className={styles.heading}><h3 id={titleId} tabIndex={-1}>{title}</h3><p>{lead}</p></header>
     <div className={styles.activity}>{children}</div>

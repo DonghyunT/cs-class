@@ -9,7 +9,7 @@ import styles from "./concept-steps.module.css";
 import own from "./hamster-steps.module.css";
 
 // Activities of the board lesson, played as a board game with the robot as the piece.
-// They never use a mission's start and goal, or the case a check question or the quiz asks about. What each one teaches is in PRD §4.1.6.
+// They never use a mission's start and goal, or the case a check question or the quiz asks about. What each one teaches is in PRD §4.1.7.
 
 type Move = "go" | "left" | "right";
 type Place = { at: string; facing: number };
@@ -118,7 +118,7 @@ function TwoWays() {
 // ---- 3. 돌기 ----
 
 const FACES: { from: number; to: number; only?: Move; text: string; yes: string; no: string }[] = [
-  { from: 0, to: 3, only: "right", text: "‘오른쪽으로 돌기’만 눌러서 왼쪽을 보게 해요.", yes: "오른쪽으로 세 번 돌면 왼쪽으로 한 번 돈 것과 같아요. 자리는 그대로예요.", no: "" },
+  { from: 3, to: 2, only: "right", text: "‘오른쪽으로 돌기’만 눌러서 아래쪽을 보게 해요.", yes: "오른쪽으로 세 번 돌면 왼쪽으로 한 번 돈 것과 같아요. 자리는 그대로예요.", no: "" },
   { from: 2, to: 1, text: "딱 한 번만 돌아서 오른쪽을 보게 해요.", yes: "맞아요! 아래를 보는 햄스터의 왼쪽은 우리가 볼 때 오른쪽이에요.", no: "왼쪽을 보게 됐어요. 내가 햄스터처럼 아래를 보고 섰다고 생각해 보세요." },
   { from: 3, to: 0, text: "딱 한 번만 돌아서 위를 보게 해요.", yes: "맞아요! 돌기는 언제나 햄스터가 보는 쪽을 기준으로 생각해요.", no: "아래를 보게 됐어요. 내가 햄스터처럼 왼쪽을 보고 섰다고 생각해 보세요." },
 ];
@@ -218,9 +218,9 @@ function HuntTheBug() {
     setLine(line + 1); setNote(idle(SAID[line]));
   }
   function accuse(i: number) {
-    if (i === BUG && line > BUG) { setCaught(true); setLine(BUG); return setNote(good("찾았어요! 깃발은 왼쪽인데 오른쪽으로 돌았어요. 이 줄을 무엇으로 바꿀까요?")); }
+    if (i === BUG && line > BUG) { setCaught(true); setLine(BUG); return setNote(idle("찾았어요! 깃발은 왼쪽인데 오른쪽으로 돌았어요. 이 줄을 무엇으로 바꿀까요?")); }
     if (i >= line) return setNote(again(i === 4 && line === 4 ? "5번 줄은 말판 밖으로 나가려는 줄이에요. 하지만 그 전에 이미 엉뚱한 쪽을 보고 있었어요." : `${i + 1}번 줄은 아직 실행하지 않았어요. ‘한 줄 실행’으로 어디서 어긋나는지 먼저 보세요.`));
-    setNote(again(i < BUG ? `${i + 1}번 줄까지는 깃발 쪽으로 잘 가고 있어요. 한 줄 더 실행해 보세요.` : `${i + 1}번 줄은 보는 쪽으로 한 칸 갔을 뿐이에요. 그 전에 이미 엉뚱한 쪽을 보고 있었어요.`));
+    setNote(again(i < BUG ? `${i + 1}번 줄까지는 깃발 쪽으로 잘 갔어요. ${line > BUG ? "그 아래 줄을 살펴보세요." : "한 줄 더 실행해 보세요."}` : `${i + 1}번 줄은 보는 쪽으로 한 칸 갔을 뿐이에요. 그 전에 이미 엉뚱한 쪽을 보고 있었어요.`));
   }
   function repair(move: Move) {
     setFix(move); reset(); setNote(idle("고친 코드를 처음부터 실행하고 있어요."));

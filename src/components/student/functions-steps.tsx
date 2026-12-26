@@ -7,13 +7,14 @@ import styles from "./concept-steps.module.css";
 import own from "./functions-steps.module.css";
 
 // Activities of the functions lesson, in a rhythm room: a function is a beat with a name.
-// They never use what a mission, a check question or the quiz asks about (calling 쿵·쿵·짝 twice, a triangle, windows, petals, a pentagon or a hexagon). See PRD §4.1.3.
+// They never use what a mission, a check question or the quiz asks about (calling 쿵·쿵·짝 twice, a triangle, windows, petals, a pentagon or a hexagon). See PRD §4.1.4.
 
 type Beat = "쿵" | "짝" | "야!";
 let soundOn = false, audio: AudioContext | undefined;
 /** A drum, a clap or a shout, made on the spot; silent until the student turns the sound on. */
 function drum(beat: string) {
   if (!soundOn) return;
+  if (beat === "비트") { drum("쿵"); setTimeout(() => drum("짝"), 130); return; }
   audio ??= new AudioContext();
   const now = audio.currentTime, gain = audio.createGain();
   gain.gain.setValueAtTime(beat === "쿵" ? .7 : .25, now); gain.gain.exponentialRampToValueAtTime(.001, now + .2); gain.connect(audio.destination);
@@ -114,15 +115,15 @@ function DefineThenCall() {
     setNote(idle("시작하기 아래의 ‘비트’가 정의를 불렀어요."));
     perform(body, () => { setDone(true); setNote(good(`‘비트’를 부르자 정의 안의 ${body.join("·")}이 울렸어요. 만드는 것은 정의, 부르는 것은 호출이에요.`)); pass(); });
   }
-  const add = (beat: Beat) => { setBody([...body, beat]); drum(beat); setNote(idle(body.length ? "더 담아도 되고, ‘저장하기’를 눌러도 돼요." : "좋아요. 하나 더 담아 보세요.")); };
+  const add = (beat: Beat) => { if (body.length > 3) return setNote(idle("네 개까지 담을 수 있어요. ‘저장하기’를 눌러 보세요.")); setBody([...body, beat]); drum(beat); setNote(idle(body.length === 3 ? "네 개를 다 담았어요. ‘저장하기’를 눌러 보세요." : body.length ? "더 담아도 되고, ‘저장하기’를 눌러도 돼요." : "좋아요. 하나 더 담아 보세요.")); };
   const goals: [string, boolean][] = [["함수 만들기", saved], ["정의만 두고 시작하기", alone], ["불러서 시작하기", done]];
-  return <StepScreen title="함수를 만들어 무대에서 울려 보세요" lead="왼쪽에서 만들고, 오른쪽에서 시작해요. 세 가지를 차례로 해내요." note={note} run={done ? undefined : { label: "시작하기", disabled: !saved || running, onClick: start }}>
+  return <StepScreen title="함수를 만들어 무대에서 울려 보세요" lead="함수를 만들고 저장한 다음, 불러서 울려요. 세 가지를 차례로 해내요." note={note} run={done ? undefined : { label: "시작하기", disabled: !saved || running, onClick: start }}>
     <div className={styles.wide}>
       <ul className={styles.goals}>{goals.map(([goal, ok]) => <li key={goal} data-done={ok ? "" : undefined}>{goal}</li>)}</ul>
       <div className={styles.split}>
         <div className={styles.pane}>
           <Def>{body.length ? body.map((beat, i) => <Say key={i} beat={beat} on={now === i} />) : <div className={styles.blank}>여기에 블록을 담아요</div>}</Def>
-          {!saved && <div className={own.row}>{(["쿵", "짝"] as const).map((beat) => <button key={beat} type="button" className={styles.plain} disabled={body.length > 3} onClick={() => add(beat)}>‘{beat}’ 말하기 담기</button>)}
+          {!saved && <div className={own.row}>{(["쿵", "짝"] as const).map((beat) => <button key={beat} type="button" className={styles.plain} onClick={() => add(beat)}>‘{beat}’ 말하기 담기</button>)}
             <button type="button" className={styles.plain} disabled={body.length < 2} onClick={() => { setSaved(true); setNote(idle("함수가 생겼어요! 아직 부르지 않은 채로 ‘시작하기’를 눌러 보세요. 소리가 날까요?")); }}>저장하기</button></div>}
         </div>
         <div className={styles.pane}>
@@ -195,7 +196,7 @@ function EditOnce() {
         <div className={own.lane}><strong>‘비트’의 정의</strong><div className={own.beats}>{beat.map((item, i) => <button key={i} type="button" className={own.beat} data-beat={item} disabled={running || done} aria-label={`정의의 ${i + 1}번째 박자 ${item}, 눌러서 바꾸기`} onClick={() => { setBeat(beat.map((old, j) => j === i ? flip(old) : old)); drum(flip(item)); setNote(idle("정의를 고쳤어요. 다시 연주해야 세 절에 나타나요.")); }}>{item}</button>)}</div></div>
         <SoundButton />
       </div>
-      <div className={styles.pane}>{VERSES.map((verse, v) => <button key={verse} type="button" className={own.verse} disabled={running || done} aria-label={`${verse}: 비트 부르기`} onClick={() => setNote(again(`${verse}에는 ‘비트’를 부르는 블록만 있어요. 무엇을 칠지는 정의에 적혀 있어요.`))}><strong>{verse} · ‘비트’ 부르기</strong><Beats beats={heard} name={`${verse} 연주`} now={now - v * 4} off={!running && !same(heard, beat)} /></button>)}</div>
+      <div className={styles.pane}>{VERSES.map((verse, v) => <button key={verse} type="button" className={own.verse} disabled={running || done} aria-label={`${verse}: 비트 부르기. 지금 연주 ${heard.join(" ")}`} onClick={() => setNote(again(`${verse}에는 ‘비트’를 부르는 블록만 있어요. 무엇을 칠지는 정의에 적혀 있어요.`))}><strong>{verse} · ‘비트’ 부르기</strong><Beats beats={heard} name={`${verse} 연주`} now={now - v * 4} off={!running && !same(heard, beat)} /></button>)}</div>
     </div>
   </StepScreen>;
 }
@@ -217,8 +218,8 @@ function CatchTheBug() {
     });
   }
   function find(i: number) {
-    if (heard![i] === plan[i]) return setNote(again(`${i + 1}번째는 두 악보가 모두 ‘${plan[i]}’로 같아요. 위아래가 다른 곳을 찾아보세요.`));
-    setPhase("fix"); setNote(idle("찾았어요! 두 비트 모두 같은 자리가 틀렸어요. 원인이 되는 블록을 왼쪽 정의에서 눌러 고쳐 보세요."));
+    if (heard![i] === plan[i]) return setNote(again(`${i + 1}번째는 두 악보가 모두 ‘${plan[i]}’${plan[i] === "야!" ? "로" : "으로"} 같아요. 위아래가 다른 곳을 찾아보세요.`));
+    setPhase("fix"); setNote(idle("찾았어요! 두 비트 모두 같은 자리가 틀렸어요. 원인이 되는 블록을 함수 정의에서 눌러 고쳐 보세요."));
   }
   function fix(i: number) {
     if (i !== BUG) return setNote(again(`정의의 ${i + 1}번째 박자는 계획과 같아요. 틀린 박자는 비트의 몇 번째였나요?`));
@@ -232,7 +233,7 @@ function CatchTheBug() {
         <div className={styles.pane}><Def>{beat.map((item, i) => <button key={i} type="button" className={`${styles.block} ${own.inner}`} data-kind="looks" disabled={phase !== "fix"} aria-label={`정의의 ${i + 1}번째 ‘${item}’ 말하기 고치기`} onClick={() => fix(i)}>‘{item}’ 말하기</button>)}</Def><SoundButton /></div>
         <div className={styles.pane}>
           <div className={own.lane} data-plain=""><strong>계획한 악보</strong><Beats beats={plan} name="계획한 악보" now={now} /></div>
-          <div className={own.lane}><strong>실제 연주</strong>{heard ? <div className={own.beats}>{heard.map((item, i) => <button key={i} type="button" className={own.beat} data-beat={item} data-on={now === i ? "" : undefined} data-wrong={phase === "fix" && item !== plan[i] ? "" : undefined} disabled={phase !== "find" || running} aria-label={`실제 연주 ${i + 1}번째 ${item}`} onClick={() => find(i)}>{item}</button>)}</div> : <div className={styles.blank}>연주하면 여기에 나와요</div>}</div>
+          <div className={own.lane}><strong>실제 연주</strong>{heard ? <div className={own.beats}>{heard.map((item, i) => <button key={i} type="button" className={own.beat} data-beat={item} data-on={now === i ? "" : undefined} data-wrong={phase === "fix" && item !== plan[i] ? "" : undefined} data-off={phase === "check" && !running ? "" : undefined} disabled={phase !== "find" || running} aria-label={`실제 연주 ${i + 1}번째 ${item}`} onClick={() => find(i)}>{item}</button>)}</div> : <div className={styles.blank}>연주하면 여기에 나와요</div>}</div>
         </div>
       </div>
     </div>

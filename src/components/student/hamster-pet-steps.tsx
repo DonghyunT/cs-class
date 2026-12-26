@@ -7,7 +7,7 @@ import styles from "./concept-steps.module.css";
 import own from "./hamster-steps.module.css";
 
 // Activities of the pet-robot lesson, in the pet's room: feel the distance, set how shy it is, find the hand, and give it a character.
-// They never use the sensor values or conditions that a mission, a check question or the quiz asks about. See PRD §4.1.8.
+// They never use the sensor values or conditions that a mission, a check question or the quiz asks about. See PRD §4.1.9.
 
 const room = `${styles.stage} ${own.room}`;
 const Gauge = ({ name, value }: { name: string; value: number }) => <div className={own.gauge}><span>{name}</span><i style={{ "--v": `${Math.min(100, value)}%` } as CSSProperties} /><b>{value}</b></div>;
@@ -106,7 +106,7 @@ function BeTheBrain() {
       setDid(null); setNote(idle(`${told} 다음 센서 값이 왔어요.`));
     });
   }
-  return <StepScreen title="로봇의 두뇌가 되어 길을 골라 보세요" lead="센서 값을 코드에 넣어 보고, 로봇이 할 일을 눌러요. 다섯 번이에요." note={note}>
+  return <StepScreen title="로봇의 두뇌가 되어 길을 골라 보세요" lead="센서 값을 코드에 넣어 보고, 로봇이 할 일을 눌러요. 다섯 번이에요." note={note} waiting={running}>
     <div className={styles.split}>
       <div className={styles.pane}>
         <div className={styles.loop}><div className={styles.loopHead}>만일 <StepValue>두 값이 모두 10보다 작다</StepValue>(이)라면</div><div className={styles.loopBody}><StepBlock kind="hardware">정지하기</StepBlock></div><div className={styles.loopHead}>아니면</div><div className={styles.loopBody}>
@@ -146,7 +146,7 @@ function GiveCharacter() {
   const swing = mood === "wag" ? Math.sin(t * 24) * 22 : 0, led = mood === "blink" ? Math.floor(t * 6) % 2 && running ? undefined : "#facc15" : mood === "sleep" ? "#a855f7" : undefined;
   return <StepScreen title="나만의 반려 로봇 성격을 만들어 보세요" lead="손이 다가올 때와 떠날 때, 서로 다른 반응을 하나씩 정해요." note={note} run={done ? undefined : { label: "손 가까이 대 보기", disabled: !plan.come || !plan.leave || running, onClick: start }}>
     <div className={styles.split}>
-      <div className={styles.pane}>{([["come", "손이 다가오면"], ["leave", "손이 떠나면"]] as const).map(([when, name]) => <div key={when} className={styles.pane}><strong>{name} → {plan[when] ? MOODS.find((item) => item.id === plan[when])!.label : "?"}</strong><StepChoices label={name} items={MOODS} value={plan[when]} disabled={running || done} onChange={(id) => { reset(); setRan(false); setPlan({ ...plan, [when]: id }); setNote(idle("반응을 정했어요. 둘 다 정하면 손을 가까이 대 볼 수 있어요.")); }} /></div>)}</div>
+      <div className={styles.pane}>{([["come", "손이 다가오면"], ["leave", "손이 떠나면"]] as const).map(([when, name]) => <div key={when} className={styles.pane}><strong>{name} → {plan[when] ? MOODS.find((item) => item.id === plan[when])!.label : "?"}</strong><StepChoices label={name} items={MOODS} value={plan[when]} disabled={running || done} onChange={(id) => { reset(); setRan(false); setPlan({ ...plan, [when]: id }); setNote(idle(plan[when === "come" ? "leave" : "come"] ? "반응을 정했어요. 손을 가까이 대 보세요." : "반응을 정했어요. 나머지 하나도 골라 보세요.")); }} /></div>)}</div>
       <svg className={room} viewBox="0 0 380 230" role="img" aria-label={mood ? `로봇의 반응: ${MOODS.find((item) => item.id === mood)!.label}` : "반려 로봇이 기다려요"}>
         <ellipse cx="130" cy="186" rx="96" ry="16" fill="#f3c6d3" /><Robot x={130 - (mood === "back" ? 46 : 0)} y={124} turn={90 + swing} size={2.1} led={led} />
         <Palm x={400 - hand * 150} y={120} />{mood === "sleep" && <text x="170" y="60" fontSize="26" fontWeight="800" fill="#7e22ce">Zzz</text>}{mood === "back" && <text x="150" y="60" fontSize="30" fontWeight="800" fill="#be185d">!</text>}

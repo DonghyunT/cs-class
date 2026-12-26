@@ -7,7 +7,7 @@ import styles from "./concept-steps.module.css";
 import own from "./hamster-steps.module.css";
 
 // Activities of the line-following lesson, on a treasure map: a hidden line, treasures that move, and a robot that keeps to the edge.
-// They never use the sensor values, wheel speeds or blocks that a mission, a check question or the quiz asks about. See PRD §4.1.7.
+// They never use the sensor values, wheel speeds or blocks that a mission, a check question or the quiz asks about. See PRD §4.1.8.
 
 const map = `${styles.stage} ${own.track}`;
 const Chest = ({ x, y, open }: { x: number; y: number; open?: boolean }) => <g transform={`translate(${x} ${y})`}><rect x="-17" y="-6" width="34" height="20" rx="3" fill="#b45309" stroke="#6b3410" strokeWidth="2.5" /><path d={open ? "M-17 -8L-13 -26H21L17 -8Z" : "M-17 -6q0 -14 17 -14t17 14z"} fill="#d97706" stroke="#6b3410" strokeWidth="2.5" strokeLinejoin="round" /><circle cy="3" r="4" fill="#fde047" stroke="#6b3410" strokeWidth="1.500" />{open && <path d="M-8 -12l2 -8M0 -12v-10M8 -12l-2 -8" stroke="#facc15" strokeWidth="3" strokeLinecap="round" />}</g>;
@@ -32,7 +32,7 @@ function HiddenLine() {
       <svg className={map} viewBox="0 0 380 260" role="img" aria-label={`로봇 바닥 센서 값 ${floor(place)}${done ? ". 검은 선이 드러났어요" : ""}`}>
         <rect x="18" y="26" width="344" height="92" rx="12" fill={done ? "#fff" : "#26364d"} stroke="#64748b" strokeWidth="3" />
         {done && <path d={`M${x(HIDDEN)} 26V118`} stroke="#1f2937" strokeWidth="26" />}
-        {!done && <circle cx={x(place)} cy="72" r="34" fill="#475a75" />}
+        {!done && <><clipPath id="dark-room"><rect x="20" y="28" width="340" height="88" rx="11" /></clipPath><circle cx={x(place)} cy="72" r="34" fill="#475a75" clipPath="url(#dark-room)" /></>}
         <Robot x={x(place)} y={72} turn={0} size={1.1} led={done ? "#facc15" : undefined} />
         <path d="M30 238H350" stroke="#a08b58" strokeWidth="2" /><text x="30" y="142" fontSize="14" fontWeight="700" fill="#5b4a22">센서 값</text>
         {seen.map((n) => <rect key={n} x={x(n) - 3} y={238 - floor(n)} width="6" height={floor(n)} rx="2" fill={n === place ? "#d9602b" : "#0f766e"} />)}
@@ -81,7 +81,7 @@ function StopAtTreasure() {
   function start() {
     setRan(true); setNote(idle("기다리는 동안 로봇은 계속 선을 따라가요."));
     run(seconds, seconds * 420, () => {
-      if (seconds !== FAR) return setNote(again(seconds < FAR ? `${seconds}초만 기다려서 보물보다 앞에서 멈췄어요. 더 오래 기다려 보세요.` : `${seconds}초나 기다려서 보물을 치고 지나갔어요. 조금만 기다려 보세요.`));
+      if (seconds !== FAR) return setNote(again(seconds < FAR ? `${seconds}초만 기다려서 보물보다 앞에서 멈췄어요. 더 오래 기다려 보세요.` : `${seconds}초나 기다려서 보물을 치고 지나갔어요. 기다리는 시간을 줄여 보세요.`));
       setDone(true); setNote(good("보물 바로 앞에 멈췄어요! 기다리기 블록이 끝나야 아래의 ‘정지하기’로 넘어가요.")); pass();
     });
   }
@@ -178,7 +178,7 @@ function KeepTheEdge() {
     if (left === line) return setNote(again(line ? "센서 값이 작으니 선 위예요. 규칙의 ‘이라면’ 칸을 보세요." : "센서 값이 크니 흰 바탕이에요. 규칙의 ‘아니면’ 칸을 보세요."));
     const x = here.x + STRIDE, y = here.y + (left ? -17 : 17), next = [...trace, { x, y }]; setTrace(next);
     if (next.length > TURNS) { setNote(good("커브를 끝까지 따라왔어요! 확인하고 바로 고치기를 되풀이하는 것, 이것이 되먹임 제어예요.")); return pass(); }
-    setNote(idle(Math.abs(y - middle(x)) <= HALF ? "선 위로 들어왔어요. 다시 확인하고 정해 보세요." : "흰 바탕으로 나왔어요. 다시 확인하고 정해 보세요."));
+    setNote(idle(Math.abs(y - middle(x)) <= HALF ? line ? "아직 선 위예요. 다시 확인하고 정해 보세요." : "선 위로 들어왔어요. 다시 확인하고 정해 보세요." : "흰 바탕으로 나왔어요. 다시 확인하고 정해 보세요."));
   }
   const tilt = trace.length > 1 ? (here.y < trace.at(-2)!.y ? 62 : 118) : 90;
   return <StepScreen title="내가 로봇이 되어 선 끝까지 가 보세요" lead="로봇은 선의 오른쪽 가장자리를 따라가요. 센서 값을 보고 규칙대로 여덟 번 눌러요." note={note}>

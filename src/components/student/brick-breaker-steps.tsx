@@ -1,12 +1,12 @@
 "use client";
 
 import { useState, type ComponentType, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
-import { StepChoices, StepScreen, Stepper, Truth, again, good, idle, useRounds, useRun, useStep, type StepNote } from "./concept-step-screen";
+import { StepChoices, StepScreen, Stepper, Truth, again, good, idle, iga, useRounds, useRun, useStep, type StepNote } from "./concept-step-screen";
 import styles from "./concept-steps.module.css";
 import own from "./brick-breaker-steps.module.css";
 
 // Activities of the brick-breaker lesson, in an arcade: keep the score, read the field's coordinates, judge a touch, and win.
-// They never show Entry blocks, because the check questions are assembled from blocks, nor the numbers a mission or the quiz asks about. See PRD §4.1.4.
+// They never show Entry blocks, because the check questions are assembled from blocks, nor the numbers a mission or the quiz asks about. See PRD §4.1.5.
 
 const field = `${styles.stage} ${own.field}`;
 const COLORS = ["#f87171", "#fbbf24", "#34d399", "#60a5fa", "#c084fc", "#f472b6"];
@@ -61,11 +61,11 @@ function Field({ name, at, inset = 0, disabled, onMove, onDrop, children }: { na
     event.preventDefault();
     if (step) onMove(inside(at.x + step.x, at.y + step.y)); else onDrop!(at);
   }
-  return <svg className={`${field} ${own.play}`} viewBox="-240 -135 480 270" role="application" aria-label={name} tabIndex={0} onPointerMove={follow} onPointerDown={follow} onClick={(event) => { if (!disabled) onDrop?.(spot(event)); }} onKeyDown={press}>
+  return <svg className={`${field} ${own.play}`} viewBox="-240 -135 480 270" role="application" aria-label={name} aria-disabled={disabled || undefined} tabIndex={0} onPointerMove={follow} onPointerDown={follow} onClick={(event) => { if (!disabled) onDrop?.(spot(event)); }} onKeyDown={press}>
     <path className={own.axis} d="M-240 0H240M0-135V135" />
     {[-200, -100, 100, 200].map((n) => <g key={n}><path className={own.axis} d={`M${n} -5V5`} /><text x={n} y="24" textAnchor="middle">{n}</text></g>)}
-    {[-100, 100].map((n) => <g key={n}><path className={own.axis} d={`M-5 ${-n}H5`} /><text x="12" y={-n + 6}>{n}</text></g>)}
-    <text x="222" y="-8">x</text><text x="-18" y="-116">y</text>
+    {[-100, 100].map((n) => <g key={n}><path className={own.axis} d={`M-5 ${-n}H5`} /><text x="12" y={-n + (n < 0 ? -6 : 6)}>{n}</text></g>)}
+    <text x="222" y="-20">x</text><text x="-18" y="-116">y</text>
     {children}
   </svg>;
 }
@@ -88,7 +88,7 @@ function ReadPoint() {
   }
   return <StepScreen title="좌표를 읽고 벽돌을 놓아 보세요" lead="무대에서 자리를 골라 눌러요. 키보드로는 방향키로 옮기고 Enter로 놓아요." note={note} run={more}>
     <div className={styles.split}>
-      <Field name="무대. 방향키로 벽돌을 옮기고 Enter로 놓으세요." at={at} inset={20} disabled={solved} onMove={setAt} onDrop={drop}>
+      <Field name="무대. 방향키로 벽돌을 20씩 옮기고 Enter로 놓으세요." at={at} inset={20} disabled={solved} onMove={setAt} onDrop={drop}>
         <g opacity={solved ? 1 : .65}><Brick x={at.x} y={-at.y} color={COLORS[step + 1]} /></g>{placed && <circle cx={placed.x} cy={-placed.y} r="5" fill={solved ? "#17203a" : "#fde047"} />}
       </Field>
       <div className={styles.pane}><p className={styles.case}><small>벽돌 {step + 1} / {SPOTS.length}</small>x: {round.x}, y: {round.y}</p></div>
@@ -112,12 +112,12 @@ function CatchStars() {
       reset(); setNote(idle("받았어요! 다음 별 밑으로 옮겨 보세요."));
     });
   }
-  return <StepScreen title="막대를 옮겨 떨어지는 별을 받아 보세요" lead="막대를 별 밑에 두고 무대를 누르면 별이 떨어져요. 방향키와 Enter로도 할 수 있어요." note={note}>
+  return <StepScreen title="막대를 옮겨 떨어지는 별을 받아 보세요" lead="막대를 별 밑에 두고 무대를 누르면 별이 떨어져요. 방향키와 Enter로도 할 수 있어요." note={note} waiting={running}>
     <div className={styles.split}>
       <Field name="무대. 방향키로 막대를 옮기고 Enter로 별을 떨어뜨리세요." at={mouse} inset={45} disabled={running || done} onMove={setMouse} onDrop={drop}>
         <path d={`M${mouse.x} ${-mouse.y}V${-FLOOR}`} stroke="#8fa3cf" strokeWidth="2" strokeDasharray="6 6" /><circle cx={mouse.x} cy={-mouse.y} r="8" fill="#60a5fa" />
         <Bar x={mouse.x} y={-FLOOR} />
-        {!done && <g transform={`translate(${star} ${-100 + t * 200})`}><path className={styles.star} transform="scale(1.7)" d="M0 -11L3 -4L11 -3L5 2L7 10L0 6L-7 10L-5 2L-11 -3L-3 -4Z" />{!running && <text x="24" y="7">x: {star}</text>}</g>}
+        {!done && <g transform={`translate(${star} ${-100 + t * 200})`}><path className={styles.star} transform="scale(1.7)" d="M0 -11L3 -4L11 -3L5 2L7 10L0 6L-7 10L-5 2L-11 -3L-3 -4Z" />{!running && <text x={star > 100 ? -24 : 24} y="7" textAnchor={star > 100 ? "end" : "start"}>x: {star}</text>}</g>}
       </Field>
       <div className={styles.pane}>
         <p className={styles.monitor}><span>마우스 x <b>{mouse.x}</b></span><span>마우스 y <b>{mouse.y}</b></span><span>막대 x <b>{mouse.x}</b></span><span>막대 y <b>{FLOOR}</b></span></p>
@@ -162,7 +162,7 @@ function TouchWalls() {
     if (!hit.length) return;
     setSeen([...seen, ...hit]); if (seen.length + hit.length === 4) pass();
   }
-  const note: StepNote = done ? good("네 벽 가운데 아래쪽 벽에서만 참이었어요. 게임을 끝낼 때를 이렇게 알아내요.") : down ? idle("참이 됐어요! 막대가 공을 놓치면 이렇게 돼요. 다른 벽에도 대 보세요.") : wall ? again(`${WALLS.find((item) => item.id === wall)!.label}은 아래쪽 벽이 아니라서 거짓이에요.`) : idle("공을 끌어 벽에 대 보면서 참과 거짓이 언제 바뀌는지 보세요.");
+  const note: StepNote = done ? good("네 벽 가운데 아래쪽 벽에서만 참이었어요. 게임을 끝낼 때를 이렇게 알아내요.") : down ? idle("참이 됐어요! 막대가 공을 놓치면 이렇게 돼요. 다른 벽에도 대 보세요.") : wall ? again(`${WALLS.find((item) => item.id === wall)!.label}은 아래쪽 벽이 아니라서 거짓이에요.`) : idle("공을 옮기거나 벽 쪽을 눌러 보면서 참과 거짓이 언제 바뀌는지 보세요.");
   return <StepScreen title="공을 네 벽에 모두 대 보세요" lead="무대 위에서 마우스나 손가락, 방향키로 공을 움직여요. 어느 벽에서 참이 될까요?" note={note}>
     <div className={styles.split}>
       <Field name="무대. 방향키로 공을 움직여 벽에 대 보세요." at={ball} inset={14} onMove={move}>
@@ -189,7 +189,7 @@ function HideBricks() {
     run(LOOKS, 2200, () => {
       setTried(true);
       if (idea === "brick") { setDone(true); setNote(good("딱 1점! 숨긴 벽돌에는 더 이상 닿지 않아서 점수도 그만 올라요.")); return pass(); }
-      setNote(again(idea === "none" ? "벽돌은 하나인데 5점이나 올랐어요! 닿아 있는 동안 확인할 때마다 올랐어요. 무엇을 하면 될까요?" : idea === "fast" ? "빨리 지나가도 닿은 동안 여러 번 확인해서 3점이 올랐어요." : "1점만 올랐지만 공이 사라져서 게임을 이어 갈 수 없어요."));
+      setNote(again(idea === "none" ? "벽돌은 하나인데 5점이나 올랐어요! 닿아 있는 동안 확인할 때마다 올랐어요. 무엇을 하면 될까요?" : idea === "fast" ? "빨리 지나가도 닿은 동안 여러 번 확인해서 3점이 올랐어요. 닿은 벽돌에 다시 닿지 않게 할 방법을 골라 보세요." : "1점만 올랐지만 공이 사라져서 게임을 이어 갈 수 없어요."));
     });
   }
   return <StepScreen title="벽돌 하나에 딱 1점만 오르게 해 보세요" lead="컴퓨터는 공이 벽돌에 닿았는지 쉬지 않고 확인하고, 닿았으면 1점을 올려요." note={note} run={done ? undefined : { label: "시작하기", disabled: running, onClick: start }}>
@@ -214,7 +214,7 @@ function WinWhen() {
     setRan(true); setNote(idle("벽돌을 하나 깰 때마다 점수와 목표 개수를 비교해요."));
     const steps = Math.min(goal, ALL);
     run(steps, steps * 450, () => {
-      if (goal !== ALL) return setNote(again(goal < ALL ? `벽돌이 ${ALL - goal}개나 남았는데 벌써 승리했어요. 목표 개수가 너무 작아요.` : `벽돌을 다 깨서 ${ALL}점인데 ‘승리!’가 안 나와요. 점수가 ${goal}이 될 수 있을까요?`));
+      if (goal !== ALL) return setNote(again(goal < ALL ? `벽돌이 ${ALL - goal}개나 남았는데 벌써 승리했어요. 목표 개수가 너무 작아요.` : `벽돌을 다 깨서 ${ALL}점인데 ‘승리!’가 안 나와요. 점수가 ${iga(goal)} 될 수 있을까요?`));
       setDone(true); setNote(good("마지막 벽돌을 깨는 순간 점수와 목표 개수가 같아져서 승리했어요!")); pass();
     });
   }

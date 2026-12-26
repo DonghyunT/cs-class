@@ -7,7 +7,7 @@ import styles from "./concept-steps.module.css";
 import own from "./hamster-steps.module.css";
 
 // Activities of the first Hamster-S lesson, set in a robot lab: wake the sensors, be the code, send signals, connect, and time it.
-// They never show a mission's own program or the case a check question or the quiz asks about. What each one teaches is in PRD §4.1.5.
+// They never show a mission's own program or the case a check question or the quiz asks about. What each one teaches is in PRD §4.1.6.
 
 const stage = `${styles.stage} ${own.lab}`;
 
@@ -88,7 +88,7 @@ function BeTheCode() {
       setSent(null); setNote(idle(`${alarm ? "경고 신호를 보냈어요." : "조용히 기다렸어요."} 센서가 다음 소식을 보냈어요.`));
     });
   }
-  return <StepScreen title="내가 코드가 되어 명령을 내려 보세요" lead="센서가 보낸 소식을 코드에 넣어 보고, 로봇에게 보낼 명령을 골라요." note={note}>
+  return <StepScreen title="내가 코드가 되어 명령을 내려 보세요" lead="센서가 보낸 소식을 코드에 넣어 보고, 로봇에게 보낼 명령을 골라요." note={note} waiting={running}>
     <div className={styles.split}>
       <div className={styles.pane}>
         <div className={styles.loop}><div className={styles.loopHead}>만일 <StepValue>손 찾음?</StepValue>(이)라면</div><div className={styles.loopBody}><StepBlock kind="hardware">경고 신호 보내기</StepBlock></div><div className={styles.loopHead}>아니면</div><div className={styles.loopBody}><StepBlock kind="hardware">조용히 기다리기</StepBlock></div></div>
@@ -233,7 +233,7 @@ function HitTheBell() {
   function start() {
     setRan(true); setNote(idle("시계와 로봇을 함께 보세요."));
     run(total, Math.min(3600, total * 450), () => {
-      if (total !== 5) return setNote(again(`${go - back === 1 ? "별에는 섰어요! 그런데 " : ""}${go}초 + ${back}초라서 ${total}초에 삐 소리가 났어요. 두 시간을 더해 5초가 되게 해 보세요.`));
+      if (total !== 5) return setNote(again(`${go - back === 1 ? "별에는 섰어요! 그런데 " : ""}${go}초 + ${back}초라서 ${total}초에 삐 소리가 났어요. ‘앞으로’와 ‘뒤로’의 초를 더해 5초가 되게 해 보세요.`));
       if (go - back !== 1) return setNote(again(`시간은 딱 5초예요! 그런데 로봇이 별에 서지 않았어요. ‘앞으로’를 ${go - back > 1 ? "줄이고 ‘뒤로’를 늘려" : "늘리고 ‘뒤로’를 줄여"} 보세요.`));
       setDone(true); setNote(good("성공! 앞의 두 블록이 다 끝난 5초에 삐 소리가 났어요. 블록 순서가 곧 로봇이 움직이는 순서예요.")); pass();
     });
@@ -244,7 +244,7 @@ function HitTheBell() {
         <div className={styles.code}><StepBlock kind="hardware" on={running && t < go}>앞으로 <StepValue>{go}</StepValue>초 이동하기</StepBlock><StepBlock kind="hardware" on={running && t >= go}>뒤로 <StepValue>{back}</StepValue>초 이동하기</StepBlock><StepBlock kind="hardware" on={ran && !running}>삐 소리내기</StepBlock></div>
         <div className={styles.steppers}><Stepper label="앞으로" value={go} min={1} max={5} unit="초" disabled={running || done} onChange={change(setGo)} /><Stepper label="뒤로" value={back} min={1} max={5} unit="초" disabled={running || done} onChange={change(setBack)} /></div>
       </div>
-      <svg className={stage} viewBox="0 0 380 210" role="img" aria-label={`별은 출발선보다 한 칸 앞에 있어요. ${ran && !running ? `로봇은 ${total}초에 ${go - back}칸 앞에 멈췄어요` : ""}`}>
+      <svg className={stage} viewBox="0 0 390 210" role="img" aria-label={`별은 출발선보다 한 칸 앞에 있어요. ${ran && !running ? `로봇은 ${total}초에 ${go === back ? "출발선에" : `${Math.abs(go - back)}칸 ${go < back ? "뒤에" : "앞에"}`} 멈췄어요` : ""}`}>
         <text className={own.clock} x="360" y="36" textAnchor="end" fill="#0f5e56">{(ran ? t : 0).toFixed(1)}초</text>
         {[-4, -3, -2, -1, 0, 1, 2, 3, 4, 5].map((n) => <path key={n} d={`M${170 + n * 34} 150V166`} stroke={n ? "#8fb3a9" : "#0f5e56"} strokeWidth={n ? 3 : 6} strokeLinecap="round" />)}
         <path d="M4 158H372" stroke="#8fb3a9" strokeWidth="3" /><text x="170" y="192" textAnchor="middle" fontSize="15" fontWeight="700" fill="#0f5e56">출발</text>
