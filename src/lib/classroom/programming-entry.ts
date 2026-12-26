@@ -290,6 +290,9 @@ export function missionStarter(missionId: string): string {
   return buildProgrammingProject();
 }
 
+// Where each object of a serialized project stands; the workspace's stage reset puts them back there.
+export const objectPlaces = (project: string) => (JSON.parse(project) as { objects: { id: string; entity: { x: number; y: number } }[] }).objects.map(({ id, entity }) => ({ id, x: entity.x, y: entity.y }));
+
 const starterBlock = (type: string, ...params: unknown[]): EntryNode => ({ type, params });
 const starterNumber = (value: number, type = "number") => starterBlock(type, String(value));
 // Pen down, `sides` sides of 50 turning `turn`° each, pen up.

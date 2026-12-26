@@ -1,6 +1,6 @@
 # 엔트리 실습 구현 (Entry Implementation)
 
-갱신: 2026-12-07(Asia/Seoul). EntryJS 4.0.23 기반 엔트리 실습의 작업실·팔레트·실행·채점 구현 기준입니다. 학생이 보는 수업 구성·통과 기준과 학생이 겪는 한도는 [PRD](PRD.md#엔트리-수업-공통), 반영 경로·검증·새 수업 체크리스트는 [DEVELOPMENT](DEVELOPMENT.md), 작업실 주소·CDN이 지금 켜져 있는지 같은 운영 상태는 [운영 환경 현황](FIREBASE_SETUP.md#운영-환경-현황)을 따릅니다. 이 문서는 2026-11-30에 개발 안내 §4.1에서 옮겼습니다([옮기기 전 원문](archive/cs-class/2026-11-30-before-docs-restructure/DEVELOPMENT.md)).
+갱신: 2026-12-26(Asia/Seoul). EntryJS 4.0.23 기반 엔트리 실습의 작업실·팔레트·실행·채점 구현 기준입니다. 학생이 보는 수업 구성·통과 기준과 학생이 겪는 한도는 [PRD](PRD.md#엔트리-수업-공통), 반영 경로·검증·새 수업 체크리스트는 [DEVELOPMENT](DEVELOPMENT.md), 작업실 주소·CDN이 지금 켜져 있는지 같은 운영 상태는 [운영 환경 현황](FIREBASE_SETUP.md#운영-환경-현황)을 따릅니다. 이 문서는 2026-11-30에 개발 안내 §4.1에서 옮겼습니다([옮기기 전 원문](archive/cs-class/2026-11-30-before-docs-restructure/DEVELOPMENT.md)).
 
 ---
 
@@ -45,6 +45,9 @@
   - **15초 강제 종료(로봇 수업은 120초):** 타이머(`activeTime`)는 매 틱 유휴 여부(`idle`)를 먼저 판정해, 질문을 기다리는 실행 줄(`asking`: 모든 오브젝트의 질문, 이벤트로 시작한 질문 포함. `코드 멈추기`로 끝난 질문 줄은 대답 칸이 남아도 빼지 않음)과 이벤트 대기(`waitingIdle`)를 시간 누적에서 제외하며, 사용자 입력(`keydown`, `mousedown`, `mousemove`, `touchstart`, 부모 창의 `key` 메시지)이 들어오면 `activeTime`을 0으로 초기화합니다. `robot=1`로 여는 로봇 수업(`robot: true`)은 트랙 주행·센서 상호작용을 위해 120초를 적용합니다.
   - **내부 패치:** `workspace.js`에서 EntryJS 내부 함수(`CanvasInput.prototype.render`, `Entry.block.*.func`/`def`, `Entry.container.*`)를 패치할 때는 `typeof ... === "function"` 존재 검사를 먼저 거칩니다.
   - **말풍선 결과:** 결과에는 이번 실행에서 마지막으로 뜬 말풍선을 담습니다(감시기가 `speechNow`를 읽어 `lastSpeech`에 둠: 강아지, 자유 미션은 모든 오브젝트). 실행 기록은 남기지 않습니다.
+  - <a id="entry-되돌리기"></a>**되돌리기(Ctrl+Z):** 엔트리는 iframe 안의 키만 듣는데, 블록·조립판·무대의 `mousedown` 기본 동작을 막아 눌러도 키보드 초점이 들어오지 않았습니다. `workspace.js`가 `pointerdown` 때 `window.focus()`로 초점을 가져오고, 초점이 수업 화면에 있을 때(저장·무대 초기화를 누른 뒤) 누른 Ctrl+Z·Ctrl+Shift+Z는 부모가 `undo` 메시지로 넘깁니다(글칸·대화상자 제외). 로봇 작업실은 여는 동안 쌓인 모듈 추가 기록을 `stateManager.clear()`로 비웁니다(남기면 첫 Ctrl+Z가 로봇 모듈을 떼고 연결을 끊음).
+  - **작품 다시 불러오기 막기:** 빠르게 이어지는 변경은 앞선 `changed`가 화면에 그려지기 전에 다음 것이 옵니다. 부모는 작업실이 보낸 작품을 `reported`에 두고, 초안이 그 가운데 하나면 `load`를 보내지 않습니다(보내면 옛 작품으로 돌아가고 되돌리기 기록이 사라짐).
+  - **무대 초기화:** 부모가 `reset-stage`에 처음 위치(`places`: 학생은 미션 시작 작품, 교사는 제출 작품, `objectPlaces`)를 담아 보내고, 작업실은 실행을 멈춘 뒤 그 오브젝트만 `entitySetModel`로 옮깁니다(여러 개면 `isPass`로 묶어 Ctrl+Z 한 번). `entrybot`은 목록에 없어도 (0, 0)입니다(강아지가 있는 옛 저장본). `result`의 `moved`·`added`로 안내 문구를 정합니다.
   - **테스트:** `tests/emulator.ts`의 `entryStart`·`entryStop`·`entryReset` 도우미를 씁니다.
 - <a id="entry-해석기"></a>**해석기 의미:** 채점기는 엔트리 4.0.23 블록 정의를 따릅니다. 비교는 빈칸이 아닌 숫자 글자를 숫자로 바꾸고(`=`는 엄격 비교), 몫·나머지는 버림 나눗셈입니다. 움직임은 이동 방향과 오브젝트 방향의 합으로 계산하며, `( )번 반복하기`는 횟수를 내림하고 음수는 오류입니다. `move_x`·`move_y`는 좌표를 더하고, 시간이 있는 블록(`move_xy_time`·`locate_xy_time`·`rotate_by_time`·`direction_relative_duration`)은 엔트리 프레임이 끝난 상태(끝점·더한 각도)로 한 번에 옮기며 초는 결과에 쓰지 않습니다. `move_to_angle`은 오브젝트 방향과 상관없이 그 각도로 움직입니다. `calc_basic`의 더하기는 엔트리 `Entry.Utils.isNumber`처럼 한쪽이 숫자가 아닌 글자면 이어 붙이고(빈칸은 지금처럼 숫자 오류), 말하기 두 블록은 `speak`·`think`를 같은 방식으로 다룹니다. 결과를 바꾸지 않는 `HARMLESS_BLOCKS`(`entry-palette.ts`)는 건너뜁니다(단 `show`·`hide`는 보임 상태를 기록해 벽돌 깨기 채점이 읽음). `될 때까지`는 조건이 거짓인 동안, `인 동안`은 참인 동안 돕니다. 한 번 실행에서 블록 20,000개·글자 500자·말하기 50번·반복 1,000번·선 200개를 넘으면 실패로 처리해 서버 트랜잭션 시간을 묶습니다.
 

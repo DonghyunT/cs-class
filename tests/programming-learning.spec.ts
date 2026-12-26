@@ -159,7 +159,7 @@ test("교사 작품 실행기: 그린 작품은 정지 전까지 선을 남기�
   const original = (await classRef.get()).data()!;
   const node = (type: string, ...params: unknown[]): EntryNode => ({ type, params });
   const square = [node("when_run_button_click", null), node("start_drawing", null), { ...node("repeat_basic", node("number", "4"), null), statements: [[node("move_direction", node("number", "100"), null), node("direction_relative", node("angle", "90"), null)]] }];
-  const project = buildProgrammingProject(undefined, parseProgrammingProject(missionStarter("square"))!.added.map((o) => ({ ...o, threads: [square] })), -1);
+  const project = buildProgrammingProject(undefined, parseProgrammingProject(missionStarter("square"))!.added.map((o) => ({ ...o, entity: { ...o.entity, x: -50, y: 20 }, threads: [square] })), -1);
   try {
     await readyStudent(page.request); await workRef.delete();
     await classRef.update({ currentLessonId: id, openedLessonIds: [id] });
@@ -183,6 +183,13 @@ test("교사 작품 실행기: 그린 작품은 정지 전까지 선을 남기�
     await expect(runner.getByRole("button", { name: "시작하기", exact: true })).toBeVisible();
     await expect(status).toContainText("실행을 멈췄어요.");
     await expect(status).not.toContainText("그린 결과를 다 봤으면");
+    // The first place here is where the student left the object, not the mission's.
+    const native = page.frames().find((frame) => frame.url().includes("/entryjs/workspace.html"))!;
+    const place = () => native.evaluate(() => { const { entity } = (window as unknown as { Entry: { container: { getObject: (id: string) => { entity: { getX: () => number; getY: () => number } } } } }).Entry.container.getObject("bot"); return [entity.getX(), entity.getY()]; });
+    await native.evaluate(() => (window as unknown as { Entry: { container: { getObject: (id: string) => { entity: { setX: (x: number) => void } } } } }).Entry.container.getObject("bot").entity.setX(120));
+    expect(await place()).toEqual([120, 20]);
+    await dialog.getByRole("button", { name: "무대 처음 위치로", exact: true }).click();
+    await expect.poll(place).toEqual([-50, 20]);
   } finally { await workRef.delete(); await classRef.set(original); }
 });
 

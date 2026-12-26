@@ -10,6 +10,7 @@ import {
   formatEntryNode,
   functionNamesOf,
   missionById,
+  objectPlaces,
   parseProgrammingProject,
   programmingProjectLines,
   variableNames,
@@ -324,7 +325,7 @@ export function EntryProjectPreview({
                 size="sm"
                 variant="outline"
                 disabled={phase !== "ready"}
-                onClick={() => send("reset-stage")}
+                onClick={() => send("reset-stage", { places: objectPlaces(JSON.stringify(parsed.project)) })}
               >
                 <RotateCcw size={14} aria-hidden="true" />
                 무대 처음 위치로

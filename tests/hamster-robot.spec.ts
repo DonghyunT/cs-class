@@ -165,6 +165,10 @@ test("로봇 작업실은 연결 버튼과 로봇 블록을 보여 주고, 로�
   await expect(palette).not.toContainText("하드웨어를 찾을 수 없습니다");
   await expect(editor.locator("#entryWorkspaceBoard g.block").filter({ hasText: "뒤로" }).first()).toBeVisible();
 
+  // Nothing has been done yet, so Ctrl+Z must not take back the robot module the workspace added on opening.
+  await page.keyboard.press("Control+z");
+  expect(await frame.evaluate('[Entry.hwLite?.hwModule?.id, Entry.stateManager.undoStack_.length + Entry.stateManager.redoStack_.length]')).toEqual(["020E01", 0]);
+
   // A run without a connection still finishes, so the page says why the robot stayed still.
   await entryStart(page).click();
   await expect(page.getByRole("status").filter({ hasText: "로봇이 연결되지 않았어요" })).toBeVisible({ timeout: 20000 });

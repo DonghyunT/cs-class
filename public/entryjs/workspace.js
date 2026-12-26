@@ -461,6 +461,9 @@ try {
     lastActivity = now;
     send("activity");
   };
+  // Entry cancels the browser's default on blocks, the board and the stage, so pressing them never moved the keyboard
+  // into this frame, and Ctrl+Z (and Delete, Ctrl+C) went to the lesson page instead.
+  document.addEventListener("pointerdown", () => { if (!document.hasFocus()) window.focus(); }, { passive: true, capture: true });
   for (const type of ["pointerdown", "keydown", "input", "scroll", "touchstart"]) document.addEventListener(type, reportActivity, { passive: true, capture: true });
   Entry.addEventListener("run", () => {
     if (locked || loading) { void stop("stopped"); return; }
@@ -525,7 +528,11 @@ try {
         Entry.getMainWS()?.board?.updateOffset?.();
         Entry.loadProject(message.project);
         // Selecting the module shows the connect button; the browser's port chooser opens only from that click.
-        if (robot && Entry.hwLite?.getStatus() !== "connected") Entry.do("objectAddHardwareLiteBlocks", Entry.HARDWARE_LITE_LIST["020E01"]);
+        if (robot && Entry.hwLite?.getStatus() !== "connected") {
+          Entry.do("objectAddHardwareLiteBlocks", Entry.HARDWARE_LITE_LIST["020E01"]);
+          // Entry records that for undo, so a student's first Ctrl+Z would take the module off and disconnect the robot.
+          Entry.stateManager?.clear?.();
+        }
         if (traced) Entry.playground.blockMenu.setMenu();
         // The workspace redraw schedules a second palette redraw. Drain both
         // before exposing the editor, since selectMenu closes active inputs.
@@ -590,11 +597,27 @@ try {
         Entry.container.mapEntityIncludeCloneOnScene(Entry.engine.raiseKeyEvent, ["keyPress", Number(message.key)]);
       } else if (message.type === "stop" || message.type === "reset-stage") {
         await stop("stopped");
-        if (message.type === "reset-stage") {
-          const entity = Entry.container.getObject("entrybot")?.entity;
-          if (entity) { entity.setX(0); entity.setY(0); }
-          send("result", { x: 0, y: 0, speech: "", reason: "reset" });
+        if (message.type === "reset-stage" && !disposed) {
+          // The page names each starting object's place. The dog starts in the middle, also in older work and older pages.
+          const places = new Map([["entrybot", { x: 0, y: 0 }], ...(Array.isArray(message.places) ? message.places : []).map(({ id, x, y }) => [id, { x, y }])]);
+          const objects = Entry.container.getAllObjects();
+          let moved = 0;
+          for (const { id, entity } of objects) {
+            const place = places.get(id), before = entity.toJSON();
+            if (!place || (before.x === place.x && before.y === place.y)) continue;
+            // The command Entry records when an object is dragged; one Ctrl+Z takes the whole reset back.
+            const step = Entry.do("entitySetModel", id, { ...before, ...place }, before);
+            if (moved++) step.isPass(true);
+          }
+          if (moved) changed();
+          // Entry's own change event reports in a microtask; let it go first, since a later change ends the page's reset notice.
+          await null;
+          const entity = mainObject()?.entity;
+          send("result", { x: entity?.getX() ?? 0, y: entity?.getY() ?? 0, speech: "", reason: "reset", moved, added: objects.filter(({ id }) => !places.has(id)).length });
         }
+      } else if (message.type === "undo" && !locked && !loading) {
+        // Ctrl+Z pressed on the lesson page, such as right after its reset or save button.
+        Entry.dispatchEvent(message.redo === true ? "redo" : "undo");
       }
     } catch (error) {
       // Image decode can reject during iframe removal, before pagehide runs.
