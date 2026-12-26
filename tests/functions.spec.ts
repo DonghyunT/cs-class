@@ -267,6 +267,12 @@ test("고장 난 도형의 함수 블록을 두 번 누르면 그 함수의 편�
   await page.mouse.dblclick(frameBox.x + rect.x, frameBox.y + rect.y);
   await expect.poll(() => editing(page)).toBe(true);
   expect(await workspaceFrame(page).evaluate(() => (window as unknown as { Entry: { Func: { targetFunc: { id: string } } } }).Entry.Func.targetFunc.id)).toBe("fsq1");
+  // A stage reset keeps saying how to finish the editor, and closing the editor ends that line.
+  await entryReset(page).click();
+  await expect(page.getByText("무대를 처음 위치로 돌렸어요. 함수 안에 블록을 연결한 뒤 편집 창의 ‘저장’을 눌러 주세요.")).toBeVisible();
+  await press(page, page.frameLocator("iframe").locator("text.entryFunctionButton", { hasText: "저장" }));
+  await expect.poll(() => editing(page)).toBe(false);
+  await expect(page.getByText("무대를 처음 위치로 돌렸어요.")).toHaveCount(0);
 });
 
 type FunctionsWindow = { Entry: { variableContainer: { functions_: Record<string, unknown> }; Func: { edit: (func: unknown) => void; targetFunc: { content: { removeBlocksByType: (type: string) => void } } } } };

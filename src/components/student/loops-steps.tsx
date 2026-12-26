@@ -105,7 +105,7 @@ const STAIR = 62;
 type Guess = "stairs" | "one" | "corner" | "slope";
 const GUESSES: { id: Guess; label: string; picture: string; ghost: string; why: string }[] = [
   { id: "corner", label: "크게 꺾인 선", picture: "M20 68H80V12", ghost: `M70 235h${STAIR * 3}v${-STAIR * 3}`, why: "x를 세 번 바꾼 뒤 y를 세 번 바꾸는 게 아니에요. 묶음을 통째로 되풀이해요." },
-  { id: "stairs", label: "계단 세 칸", picture: "M20 68H40V50H60V32H80V12", ghost: "", why: "" },
+  { id: "stairs", label: "계단 세 칸", picture: "M20 68H40V50H60V32H80V12", ghost: `M70 235${`h${STAIR}v${-STAIR}`.repeat(3)}`, why: "" },
   { id: "one", label: "계단 한 칸", picture: "M35 58H65V28", ghost: `M70 235h${STAIR}v${-STAIR}`, why: "한 번 하고 끝나지 않아요. 묶음을 3번 되풀이해요." },
   { id: "slope", label: "비스듬한 선", picture: "M22 66L78 14", ghost: `M70 235l${STAIR * 3} ${-STAIR * 3}`, why: "한꺼번에 움직이지 않아요. 블록을 하나씩 차례로 실행해요." },
 ];
@@ -118,7 +118,7 @@ function PredictStairs() {
   const step = Math.min(5, Math.floor(t)), part = t - step;
   let d = "M70 235", x = 70, y = 235;
   for (let i = 0; i < 6 && t > i; i++) { const length = STAIR * (i < step ? 1 : part); if (i % 2) { y -= length; d += `v${-length}`; } else { x += length; d += `h${length}`; } }
-  const chosen = GUESSES.find((item) => item.id === guess);
+  const chosen = GUESSES.find((item) => item.id === guess), guessed = chosen && `점선은 내가 예상한 ${chosen.label}`;
   function start() {
     setRan(true); setNote(idle("한 블록씩 차례로 실행하고 있어요."));
     run(6, 3400, () => { setDone(true); setNote(guess === "stairs" ? good("예상한 대로예요. 묶음을 끝까지 하고, 처음으로 돌아가 다시 해요.") : idle(`예상과 달랐네요. ${chosen!.why}`)); pass(); });
@@ -127,10 +127,11 @@ function PredictStairs() {
     <div className={styles.split}>
       <div className={styles.pane}>
         <StepLoop on={running} head={<><StepValue>3</StepValue>번 반복하기{running && <em>{Math.floor(step / 2) + 1}번째</em>}</>}><StepBlock kind="moving" on={running && step % 2 === 0}>x 좌표를 40만큼 바꾸기</StepBlock><StepBlock kind="moving" on={running && step % 2 === 1}>y 좌표를 40만큼 바꾸기</StepBlock></StepLoop>
-        <StepChoices label="내 예상" items={GUESSES} value={guess} disabled={ran} onChange={(id) => { setGuess(id); setNote(idle(`‘${GUESSES.find((item) => item.id === id)!.label}’로 예상했어요. 이제 실행해 보세요.`)); }} />
+        <StepChoices label="내 예상" items={GUESSES} value={guess} disabled={ran} onChange={(id) => { setGuess(id); setNote(idle("점선이 내가 예상한 선이에요. 이제 실행해서 비교해 보세요.")); }} />
       </div>
-      <svg className={styles.stage} viewBox="0 0 340 270" role="img" aria-label={done ? "계단 세 칸이 그려진 그림" : "선이 그려질 자리"}>
-        {ran && chosen?.ghost && <path className={styles.ghost} d={chosen.ghost} />}
+      <svg className={styles.stage} viewBox="0 0 340 270" role="img" aria-label={[done ? "계단 세 칸이 그려진 그림" : "선이 그려질 자리", guessed].filter(Boolean).join(", ")}>
+        {/* Every guess is drawn as soon as it is picked, the right one too, so the dots never tell which is right. */}
+        {chosen && <path className={styles.ghost} data-guess={chosen.id} d={chosen.ghost} />}
         <path className={styles.line} d={d} /><Pointer x={x} y={y} heading={running && step % 2 === 0 ? 90 : 0} />
       </svg>
     </div>

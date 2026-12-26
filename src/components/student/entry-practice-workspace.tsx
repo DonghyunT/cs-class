@@ -13,7 +13,7 @@ import type { EntryExport } from "./read-editor-draft";
 import type { Lesson, Work, WorkAction, WorkDraft } from "@/lib/classroom/types";
 import { buildEntryProject, parseEntryProject } from "@/lib/classroom/entry-project";
 import { practiceMatches } from "@/lib/classroom/progress";
-import { LOCKED_OBJECTS, MAX_FUNCTIONS, MAX_PROJECT_BYTES, MAX_STUDENT_VARIABLES, entryObjectModel, isFreeMission, missionBlockIssue, missionStarter, newAddedObject, parseProgrammingProject, type ProgrammingMission } from "@/lib/classroom/programming-entry";
+import { LOCKED_OBJECTS, MAX_FUNCTIONS, MAX_PROJECT_BYTES, MAX_STUDENT_VARIABLES, entryObjectModel, isFreeMission, missionBlockIssue, missionStarter, newAddedObject, objectPlaces, parseProgrammingProject, type ProgrammingMission } from "@/lib/classroom/programming-entry";
 import { EntryLibraryPicker } from "./entry-library-picker";
 import type { WorkController, LessonMode } from "./work-controller";
 import { useWorkspaceExpansion } from "./use-workspace-expansion";
@@ -26,6 +26,7 @@ const WAITING = " 키를 누르거나 무대·오브젝트를 클릭해 보세�
 // Entry's stop resets the stage, so drawing runs stay until the student stops them.
 const DRAWING = " 그린 결과를 다 봤으면 무대 아래 ‘정지하기’를 눌러 주세요. 정지하면 무대가 처음 상태로 돌아가고, 그다음 조건을 검증할 수 있어요.";
 const RESULT = " 결과를 다 봤으면 무대 아래 ‘정지하기’를 눌러 주세요. 정지하면 무대가 처음 상태로 돌아가고, 그다음 조건을 검증할 수 있어요.";
+const RESET = "무대를 처음 위치로 돌렸어요.";
 const FUNCTION_LIMIT = `함수는 ${MAX_FUNCTIONS}개까지 만들 수 있어요. ‘속성’ 탭의 ‘함수’에서 ✕를 누르면 그 함수를 부르는 블록 수를 보고 지울지 고를 수 있어요.`;
 const FUNCTION_REMOVED = "함수를 지웠어요. 이제 새 함수를 만들 수 있어요.";
 const FUNCTION_OPENED = "함수 안에 블록을 연결한 뒤 편집 창의 ‘저장’을 눌러 주세요.";
@@ -52,6 +53,8 @@ export function EntryPracticeWorkspace({ lesson, work, draft, locked, busy, acti
   const [reveal, setReveal] = useState(0);
   useEffect(() => { if (reveal) notice.current?.scrollIntoView({ block: "nearest" }); }, [reveal]);
   const editorProject = useRef<string | null>(null);
+  // Work the editor has sent that the draft has not shown yet, oldest first.
+  const reported = useRef<string[]>([]);
   const bootTimer = useRef<number | undefined>(undefined);
   const pending = useRef<{ id: number; promise: Promise<string | null>; resolve: (project: string | null) => void; reject: (problem: Error) => void; timer: number } | null>(null);
   // The functions lesson's editor tells the page when a function is being edited (no export until it closes).
@@ -134,7 +137,10 @@ export function EntryPracticeWorkspace({ lesson, work, draft, locked, busy, acti
       else if (message.type === "loaded") { window.clearTimeout(bootTimer.current); setPhase("ready"); setError(""); }
       else if (message.type === "changed" && typeof message.project === "string" && !locked) {
         const next = parse(message.project);
+        // Once the work changes again (Ctrl+Z too), Ctrl+Z no longer takes back the reset.
+        if (message.project !== editorProject.current) setResult((text) => text.startsWith(RESET) ? "블록을 연결한 뒤 실행해 보세요." : text);
         editorProject.current = message.project;
+        reported.current.push(message.project);
         // Deleting (✕, or redo) and Ctrl+Z all end here, so the limit notices follow the real count.
         if (next && "functions" in next) {
           const room = next.functions.length < MAX_FUNCTIONS;
@@ -154,7 +160,7 @@ export function EntryPracticeWorkspace({ lesson, work, draft, locked, busy, acti
         window.clearTimeout(pending.current.timer); pending.current.reject(new FunctionEditingError()); pending.current = null;
       } else if (message.type === "function-editing" && typeof message.editing === "boolean") {
         markFunctionEditing(message.editing);
-        if (!message.editing) setResult((text) => text === FUNCTION_EDITING_MESSAGE || text === FUNCTION_OPENED ? "블록을 연결한 뒤 실행해 보세요." : text);
+        if (!message.editing) setResult((text) => text === FUNCTION_EDITING_MESSAGE || text.endsWith(FUNCTION_OPENED) ? "블록을 연결한 뒤 실행해 보세요." : text);
         // In the editor the next step is its own 저장, whatever the line said before (a hint, a run result, the limit).
         else setResult(FUNCTION_OPENED);
       } else if (message.type === "exported" && typeof message.project === "string" && pending.current && pending.current.id === message.id) {
@@ -168,8 +174,11 @@ export function EntryPracticeWorkspace({ lesson, work, draft, locked, busy, acti
         }
       } else if (message.type === "result" && typeof message.x === "number" && Number.isFinite(message.x) && typeof message.y === "number" && Number.isFinite(message.y) && typeof message.speech === "string") {
         const timeoutMessage = mission?.robot ? "120초가 지나 실행을 멈췄어요." : "15초가 지나 실행을 멈췄어요.";
-        const finish = message.reason === "timeout" ? timeoutMessage : message.reason === "reset" ? "무대를 처음 위치로 돌렸어요." : message.reason === "finished" ? "실행을 마쳤어요." : "실행을 멈췄어요.";
-        if (message.reason === "finished" && startOnly.current) {
+        const finish = message.reason === "timeout" ? timeoutMessage : message.reason === "finished" ? "실행을 마쳤어요." : "실행을 멈췄어요.";
+        if (message.reason === "reset") {
+          // Inside the function editor the editor's own 저장 stays the next step, and Ctrl+Z goes on to take the new blocks out.
+          setResult(functionEditing.current ? `${RESET} ${FUNCTION_OPENED}` : `${RESET}${message.added > 0 ? " 내가 추가한 오브젝트는 그 자리에 그대로 있어요." : ""}${message.moved > 0 ? " 되돌리려면 Ctrl+Z를 누르세요." : ""}`);
+        } else if (message.reason === "finished" && startOnly.current) {
           const nextBlock = mission?.id === "name" ? "질문 블록" : mission?.variables ? "두 수를 묻고 변수에 대답을 저장하는 블록" : asksQuestion ? "질문 블록과 ‘만일’ 블록" : mission?.id === "robot-sensor" ? "‘계속 반복하기’와 ‘만일’ 블록" : mission?.id === "line-diy" ? "반복 블록과 선 따라가기 블록" : mission?.id === "line-measure" || mission?.id === "pet-measure" ? "‘계속 반복하기’와 ‘말하기’ 블록" : mission?.id === "pet-follow" || mission?.id === "pet-character" ? "‘계속 반복하기’와 ‘만일’ 블록" : mission?.id === "line-treasure" ? "선 따라가기 블록" : "이동 블록";
           setResult(`시작 신호가 준비됐어요. 시작하기 아래에 ${nextBlock}을 연결해 보세요.`);
         // Robot: a run without a connection finishes just the same, so say why the robot stayed still; only a finished run (or manual stop of the infinite sensor loop) asks to watch it.
@@ -179,7 +188,7 @@ export function EntryPracticeWorkspace({ lesson, work, draft, locked, busy, acti
           const checkNote = mission.id === "line-measure" || mission.id === "pet-measure"
             ? message.speech ? `마지막 측정값: ${message.speech.slice(0, 80)}` : "무대 말풍선에 센서 숫자가 나왔는지 확인해 보세요."
             : "로봇이 코드대로 움직였는지 확인해 보세요.";
-          setResult(message.reason === "reset" ? finish : message.robotConnected === false ? `${finish} 로봇이 연결되지 않았어요. ‘하드웨어’ 꾸러미의 ‘햄스터S 연결하기’를 먼저 눌러 주세요.` : message.reason === "finished" || (continuousLoop && message.reason === "stopped") ? `${finish} ${checkNote}` : finish);
+          setResult(message.robotConnected === false ? `${finish} 로봇이 연결되지 않았어요. ‘하드웨어’ 꾸러미의 ‘햄스터S 연결하기’를 먼저 눌러 주세요.` : message.reason === "finished" || (continuousLoop && message.reason === "stopped") ? `${finish} ${checkNote}` : finish);
         } else if (asksQuestion) setResult(`${finish} 마지막 말: ${message.speech.slice(0, 80) || "아직 없음"}`);
         else setResult(`${finish} 현재 위치 X ${Math.round(message.x * 100) / 100} · Y ${Math.round(message.y * 100) / 100}${message.speech ? ` · 마지막 말: ${message.speech.slice(0, 80)}` : ""}`);
       } else if (message.type === "error") { window.clearTimeout(bootTimer.current); setPhase("failed"); setError("작업실을 불러오지 못했어요. 입력한 작품은 이 화면에 유지하고 있어요."); }
@@ -229,7 +238,12 @@ export function EntryPracticeWorkspace({ lesson, work, draft, locked, busy, acti
   }, [bootReady]);
 
   useEffect(() => {
-    if (!bootReady || editorProject.current === (draft.entryProject ?? null)) return;
+    if (!bootReady) return;
+    // Several quick changes (Ctrl+Z held down) arrive before the first is drawn, so the draft can show work the editor has
+    // moved on from. Loading that back would drop the newer change and the undo history.
+    const shown = reported.current.lastIndexOf(draft.entryProject ?? "");
+    if (shown >= 0) { reported.current.splice(0, shown + 1); return; }
+    if (editorProject.current === (draft.entryProject ?? null)) return;
     const next = parse(draft.entryProject);
     if (!next) return;
     const displayed = parse(editorProject.current);
@@ -238,13 +252,27 @@ export function EntryPracticeWorkspace({ lesson, work, draft, locked, busy, acti
     if (displayed && JSON.stringify(displayed.project) === JSON.stringify(next.project)) {
       editorProject.current = draft.entryProject ?? null; return;
     }
-    editorProject.current = draft.entryProject ?? null;
+    editorProject.current = draft.entryProject ?? null; reported.current = [];
     frame.current?.contentWindow?.postMessage({ channel: CHANNEL, type: "load", project: next.project }, "*");
   }, [bootReady, draft.entryProject, parse]);
 
   useEffect(() => {
     if (bootReady) frame.current?.contentWindow?.postMessage({ channel: CHANNEL, type: "lock", locked: locked || preparing }, "*");
   }, [bootReady, locked, preparing]);
+
+  // Entry hears Ctrl+Z only inside its frame, so pass on one pressed on the lesson page (right after 저장 or 무대 초기화).
+  // Text boxes and dialogs keep their own undo.
+  useEffect(() => {
+    if (phase !== "ready" || locked || preparing) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (!event.ctrlKey || event.altKey || event.code !== "KeyZ" || event.defaultPrevented) return;
+      if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable], [role=dialog]")) return;
+      event.preventDefault();
+      frame.current?.contentWindow?.postMessage({ channel: CHANNEL, type: "undo", redo: event.shiftKey }, "*");
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [phase, locked, preparing]);
 
   async function act(action: WorkAction, focusId: string) {
     if (locked || preparing || phase !== "ready" || running) return;
@@ -262,7 +290,7 @@ export function EntryPracticeWorkspace({ lesson, work, draft, locked, busy, acti
   }
 
   function retry() {
-    editorProject.current = null; functionEditing.current = false; setBootReady(false); setPhase("loading"); setError(""); setRunning(false); setAttempt((value) => value + 1);
+    editorProject.current = null; reported.current = []; functionEditing.current = false; setBootReady(false); setPhase("loading"); setError(""); setRunning(false); setAttempt((value) => value + 1);
   }
 
   return <div className={styles.workspace}>
@@ -272,7 +300,7 @@ export function EntryPracticeWorkspace({ lesson, work, draft, locked, busy, acti
         {!mission && <Button id="entry-run" size="sm" disabled={locked || preparing || phase !== "ready" || !program} onClick={() => send(running ? "stop" : "run")}>
           {running ? <Square size={14} /> : <Play size={14} />}{running ? "실행 정지" : "실행하기"}
         </Button>}
-        <Button id="entry-reset" className={styles.auxControl} size="sm" variant="ghost" title="무대만 처음 위치로 · 블록과 제출 기록은 그대로" disabled={locked || preparing || phase !== "ready"} onClick={() => send("reset-stage")}><RotateCcw size={14} aria-hidden="true" />무대 초기화</Button>
+        <Button id="entry-reset" className={styles.auxControl} size="sm" variant="ghost" title="무대만 처음 위치로 · 블록과 제출 기록은 그대로" disabled={locked || preparing || phase !== "ready"} onClick={() => send("reset-stage", { places: objectPlaces(mission ? missionStarter(mission.id) : buildEntryProject()) })}><RotateCcw size={14} aria-hidden="true" />무대 초기화</Button>
         {showViewToggle && <Button ref={viewToggle} className={styles.auxControl} size="sm" variant="ghost" aria-label={workspaceWide ? "기본 크기로 돌아가기" : "작업실 넓게 보기"} aria-pressed={workspaceWide} onClick={() => setWide(!workspaceWide)} onKeyDown={(event) => { if (event.key === "Escape" && workspaceWide) { event.preventDefault(); setWide(false); } }}>
           {workspaceWide ? <Minimize2 size={14} aria-hidden="true" /> : <Maximize2 size={14} aria-hidden="true" />}{workspaceWide ? "기본 크기" : "넓게 보기"}
         </Button>}
