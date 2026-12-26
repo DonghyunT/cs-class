@@ -160,11 +160,6 @@
 .learningNav>button[aria-current="step"]{background:#eaf2ff;border-color:#376fc8;color:#28548e;font-weight:650}
 .learningNav>button>span{display:inline-flex;align-items:center;gap:3px;font-size:14px}
 .learningNav>button[data-state="해결"]>span{color:#1d6b5a}.learningNav>button[data-state="재도전"]>span{color:#9a4a1f}
-.experienceBlock{margin:24px 0}.experienceBlock:first-child{margin-top:0}
-.experienceHeading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
-.experienceHeading strong{font-size:14px;color:#526173}
-.workspace .experienceHeading button{font-size:14px;color:#526173;min-width:44px;padding:8px 10px;border-radius:10px}
-.experienceBlock > section{margin-top:12px}
 .quizBody{max-width:1120px;margin-inline:auto;width:100%}
 .answers legend.srOnly{width:1px;height:1px;float:none;margin:0;padding:0}
 .quizTop{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}

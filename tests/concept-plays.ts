@@ -180,7 +180,7 @@ const HAMSTER_BOARD: Screen[] = [
     await orders(page, [go, right, go, "출발하기"]); await says(page, "말판 밖으로"); await orders(page, [left, "출발하기"]); await says(page, "꼭대기까지 올라갔어요");
   } },
   { concept: "mc4", title: "길이 어긋난 줄을 찾아 고쳐 보세요", play: async (page) => {
-    await press(page, "말판 오른쪽으로 한 번 돌기"); await says(page, "아직 실행하지 않았어요"); for (let i = 0; i < 4; i++) await press(page, "한 줄 실행"); await press(page, "한 줄 실행"); await says(page, "말판 밖으로"); await page.getByRole("button", { name: "말판 앞으로 한 칸 이동하기" }).nth(2).click(); await says(page, "그 전에 이미"); await page.getByRole("button", { name: "말판 앞으로 한 칸 이동하기" }).first().click(); await says(page, "잘 가고 있어요");
+    await press(page, "말판 오른쪽으로 한 번 돌기"); await says(page, "아직 실행하지 않았어요"); for (let i = 0; i < 4; i++) await press(page, "한 줄 실행"); await press(page, "한 줄 실행"); await says(page, "말판 밖으로"); await page.getByRole("button", { name: "말판 앞으로 한 칸 이동하기" }).nth(2).click(); await says(page, "그 전에 이미"); await page.getByRole("button", { name: "말판 앞으로 한 칸 이동하기" }).first().click(); await says(page, "그 아래 줄을 살펴보세요");
     await press(page, "말판 오른쪽으로 한 번 돌기"); await says(page, "무엇으로 바꿀까요"); await press(page, go); await says(page, "C4까지"); await press(page, left); await says(page, "버그를 잡았어요");
   } },
 ];
@@ -242,7 +242,7 @@ const FUNCTIONS: Screen[] = [
   } },
   { concept: "fc3", title: "한 곳만 고쳐서 세 절을 모두 바꿔 보세요", play: async (page) => {
     const flip = (name: string) => press(page, `정의의 ${name}, 눌러서 바꾸기`);
-    await press(page, "세 절 연주하기"); await says(page, "옛 비트 그대로"); await press(page, "2절: 비트 부르기"); await says(page, "블록만 있어요"); await flip("1번째 박자 쿵"); await press(page, "세 절 연주하기"); await says(page, "2번째 박자가"); await flip("2번째 박자 짝"); await flip("4번째 박자 쿵"); await press(page, "세 절 연주하기"); await says(page, "하나도 고치지 않았어요");
+    await press(page, "세 절 연주하기"); await says(page, "옛 비트 그대로"); await press(page, /^2절: 비트 부르기/); await says(page, "블록만 있어요"); await flip("1번째 박자 쿵"); await press(page, "세 절 연주하기"); await says(page, "2번째 박자가"); await flip("2번째 박자 짝"); await flip("4번째 박자 쿵"); await press(page, "세 절 연주하기"); await says(page, "하나도 고치지 않았어요");
   } },
   { concept: "fc4", title: "악보와 다르게 울리는 곳을 잡아 보세요", play: async (page) => {
     await press(page, "연주하기"); await says(page, "어딘가 달라요"); await press(page, "실제 연주 1번째 쿵"); await says(page, "로 같아요"); await press(page, "실제 연주 3번째 쿵"); await press(page, "정의의 1번째 ‘쿵’ 말하기 고치기"); await says(page, "계획과 같아요"); await press(page, "정의의 3번째 ‘쿵’ 말하기 고치기"); await press(page, "다시 연주하기"); await says(page, "디버깅이에요");
@@ -283,7 +283,117 @@ const BRICKS: Screen[] = [
   } },
 ];
 
+/** Presses the names in turn, each with the start of the reply it gets. */
+const tries = async (page: Page, ...pairs: [name: string, reply?: string][]) => { for (const [name, reply] of pairs) { await press(page, name); if (reply) await says(page, reply); } };
+const ABSTRACTION: Screen[] = [
+  { concept: "essential", title: "지도에서 필요 없는 것을 덜어내 보세요", play: async (page) => {
+    await tries(page, ["길 보임", "어디로 걸어야 할지"], ["길 덜어냄", "꼭 필요해요"], ["나무 보임", "그대로 보여요"], ["사람들 보임"], ["이름 보임", "어디가 롤러코스터인지"], ["이름 덜어냄"], ["깃발 장식 보임"], ["벤치 보임", "추상화예요"]);
+  } },
+  { concept: "essential", title: "목적에 맞는 정보 하나만 남겨 보세요", play: async (page) => {
+    await tries(page, ["색깔", "비를 맞는지 알 수 없어요"], ["장소", "범퍼카가 바로"], ["다음 목적"], ["만든 해", "얼마나 빨리"], ["기다리는 시간", "회전목마가 바로"], ["다음 목적"], ["장소", "동생이 탈 수 있는지"], ["키 제한", "남길 정보도 바뀌었어요"]);
+  } },
+  { concept: "state", title: "무인도 쪽지를 알맞은 칸에 붙여 보세요", play: async (page) => {
+    await tries(page, ["목표 상태", "벌써 벌어졌어요"], ["현재 상태", "맞아요"], ["목표 상태"], ["목표 상태", "계속 지킬 약속"], ["조건"], ["현재 상태"], ["조건", "한눈에 보여요"]);
+  } },
+  { concept: "state", title: "조건을 지키며 집까지 노를 저어 보세요", play: async (page) => {
+    await press(page, "출발하기"); await says(page, "해가 졌어요"); await stepUp(page, "노 젓는 빠르기", 3); await press(page, "출발하기"); await says(page, "물 7병을 다 마셨어요"); await press(page, "노 젓는 빠르기 줄이기"); await press(page, "출발하기"); await says(page, "4시간 만에");
+  } },
+  { concept: "decompose", title: "‘우리 반 영화 만들기’를 나눠 보세요", play: async (page) => {
+    await tries(page, ["통째로 시작하기", "모두 멈췄어요"], ["편집하기", "언제 쓰는 물건"], ["촬영하기", "모둠이 맡았어요"], ["이야기 짓기"], ["편집하기"], ["이야기 짓기"], ["편집하기"], ["촬영하기", "작은 문제 세 개로"]);
+  } },
+  { concept: "decompose", title: "모둠마다 필요한 정보를 골라 주세요", play: async (page) => {
+    await tries(page, ["카메라 회사 이름", "고를 수 없어요"], ["이번 주 날씨", "맑은 목요일"], ["다음 모둠"], ["영화 길이", "짧게 쓰면"], ["다음 모둠"], ["배우의 나이", "잘 보일지"], ["영화를 볼 화면 크기", "핵심만 고르면"]);
+  } },
+];
+const SANDWICH: Screen[] = [
+  { concept: "clear", title: "로봇에게 눈을 그리게 해 보세요", play: async (page) => {
+    const draw = "이대로 시키기";
+    await tries(page, [draw, "턱인 줄"], ["얼굴 위쪽 양옆에"], [draw, "접시만 한 줄"], ["지름 2cm 크기로"], [draw, "다섯 개나"], ["두 개"], [draw, "뜻이 하나뿐인 명령"]);
+  } },
+  { concept: "clear", title: "두 로봇이 다르게 알아들은 말을 찾아보세요", play: async (page) => {
+    await tries(page, ["의자를", "똑같이 알아들었어요"], ["조금", "30cm"], ["다음 명령"], ["좋은 노래를", "노래 제목"], ["다음 명령"], ["책장 맨 위 칸에", "똑같이"], ["잘", "명확성이에요"]);
+  } },
+  { concept: "finite", title: "라면 로봇의 명령에서 빠진 조건을 찾아보세요", play: async (page) => {
+    await tries(page, ["유한성", "언젠가 끝나는지"], ["출력", "출력이 빠졌어요"], ["다음 명령"], ["명확성", "명확성이 빠졌어요"], ["다음 명령"], ["수행 가능성", "실제로 할 수 있는"], ["다음 명령"], ["출력", "결과가 하나 이상"], ["유한성", "다섯 조건이에요"]);
+  } },
+  { concept: "finite", title: "물 붓는 로봇이 스스로 멈추게 해 보세요", play: async (page) => {
+    await tries(page, ["시키기", "물이 넘쳐서"], ["물고기가 노래할 때까지"], ["시키기", "노래하지 않아요"], ["물이 선에 닿을 때까지"], ["시키기", "유한성이라고 해요"]);
+  } },
+  { concept: "structure", title: "로봇이 방에 들어가 문까지 닫게 해 보세요", play: async (page) => {
+    const [open, go, close] = ["문 열기", "앞으로 세 걸음 가기", "문 닫기"];
+    await tries(page, [go], [open], [close], ["실행하기", "부딪혔어요"]);
+    for (const name of [go, open, close]) await page.getByRole("group", { name: "명령 고르기" }).getByRole("button", { name }).click();
+    await tries(page, [open], [close], [go], ["실행하기", "들어가기도 전에"]);
+    for (const name of [go, open, close]) await page.getByRole("group", { name: "명령 고르기" }).getByRole("button", { name }).click();
+    await tries(page, [open], [go], [close], ["실행하기", "순차 구조예요"]);
+  } },
+  { concept: "structure", title: "사과를 색깔대로 담게 해 보세요", play: async (page) => {
+    const pick = (road: string, bin: string) => page.getByRole("group", { name: road, exact: true }).getByRole("button", { name: bin }).click();
+    await pick("빨간 사과라면", "빨간 바구니"); await pick("아니면", "빨간 바구니"); await press(page, "다섯 개 담기"); await says(page, "초록 사과까지"); await pick("아니면", "초록 바구니"); await press(page, "다섯 개 담기"); await says(page, "선택 구조예요");
+  } },
+  { concept: "structure", title: "명령 두 개로 울타리를 다 칠해 보세요", play: async (page) => {
+    await press(page, "칠하기 시작"); await says(page, "아직 5칸이 남았어요"); await stepUp(page, "되풀이할 횟수", 6); await press(page, "칠하기 시작"); await says(page, "허공에"); await press(page, "되풀이할 횟수 줄이기"); await press(page, "칠하기 시작"); await says(page, "반복 구조예요");
+  } },
+];
+const FLOWCHART: Screen[] = [
+  { concept: "symbols", title: "말에 맞는 모양을 골라 순서도를 완성해 보세요", play: async (page) => {
+    const [end, io, act, ask] = ["단말 · 시작과 끝", "입출력 · 주고받기", "처리 · 행동과 계산", "판단 · 조건 묻기"];
+    await tries(page, [act, "컴퓨터 안에서 하는"], [end, "순서도에 붙었어요"], [io], [io, "주고받는 자료"], [ask], [io], [act], [end, "완성했어요"]);
+  } },
+  { concept: "branches", title: "내가 컴퓨터가 되어 순서도를 따라가 보세요", play: async (page) => {
+    const [enter, ask, ride, wait] = ["키를 입력한다", "키가 150 이상인가?", "탑승 안내를 보여 준다", "대기 안내를 보여 준다"];
+    await tries(page, [ask, "그 칸으로는 지금 갈 수 없어요"], [enter, "162를 입력받았어요"], [ask, "조건을 확인할 차례"], [wait, "‘예’ 화살표를"], [ride], ["끝", "탑승 안내를 받았어요"], ["다음 손님"], [enter], [ask], [ride, "‘아니오’ 화살표를"], [wait], ["끝", "한 길로만 가요"]);
+  } },
+  { concept: "branches", title: "탑승 안내가 나오는 가장 작은 키를 찾아보세요", play: async (page) => {
+    const height = page.getByRole("slider", { name: /입력한 키/ });
+    await height.fill("155"); await says(page, "길이 언제 바뀌는지"); await height.fill("150"); await says(page, "한 칸 더 줄이면"); await height.fill("149"); await says(page, "대기 안내가 나와요"); await height.fill("152"); await says(page, "더 작은 키가 있어요"); await height.fill("150"); await says(page, "가장 작은 키예요");
+  } },
+  { concept: "loop", title: "승부가 날 때까지 가위바위보를 해 보세요", play: async (page) => {
+    const [hand, result] = ["서로 손을 낸다", "이긴 사람을 알려 준다"];
+    await tries(page, [result, "먼저 옆에서"], ["가위", "‘예’예요"], [result, "아직 비겼는데"], [hand, "되돌아왔어요"], ["바위"], [hand], ["보", "로봇이 졌어요"], [hand, "이번에는 비기지"], [result], ["끝", "반복을 만들어요"]);
+  } },
+  { concept: "loop", title: "되돌아갈 화살표를 이어 줄을 3번 넘어 보세요", play: async (page) => {
+    await tries(page, ["횟수를 0으로"], ["실행하기", "3이 될 수 없어요"], ["횟수에 1 더하기"], ["실행하기", "한 번만 넘었어요"], ["줄 한 번 넘기"], ["실행하기", "딱 3번 넘고"]);
+  } },
+];
+const PROGRAMMING: Screen[] = [
+  { concept: "pc4", title: "초코가 인사하고 간식을 먹게 해 보세요", play: async (page) => {
+    const [bark, go, eat] = ["‘멍멍!’ 말하기", "간식까지 걸어가기", "간식 먹기"], undo = async () => { for (const name of [bark, go, eat]) await page.getByRole("group", { name: "명령 고르기" }).getByRole("button", { name }).click(); };
+    await tries(page, [bark], [eat], [go], ["실행하기", "빈 입만"]); await undo(); await tries(page, [go], [eat], [bark], ["실행하기", "인사가 늦었어요"]); await undo(); await tries(page, [bark], [go], [eat], ["실행하기", "실행해서 확인했어요"]);
+  } },
+  { concept: "pc4", title: "방금 만든 것에 이름표를 붙여 보세요", play: async (page) => {
+    await tries(page, ["프로그램", "이어 놓지 않았어요"], ["프로그래밍 언어", "전하는 언어예요"], ["다음 카드"], ["프로그램", "모아 놓은 것"], ["다음 카드"], ["프로그램", "완성된 명령 묶음"], ["프로그래밍", "그 일이 프로그래밍"]);
+  } },
+  { concept: "pc0", title: "두 강아지가 똑같이 말하게 해 보세요", play: async (page) => {
+    const run = "둘 다 실행하기";
+    await tries(page, ["print('야옹!')"], [run, "파이는 “야옹!”"], ["print('멍멍!')"], [run, "똑같이 말했어요"], ["다음 명령"], ["print('왈!')"], [run, "파이는 “왈!”"], ["for i in range(2): print('왈!')"], [run, "같은 일을 시킬 수"]);
+  } },
+  { concept: "pc1", title: "강아지 말 번역기를 조립해 보세요", play: async (page) => {
+    const [hear, find, show] = ["마이크로 소리 듣기", "소리의 뜻 찾기", "화면에 글자 띄우기"];
+    await tries(page, [hear], [show], [find], ["번역하기", "뜻을 찾기 전에"]); for (const name of [find, show]) await page.getByRole("group", { name: "명령 고르기" }).getByRole("button", { name }).click();
+    await tries(page, [find], [show], ["번역하기", "번역 성공"]);
+  } },
+  { concept: "pc1", title: "자동문이 하는 일을 세 단계로 나눠 보세요", play: async (page) => {
+    await tries(page, ["입력", "바깥에서 자료를 받는"], ["출력", "맞아요"], ["처리", "받은 자료로 컴퓨터 안에서"], ["입력"], ["처리"], ["출력", "소리나 움직임"]);
+  } },
+  { concept: "pc2", title: "상자의 값을 바꿔 간식 수를 맞춰 보세요", play: async (page) => {
+    await tries(page, ["강아지 수에 5 저장", "모두 20개가"], ["강아지 수에 3 저장", "딱 12개"], ["다음 부탁"], ["한 마리 간식에 2 저장", "강아지는 5마리"], ["강아지 수에 5 저장", "기억하는 상자가 변수"]);
+  } },
+  { concept: "pc2", title: "초코가 좋아하는 것 두 가지를 기억해 보세요", play: async (page) => {
+    const [color, toy, keepColor, keepToy, tell] = ["‘어떤 색을 좋아해?’ 묻기", "‘어떤 장난감을 좋아해?’ 묻기", "‘대답’을 ‘색’에 저장하기", "‘대답’을 ‘장난감’에 저장하기", "소개 말하기"];
+    await tries(page, [keepColor, "비어 있어요"], [color, "값이 들어왔어요"], [toy, "값은 사라지고"], [keepColor], [tell, "좋아하는 색이 ‘공’이"], [keepToy], [color], [keepColor], [tell, "둘 다 기억했어요"]);
+  } },
+  { concept: "pc3", title: "부탁받은 강아지만 깨워 보세요", play: async (page) => {
+    const [up, start, space] = ["↑ 위쪽 화살표 키", "▶ 시작하기 버튼", "스페이스 키"];
+    await tries(page, [start, "초코의 신호였어요"], [space, "보리만 벌떡"], ["다음 강아지"], [up, "콩이만 벌떡"], ["다음 강아지"], [start, "셋 다 깨웠어요"]);
+  } },
+  { concept: "pc3", title: "방향을 정해 초코를 공까지 보내 보세요", play: async (page) => {
+    await tries(page, ["0°"], ["아래쪽 화살표 키 누르기", "위쪽이에요"], ["180°"], ["아래쪽 화살표 키 누르기", "공을 찾았어요"], ["다음 키"], ["270°"], ["왼쪽 화살표 키 누르기", "그 방향으로 움직여요"]);
+  } },
+];
+
 export const PLAYS: Record<string, Screen[]> = {
+  "programming-13": PROGRAMMING, "review-abstraction": ABSTRACTION, "review-sandwich": SANDWICH, "review-flowchart": FLOWCHART,
   conditionals: CONDITIONALS, loops: LOOPS, functions: FUNCTIONS, "brick-breaker": BRICKS, "hamster-robot": HAMSTER_ROBOT, "hamster-board": HAMSTER_BOARD, "hamster-line": HAMSTER_LINE, "hamster-pet": HAMSTER_PET,
 };
 

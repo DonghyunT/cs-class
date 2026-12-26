@@ -1,0 +1,59 @@
+/* The abstraction lesson: a crowded park, a desert island and a class film, each made simpler by the student. */
+.park { background: #e8f5e1; }
+.road path { fill: none; stroke: #f6e3b4; stroke-width: 20; stroke-linecap: round; }
+.ride > * { fill: #fff; stroke: #7c3aed; stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
+.ride > path:nth-child(2) { fill: none; stroke: #dc2626; stroke-width: 6; }
+.ride > path:last-child { fill: none; stroke-width: 2.5; }
+.tree path { stroke: #7a5230; stroke-width: 5; }
+.tree circle { fill: #4f9d5b; stroke: #2f6b3a; stroke-width: 2; }
+.bench { fill: none; stroke: #8a5a3b; stroke-width: 4; stroke-linecap: round; }
+.flags > path { fill: none; stroke: #64748b; stroke-width: 2; }
+.flags > path[d$="z"] { fill: #f59e0b; stroke: none; }
+.flags > path[data-odd] { fill: #ec4899; }
+.person { fill: #f2c9a1; }
+.person path { fill: #2f63b8; }
+.person[data-shirt="1"] path { fill: #be185d; }
+.person[data-shirt="2"] path { fill: #0f766e; }
+.names text { fill: #1f2937; stroke: #fff; stroke-width: 5; paint-order: stroke; font-size: 17px; font-weight: 750; }
+.layers { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.layers small { color: #526173; font-size: 14px; font-weight: 600; }
+.layers button[aria-pressed="false"] { border-style: dashed; background: #f6f8fb; }
+.layers button[aria-pressed="false"] > span { text-decoration: line-through; }
+
+/* Notice boards of the rides; a kept fact is all that stays on them. */
+.rides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.rides > div { min-width: 0; padding: 12px 14px; border: 3px solid #d7e0ec; border-radius: 16px; background: #fff; }
+.rides > div[data-fits] { border-color: #1f7a5c; background: var(--stage-practice-soft); }
+.rides strong { font-size: 17px; }
+.rides ul { display: grid; gap: 2px; margin: 6px 0 0; padding: 0; list-style: none; font-size: 15px; font-weight: 600; word-break: keep-all; }
+.rides li:only-child { font-size: 19px; font-weight: 750; }
+.rides li:only-child small { display: block; }
+.rides small { color: #526173; font-size: 14px; font-weight: 550; }
+
+.journey, .teams { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.teams[data-rows] { grid-template-columns: minmax(0, 1fr); }
+.journey section, .teams section { display: grid; align-content: start; gap: 4px; min-height: 148px; padding: 14px 16px; border-radius: 18px; background: #f1f5fc; word-break: keep-all; }
+.journey section { border-top: 6px solid #64748b; }
+.journey section[data-kind="rule"] { border-top-color: #d97706; background: #fff8e6; }
+.journey section[data-kind="goal"] { border-top-color: #1f7a5c; background: var(--stage-practice-soft); }
+.journey strong, .teams strong { font-size: 18px; }
+.journey small { color: #45556a; font-size: 14px; font-weight: 600; }
+.journey ul, .teams ul { display: grid; gap: 6px; margin: 6px 0 0; padding: 0; list-style: none; }
+.journey li, .teams li { padding: 7px 11px; border-radius: 9px; background: #fff; box-shadow: 0 1px 4px #22365526; font-size: 15px; font-weight: 600; line-height: 1.45; }
+.teams p { margin: 6px 0 0; font-size: 19px; font-weight: 700; line-height: 1.5; }
+.teams .found { padding: 10px 14px; border: 2px dashed #8091aa; border-radius: 11px; color: #526173; font-size: 16px; font-weight: 600; }
+.teams .found[data-found] { border: 2px solid #1f7a5c; background: #fff; color: var(--stage-practice-ink); font-weight: 700; }
+.sorter { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: center; }
+.lump { display: grid; justify-items: center; gap: 14px; padding: 26px 20px; border-radius: 26px; background: #ece5fb; }
+.lump strong { font-size: 24px; font-weight: 750; }
+.lump p { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 520px; margin: 0; }
+.lump span { padding: 6px 14px; border-radius: 9px; background: #fff; font-size: 16px; font-weight: 600; }
+.lump span:nth-child(odd) { transform: rotate(-4deg); }
+.lump span:nth-child(3n) { transform: rotate(5deg); }
+
+@container (max-width: 700px) {
+  .journey, .teams { gap: 6px; }
+  .journey section, .teams section { min-height: 0; padding: 10px; }
+  .sorter { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 460px) { .journey, .teams { grid-template-columns: minmax(0, 1fr); } }

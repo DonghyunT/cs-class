@@ -27,7 +27,7 @@ async function enter(page: Page, id: string) {
   await expect(page.getByRole("navigation", { name: "개념 목록" })).toBeVisible();
 }
 
-test("모든 수업 개념은 같은 목록·본문 배치로 읽고 좁은 창에서는 위아래로 재배치", async ({ page }, testInfo) => {
+test("활동이 없는 수업의 개념은 같은 목록·본문 배치로 읽고 좁은 창에서는 위아래로 재배치", async ({ page }, testInfo) => {
   test.setTimeout(120_000);
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
@@ -35,8 +35,7 @@ test("모든 수업 개념은 같은 목록·본문 배치로 읽고 좁은 창�
   for (const lesson of withConcepts.filter(item => !(item.id in PLAYS))) {
     await enter(page, lesson.id);
     const nav = page.getByRole("navigation", { name: "개념 목록" });
-    // Only the first programming lesson has its own concept screen; later ones use the shared panel.
-    const title = page.locator(lesson.id === "programming-13" ? "#concept-title" : `#concept-title-${lesson.concepts[0].id}`);
+    const title = page.locator(`#concept-title-${lesson.concepts[0].id}`);
     for (const width of [1440, 821, 760, 390, 320]) {
       await page.setViewportSize({ width, height: 900 });
       const [list, heading] = await Promise.all([nav.boundingBox(), title.locator("..").boundingBox()]);
@@ -50,15 +49,15 @@ test("모든 수업 개념은 같은 목록·본문 배치로 읽고 좁은 창�
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       const controls = await nav.getByRole("button").evaluateAll(buttons => buttons.map(button => ({ height: button.getBoundingClientRect().height, font: parseFloat(getComputedStyle(button.querySelector("strong") ?? button).fontSize) })));
       expect(controls.every(control => control.height >= 44 && control.font >= 14)).toBe(true);
-      if (lesson.id === "review-sandwich" && [1440, 390].includes(width)) await page.screenshot({ path: testInfo.outputPath(`concept-${width}.png`), fullPage: true });
+      if (lesson.id === "sequence-lab" && [1440, 390].includes(width)) await page.screenshot({ path: testInfo.outputPath(`concept-${width}.png`), fullPage: true });
     }
   }
   expect(errors).toEqual([]);
 });
 
-test("수업별 체험·확인 문제·완료 기록과 마지막 개념의 퀴즈 이동을 유지", async ({ page }) => {
+test("활동이 없는 수업의 확인 문제·완료 기록과 마지막 개념의 퀴즈 이동을 유지", async ({ page }) => {
   test.setTimeout(120_000);
-  for (const lesson of withConcepts.filter(item => item.practice.type !== "programming")) {
+  for (const lesson of withConcepts.filter(item => !(item.id in PLAYS))) {
     await enter(page, lesson.id);
     const nav = page.getByRole("navigation", { name: "개념 목록" });
     const first = lesson.concepts[0];
@@ -68,7 +67,6 @@ test("수업별 체험·확인 문제·완료 기록과 마지막 개념의 퀴�
     await page.getByRole("button", { name: "정답 확인", exact: true }).click();
     // A right answer moves focus to the next button, a wrong one to the feedback.
     await expect(page.locator(":focus")).toHaveAttribute("id", new RegExp(`^concept-(next|feedback)-${first.id}$`));
-    if (["review-sandwich", "review-abstraction", "review-flowchart"].includes(lesson.id)) await expect(page.locator("[data-concept-experience]")).toBeVisible();
     await nav.getByRole("button").last().click();
     await expect(page.locator(`#concept-title-${lesson.concepts.at(-1)!.id}`)).toBeFocused();
     await page.getByRole("button", { name: "퀴즈로 이동", exact: true }).click();

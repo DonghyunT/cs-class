@@ -1,5 +1,4 @@
 import { expect, test, type Page } from "@playwright/test";
-import { PLAYS } from "./concept-plays";
 import { db, headers, readyStudent } from "./emulator";
 import { REVIEW_LESSONS } from "../src/lib/classroom/review/lessons";
 import { RELEASED_LESSONS } from "../src/lib/classroom/catalog";
@@ -87,12 +86,9 @@ test("공개 수업의 개념 확인·퀴즈 오답은 힌트와 다른 문구�
     // The save notice is a small helper line, like the other smallNote text.
     expect(await page.getByText("확인 결과는 저장 버튼 없이 바로 저장돼요.", { exact: true }).evaluate((note) => getComputedStyle(note).fontSize), lesson.id).toBe("14px");
     // Measured in one go: the reason may still be scrolling into view.
-    const gap = await page.locator(lesson.id === "programming-13" ? "#concept-feedback" : `#concept-feedback-${concept.id}`).evaluate((feedback) => { const note = [...document.querySelectorAll("p")].find((item) => item.textContent === "확인 결과는 저장 버튼 없이 바로 저장돼요.")!; return note.getBoundingClientRect().top - feedback.getBoundingClientRect().bottom; });
+    const gap = await page.locator(`#concept-feedback-${concept.id}`).evaluate((feedback) => { const note = [...document.querySelectorAll("p")].find((item) => item.textContent === "확인 결과는 저장 버튼 없이 바로 저장돼요.")!; return note.getBoundingClientRect().top - feedback.getBoundingClientRect().bottom; });
     expect(gap, lesson.id).toBeGreaterThanOrEqual(11);
-    const list = page.getByRole("navigation", { name: "개념 목록", exact: true });
-    // The step-by-step frame says what to do on each screen instead.
-    if (lesson.id in PLAYS) await expect(list.getByRole("button")).toHaveCount(lesson.concepts.length);
-    else await expect(list).toContainText("직접 바꾸고");
+    await expect(page.getByRole("navigation", { name: "개념 목록", exact: true }).getByRole("button")).toHaveCount(lesson.concepts.length);
     await page.getByRole("tab", { name: /^퀴즈/ }).click();
     await expect(page.getByText("힌트 보기", { exact: true })).toBeVisible();
     await expect(page.getByText(/채점한 답안과 결과는 저장 버튼 없이 바로 저장돼요./)).toBeVisible();
@@ -127,29 +123,6 @@ test("다른 이번 수업 링크는 나가기 옆에서 헤더 높이를 늘리
   await expect(page.locator("#work-save-error")).toContainText("합성 저장 실패");
   await expect(page).toHaveURL(/review-sandwich/);
   await expect(page.getByRole("textbox", { name: "자연어 명령" })).toHaveValue("빵 봉지를 열어");
-});
-test("한 지도에서 제거할 정보와 유지할 역·연결을 키보드로 비교한다", async ({ page }, testInfo) => {
-  await enter(page);
-  const map = page.getByRole("figure", { name: "일반 지도와 지하철 노선도 비교" });
-  await expect(map).toBeVisible();
-  const topology = () => map.locator("svg").evaluate(svg => ({ stations: [...svg.querySelectorAll("[data-station]")].map(node => node.getAttribute("data-station")), edges: [...svg.querySelectorAll("[data-edge]")].map(node => node.getAttribute("data-edge")) }));
-  const before = await topology();
-  expect(before.stations).toHaveLength(5); expect(before.edges).toHaveLength(4);
-  await expect(map.locator("[data-geographic-details]")).toBeVisible();
-  await map.screenshot({ path: testInfo.outputPath("map-geographic.png") });
-  await map.getByRole("button", { name: "지하철 노선도", exact: true }).focus();
-  await page.keyboard.press("Enter");
-  await expect(map.locator("[data-geographic-details]")).toHaveCount(0);
-  expect(await topology()).toEqual(before);
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  for (const [width, height] of [[1920,1080], [1544,712], [1280,720], [821,712], [820,712], [390,712]]) {
-    await page.setViewportSize({ width, height });
-    await expect.poll(() => map.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
-    await expect.poll(() => map.locator("svg text").first().evaluate(text => parseFloat(getComputedStyle(text).fontSize) * (text as SVGGraphicsElement).getScreenCTM()!.a)).toBeGreaterThanOrEqual(14);
-    expect(await topology()).toEqual(before);
-    await map.screenshot({ path: testInfo.outputPath(`map-subway-${width}.png`) });
-  }
-  await page.screenshot({ path: testInfo.outputPath("map-390.png") });
 });
 test("추상화 처방전 인쇄는 현재 결과만 한 열로 읽고 입력은 보존한다", async ({ page }, testInfo) => {
   await enter(page);

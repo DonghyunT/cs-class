@@ -28,9 +28,9 @@ const CONCEPT_STEPS = [
   /^tests\/(?:concept-steps\.spec|concept-plays)\.ts$/
 ];
 
-// Files only the three algorithm lessons share: the check-and-submit panel, concept scenes, quiz pictures, questions and
+// Files only the three algorithm lessons share: the check-and-submit panel, quiz pictures, questions and
 // answers (all three) and the studio frame (abstraction, sandwich). `review.module.css` stays unmapped because the lesson editor uses it for every lesson.
-const REVIEW_SHARED = /^src\/(?:components\/student\/review\/(?:shared\.tsx|quiz-visuals\.tsx|concepts(?:\.tsx|\.module\.css))|lib\/classroom\/review\/lessons-data\.ts|lib\/server\/review-answers\.ts)$/;
+const REVIEW_SHARED = /^src\/(?:components\/student\/review\/(?:shared\.tsx|quiz-visuals\.tsx)|lib\/classroom\/review\/lessons-data\.ts|lib\/server\/review-answers\.ts)$/;
 const REVIEW_STUDIO = /^src\/components\/student\/review\/studio\.module\.css$/;
 
 // Shared session and polling files stay unmapped, so local runs still need the full suite; automatic CI's smoke
@@ -137,13 +137,15 @@ export const LESSON_MAPPINGS = {
   "review-sandwich": {
     lessonId: "review-sandwich",
     patterns: [
-      /^src\/components\/student\/review\/sandwich(?:\.tsx|\.module\.css|-stage\.tsx|-sound\.ts)$/,
+      /^src\/components\/student\/review\/sandwich(?:\.tsx|\.module\.css|-stage\.tsx|-sound\.ts|-steps\.tsx|-steps\.module\.css)$/,
+      ...CONCEPT_STEPS,
       /^src\/lib\/classroom\/review\/sandwich-engine\.mjs$/,
       REVIEW_SHARED,
       REVIEW_STUDIO
     ],
     tests: [
       "tests/review-sandwich.spec.ts",
+      "tests/concept-steps.spec.ts",
       "tests/sandwich-conversation.spec.ts",
       "tests/review-practice-ui.spec.ts",
       "tests/review-one-screen.spec.ts",
@@ -154,7 +156,8 @@ export const LESSON_MAPPINGS = {
   "review-flowchart": {
     lessonId: "review-flowchart",
     patterns: [
-      /^src\/components\/student\/review\/flowchart(?:\.tsx|\.module\.css|-studio\.tsx|-concepts\.tsx|-concepts\.module\.css|-dialogs\.module\.css|-export\.ts|-planner\.tsx|-planner\.module\.css|-presets\.ts)$/,
+      /^src\/components\/student\/review\/flowchart(?:\.tsx|\.module\.css|-studio\.tsx|-steps\.tsx|-steps\.module\.css|-dialogs\.module\.css|-export\.ts|-planner\.tsx|-planner\.module\.css|-presets\.ts)$/,
+      ...CONCEPT_STEPS,
       /^src\/components\/student\/review\/flow-(?:diagram\.tsx|diagram\.module\.css|execution\.tsx)$/,
       /^src\/lib\/classroom\/review\/flow-(?:experience\.ts|route\.ts|expressions\.mjs|graph\.mjs|runner\.mjs)$/,
       /^src\/lib\/classroom\/review\/flowchart-data\.mjs$/,
@@ -162,6 +165,7 @@ export const LESSON_MAPPINGS = {
     ],
     tests: [
       "tests/review-flowchart.spec.ts",
+      "tests/concept-steps.spec.ts",
       "tests/review-flowchart-v1-ui.spec.ts",
       "tests/review-flowchart-canvas-fixes.spec.ts",
       "tests/review-flowchart-puzzle-fixes.spec.ts",
@@ -180,13 +184,15 @@ export const LESSON_MAPPINGS = {
   "review-abstraction": {
     lessonId: "review-abstraction",
     patterns: [
-      /^src\/components\/student\/review\/abstraction(?:\.tsx|\.module\.css|-concepts\.tsx|-concepts\.module\.css)$/,
+      /^src\/components\/student\/review\/abstraction(?:\.tsx|\.module\.css|-steps\.tsx|-steps\.module\.css)$/,
+      ...CONCEPT_STEPS,
       /^src\/lib\/classroom\/review\/abstraction-data\.mjs$/,
       REVIEW_SHARED,
       REVIEW_STUDIO
     ],
     tests: [
       "tests/review-abstraction.spec.ts",
+      "tests/concept-steps.spec.ts",
       "tests/review-abstraction-v1-ux.spec.ts",
       "tests/review-practice-ui.spec.ts",
       "tests/review-one-screen.spec.ts",
@@ -214,12 +220,14 @@ export const LESSON_MAPPINGS = {
     lessonId: "programming-13",
     patterns: [
       ...ENTRY_SHARED,
-      /^src\/components\/student\/programming-concept(?:\.tsx|\.module\.css)$/,
+      ...CONCEPT_STEPS,
+      /^src\/components\/student\/programming-steps(?:\.tsx|\.module\.css)$/,
       /^src\/lib\/classroom\/(?:programming-lesson|programming-data|name-entry)\.ts$/,
       /^tests\/(?:programming-name-mission|ui-workspace-refinement)\.spec\.ts$/
     ],
     tests: [
       "tests/programming-classroom.spec.ts",
+      "tests/concept-steps.spec.ts",
       "tests/programming-learning.spec.ts",
       "tests/programming-mission-navigation.spec.ts",
       "tests/programming-name-mission.spec.ts",

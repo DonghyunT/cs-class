@@ -33,7 +33,7 @@ export const REVIEW_ANSWERS: Readonly<Record<string, LessonAnswers>> = {
   },
   "review-flowchart": {
     concepts: {
-      "symbols": { correct: 0, retry: "‘숙제를 다 했는가?’는 행동도, 주고받는 자료도 아니에요. 위 체험에서 ‘키가 150 이상인가?’가 어느 기호에 적혀 있었는지 다시 보세요." },
+      "symbols": { correct: 0, retry: "‘숙제를 다 했는가?’는 행동도, 주고받는 자료도 아니에요. 탑승 순서도에서 ‘키가 150 이상인가?’를 어느 모양에 적었는지 떠올려 보세요." },
       "branches": { correct: 0, retry: "조건을 확인한 결과에 따라 갈 길이 달라져요. 두 길 중 어느 쪽인지 알려 주려면 화살표마다 무엇을 적어야 할까요?" },
       "loop": { correct: 0, retry: "그 단계로 가면 비밀번호를 다시 넣을 기회가 없어요. 비밀번호를 새로 받는 단계는 어디인가요?" },
     },

@@ -710,6 +710,8 @@ test("완료 카드는 휴대폰을 세우거나 눕혀도 방금 초점을 받�
   await openLessons([conditionals.id, sequence.id], conditionals.id);
   const beforeConcept = emptyWork(conditionals), beforeSubmit = emptyWork(sequence);
   beforeConcept.conceptSolved = conditionals.concepts.slice(1).map(concept => concept.id);
+  // An answered concept opens at its question instead of its first activity.
+  beforeConcept.conceptFeedback = { [conditionals.concepts[0].id]: { correct: false, message: "다시 생각해 보세요." } };
   beforeConcept.quizSolved = conditionals.quiz.map(question => question.id);
   beforeConcept.missions = Object.fromEntries(["average", "pass", "freethrow"].map(id => [id, { validation: null, submission: submission(`${id}-submitted`) }]));
   beforeSubmit.conceptSolved = sequence.concepts.map(concept => concept.id);
@@ -741,6 +743,8 @@ test("완료 알림·배지: 마지막 활동을 마치면 완료 카드와 받�
   await openLessons([conditionals.id], conditionals.id);
   const almost = emptyWork(conditionals);
   almost.conceptSolved = conditionals.concepts.slice(1).map(concept => concept.id);
+  // An answered concept opens at its question instead of its first activity.
+  almost.conceptFeedback = { [conditionals.concepts[0].id]: { correct: false, message: "다시 생각해 보세요." } };
   almost.quizSolved = conditionals.quiz.map(question => question.id);
   almost.missions = Object.fromEntries(["average", "pass", "freethrow"].map(id => [id, { validation: null, submission: submission(`${id}-submitted`) }]));
   almost.updatedAt = Date.now();
@@ -850,6 +854,8 @@ test("희귀·깜짝 배지·토스트: 수업 중 배지를 받으면 토스트
   await openLessons([conditionals.id], conditionals.id);
   const work = emptyWork(conditionals);
   work.conceptSolved = conditionals.concepts.slice(1).map(concept => concept.id);
+  // An answered concept opens at its question instead of its first activity.
+  work.conceptFeedback = { [conditionals.concepts[0].id]: { correct: false, message: "다시 생각해 보세요." } };
   work.quizSolved = conditionals.quiz.map(question => question.id);
   work.quizRound = 3;
   work.missions = Object.fromEntries(["average", "pass"].map(id => [id, { validation: null, submission: submission(`${id}-submitted`) }]));

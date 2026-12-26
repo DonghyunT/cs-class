@@ -10,7 +10,7 @@ const Steps = ({ steps, arrows = true }: { steps: string[]; arrows?: boolean }) 
 </div>;
 const Items = ({ items }: { items: string[] }) => <div className={styles.quizFlow}>{items.map((text) => <span key={text} className={styles.quizChip}>{text}</span>)}</div>;
 
-// Same colours as the lesson's hands-on flowcharts (flowchart-concepts.module.css).
+// Same colours as the lesson's hands-on flowcharts (flowchart-steps.module.css).
 const TONES = {
   terminal: { fill: "#faf5ff", stroke: "#a855f7" },
   io: { fill: "#ecfdf5", stroke: "#087f5b" },

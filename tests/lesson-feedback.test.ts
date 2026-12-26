@@ -112,7 +112,7 @@ test("답하기 전 힌트는 계산·규칙을 그대로 주지 않고 볼 곳�
   expect(hint("order")).toBe("두 식에서 괄호가 있는 곳과 없는 곳을 비교하고, 먼저 계산할 부분에 표시해 보세요.");
   expect(hint("and")).toBe("두 조건을 하나씩 참·거짓으로 따진 뒤, 개념 ‘논리 연산자’에서 ‘그리고’가 언제 참인지 확인해 보세요.");
   expect(hint("pentagon")).toBe("다섯 번 꺾어서 처음 방향으로 돌아오려면 모두 몇 도를 돌아야 할까요?");
-  expect(hint("signal")).toBe("개념 ‘어떤 신호에 움직일까?’ 실험의 방향 버튼 아래 적힌 각도를 떠올려 보세요.");
+  expect(hint("signal")).toBe("개념 ‘어떤 신호에 움직일까?’에서 공을 찾아갈 때, 0°가 어느 쪽이었고 어느 방향으로 돌았는지 떠올려 보세요.");
 });
 
 test("조건·반복 문구는 같은 대상·용어를 쓰고, 문항이 묻는 규칙을 본문 예시로 먼저 보인다", () => {
@@ -137,13 +137,12 @@ test("샌드위치 로봇의 모든 오류 문장은 첫 문장 뒤에 다음 �
 
 test("복습 체험·순서도 화면에는 영어 의사 코드·머리표가 남지 않고, 부분 초기화 버튼은 효과 범위를 이름으로 말한다", () => {
   const source = (path: string) => readFileSync(path, "utf8");
-  expect(source("src/components/student/review/concepts.tsx")).not.toMatch(/\b(START|PREPARE|IF|ELSE|STIR|REPEAT|END)\b/);
+  expect(source("src/components/student/review/sandwich-steps.tsx")).not.toMatch(/\b(START|PREPARE|IF|ELSE|STIR|REPEAT|END)\b/);
   expect(source("src/components/student/review/flowchart.tsx")).not.toContain("Mission ");
   expect(source("src/components/student/review/flow-diagram.tsx")).not.toContain(">Drop<");
   expect(source("src/lib/classroom/review/flowchart-data.mjs")).not.toContain("(Height)");
   // The run button's accessible name is "자동 실행", so the visible text must contain it.
   expect(source("src/components/student/review/flow-execution.tsx")).not.toContain("▶ 실행 검증");
-  expect(source("src/components/student/review/flowchart-concepts.tsx")).not.toContain(">초기화</Button>");
 });
 
 test("반복 lc2 예시와 그림은 개념 확인(정육각형)·퀴즈(정오각형)의 답을 미리 보여 주지 않는다", () => {
@@ -166,6 +165,22 @@ test("조건 개념 활동은 확인 문제·퀴즈의 답과 미션 조립을 �
   expect(source).not.toMatch(/합격|평균|자유투|방탈출|키 [<>≤≥]|[<>≤≥] ?(?:60|130|140)|(?:59|60|75)점|7 ÷ 2|6 \+ 4/);
   const steps = source.slice(source.indexOf("export const CONDITIONAL_STEPS"));
   for (const c of conditionalConcepts) expect(steps).toMatch(new RegExp(`\\b${c.id}: \\[[A-Z]\\w+, `));
+});
+
+test("복습 세 수업·프로그래밍 개념 활동은 확인 문제·퀴즈의 상황을 쓰지 않고, 개념마다 활동이 있다", () => {
+  // Each pattern names the scenes the lesson's check questions and quiz ask about.
+  const lessons = {
+    "review/abstraction": [["essential", "state", "decompose"], /환승|갈아|지각|체육복|화분|장기 자랑|약도/],
+    "review/sandwich": [["clear", "finite", "structure"], /식빵|끝없이|우유|물뿌리개|종이비행기|부산|공 던지기/],
+    "review/flowchart": [["symbols", "branches", "loop"], /숙제|비밀번호|곱셈|초록불|기온|주사위|타이머/],
+    programming: [["pc4", "pc0", "pc1", "pc2", "pc3"], /오른쪽 화살표|곱하기/],
+  } as const;
+  for (const [name, [ids, asked]] of Object.entries(lessons)) {
+    const source = readFileSync(`src/components/student/${name}-steps.tsx`, "utf8").replace(/^\s*\/\/.*$/gm, "");
+    expect(source, name).not.toMatch(asked);
+    const steps = source.slice(source.lastIndexOf("export const"));
+    for (const id of ids) expect(steps, name).toMatch(new RegExp(`^  ${id}: \\[[A-Z]\\w+`, "m"));
+  }
 });
 
 test("햄스터 개념 활동은 확인 문제·퀴즈·미션의 숫자를 쓰지 않고, 개념마다 활동이 있다", () => {

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { db, headers, initialPassword, loginStudent, readyStudent, readyTeacher, resetStudent, studentPassword } from "./emulator";
+import { playConcept } from "./concept-plays";
 
 const studentId = "20102";
 const lessonId = "programming-13";
@@ -80,6 +81,12 @@ test("새로고침 버튼은 불러오는 동안에도 초점을 잃지 않음",
   await expect(refresh).toBeFocused();
 });
 
+// The question comes after the first concept's activities, which start over on every visit until it is answered.
+async function reachQuestion(page: Page) {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await playConcept(page, lessonId, "pc4");
+}
+
 async function openLesson(page: Page) {
   await resetStudent(page.request, studentId);
   await db.doc(`csWork/student-${studentId}__${lessonId}`).delete();
@@ -88,7 +95,7 @@ async function openLesson(page: Page) {
   expect((await page.request.post("/api/auth/password", { headers, data: { password: studentPassword } })).status()).toBe(200);
   await page.goto("/student");
   await page.getByRole("button", { name: /^시작하기 · / }).first().click();
-  await expect(page.getByRole("radio", { name: answerName })).toBeVisible();
+  await reachQuestion(page);
 }
 
 async function back(page: Page) { await page.evaluate(() => history.back()); }
@@ -175,7 +182,7 @@ test("앞으로가기의 새 답안도 저장 · Next 이력 상태와 추가 st
   await page.getByRole("link", { name: "수업 나가기", exact: true }).click();
   await expect(page).toHaveURL(/\/student$/);
   await back(page);
-  await expect(page.getByRole("radio", { name: answerName })).toBeVisible();
+  await reachQuestion(page);
   await page.evaluate(() => history.replaceState({ ...history.state, otherToolState: "retained" }, ""));
   const historyLength = await page.evaluate(() => history.length);
   await page.getByRole("radio", { name: answerName }).check();
@@ -195,7 +202,7 @@ test("여러 항목을 건너뛰는 이력 이동도 저장하고 기존 앞뒤 
   await page.getByRole("link", { name: "수업 나가기", exact: true }).click();
   await expect(page).toHaveURL(/\/student$/);
   await page.getByRole("button", { name: /^시작하기 · / }).first().click();
-  await expect(page.getByRole("radio", { name: answerName })).toBeVisible();
+  await reachQuestion(page);
   const historyLength = await page.evaluate(() => history.length);
   await page.getByRole("radio", { name: answerName }).check();
   await page.evaluate(() => history.go(-3));
