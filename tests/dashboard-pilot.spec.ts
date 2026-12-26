@@ -450,6 +450,7 @@ test("학생·교사 실제 배치: 7개 너비·키보드·모바일·빈 상�
       await page.getByRole("button", { name: "시작하기 · 프로그래밍의 기초", exact: true }).click();
       await page.emulateMedia({ reducedMotion: "reduce" });
       await playConcept(page, "programming-13", "pc4");
+      await page.emulateMedia({ reducedMotion: "no-preference" });
       await page.getByRole("radio", { name: "프로그램을 만들고 실행해 보며 고치는 과정", exact: true }).check();
       await page.getByRole("link", { name: "수업 나가기", exact: true }).click();
       await page.getByRole("dialog", { name: "저장하지 않은 변경이 있어요" }).getByRole("button", { name: "저장 후 나가기", exact: true }).click();
