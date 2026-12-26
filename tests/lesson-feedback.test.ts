@@ -161,6 +161,13 @@ test("반복 개념 활동은 확인 문제·퀴즈의 답과 미션 조립을 �
   for (const c of loopConcepts) expect(steps).toMatch(new RegExp(`\\b${c.id}: \\[[A-Z]\\w+, `));
 });
 
+test("조건 개념 활동은 확인 문제·퀴즈의 답과 미션 조립을 미리 보여 주지 않고, 개념마다 활동이 있다", () => {
+  const source = readFileSync("src/components/student/conditionals-steps.tsx", "utf8").replace(/^\s*\/\/.*$/gm, "");
+  expect(source).not.toMatch(/합격|평균|자유투|방탈출|키 [<>≤≥]|[<>≤≥] ?(?:60|130|140)|(?:59|60|75)점|7 ÷ 2|6 \+ 4/);
+  const steps = source.slice(source.indexOf("export const CONDITIONAL_STEPS"));
+  for (const c of conditionalConcepts) expect(steps).toMatch(new RegExp(`\\b${c.id}: \\[[A-Z]\\w+, `));
+});
+
 test("반복 lc1·lc3·lc4 그림은 미션 조립(정사각형 4번·100·90°, 금고 1234, 나무 5·10·15·20·25)을 그대로 보여 주지 않는다", () => {
   // Each label is the text mirror of its picture (the capture itself has alt="").
   const labels = Object.fromEntries([...readFileSync("src/components/student/concept-visual.tsx", "utf8").matchAll(/^\s*(lc\d): \{ label: "([^"]+)"/gm)].map((m) => [m[1], m[2]]));

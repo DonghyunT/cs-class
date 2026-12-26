@@ -22,6 +22,12 @@ const ENTRY_SHARED = [
 // The concept-screen pictures; conditionals, loops and brick-breaker have entries, and the teacher preview shows them too.
 const CONCEPT_VISUAL = /^src\/components\/student\/concept-visual(?:\.tsx|\.module\.css)$/;
 
+// The step-by-step concept frame and its play-through belong to every lesson that has screens in it.
+const CONCEPT_STEPS = [
+  /^src\/components\/student\/(?:concept-step-screen\.tsx|concept-steps(?:\.tsx|\.module\.css))$/,
+  /^tests\/(?:concept-steps\.spec|concept-plays)\.ts$/
+];
+
 // Files only the three algorithm lessons share: the check-and-submit panel, concept scenes, quiz pictures, questions and
 // answers (all three) and the studio frame (abstraction, sandwich). `review.module.css` stays unmapped because the lesson editor uses it for every lesson.
 const REVIEW_SHARED = /^src\/(?:components\/student\/review\/(?:shared\.tsx|quiz-visuals\.tsx|concepts(?:\.tsx|\.module\.css))|lib\/classroom\/review\/lessons-data\.ts|lib\/server\/review-answers\.ts)$/;
@@ -229,12 +235,15 @@ export const LESSON_MAPPINGS = {
     patterns: [
       ...ENTRY_SHARED,
       /^src\/lib\/classroom\/conditionals-(?:lesson|data)\.ts$/,
+      ...CONCEPT_STEPS,
+      /^src\/components\/student\/conditionals-steps(?:\.tsx|\.module\.css)$/,
       /^tests\/conditionals\.spec\.ts$/,
       CONCEPT_VISUAL,
       /^public\/concepts\/conditionals-[\w-]+\.png$/
     ],
     tests: [
       "tests/conditionals.spec.ts",
+      "tests/concept-steps.spec.ts",
       "tests/teacher-lesson-preview.spec.ts"
     ]
   },
@@ -243,9 +252,9 @@ export const LESSON_MAPPINGS = {
     patterns: [
       ...ENTRY_SHARED,
       /^src\/lib\/classroom\/loops-(?:lesson|data)\.ts$/,
-      // The step-by-step concept frame; only this lesson has its screens so far.
-      /^src\/components\/student\/(?:loops-steps\.tsx|concept-step-screen\.tsx|concept-steps(?:\.tsx|\.module\.css))$/,
-      /^tests\/(?:loops|concept-steps)\.spec\.ts$/,
+      ...CONCEPT_STEPS,
+      /^src\/components\/student\/loops-steps\.tsx$/,
+      /^tests\/loops\.spec\.ts$/,
       CONCEPT_VISUAL,
       /^public\/concepts\/loops-[\w-]+\.png$/
     ],

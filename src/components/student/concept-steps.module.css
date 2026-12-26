@@ -50,6 +50,9 @@
 .block[data-kind="brush"] { background: #c2410c; }
 .block[data-kind="variable"] { background: #a21caf; }
 .block[data-kind="ask"] { background: #0f766e; }
+.block[data-kind="judge"] { background: #3350c4; }
+.block[data-kind="calc"] { background: #92580a; }
+.block[data-kind="hardware"] { background: #0f766e; }
 .block[data-on] { box-shadow: 0 0 0 3px #fbbf24; }
 .loop { min-width: 0; padding-bottom: 12px; border-radius: 11px; background: #0369a1; color: #fff; font-size: 16px; font-weight: 650; }
 .loop[data-on] { box-shadow: 0 0 0 3px #fbbf24; }
@@ -57,7 +60,13 @@
 .loopHead em { margin-left: auto; padding: 1px 10px; border-radius: 12px; background: #fbbf24; color: #3b2503; font-size: 14px; font-style: normal; font-variant-numeric: tabular-nums; }
 .loopBody { display: grid; gap: 4px; margin-left: 14px; padding: 6px; border-radius: 9px 0 0 9px; background: #fff; }
 .loopBody .loop, .loopBody .block { color: #fff; }
+/* The road an ‘아니면’ block took. */
+.loopBody[data-road] { background: #fff3cd; }
 .value { display: inline-block; min-width: 34px; padding: 1px 10px; border-radius: 14px; background: #ffd974; color: #1f2937; text-align: center; font-variant-numeric: tabular-nums; }
+/* Comes out of a comparison: a word as well as a colour. */
+.truth { display: inline-block; min-width: 52px; padding: 2px 12px; border-radius: 14px; background: #e7ebf1; color: #45556a; text-align: center; font-size: 16px; font-weight: 750; }
+.truth[data-value="true"] { background: #1f7a5c; color: #fff; }
+.truth[data-value="false"] { background: #a03a3a; color: #fff; }
 .blank { display: grid; place-items: center; min-height: 42px; border: 2px dashed #8091aa; border-radius: 9px; color: #526173; font-size: 15px; font-weight: 600; }
 
 /* Things to press. */

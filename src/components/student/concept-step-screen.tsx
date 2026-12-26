@@ -8,6 +8,14 @@ import styles from "./concept-steps.module.css";
 // One screen of the step-by-step concept frame (concept-steps.tsx): a title, one activity, and a bar with the result and the way on.
 
 export type StepNote = { tone: "idle" | "try" | "good"; text: string };
+export const idle = (text: string): StepNote => ({ tone: "idle", text });
+export const again = (text: string): StepNote => ({ tone: "try", text });
+export const good = (text: string): StepNote => ({ tone: "good", text });
+
+// Particles after a number follow how it is read: 삼이 but 사가.
+const closed = (n: number) => [0, 1, 3, 6, 7, 8].includes(n % 10);
+export const eul = (n: number) => `${n}${closed(n) ? "을" : "를"}`, iga = (n: number) => `${n}${closed(n) ? "이" : "가"}`, ira = (n: number) => `${n}${closed(n) ? "이라" : "라"}`;
+
 export type StepFrame = {
   titleId: string;
   /** The next screen is open: this activity was finished, or the student or teacher may skip it. */
@@ -74,11 +82,23 @@ export function useRun() {
   return { t, running, run, reset };
 }
 
+/** Passes once `right` has stayed true for a moment: sliding past the answer is not an answer, resting on it is. */
+export function useSettled(right: boolean) {
+  const { pass } = useStep(), passed = useRef(false);
+  useEffect(() => { if (!right || passed.current) return; const timer = setTimeout(() => { passed.current = true; pass(); }, 500); return () => clearTimeout(timer); }, [right, pass]);
+}
+
 // Entry-looking blocks, in darker shades of Entry's category colours so white text stays readable. `on` marks the one running now.
-export type BlockKind = "event" | "flow" | "moving" | "looks" | "brush" | "variable" | "ask";
+export type BlockKind = "event" | "flow" | "moving" | "looks" | "brush" | "variable" | "ask" | "judge" | "calc" | "hardware";
 export const StepBlock = ({ kind, on, children }: { kind: BlockKind; on?: boolean; children: ReactNode }) => <div className={styles.block} data-kind={kind} data-on={on ? "" : undefined}>{children}</div>;
 export const StepLoop = ({ head, on, children }: { head: ReactNode; on?: boolean; children: ReactNode }) => <div className={styles.loop} data-on={on ? "" : undefined}><div className={styles.loopHead}>{head}</div><div className={styles.loopBody}>{children}</div></div>;
 export const StepValue = ({ children }: { children: ReactNode }) => <b className={styles.value}>{children}</b>;
+
+export const Truth = ({ value }: { value: boolean | null }) => <b className={styles.truth} data-value={value ?? undefined}>{value === null ? "?" : value ? "참" : "거짓"}</b>;
+
+export function StepSlider({ label, value, min, max, step = 1, unit = "", disabled, onChange }: { label: string; value: number; min: number; max: number; step?: number; unit?: string; disabled?: boolean; onChange: (value: number) => void }) {
+  return <label className={styles.slider}><span>{label} <b>{value}{unit}</b></span><input type="range" min={min} max={max} step={step} value={value} disabled={disabled} aria-valuetext={`${value}${unit}`} onChange={(event) => onChange(Number(event.target.value))} /></label>;
+}
 
 export function Stepper({ label, value, min, max, unit = "", disabled, onChange }: { label: string; value: number; min: number; max: number; unit?: string; disabled?: boolean; onChange: (value: number) => void }) {
   return <div className={styles.stepper} role="group" aria-label={label}><span>{label}</span>
