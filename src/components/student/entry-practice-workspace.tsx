@@ -67,6 +67,8 @@ export function EntryPracticeWorkspace({ lesson, work, draft, locked, busy, acti
   const [preparing, setPreparing] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState(mission?.robot ? "USB 동글을 꽂고 로봇을 켠 뒤, ‘하드웨어’ 꾸러미의 ‘햄스터S 연결하기’를 눌러 동글을 골라 주세요." : "블록을 연결한 뒤 실행해 보세요.");
+  // A reset's words show beside its button at the top; on a short screen the line under the workspace is out of view.
+  const resetNote = result.startsWith(RESET);
   const startOnly = useRef(false);
   const [picking, setPicking] = useState(false);
   // Dog-free lessons pick from the Entry library and warn, without undoing, when work leaves the mission's intent.
@@ -296,7 +298,7 @@ export function EntryPracticeWorkspace({ lesson, work, draft, locked, busy, acti
   return <div className={styles.workspace}>
     {work.submission && <div className={common.submissionNotice}><CheckCircle2 size={20} /><div><strong id="submitted-heading" tabIndex={-1}>{mode === "preview" ? "체험 제출을 확인했어요." : "제출한 작품이 있어요."}</strong><p>{mode === "preview" ? "수정하는 동안에도 이 창의 이전 체험 제출과 완료 상태는 유지돼요." : `${timeLabel(work.submission.submittedAt)} 제출 · 수정하는 동안에도 이전 제출본과 완료 기록은 유지돼요.`}</p></div></div>}
     <section className={styles.editor} aria-label="엔트리 블록 코딩 작업">
-      <div className={styles.toolbar}><strong ref={workspaceHeading} role="heading" aria-level={3} tabIndex={-1}>엔트리 작업실</strong><div>
+      <div className={styles.toolbar}><strong ref={workspaceHeading} role="heading" aria-level={3} tabIndex={-1}>엔트리 작업실</strong><p className={styles.resetNote} role="status">{resetNote && result}</p><div>
         {!mission && <Button id="entry-run" size="sm" disabled={locked || preparing || phase !== "ready" || !program} onClick={() => send(running ? "stop" : "run")}>
           {running ? <Square size={14} /> : <Play size={14} />}{running ? "실행 정지" : "실행하기"}
         </Button>}
@@ -313,7 +315,7 @@ export function EntryPracticeWorkspace({ lesson, work, draft, locked, busy, acti
         {phase === "loading" && <p className={styles.loading} role="status">엔트리 작업실을 불러오는 중…</p>}
         <iframe key={attempt} ref={frame} src={mission ? `${ENTRY_WORKSPACE_SRC}?exercise=programming&mission=${mission.id}${mission.variables ? "&vars=1" : ""}${mission.keyEvents ? "&keys=1" : ""}${mission.functions ? "&fn=1" : ""}${mission.robot ? "&robot=1" : ""}${free ? `&free=1&locked=${(LOCKED_OBJECTS[mission.id] ?? []).join(",")}` : ""}` : ENTRY_WORKSPACE_SRC} allow={mission?.robot ? "serial" : undefined} referrerPolicy="origin" title={mission ? `${mission.title} 엔트리 작업실` : "엔트리봇 블록 편집기와 실행 무대"} sandbox={ENTRY_WORKSPACE_SANDBOX} className={styles.frame} inert={locked || preparing || phase !== "ready"} />
       </div>
-      <p ref={notice} className={styles.result} role="status">{result}</p>
+      <p ref={notice} className={styles.result} role="status">{!resetNote ? result : result.endsWith(FUNCTION_OPENED) ? FUNCTION_OPENED : "블록을 연결한 뒤 실행해 보세요."}</p>
       {mission?.keyEvents && <div className={styles.keyPad} aria-label="방향키 실행">{[["38", "↑ 위"], ["37", "← 왼쪽"], ["40", "↓ 아래"], ["39", "→ 오른쪽"]].map(([key, label]) => <Button key={key} variant="outline" size="sm" disabled={!running || locked} onClick={() => send("key", { key })}>{label}</Button>)}</div>}
       <div className={styles.workStates} role="group" aria-label={mode === "preview" ? "체험 작품·검증·제출 상태" : "작품 저장·검증·제출 상태"}>
         <span role="status" aria-atomic="true" data-save-state={saveState}><strong>{mode === "preview" ? "체험" : "저장"}</strong>{saveLabel}</span>
