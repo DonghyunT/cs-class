@@ -36,7 +36,11 @@ const SCREENS: Screen[] = [
   } },
   { concept: "lc1", title: "3번 반복하면 어떤 선이 그려질까요?", play: async (page) => {
     await expect(page.getByRole("button", { name: "실행해서 비교하기", exact: true })).toBeDisabled();
-    await press(page, "크게 꺾인 선"); await press(page, "실행해서 비교하기"); await says(page, "묶음을 통째로 되풀이해요");
+    // Each guess, the right one too, shows as a dotted line before anything runs.
+    const dotted = page.locator("#panel-concept [data-guess]"); await expect(dotted).toHaveCount(0);
+    for (const [label, id] of [["계단 세 칸", "stairs"], ["계단 한 칸", "one"], ["비스듬한 선", "slope"], ["크게 꺾인 선", "corner"]]) { await press(page, label); await expect(dotted).toHaveCount(1); await expect(dotted).toHaveAttribute("data-guess", id); await expect(dotted).toHaveAttribute("d", /^M70 235\S/); }
+    await says(page, "점선이 내가 예상한 선이에요");
+    await press(page, "실행해서 비교하기"); await says(page, "묶음을 통째로 되풀이해요");
     // A wrong guess may go on, but it is not marked as right.
     await expect(page.locator("#panel-concept [data-tone]")).toHaveAttribute("data-tone", "idle");
   } },
