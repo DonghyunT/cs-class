@@ -1,6 +1,6 @@
 # 개발 환경 및 엔지니어링 가이드 (Development Guide)
 
-갱신: 2026-12-25(Asia/Seoul). 빠른 실행과 저장소 소개는 [README](../README.md), 에이전트 핵심 행동 지침은 [AGENTS](../AGENTS.md), 기능 요구사항은 [PRD](PRD.md), 엔트리 실습 구현은 [ENTRY](ENTRY.md), 화면 디자인 시스템은 [DESIGN](DESIGN.md), 인계 상태는 [HANDOFF](HANDOFF.md)를 따릅니다. 모든 명령어는 저장소 루트에서 실행합니다.
+갱신: 2026-12-26(Asia/Seoul). 빠른 실행과 저장소 소개는 [README](../README.md), 에이전트 핵심 행동 지침은 [AGENTS](../AGENTS.md), 기능 요구사항은 [PRD](PRD.md), 엔트리 실습 구현은 [ENTRY](ENTRY.md), 화면 디자인 시스템은 [DESIGN](DESIGN.md), 인계 상태는 [HANDOFF](HANDOFF.md)를 따릅니다. 모든 명령어는 저장소 루트에서 실행합니다.
 
 ---
 
@@ -66,7 +66,7 @@ node --input-type=module -e "import { spawn } from 'node:child_process'; import 
 이 방법은 합성 시간표 서버를 자동으로 띄우지 않습니다(필요하면 [학교 시간표 연동](#학교-시간표-연동) 참고). 종료 전에 새 export를 남기며, export는 개인 기록이므로 저장소에 넣지 않습니다.
 
 ### 1.5 다른 PC에서 진행 중 작업 이어가기
-- HEAD·브랜치·기존 차이를 먼저 확인하고 기록을 보존합니다. 진행 중 작업은 [HANDOFF](HANDOFF.md#현재-작업-상태)에 적힌 브랜치로 `git fetch origin` → `git switch <브랜치>` → `npm ci` 순서로 이어 갑니다. HANDOFF 현재 작업 상태에 브랜치가 없으면 이어갈 브랜치는 없습니다. 원격의 다른 브랜치는 squash 병합 뒤 남은 PR 브랜치일 수 있어 git 조상 관계로 병합이 보이지 않으므로, PR 상태로 확인하며 이어 쓰지 않습니다.
+- HEAD·브랜치·기존 차이를 먼저 확인하고 기록을 보존합니다. 진행 중 작업은 [HANDOFF](HANDOFF.md#현재-작업-상태)에 적힌 브랜치로 `git fetch origin` → `git switch <브랜치>` → `npm ci` 순서로 이어 갑니다. HANDOFF 현재 작업 상태에 브랜치가 없으면 이어갈 브랜치는 없습니다. 원격에 다른 브랜치가 있어도 이어 쓰지 않습니다. 병합된 브랜치는 [자동으로 지워지므로](#병합한-브랜치-정리) 대개 병합하지 않은 것이며, squash 병합은 git 조상 관계로 보이지 않으니 병합 여부는 PR 상태로 확인합니다.
 - 다른 PC·앱이 올린 커밋을 받은 뒤 검사 전에 `npm ls --depth=0`을 돌려 `invalid`가 있으면 `npm ci`를 다시 합니다.
 - Git은 코드·검사·문서만 전달합니다. 비밀 설정(`.env.local`)·관리자 키·`private/`(명부·발급·백업 파일)·로컬 에뮬레이터 기록·`scratch/`는 비공개 경로로 따로 옮기고 기존 기록과 대조합니다. 운영 계정·명부는 [서버 안내](FIREBASE_SETUP.md#승인된-운영-테스트-계정)와 [명부 절차](FIREBASE_SETUP.md#명부-준비와-반별-발급)를 따릅니다.
 
@@ -103,6 +103,7 @@ node --input-type=module -e "import { spawn } from 'node:child_process'; import 
 - **커밋 메시지:** 영어 명령형 제목(예: `Limit student logins per account`)과, 무엇을 왜 바꿨는지 적는 본문으로 씁니다. 직접 push 경로에서는 로컬에서 돌린 검사 파일과 통과 개수를 본문에 적습니다. 로컬 결과는 GitHub에 남지 않기 때문입니다.
 - **승인:** push와 병합은 [AGENTS의 승인 범위](../AGENTS.md#검증-및-배포-규칙) 안에서 합니다. 전체 E2E는 [권하는 기준](#전체-e2e를-권하는-기준)에 해당하는 PR만 작업을 시작할 때 실행 여부를 묻습니다.
 - **PR을 연달아 병합할 때:** 여러 PR이 각각 HANDOFF 최근 반영에 줄을 더하면, 앞의 PR을 squash 병합한 뒤 다음 PR이 HANDOFF에서 충돌합니다. 그 브랜치에 `origin/main`을 병합해 HANDOFF만 손으로 합치고(두 기록을 모두 남김), 나머지 파일이 검사를 통과한 커밋과 같은지 `git diff <검사한 커밋> -- . ":(exclude)docs/HANDOFF.md"`로 확인한 뒤 CI를 다시 기다립니다.
+- <a id="병합한-브랜치-정리"></a>**병합한 브랜치 정리:** PR을 병합하면 GitHub가 원격 브랜치를 자동으로 지우므로(저장소 설정 `Automatically delete head branches`) `git push --delete`를 실행하지 않습니다. 병합한 브랜치에 다시 push하면 원격에 또 생기므로, 이어지는 작업은 `origin/main`에서 새 브랜치로 시작합니다. 로컬 브랜치는 PC마다 남습니다. `git fetch --prune` 뒤 `git branch -vv`에 `gone`으로 표시되고, PR이 병합됐으며, 로컬 마지막 커밋이 그 PR의 마지막 커밋과 같을 때만 `git branch -D <브랜치>`로 지웁니다(squash 병합이라 `-d`는 거절됩니다).
 - **직접 push 뒤 CI 실패:** 운영은 이전 버전 그대로입니다. 곧바로 고친 커밋을 올리거나 `git revert`로 되돌리며, 실패를 둔 채 다른 변경을 올리지 않습니다.
 - **설치 스크립트 검토:** 의존성을 추가·업데이트하면 `npm approve-scripts --allow-scripts-pending`으로 설치 스크립트가 있는 패키지를 확인하고, 스크립트 내용을 읽은 뒤 `npm approve-scripts <패키지>`로 그 버전만 승인해 `package.json`의 `allowScripts`에 남깁니다. 검토 없이 `--all`로 한꺼번에 승인하지 않습니다.
 
