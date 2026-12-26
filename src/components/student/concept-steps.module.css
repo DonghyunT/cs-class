@@ -98,6 +98,9 @@ button.block { min-height: 48px; }
 .palette .block { min-height: 54px; font-size: 17px; }
 .palette .block:not(:disabled):hover { filter: brightness(1.08); }
 .palette .block:disabled { opacity: .6; }
+.palette .block[data-used] { opacity: .62; }
+.nth { margin-left: auto; padding: 1px 10px; border-radius: 12px; background: #fff; color: #202b3a; font-size: 14px; }
+.plan { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .used { display: flex; flex-wrap: wrap; gap: 6px; min-height: 76px; margin: 0; padding: 0; list-style: none; align-content: flex-start; }
 .used li { padding: 4px 11px; border-radius: 7px; background: #f3ebfe; color: #5b21b6; font-size: 14px; font-weight: 650; }
 .used li[data-kind="brush"] { background: #fff0e6; color: #9a3412; }

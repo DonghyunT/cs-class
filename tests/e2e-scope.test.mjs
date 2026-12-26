@@ -277,14 +277,14 @@ test("selectE2E maps concept pictures, Entry specs and logic-only tests", () => 
   assert.deepEqual(matchLessons("tests/brick-breaker.spec.ts"), ["brick-breaker"]);
   assert.deepEqual(matchLessons("src/lib/classroom/functions-data.ts"), ["functions"]);
   assert.deepEqual(matchLessons("src/components/student/function-editing.ts"), ["functions"]);
-  assert.deepEqual(matchLessons("src/components/student/function-concepts.tsx"), ["functions"]);
-  assert.deepEqual(matchLessons("src/components/student/function-concepts.module.css"), ["functions"]);
+  assert.deepEqual(matchLessons("src/components/student/functions-steps.tsx"), ["functions"]);
+  assert.deepEqual(matchLessons("src/components/student/functions-steps.module.css"), ["functions"]);
   assert.deepEqual(matchLessons("tests/fixtures/entry-function-export.json"), ["functions"]);
 
   // The step-by-step concept frame belongs to every lesson that has screens in it, and each lesson's screens to that lesson.
-  const hamsters = ["hamster-robot", "hamster-board", "hamster-line", "hamster-pet"], stepLessons = ["conditionals", "loops", ...hamsters];
+  const hamsters = ["hamster-robot", "hamster-board", "hamster-line", "hamster-pet"], stepLessons = ["conditionals", "loops", "functions", "brick-breaker", ...hamsters];
   for (const file of ["src/components/student/concept-step-screen.tsx", "src/components/student/concept-steps.tsx", "src/components/student/concept-steps.module.css", "tests/concept-steps.spec.ts", "tests/concept-plays.ts"]) assert.deepEqual(matchLessons(file), stepLessons, file);
-  for (const [file, lesson] of [["loops-steps.tsx", "loops"], ["conditionals-steps.tsx", "conditionals"], ["conditionals-steps.module.css", "conditionals"], ...hamsters.map((id) => [`${id}-steps.tsx`, id])]) {
+  for (const [file, lesson] of [["loops-steps.tsx", "loops"], ["conditionals-steps.tsx", "conditionals"], ["conditionals-steps.module.css", "conditionals"], ["functions-steps.tsx", "functions"], ["brick-breaker-steps.tsx", "brick-breaker"], ["brick-breaker-steps.module.css", "brick-breaker"], ...hamsters.map((id) => [`${id}-steps.tsx`, id])]) {
     assert.deepEqual(matchLessons(`src/components/student/${file}`), [lesson], file);
     assert.ok(selectE2E([`src/components/student/${file}`]).testFiles.includes("tests/concept-steps.spec.ts"), file);
   }

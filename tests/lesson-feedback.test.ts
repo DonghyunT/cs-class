@@ -203,15 +203,14 @@ test("반복 개념·퀴즈의 블록 이름은 팔레트 이름과 같고, 만�
   expect(missionById("escape")!.experiment).toContain("1과 1");
 });
 
-test("함수 개념은 다섯 개 모두 직접 해 보는 체험이 있고, 설명은 한 문장 남짓으로 짧다", () => {
-  const source = readFileSync("src/components/student/function-concepts.tsx", "utf8");
-  const experiences = source.match(/const EXPERIENCES[^\n]*/)![0];
-  for (const c of functionConcepts) {
-    expect(experiences).toMatch(new RegExp(`\\b${c.id}: [A-Z]\\w+`));
-    expect(c.explanation.length).toBeLessThanOrEqual(60);
+test("함수·벽돌 깨기 개념은 모두 직접 해 보는 활동이 있고, 설명은 한 문장 남짓으로 짧다", () => {
+  for (const [file, ids] of [["functions", functionConcepts.map((c) => c.id)], ["brick-breaker", ["bc0", "bc1", "bc2", "bc3"]]] as const) {
+    const source = readFileSync(`src/components/student/${file}-steps.tsx`, "utf8");
+    for (const id of ids) expect(source).toMatch(new RegExp(`^  ${id}: \\[[A-Z]\\w+`, "m"));
   }
-  // The experience replaces the static picture, so no stale function picture stays behind.
-  expect(readFileSync("src/components/student/concept-visual.tsx", "utf8")).not.toMatch(/^\s*fc\d: \{/m);
+  for (const c of functionConcepts) expect(c.explanation.length).toBeLessThanOrEqual(60);
+  // The activities replace the static picture, so no stale picture stays behind.
+  expect(readFileSync("src/components/student/concept-visual.tsx", "utf8")).not.toMatch(/^\s*[fb]c\d: \{/m);
 });
 
 test("함수 퀴즈는 문항마다 실제 엔트리 블록 캡처를 보여 주고, 글 코드는 화면 읽기용으로 함께 남는다", () => {
@@ -249,7 +248,11 @@ test("고장 난 도형 힌트는 고치기 전에 증상과 까닭을 말하고
 });
 
 test("함수 개념 체험·예시와 퀴즈 코드는 미션 조립(창문 정사각형, 꽃잎, 고양이 걸음, 오각형 72°)을 그대로 보여 주지 않는다", () => {
-  expect(readFileSync("src/components/student/function-concepts.tsx", "utf8")).not.toMatch(/창문|꽃잎|고양이 걸음|72/);
+  // Comments may name what the activities stay away from; what a student sees may not.
+  const seen = (file: string) => readFileSync(`src/components/student/${file}-steps.tsx`, "utf8").replace(/^\s*\/\/.*$/gm, "");
+  expect(seen("functions")).not.toMatch(/창문|꽃잎|고양이 걸음|72|120/);
+  // Brick-breaker's check questions are assembled from blocks, so its activities show no block at all, nor the quiz's own numbers.
+  expect(seen("brick-breaker")).not.toMatch(/StepBlock|StepLoop|좌표로 이동하기|-115|x: 80/);
   for (const text of [...functionConcepts.map((c) => c.example), ...functionQuestions.flatMap((q) => q.scene)]) expect(text).not.toMatch(/창문|꽃잎|고양이 걸음|72°|90°만큼 회전/);
 });
 

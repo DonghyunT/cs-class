@@ -269,13 +269,15 @@ export const LESSON_MAPPINGS = {
     patterns: [
       ...ENTRY_SHARED,
       /^src\/lib\/classroom\/functions-(?:lesson|data)\.ts$/,
-      /^src\/components\/student\/function-(?:editing\.ts|concepts\.(?:tsx|module\.css))$/,
+      ...CONCEPT_STEPS,
+      /^src\/components\/student\/(?:function-editing\.ts|functions-steps\.(?:tsx|module\.css))$/,
       /^tests\/(?:functions\.spec\.ts|fixtures\/entry-function-export\.json)$/,
       CONCEPT_VISUAL,
       /^public\/concepts\/functions-[\w-]+\.png$/
     ],
     tests: [
       "tests/functions.spec.ts",
+      "tests/concept-steps.spec.ts",
       "tests/teacher-lesson-preview.spec.ts"
     ]
   },
@@ -284,7 +286,8 @@ export const LESSON_MAPPINGS = {
     patterns: [
       ...ENTRY_SHARED,
       /^src\/lib\/classroom\/brick-breaker-(?:lesson|data)\.ts$/,
-      /^src\/components\/student\/(?:brick-concept-play|concept-assemble)\.tsx$/,
+      ...CONCEPT_STEPS,
+      /^src\/components\/student\/(?:brick-breaker-steps\.(?:tsx|module\.css)|concept-assemble\.tsx)$/,
       /^src\/lib\/classroom\/assemble\.ts$/,
       /^tests\/brick-breaker\.spec\.ts$/,
       /^public\/concepts\/brick-[\w-]+\.png$/,
@@ -292,6 +295,7 @@ export const LESSON_MAPPINGS = {
     ],
     tests: [
       "tests/brick-breaker.spec.ts",
+      "tests/concept-steps.spec.ts",
       "tests/teacher-lesson-preview.spec.ts"
     ]
   },

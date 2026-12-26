@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ComponentType, type CSSProperties } from "react";
-import { StepBlock, StepChoices, StepScreen, StepSlider, StepValue, again, good, idle, useRounds, useRun, useSettled, useStep } from "./concept-step-screen";
+import { HOLD, StepBlock, StepChoices, StepScreen, StepSlider, StepValue, again, eun, good, idle, ieyo, iga, wa, useRounds, useRun, useSettled, useStep } from "./concept-step-screen";
 import { Palm, Robot } from "./hamster-parts";
 import styles from "./concept-steps.module.css";
 import own from "./hamster-steps.module.css";
@@ -19,8 +19,8 @@ const near = (far: number) => Math.round(76 * Math.exp(-(far - 1) / 6.5)) + 2;
 function FindDistance() {
   const [far, setFar] = useState(18), [touched, setTouched] = useState(false);
   const value = near(far), right = value >= 37 && value <= 43, settled = useSettled(right), rays = Math.max(1, Math.round(value / 9));
-  const note = !touched ? idle("막대를 움직이며 손의 거리와 센서 값이 어떻게 함께 바뀌는지 보세요.") : right ? good(`${far}cm에서 ${value}이 나왔어요. 가까울수록 되돌아오는 빛이 많아져 값이 커져요.`)
-    : settled ? idle(`${far}cm에서는 ${value}이에요. 가까워지면 커지고 멀어지면 작아져요.`) : value < 37 ? again(`지금 값은 ${value}이에요. 40보다 작으니 손을 어느 쪽으로 옮길까요?`) : again(`지금 값은 ${value}이에요. 40보다 크니 손을 어느 쪽으로 옮길까요?`);
+  const note = !touched ? idle("막대를 움직이며 손의 거리와 센서 값이 어떻게 함께 바뀌는지 보세요.") : right ? !settled ? HOLD : good(`${far}cm에서 ${iga(value)} 나왔어요. 가까울수록 되돌아오는 빛이 많아져 값이 커져요.`)
+    : settled ? idle(`${far}cm에서는 ${ieyo(value)}. 가까워지면 커지고 멀어지면 작아져요.`) : value < 37 ? again(`지금 값은 ${ieyo(value)}. 40보다 작으니 손을 어느 쪽으로 옮길까요?`) : again(`지금 값은 ${ieyo(value)}. 40보다 크니 손을 어느 쪽으로 옮길까요?`);
   return <StepScreen title="센서 값이 40쯤 되는 곳에 손을 놓아 보세요" lead="막대로 손을 옮기면 근접 센서 값이 바뀌어요. 37에서 43 사이면 성공이에요." note={note}>
     <div className={styles.split}>
       <svg className={room} viewBox="0 0 380 190" role="img" aria-label={`손과 로봇 사이 ${far}cm, 근접 센서 값 ${value}`}>
@@ -40,14 +40,14 @@ function SetShyness() {
   const [bar, setBar] = useState(10), [touched, setTouched] = useState(false);
   const friend = FRIEND > bar, passer = PASSER > bar, right = friend && !passer, settled = useSettled(right);
   const wide = Math.max(8, 34 + Math.min(24, reach(bar)) * 13);
-  const note = !touched ? idle("지금은 지나가는 사람에게도 반겨서 정신이 없어요. 막대를 움직여 보세요.") : right ? good("놀러 온 친구만 반겨요! 기준값을 키우면 더 가까이 와야 참이 돼요.")
-    : settled ? idle(bar >= FRIEND ? "기준값이 너무 커서 이제 아무도 반기지 않아요." : "기준값이 작아서 멀리 있는 사람도 반겨요.") : passer ? again(`24 > ${bar}도 참이라 지나가는 사람까지 반겨요. 반기는 거리를 줄여야 해요.`) : again(`55 > ${bar}이(가) 거짓이라 놀러 온 친구도 못 알아봐요. 기준값이 너무 커요.`);
+  const note = !touched ? idle("지금은 지나가는 사람에게도 반겨서 정신이 없어요. 막대를 움직여 보세요.") : right ? !settled ? HOLD : good("놀러 온 친구만 반겨요! 기준값을 키우면 더 가까이 와야 참이 돼요.")
+    : settled ? idle(bar >= FRIEND ? "기준값이 너무 커서 이제 아무도 반기지 않아요." : "기준값이 작아서 멀리 있는 사람도 반겨요.") : passer ? again(`24 > ${bar}도 참이라 지나가는 사람까지 반겨요. 반기는 거리를 줄여야 해요.`) : again(`55 > ${bar} 판단이 거짓이라 놀러 온 친구도 못 알아봐요. 기준값이 너무 커요.`);
   return <StepScreen title="놀러 온 친구만 반기게 해 보세요" lead="막대로 기준값을 정해요. 친구는 반기고, 멀리 지나가는 사람은 모른 척해야 해요." note={note}>
     <div className={styles.split}>
       <svg className={room} viewBox="0 0 380 220" role="img" aria-label={`친구를 ${friend ? "반겨요" : "반기지 않아요"}. 지나가는 사람을 ${passer ? "반겨요" : "반기지 않아요"}`}>
-        <path d={`M56 110L${56 + wide} ${110 - wide * .42}A${wide} ${wide} 0 0 1 ${56 + wide} ${110 + wide * .42}Z`} fill="#fbcfe8" opacity=".8" />
+        <path d={`M56 110L${56 + wide * .908} ${110 - wide * .42}A${wide} ${wide} 0 0 1 ${56 + wide * .908} ${110 + wide * .42}Z`} fill="#fbcfe8" opacity=".8" />
         <Robot x={56} y={110} size={1.4} led={friend || passer ? "#facc15" : undefined} />
-        <Guest x={56 + 34 + reach(FRIEND) * 13} y={106} color="#8fb8ee" name="친구 55" hello={friend} /><Guest x={56 + 34 + reach(PASSER) * 13 + 40} y={92} color="#cbd5e1" name="지나가는 사람 24" hello={passer} />
+        <Guest x={56 + 34 + reach(FRIEND) * 13} y={106} color="#8fb8ee" name="친구 55" hello={friend} /><Guest x={56 + 34 + reach(PASSER) * 13} y={84} color="#cbd5e1" name="지나가는 사람 24" hello={passer} />
       </svg>
       <div className={styles.pane}><StepBlock kind="judge">근접 센서 <StepValue>&gt; {bar}</StepValue>(이)면 반기기</StepBlock><StepSlider label="기준값" value={bar} min={5} max={75} onChange={(next) => { setTouched(true); setBar(next); }} /></div>
     </div>
@@ -78,7 +78,7 @@ function FindTheHand() {
       </svg>
       <div className={styles.pane}>
         <p className={styles.case}><small>{at + 1} / {CURTAINS.length}</small>손은 로봇의 어느 쪽 앞에 있을까요?</p><Gauge name="왼쪽" value={round.left} /><Gauge name="오른쪽" value={round.right} />
-        <StepChoices label="손이 있는 자리" items={SIDES} value={side} disabled={solved} onChange={(id) => { setSide(id); if (id === round.answer) win(round.yes); else setNote(again(id === "mid" ? `한가운데라면 두 값이 비슷해야 해요. ${round.left}와(과) ${round.right} 가운데 어느 쪽이 더 큰가요?` : round.answer === "mid" ? "한쪽에 있다면 그쪽 값이 더 커야 해요. 두 값을 다시 비교해 보세요." : `${id === "left" ? "왼쪽" : "오른쪽"} 센서의 값이 더 작아요. 손은 값이 더 큰 쪽에 있어요.`)); }} />
+        <StepChoices label="손이 있는 자리" items={SIDES} value={side} disabled={solved} onChange={(id) => { setSide(id); if (id === round.answer) win(round.yes); else setNote(again(id === "mid" ? `한가운데라면 두 값이 비슷해야 해요. ${wa(round.left)} ${round.right} 가운데 어느 쪽이 더 큰가요?` : round.answer === "mid" ? "한쪽에 있다면 그쪽 값이 더 커야 해요. 두 값을 다시 비교해 보세요." : `${id === "left" ? "왼쪽" : "오른쪽"} 센서의 값이 더 작아요. 손은 값이 더 큰 쪽에 있어요.`)); }} />
       </div>
     </div>
   </StepScreen>;
@@ -93,12 +93,18 @@ function BeTheBrain() {
   const { pass } = useStep();
   const [at, setAt] = useState(0), [did, setDid] = useState<Road | null>(null);
   const [note, setNote] = useState(idle("코드의 질문을 위에서부터 차례로 따져 보세요."));
+  const { running, run } = useRun();
   const done = at === READS.length, read = READS[Math.min(at, READS.length - 1)], small = read.left < 10 && read.right < 10;
   function act(road: Road) {
-    if (road !== read.answer) return setNote(again(small ? `잠깐! ${read.left}와(과) ${read.right}은(는) 모두 10보다 작아요. 첫 질문이 참이니 더 묻지 않아요.` : road === "stop" ? "10보다 큰 값이 있으니 손이 있어요. ‘아니면’ 아래의 질문으로 내려가 보세요." : `왼쪽 ${read.left}, 오른쪽 ${read.right}이에요. ‘왼쪽 > 오른쪽’이 참인지 다시 따져 보세요.`));
-    setDid(road); setAt(at + 1);
-    if (at + 1 === READS.length) { setNote(good("손이 있는지 먼저 묻고, 있을 때만 어느 쪽인지 물었어요. 그래서 세 갈래로 나뉘어요.")); return pass(); }
-    setNote(idle(`${road === "stop" ? "손이 없어서 멈췄어요." : `${road === "left" ? "왼쪽" : "오른쪽"}으로 따라갔어요.`} 다음 센서 값이 왔어요.`));
+    if (road !== read.answer) return setNote(again(small ? `잠깐! ${wa(read.left)} ${eun(read.right)} 모두 10보다 작아요. 첫 질문이 참이니 더 묻지 않아요.` : road === "stop" ? "10보다 큰 값이 있으니 손이 있어요. ‘아니면’ 아래의 질문으로 내려가 보세요." : `왼쪽 ${read.left}, 오른쪽 ${ieyo(read.right)}. ‘왼쪽 > 오른쪽’이 참인지 다시 따져 보세요.`));
+    const told = road === "stop" ? "손이 없어서 멈췄어요." : `${road === "left" ? "왼쪽" : "오른쪽"}으로 따라갔어요.`;
+    setDid(road); setNote(idle(told));
+    // The robot answers these values before the next ones come in.
+    run(1, 800, () => {
+      setAt(at + 1);
+      if (at + 1 === READS.length) { setNote(good("손이 있는지 먼저 묻고, 있을 때만 어느 쪽인지 물었어요. 그래서 세 갈래로 나뉘어요.")); return pass(); }
+      setDid(null); setNote(idle(`${told} 다음 센서 값이 왔어요.`));
+    });
   }
   return <StepScreen title="로봇의 두뇌가 되어 길을 골라 보세요" lead="센서 값을 코드에 넣어 보고, 로봇이 할 일을 눌러요. 다섯 번이에요." note={note}>
     <div className={styles.split}>
@@ -113,7 +119,7 @@ function BeTheBrain() {
           {did === "left" && <path d="M190 90Q186 44 128 34M140 24L124 33L138 46" fill="none" stroke="#2563eb" strokeWidth="6" strokeLinecap="round" />}{did === "right" && <path d="M190 90Q194 44 252 34M240 24L256 33L242 46" fill="none" stroke="#2563eb" strokeWidth="6" strokeLinecap="round" />}
           <Robot x={190} y={80} turn={did === "left" ? -28 : did === "right" ? 28 : 0} size={1.3} led={did === "stop" ? "#ef4444" : did ? "#22c55e" : undefined} />
         </svg>
-        <StepChoices label="로봇이 할 일" items={ROADS} value={null} disabled={done} onChange={act} />
+        <StepChoices label="로봇이 할 일" items={ROADS} value={did} disabled={done || running} onChange={act} />
       </div>
     </div>
   </StepScreen>;
@@ -138,9 +144,9 @@ function GiveCharacter() {
     });
   }
   const swing = mood === "wag" ? Math.sin(t * 24) * 22 : 0, led = mood === "blink" ? Math.floor(t * 6) % 2 && running ? undefined : "#facc15" : mood === "sleep" ? "#a855f7" : undefined;
-  return <StepScreen title="나만의 반려 로봇 성격을 만들어 보세요" lead="손이 다가올 때와 떠날 때, 로봇이 어떻게 반응할지 하나씩 정해요." note={note} run={done ? undefined : { label: "손 다가가 보기", disabled: !plan.come || !plan.leave || running, onClick: start }}>
+  return <StepScreen title="나만의 반려 로봇 성격을 만들어 보세요" lead="손이 다가올 때와 떠날 때, 서로 다른 반응을 하나씩 정해요." note={note} run={done ? undefined : { label: "손 가까이 대 보기", disabled: !plan.come || !plan.leave || running, onClick: start }}>
     <div className={styles.split}>
-      <div className={styles.pane}>{([["come", "손이 다가오면"], ["leave", "손이 떠나면"]] as const).map(([when, name]) => <div key={when} className={styles.pane}><strong>{name} → {plan[when] ? MOODS.find((item) => item.id === plan[when])!.label : "?"}</strong><StepChoices label={name} items={MOODS} value={plan[when]} disabled={running || done} onChange={(id) => { reset(); setRan(false); setPlan({ ...plan, [when]: id }); setNote(idle("반응을 정했어요. 둘 다 정하면 손을 다가가 볼 수 있어요.")); }} /></div>)}</div>
+      <div className={styles.pane}>{([["come", "손이 다가오면"], ["leave", "손이 떠나면"]] as const).map(([when, name]) => <div key={when} className={styles.pane}><strong>{name} → {plan[when] ? MOODS.find((item) => item.id === plan[when])!.label : "?"}</strong><StepChoices label={name} items={MOODS} value={plan[when]} disabled={running || done} onChange={(id) => { reset(); setRan(false); setPlan({ ...plan, [when]: id }); setNote(idle("반응을 정했어요. 둘 다 정하면 손을 가까이 대 볼 수 있어요.")); }} /></div>)}</div>
       <svg className={room} viewBox="0 0 380 230" role="img" aria-label={mood ? `로봇의 반응: ${MOODS.find((item) => item.id === mood)!.label}` : "반려 로봇이 기다려요"}>
         <ellipse cx="130" cy="186" rx="96" ry="16" fill="#f3c6d3" /><Robot x={130 - (mood === "back" ? 46 : 0)} y={124} turn={90 + swing} size={2.1} led={led} />
         <Palm x={400 - hand * 150} y={120} />{mood === "sleep" && <text x="170" y="60" fontSize="26" fontWeight="800" fill="#7e22ce">Zzz</text>}{mood === "back" && <text x="150" y="60" fontSize="30" fontWeight="800" fill="#be185d">!</text>}

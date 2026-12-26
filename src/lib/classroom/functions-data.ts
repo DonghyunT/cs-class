@@ -1,5 +1,5 @@
 // The functions lesson: concepts start from the class's beat game (【비트】 = 쿵·쿵·짝), then move to Entry.
-// Explanations stay one short line; the hands-on experiences (function-concepts.tsx) carry the rest.
+// Explanations stay one short line; the activities (functions-steps.tsx) carry the rest.
 export const functionConcepts = [
   { id: "fc0", title: "이름 하나로 여러 동작을", explanation: "여러 명령을 하나로 묶어 이름을 붙인 ‘나만의 명령’을 함수라고 해요.", example: "“비트!” 하고 부르면 쿵·쿵·짝을 차례로 해요. 엔트리에서도 같은 묶음을 만들 수 있어요.", prompt: "【비트】 = 쿵·쿵·짝일 때, ‘비트 → 비트’를 연주하면 쿵은 모두 몇 번 칠까요?", options: ["4번", "2번", "3번"], hint: "비트를 한 번 부를 때 쿵이 몇 번 나오는지 먼저 세어 보세요." },
   { id: "fc1", title: "만들기(정의)와 부르기(호출)", explanation: "함수를 만드는 것은 정의, 이름을 불러 실행하는 것은 호출이에요.", example: "칠판에 적어 둔 비트는 “비트!” 하고 불러야 연주해요.", prompt: "‘비트’를 정의해 두고, 시작하기 아래에는 ‘준비!’를 말하는 블록만 끼웠어요. 시작하기를 누르면?", options: ["‘준비!’만 말해요", "‘준비!’ 다음에 쿵·쿵·짝을 말해요", "쿵·쿵·짝만 말해요"], hint: "체험에서 ‘비트’ 블록을 끼우기 전과 뒤에 무엇이 실행됐는지 떠올리며, 시작하기 아래 블록을 차례로 따라가 보세요." },

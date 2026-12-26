@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { findLesson } from "../src/lib/classroom/catalog";
+import { blockText } from "../src/lib/classroom/assemble";
+import { BRICK_ASSEMBLY } from "../src/lib/server/brick-assembly";
 import { LESSON_ANSWERS } from "../src/lib/server/lesson-answers";
 import type { Work } from "../src/lib/classroom/types";
 import { PLAYS, next, press, rail, says, title } from "./concept-plays";
@@ -56,12 +58,16 @@ for (const lessonId of LESSON_IDS) test(`${lessonId}: 활동을 해내야 다음
     await expect(title(page)).toHaveText("배운 것을 확인해요");
     const work: Work = await (await page.request.get(endpoint)).json();
     expect(work.conceptSolved).not.toContain(concept);
-    const correct = LESSON_ANSWERS[lessonId].concepts[concept].correct!;
-    await page.getByRole("radio").and(page.locator(`[value="${correct ? 0 : 1}"]`)).check();
+    // A check is one of three choices, or blocks put in order.
+    const { assemble } = lesson.concepts.find((item) => item.id === concept)!.question, correct = LESSON_ANSWERS[lessonId].concepts[concept].correct!;
+    const solution = (BRICK_ASSEMBLY as Record<string, string>)[concept]?.split(",") ?? [];
+    const build = async (ids: string[]) => { for (const block of ids) await page.getByRole("group", { name: "블록 모음" }).getByRole("button", { name: blockText(assemble!.blocks.find((item) => item.id === block)!.label), exact: true }).click(); };
+    if (assemble) await build([...solution].reverse()); else await page.getByRole("radio").and(page.locator(`[value="${correct ? 0 : 1}"]`)).check();
     await press(page, "정답 확인"); await expect(page.locator(`#concept-feedback-${concept}`)).toBeFocused();
     await measure(`${concept}-retry`);
     await expect(page.locator(`#concept-next-${concept}`)).toHaveCount(0);
-    await page.getByRole("radio").and(page.locator(`[value="${correct}"]`)).check(); await press(page, "정답 확인");
+    if (assemble) { await press(page, "모두 빼기"); await build(solution); } else await page.getByRole("radio").and(page.locator(`[value="${correct}"]`)).check();
+    await press(page, "정답 확인");
     await expect(page.locator(`#concept-next-${concept}`)).toBeFocused();
     await expect(page.locator(`#concept-feedback-${concept}`)).toContainText("맞았어요.");
     await page.setViewportSize({ width: 1366, height: 768 });

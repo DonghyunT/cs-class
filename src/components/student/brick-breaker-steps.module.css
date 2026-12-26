@@ -1,0 +1,11 @@
+/* The brick-breaker lesson is an arcade: a dark play field and a lit score. */
+.field { background: #17203a; }
+.field text { fill: #e2e8f8; font-size: 18px; font-weight: 700; }
+.play { aspect-ratio: 16 / 9; cursor: crosshair; touch-action: pan-y; }
+.play:focus-visible { outline: 3px solid #fbbf24; outline-offset: 3px; }
+.axis { stroke: #475a88; stroke-width: 2; }
+.board { display: grid; justify-items: center; gap: 2px; padding: 14px 22px; border-radius: 18px; background: #17203a; color: #e2e8f8; font-size: 15px; font-weight: 650; }
+.board b { color: #fde047; font-size: 46px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.log { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 15px; font-weight: 650; }
+.log li { padding: 4px 10px; border-radius: 9px; background: #e8edf7; color: #334155; }
+.rule { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 14px 18px; border-radius: 16px; background: #f1f5fc; font-size: 17px; font-weight: 700; word-break: keep-all; }

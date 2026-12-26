@@ -86,13 +86,12 @@ test("공개 수업의 개념 확인·퀴즈 오답은 힌트와 다른 문구�
     await expect(page.getByText("확인 결과는 저장 버튼 없이 바로 저장돼요.", { exact: true })).toBeVisible();
     // The save notice is a small helper line, like the other smallNote text.
     expect(await page.getByText("확인 결과는 저장 버튼 없이 바로 저장돼요.", { exact: true }).evaluate((note) => getComputedStyle(note).fontSize), lesson.id).toBe("14px");
-    const feedbackBox = (await page.locator(lesson.id === "programming-13" ? "#concept-feedback" : `#concept-feedback-${concept.id}`).boundingBox())!;
-    expect((await page.getByText("확인 결과는 저장 버튼 없이 바로 저장돼요.", { exact: true }).boundingBox())!.y - feedbackBox.y - feedbackBox.height, lesson.id).toBeGreaterThanOrEqual(11);
+    // Measured in one go: the reason may still be scrolling into view.
+    const gap = await page.locator(lesson.id === "programming-13" ? "#concept-feedback" : `#concept-feedback-${concept.id}`).evaluate((feedback) => { const note = [...document.querySelectorAll("p")].find((item) => item.textContent === "확인 결과는 저장 버튼 없이 바로 저장돼요.")!; return note.getBoundingClientRect().top - feedback.getBoundingClientRect().bottom; });
+    expect(gap, lesson.id).toBeGreaterThanOrEqual(11);
     const list = page.getByRole("navigation", { name: "개념 목록", exact: true });
-    // Only lessons with a hands-on concept experience invite students to change things.
-    if (lesson.id === "brick-breaker") await expect(list).toContainText("블록을 조립해 확인해 보세요");
     // The step-by-step frame says what to do on each screen instead.
-    else if (lesson.id in PLAYS) await expect(list.getByRole("button")).toHaveCount(lesson.concepts.length);
+    if (lesson.id in PLAYS) await expect(list.getByRole("button")).toHaveCount(lesson.concepts.length);
     else await expect(list).toContainText("직접 바꾸고");
     await page.getByRole("tab", { name: /^퀴즈/ }).click();
     await expect(page.getByText("힌트 보기", { exact: true })).toBeVisible();

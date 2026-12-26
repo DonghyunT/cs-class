@@ -1,11 +1,10 @@
 import type { ReactNode } from "react";
 import { BoardMap, Hamster } from "./board-map";
-import { BrickConceptPlay } from "./brick-concept-play";
 import { REVIEW_QUIZ_VISUALS } from "./review/quiz-visuals";
 import styles from "./concept-visual.module.css";
 
 // Small pictures for the common concept screen of the conditionals and loops lessons; brick-breaker's are small things to play with.
-// The functions lesson shows hands-on experiences instead (function-concepts.tsx).
+// The functions and brick-breaker lessons have no picture: their activities (functions-steps.tsx, brick-breaker-steps.tsx) carry it.
 // Keyed by concept id; lessons without an entry (the algorithm lessons, programming-13) show nothing.
 const Tile = ({ tone = "blue", sub, children }: { tone?: "blue" | "true" | "false" | "purple"; sub?: string; children: ReactNode }) => <b className={styles.tile} data-tone={tone}>{children}{sub && <small>{sub}</small>}</b>;
 // `word` ops (AND, OR) are words: a `+` there read like addition.
@@ -67,7 +66,7 @@ function Tree({ stage, clicks }: { stage: number; clicks: string }) {
   return <div className={styles.tree}><svg viewBox="0 0 70 80" width="70" height="80"><rect x="31" y={72 - trunk} width="8" height={trunk} rx="2" fill="#8a6a4a" /><circle cx="35" cy={72 - trunk - crown + 4} r={crown} fill="#4fae7b" /><ellipse cx="35" cy="73" rx="22" ry="5" fill="#d9c3a4" /></svg><small>{clicks}</small></div>;
 }
 
-export const CONCEPT_VISUALS: Record<string, { label: string; node: ReactNode; interactive?: true }> = {
+export const CONCEPT_VISUALS: Record<string, { label: string; node: ReactNode }> = {
   cc0: { label: "괄호 안의 6 + 4를 먼저 계산해 10, 그다음 2로 나누어 5가 되는 과정", node: <Row><Tile sub="A + B">( 6 + 4 )</Tile><Op>→</Op><Tile tone="purple">10</Tile><Op>÷</Op><Tile>2</Tile><Row><Op>=</Op><Tile tone="true">5</Tile></Row></Row> },
   cc1: { label: "대답이 75일 때 75 ≥ 60은 참, 75 < 60은 거짓", node: <><Card title="75 ≥ 60"><Tile tone="true">참</Tile></Card><Card title="75 < 60"><Tile tone="false">거짓</Tile></Card></> },
   cc2: { label: "그리고(AND)는 둘 다 참일 때 참, 또는(OR)은 하나만 참이어도 참, 아니다(NOT)는 참을 거짓으로 뒤집음", node: <>
@@ -96,10 +95,6 @@ export const CONCEPT_VISUALS: Record<string, { label: string; node: ReactNode; i
   lc4: { label: "마우스를 클릭했을 때(무대를 클릭할 때마다) 클릭 수에 1만큼 더하고, 클릭 수 값이 5가 되면 나무가 다음 모양으로 바뀌어 한 단계 자람", node: <>
     <Capture src="loops-count-variable" width={367} height={172} />
     <Tree stage={0} clicks="클릭 수 0" /><Op>→</Op><Tree stage={1} clicks="클릭 수 5" /></> },
-  bc0: { interactive: true, label: "시작하면 점수가 0이 되고 벽돌을 깰 때마다 1씩 쌓이는 것을 눌러 보는 체험", node: <BrickConceptPlay id="bc0" /> },
-  bc1: { interactive: true, label: "무대 위에서 마우스를 움직이면 막대가 x만 따라가고 y는 그대로인 것을 보는 체험", node: <BrickConceptPlay id="bc1" /> },
-  bc2: { interactive: true, label: "공을 벽에 갖다 대면 아래쪽 벽에서만 참이 되는 것을 보는 체험", node: <BrickConceptPlay id="bc2" /> },
-  bc3: { interactive: true, label: "벽돌을 누르면 점수가 오르고 벽돌이 숨으며, 모두 깨면 You win!이 나타나는 체험", node: <BrickConceptPlay id="bc3" /> },
   hc0: { label: "입력·처리·출력 중 입력 단계: 햄스터S가 근접 센서로 다가오는 손을 감지하고, 바닥·밝기 센서로 주변 정보를 받아들임", node: <div className={styles.robotVisual}><IpoBar active="input" /><div className={styles.robotMain}><RobotArt src="hamster-robot-input" width={560} height={418} /><div className={styles.robotTags}><div className={styles.robotTag}><strong>근접 센서</strong><span>손·벽 감지</span></div><div className={styles.robotTag}><strong>바닥 센서</strong><span>검은 선 감지</span></div><div className={styles.robotTag}><strong>밝기 센서</strong><span>빛의 세기</span></div></div></div></div> },
   hc1: { label: "입력·처리·출력 중 처리 단계: 컴퓨터의 엔트리 코드가 손 찾음? 조건을 판단해 참이면 경고 신호, 거짓이면 대기로 명령을 정함", node: <div className={styles.robotVisual}><IpoBar active="process" /><div className={styles.robotMain}><RobotArt src="hamster-robot-process" width={560} height={418} /><div className={styles.robotTags}><div className={styles.robotTag} data-tone="blue"><strong>조건 판단</strong><span>만일 손 찾음?이라면</span></div><div className={styles.robotTag} data-tone="true"><strong>참</strong><span>경고 신호</span></div><div className={styles.robotTag} data-tone="false"><strong>거짓</strong><span>대기</span></div></div></div></div> },
   hc2: { label: "입력·처리·출력 중 출력 단계: 햄스터S가 양쪽 바퀴로 이동하고 양쪽 LED 빛과 부저 삐 소리로 결과를 바깥에 나타냄", node: <div className={styles.robotVisual}><IpoBar active="output" /><div className={styles.robotMain}><RobotArt src="hamster-robot-output" width={560} height={560} /><div className={styles.robotTags}><div className={styles.robotTag}><strong>양쪽 바퀴</strong><span>이동·회전</span></div><div className={styles.robotTag}><strong>양쪽 LED</strong><span>색깔 빛</span></div><div className={styles.robotTag}><strong>부저</strong><span>삐 소리</span></div></div></div></div> },
@@ -500,6 +495,5 @@ export function QuizVisual({ questionId }: { questionId: string }) {
 
 export function ConceptVisual({ conceptId }: { conceptId: string }) {
   const visual = CONCEPT_VISUALS[conceptId];
-  // A role of img would hide the play area's buttons from screen readers.
-  return visual ? <figure className={styles.visual} role={visual.interactive ? undefined : "img"} aria-label={visual.label}>{visual.node}</figure> : null;
+  return visual ? <figure className={styles.visual} role="img" aria-label={visual.label}>{visual.node}</figure> : null;
 }

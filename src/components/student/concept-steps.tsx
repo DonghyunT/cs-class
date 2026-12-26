@@ -8,7 +8,9 @@ import { nextStageOf } from "@/lib/classroom/progress";
 import { ConceptVisual } from "./concept-visual";
 import { ConceptAnswer, ConceptCheckButton, type LessonPanelProps } from "./lesson-concept-panel";
 import { StepContext } from "./concept-step-screen";
+import { BRICK_STEPS } from "./brick-breaker-steps";
 import { CONDITIONAL_STEPS } from "./conditionals-steps";
+import { FUNCTION_STEPS } from "./functions-steps";
 import { HAMSTER_BOARD_STEPS } from "./hamster-board-steps";
 import { HAMSTER_LINE_STEPS } from "./hamster-line-steps";
 import { HAMSTER_PET_STEPS } from "./hamster-pet-steps";
@@ -20,7 +22,7 @@ import styles from "./concept-steps.module.css";
 // The step-by-step concept frame: each concept is a few activity screens and then its check question.
 // Only the check question is saved, so the number of concepts and everyone's progress stay as they were.
 const LESSON_STEPS: Record<string, typeof LOOP_STEPS> = {
-  conditionals: CONDITIONAL_STEPS, loops: LOOP_STEPS,
+  conditionals: CONDITIONAL_STEPS, loops: LOOP_STEPS, functions: FUNCTION_STEPS, "brick-breaker": BRICK_STEPS,
   "hamster-robot": HAMSTER_ROBOT_STEPS, "hamster-board": HAMSTER_BOARD_STEPS, "hamster-line": HAMSTER_LINE_STEPS, "hamster-pet": HAMSTER_PET_STEPS,
 };
 export const hasConceptSteps = (lesson: Lesson) => lesson.id in LESSON_STEPS;

@@ -111,8 +111,7 @@ test("다섯 개 퀴즈 문항의 블록 캡처·흐름 시각 자료가 깨지�
     if (i === 2) await expect(card.locator('[role="img"]')).toBeVisible();
     for (const img of await card.locator("img").all()) {
       await expect(img).toBeVisible();
-      const ok = await img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0);
-      expect(ok, `quiz ${i} image`).toBe(true);
+      await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth), `quiz ${i} image`).toBeGreaterThan(0);
     }
     for (const [width, height] of [[1280, 720], [320, 900]]) {
       await page.setViewportSize({ width, height });

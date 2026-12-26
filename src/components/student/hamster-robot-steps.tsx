@@ -56,7 +56,7 @@ function ShowHand() {
   return <StepScreen title="손을 움직여 로봇을 깨워 보세요" lead="막대로 손을 가까이 했다가 다시 멀리 떼어 보세요. ‘손 찾음?’이 어떻게 바뀌나요?" note={far === 20 && !seen.yes ? idle("막대를 왼쪽으로 밀면 손이 로봇에게 다가가요.") : note}>
     <div className={styles.split}>
       <svg className={stage} viewBox="0 0 380 200" role="img" aria-label={`손과 로봇 사이 ${far}cm. 로봇의 LED가 ${found ? "켜졌어요" : "꺼져 있어요"}`}>
-        <path d="M104 70L190 44V156L104 130Z" fill={found ? "#bbf7d0" : "#d6ebe5"} />
+        <path d="M104 70L168 50V150L104 130Z" fill={found ? "#bbf7d0" : "#d6ebe5"} />
         <Robot x={64} y={100} size={2} led={found ? "#22c55e" : undefined} />
         <Palm x={118 + far * 10} y={98} />
       </svg>
@@ -76,18 +76,23 @@ function BeTheCode() {
   const { pass } = useStep();
   const [at, setAt] = useState(0), [sent, setSent] = useState<boolean | null>(null);
   const [note, setNote] = useState(idle("센서가 첫 소식을 보냈어요. 코드대로라면 어떤 명령일까요?"));
+  const { running, run } = useRun();
   const done = at === SIGNALS.length, hand = SIGNALS[Math.min(at, SIGNALS.length - 1)];
   function command(alarm: boolean) {
     if (alarm !== hand) return setNote(again(hand ? "‘손 찾음?’이 참이에요. 코드에서 ‘이라면’ 바로 아래 칸을 보세요." : "‘손 찾음?’이 거짓이에요. 코드에서 ‘아니면’ 아래 칸을 보세요."));
-    setSent(alarm); setAt(at + 1);
-    if (at + 1 === SIGNALS.length) { setNote(good("센서는 알려 주기만 했어요. 무엇을 할지 조건을 따져 정하는 일, 그것이 처리예요.")); return pass(); }
-    setNote(idle(`${alarm ? "경고 신호를 보냈어요." : "로봇이 조용히 기다려요."} 센서가 다음 소식을 보냈어요.`));
+    setSent(alarm); setNote(idle(alarm ? "로봇이 경고 신호를 보내요." : "로봇이 조용히 기다려요."));
+    // The robot answers this reading before the next one comes in.
+    run(1, 800, () => {
+      setAt(at + 1);
+      if (at + 1 === SIGNALS.length) { setNote(good("센서는 알려 주기만 했어요. 무엇을 할지 조건을 따져 정하는 일, 그것이 처리예요.")); return pass(); }
+      setSent(null); setNote(idle(`${alarm ? "경고 신호를 보냈어요." : "조용히 기다렸어요."} 센서가 다음 소식을 보냈어요.`));
+    });
   }
   return <StepScreen title="내가 코드가 되어 명령을 내려 보세요" lead="센서가 보낸 소식을 코드에 넣어 보고, 로봇에게 보낼 명령을 골라요." note={note}>
     <div className={styles.split}>
       <div className={styles.pane}>
         <div className={styles.loop}><div className={styles.loopHead}>만일 <StepValue>손 찾음?</StepValue>(이)라면</div><div className={styles.loopBody}><StepBlock kind="hardware">경고 신호 보내기</StepBlock></div><div className={styles.loopHead}>아니면</div><div className={styles.loopBody}><StepBlock kind="hardware">조용히 기다리기</StepBlock></div></div>
-        <div className={own.row}><button type="button" disabled={done} onClick={() => command(true)}>‘경고 신호’ 명령 보내기</button><button type="button" disabled={done} onClick={() => command(false)}>‘기다리기’ 명령 보내기</button></div>
+        <div className={own.row}><button type="button" disabled={done || running} onClick={() => command(true)}>‘경고 신호’ 명령 보내기</button><button type="button" disabled={done || running} onClick={() => command(false)}>‘기다리기’ 명령 보내기</button></div>
       </div>
       <div className={styles.pane}>
         <p className={styles.case}><small>센서 소식 {Math.min(at + 1, SIGNALS.length)} / {SIGNALS.length}</small><span>손 찾음? <Truth value={hand} /></span></p>
@@ -130,7 +135,7 @@ function PickOutput() {
   </StepScreen>;
 }
 
-const PARTS = ["입력", "처리", "출력"] as const;
+const PARTS = ["입력", "처리", "출력"] as const, IS_PART = ["입력이에요", "처리예요", "출력이에요"], FILLED = ["입력을", "처리를"];
 const PART_HINT = ["먼저 센서로 알아채는 일부터 찾아보세요.", "알아챈 것을 보고 할 일을 정하는 일을 찾아보세요.", "정한 대로 바깥에 나타내는 일을 찾아보세요."];
 const MACHINES: { name: string; cards: { text: string; part: number }[] }[] = [
   { name: "자동 손 소독기", cards: [{ text: "소독약을 칙 뿌려요", part: 2 }, { text: "아래에 손이 온 것을 알아채요", part: 0 }, { text: "손이 있으면 뿌리기로 정해요", part: 1 }] },
@@ -140,9 +145,9 @@ function SortMachine() {
   const [full, setFull] = useState(0);
   const { round, at, solved, note, setNote, win, more } = useRounds(MACHINES, "가장 먼저 일어나는 ‘입력’ 카드부터 눌러 보세요.", { label: "다음 기계", note: "자동문도 입력 → 처리 → 출력 순서로 눌러 보세요." }, () => setFull(0));
   function put(card: { text: string; part: number }) {
-    if (card.part !== full) return setNote(again(`‘${card.text}’는 ${PARTS[card.part]}이에요. ${PART_HINT[full]}`));
+    if (card.part !== full) return setNote(again(`‘${card.text}’는 ${IS_PART[card.part]}. ${PART_HINT[full]}`));
     setFull(full + 1);
-    if (full === 2) win(`${round.name}도 입력 → 처리 → 출력 순서로 움직여요. 로봇과 똑같죠?`); else setNote(idle(`‘${PARTS[full]}’을 채웠어요. ${PART_HINT[full + 1]}`));
+    if (full === 2) win(`${round.name}도 입력 → 처리 → 출력 순서로 움직여요. 로봇과 똑같죠?`); else setNote(idle(`${FILLED[full]} 채웠어요. ${PART_HINT[full + 1]}`));
   }
   return <StepScreen title="기계의 세 단계를 채워 보세요" lead="기계가 하는 일을 입력 → 처리 → 출력 순서로 눌러요." note={note} run={more}>
     <div className={styles.wide}>
@@ -207,12 +212,13 @@ function WhenLight() {
         <div className={styles.code}><StepBlock kind="hardware" on={running && t < 3}>앞으로 <StepValue>3</StepValue>초 이동하기</StepBlock><StepBlock kind="hardware" on={running && t >= 3 && t < 3.15}>LED 켜기</StepBlock><StepBlock kind="hardware" on={running && t >= 3.15}>뒤로 <StepValue>1</StepValue>초 이동하기</StepBlock></div>
         <StepChoices label="내 예상" items={LEDS} value={picked} disabled={running || done} onChange={(id) => { reset(); setRan(false); setPicked(id); setNote(idle("예상을 골랐어요. 실행해 보세요.")); }} />
       </div>
-      <svg className={stage} viewBox="0 0 380 220" role="img" aria-label={done ? "3초에 불이 켜졌고 4초에 모두 끝났어요" : "0초부터 4초까지의 시간 막대와 로봇"}>
-        <Robot x={70 + place * 70} y={70} size={1.7} led={lit ? "#facc15" : undefined} />
-        <path d={`M${spot(0)} 150H${spot(4)}`} stroke="#b7d6cd" strokeWidth="14" strokeLinecap="round" /><path d={`M${spot(0)} 150H${spot(ran ? t : 0)}`} stroke="#0f766e" strokeWidth="14" strokeLinecap="round" />
-        {[0, 1, 2, 3, 4].map((n) => <text key={n} x={spot(n)} y="190" textAnchor="middle" fontSize="16" fontWeight="700" fill="#45556a">{n}초</text>)}
-        {picked !== null && <g transform={`translate(${spot(picked)} 150)`}><circle r="14" fill="none" stroke="#d9602b" strokeWidth="4" strokeDasharray="5 4" /><text y="-22" textAnchor="middle" fontSize="14" fontWeight="700" fill="#b3471a">내 예상</text></g>}
-        {lit && <circle cx={spot(3)} cy="150" r="8" fill="#facc15" stroke="#854d0e" strokeWidth="2.5" />}
+      <svg className={stage} viewBox="0 0 380 250" role="img" aria-label={done ? "3초에 불이 켜졌고 4초에 모두 끝났어요" : "0초부터 4초까지의 시간 막대와 로봇"}>
+        <path d="M70 108H350" stroke="#8fb3a9" strokeWidth="3" />{[0, 1, 2, 3].map((n) => <path key={n} d={`M${70 + n * 70} 100V116`} stroke={n ? "#8fb3a9" : "#0f5e56"} strokeWidth={n ? 3 : 6} strokeLinecap="round" />)}<text x="70" y="136" textAnchor="middle" fontSize="15" fontWeight="700" fill="#0f5e56">출발</text>
+        <Robot x={70 + place * 70} y={60} size={1.7} led={lit ? "#facc15" : undefined} />
+        <path d={`M${spot(0)} 186H${spot(4)}`} stroke="#b7d6cd" strokeWidth="14" strokeLinecap="round" /><path d={`M${spot(0)} 186H${spot(ran ? t : 0)}`} stroke="#0f766e" strokeWidth="14" strokeLinecap="round" />
+        {[0, 1, 2, 3, 4].map((n) => <text key={n} x={spot(n)} y="226" textAnchor="middle" fontSize="16" fontWeight="700" fill="#45556a">{n}초</text>)}
+        {picked !== null && <g transform={`translate(${spot(picked)} 186)`}><circle r="14" fill="none" stroke="#d9602b" strokeWidth="4" strokeDasharray="5 4" /><text y="-22" textAnchor="middle" fontSize="14" fontWeight="700" fill="#b3471a">내 예상</text></g>}
+        {lit && <circle cx={spot(3)} cy="186" r="8" fill="#facc15" stroke="#854d0e" strokeWidth="2.5" />}
       </svg>
     </div>
   </StepScreen>;
@@ -220,14 +226,14 @@ function WhenLight() {
 
 function HitTheBell() {
   const { pass } = useStep();
-  const [go, setGo] = useState(1), [back, setBack] = useState(1), [ran, setRan] = useState(false), [done, setDone] = useState(false);
+  const [go, setGo] = useState(2), [back, setBack] = useState(1), [ran, setRan] = useState(false), [done, setDone] = useState(false);
   const [note, setNote] = useState(idle("두 숫자를 바꾸면 끝나는 시각과 멈추는 곳이 함께 바뀌어요."));
   const { t, running, run, reset } = useRun();
   const total = go + back, at = t <= go ? t : go - (t - go), change = (set: (value: number) => void) => (value: number) => { reset(); setRan(false); set(value); setNote(idle("숫자를 바꿨어요. 실행해 보세요.")); };
   function start() {
     setRan(true); setNote(idle("시계와 로봇을 함께 보세요."));
-    run(total, total * 450, () => {
-      if (total !== 5) return setNote(again(`${go}초 + ${back}초라서 ${total}초에 삐 소리가 났어요. 두 시간을 더해 5초가 되게 해 보세요.`));
+    run(total, Math.min(3600, total * 450), () => {
+      if (total !== 5) return setNote(again(`${go - back === 1 ? "별에는 섰어요! 그런데 " : ""}${go}초 + ${back}초라서 ${total}초에 삐 소리가 났어요. 두 시간을 더해 5초가 되게 해 보세요.`));
       if (go - back !== 1) return setNote(again(`시간은 딱 5초예요! 그런데 로봇이 별에 서지 않았어요. ‘앞으로’를 ${go - back > 1 ? "줄이고 ‘뒤로’를 늘려" : "늘리고 ‘뒤로’를 줄여"} 보세요.`));
       setDone(true); setNote(good("성공! 앞의 두 블록이 다 끝난 5초에 삐 소리가 났어요. 블록 순서가 곧 로봇이 움직이는 순서예요.")); pass();
     });
@@ -235,15 +241,15 @@ function HitTheBell() {
   return <StepScreen title="5초에 별 위에서 삐 소리를 내 보세요" lead="로봇은 1초에 한 칸씩 가요. 앞으로 갈 시간과 뒤로 갈 시간을 정해 보세요." note={note} run={done ? undefined : { label: "실행하기", disabled: running, onClick: start }}>
     <div className={styles.split}>
       <div className={styles.pane}>
-        <div className={styles.code}><StepBlock kind="hardware" on={running && t < go}>앞으로 <StepValue>{go}</StepValue>초 이동하기</StepBlock><StepBlock kind="hardware" on={running && t >= go}>뒤로 <StepValue>{back}</StepValue>초 이동하기</StepBlock><StepBlock kind="hardware">삐 소리내기</StepBlock></div>
+        <div className={styles.code}><StepBlock kind="hardware" on={running && t < go}>앞으로 <StepValue>{go}</StepValue>초 이동하기</StepBlock><StepBlock kind="hardware" on={running && t >= go}>뒤로 <StepValue>{back}</StepValue>초 이동하기</StepBlock><StepBlock kind="hardware" on={ran && !running}>삐 소리내기</StepBlock></div>
         <div className={styles.steppers}><Stepper label="앞으로" value={go} min={1} max={5} unit="초" disabled={running || done} onChange={change(setGo)} /><Stepper label="뒤로" value={back} min={1} max={5} unit="초" disabled={running || done} onChange={change(setBack)} /></div>
       </div>
       <svg className={stage} viewBox="0 0 380 210" role="img" aria-label={`별은 출발선보다 한 칸 앞에 있어요. ${ran && !running ? `로봇은 ${total}초에 ${go - back}칸 앞에 멈췄어요` : ""}`}>
         <text className={own.clock} x="360" y="36" textAnchor="end" fill="#0f5e56">{(ran ? t : 0).toFixed(1)}초</text>
-        {[-4, -3, -2, -1, 0, 1, 2, 3, 4, 5].map((n) => <path key={n} d={`M${160 + n * 38} 150V166`} stroke={n ? "#8fb3a9" : "#0f5e56"} strokeWidth={n ? 3 : 6} strokeLinecap="round" />)}
-        <path d="M4 158H372" stroke="#8fb3a9" strokeWidth="3" /><text x="160" y="192" textAnchor="middle" fontSize="15" fontWeight="700" fill="#0f5e56">출발</text>
-        <path className={styles.star} transform="translate(198 182) scale(1.300)" d="M0 -11L3 -4L11 -3L5 2L7 10L0 6L-7 10L-5 2L-11 -3L-3 -4Z" />
-        <Robot x={160 + (ran ? at : 0) * 38} y={108} size={1.25} led={done ? "#22c55e" : undefined} beep={ran && !running} />
+        {[-4, -3, -2, -1, 0, 1, 2, 3, 4, 5].map((n) => <path key={n} d={`M${170 + n * 34} 150V166`} stroke={n ? "#8fb3a9" : "#0f5e56"} strokeWidth={n ? 3 : 6} strokeLinecap="round" />)}
+        <path d="M4 158H372" stroke="#8fb3a9" strokeWidth="3" /><text x="170" y="192" textAnchor="middle" fontSize="15" fontWeight="700" fill="#0f5e56">출발</text>
+        <path className={styles.star} transform="translate(204 182) scale(1.300)" d="M0 -11L3 -4L11 -3L5 2L7 10L0 6L-7 10L-5 2L-11 -3L-3 -4Z" />
+        <Robot x={170 + (ran ? at : 0) * 34} y={108} size={1.25} led={done ? "#22c55e" : undefined} beep={ran && !running} />
       </svg>
     </div>
   </StepScreen>;

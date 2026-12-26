@@ -11,6 +11,7 @@ import { checkProgrammingMission } from "../src/lib/server/programming-grader";
 import { BRICK_ASSEMBLY } from "../src/lib/server/brick-assembly";
 import { blockText } from "../src/lib/classroom/assemble";
 import type { Work } from "../src/lib/classroom/types";
+import { playConcept, rail } from "./concept-plays";
 import { db, headers, readyStudent, readyTeacher, entryReset, entryStart, entryStop } from "./emulator";
 
 const id = "brick-breaker", endpoint = `/api/classroom/work/${id}`;
@@ -247,7 +248,7 @@ test("벽돌 깨기 채점기는 흔한 오개념(일회성 이동·고정 좌�
   expect(checkProgrammingMission("brick-bounce", absoluteBounceBall).passed).toBe(true);
 });
 
-test("개념 도식 네 개와 퀴즈 다섯 문항의 코드 장면이 오류 없이 표시된다", async ({ page }) => {
+test("퀴즈 다섯 문항의 코드 장면이 오류 없이 표시된다", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => {
@@ -258,17 +259,6 @@ test("개념 도식 네 개와 퀴즈 다섯 문항의 코드 장면이 오류 �
   await db.collection("csWork").doc(`student-20101__${id}`).delete();
   await db.collection("csClasses").doc("2-1").update({ currentLessonId: id, openedLessonIds: [id] });
   await page.goto(`/classroom/${id}?from=dashboard`);
-
-  for (let i = 0; i < 4; i++) {
-    const figure = page.locator("figure").first();
-    await expect(figure).toBeVisible();
-    for (const svgText of await figure.locator("svg text").all()) {
-      expect(await svgText.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(14);
-    }
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
-    const next = page.getByRole("button", { name: "다음 개념" });
-    if (i < 3) { await expect(next).toBeDisabled(); await solveConcept(page, `bc${i}`); await next.click(); }
-  }
 
   await page.getByRole("tab", { name: /^퀴즈/ }).click();
   const scene = page.getByRole("group", { name: "읽어 볼 코드" });
@@ -282,20 +272,6 @@ test("개념 도식 네 개와 퀴즈 다섯 문항의 코드 장면이 오류 �
   expect(errors).toEqual([]);
 });
 
-test("개념 그림은 좁은 화면(375px)에서도 페이지를 넘치게 하지 않는다", async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto("about:blank");
-  await readyStudent(page.request);
-  await db.collection("csWork").doc(`student-20101__${id}`).delete();
-  await db.collection("csClasses").doc("2-1").update({ currentLessonId: id, openedLessonIds: [id] });
-  await page.goto(`/classroom/${id}?from=dashboard`);
-  for (let i = 0; i < 4; i++) {
-    await expect(page.locator("figure").first()).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `concept ${i}`).toBeLessThanOrEqual(1);
-    if (i < 3) { await solveConcept(page, `bc${i}`); await page.getByRole("button", { name: "다음 개념" }).click(); }
-  }
-});
-
 test("개념 조립은 틀리면 틀린 칸을 알려 주고, 맞혀야 다음 개념이 열린다", async ({ page }) => {
   await page.goto("about:blank");
   await readyStudent(page.request);
@@ -303,52 +279,19 @@ test("개념 조립은 틀리면 틀린 칸을 알려 주고, 맞혀야 다음 �
   await db.collection("csClasses").doc("2-1").update({ currentLessonId: id, openedLessonIds: [id] });
   await page.goto(`/classroom/${id}?from=dashboard`);
   const assemble = RELEASED_LESSONS.find((lesson) => lesson.id === id)!.concepts[0].question.assemble!;
+  await playConcept(page, id, "bc0");
   const tray = page.getByRole("group", { name: "블록 모음" }), check = page.getByRole("button", { name: "정답 확인", exact: true });
   await expect(check).toBeDisabled();
   for (const block of assemble.blocks.slice(0, assemble.slots.length)) await tray.getByRole("button", { name: blockText(block.label), exact: true }).click();
   await check.click();
   await expect(page.locator("#concept-feedback-bc0")).toContainText("1번 칸부터");
-  await expect(page.getByRole("button", { name: "다음 개념" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "다음 개념" })).toHaveCount(0);
+  await expect(rail(page).nth(1)).toBeDisabled();
   await page.getByRole("button", { name: "모두 빼기" }).click();
   await solveConcept(page, "bc0");
   await expect(page.getByRole("button", { name: "다음 개념" })).toBeEnabled();
   await page.reload();
   await expect(page.getByRole("navigation", { name: "개념 목록", exact: true }).getByRole("button", { name: /변수로 게임 점수/ })).toContainText("확인 완료");
-});
-
-test("개념 체험은 답이 되는 블록을 보이지 않고, 움직이면 값이 바뀌며, 저장하지 않고 새로 고치면 처음으로 돌아간다", async ({ page }) => {
-  await page.goto("about:blank");
-  await readyStudent(page.request);
-  await db.collection("csWork").doc(`student-20101__${id}`).delete();
-  await db.collection("csClasses").doc("2-1").update({ currentLessonId: id, openedLessonIds: [id] });
-  await page.goto(`/classroom/${id}?from=dashboard`);
-  const play = page.locator("figure").first(), saves: string[] = [];
-  page.on("request", (request) => { if (request.method() === "POST" && request.url().includes("/api/classroom/work/")) saves.push(request.url()); });
-  const tile = (name: string) => play.locator("span", { hasText: name }).locator("b");
-  await expect(page.locator("#concept-bc0").getByText("변수는 게임 중에 바뀌는 값", { exact: false })).toBeVisible();
-  await expect(play.locator("[data-kind]")).toHaveCount(0);
-  await expect(play.getByRole("button", { name: "벽돌 깨기" })).toBeDisabled();
-  await play.getByRole("button", { name: "시작하기" }).click();
-  await play.getByRole("button", { name: "벽돌 깨기" }).click();
-  await play.getByRole("button", { name: "벽돌 깨기" }).click();
-  await expect(tile("점수")).toHaveText("2");
-  expect(saves).toEqual([]);
-  await solveConcept(page, "bc0");
-  await page.getByRole("button", { name: "다음 개념" }).click();
-  saves.length = 0;
-
-  const stage = play.getByRole("application");
-  await stage.scrollIntoViewIfNeeded();
-  const box = (await stage.boundingBox())!;
-  await page.mouse.move(box.x + box.width * 0.75, box.y + box.height * 0.25);
-  await expect(tile("막대 x")).toHaveText("120");
-  await expect(tile("마우스 y")).not.toHaveText("0");
-  await expect(tile("막대 y")).toHaveText("-115");
-  await stage.press("ArrowRight");
-  await expect(tile("막대 x")).toHaveText("140");
-  expect(saves).toEqual([]);
-  await page.reload();
-  await expect(page.locator("figure").first().locator("span", { hasText: "막대 x" }).locator("b")).toHaveText("0");
 });
 
 test("세 벽돌을 깨면 You win!과 점수가 정지하기 전까지 무대에 남는다", async ({ page }) => {

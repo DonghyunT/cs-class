@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ComponentType } from "react";
-import { StepBlock, StepChoices, StepScreen, StepSlider, StepValue, Stepper, Truth, again, good, idle, useRounds, useRun, useSettled, useStep } from "./concept-step-screen";
+import { HOLD, StepBlock, StepChoices, StepScreen, StepSlider, StepValue, Stepper, Truth, again, eun, good, idle, useRounds, useRun, useSettled, useStep } from "./concept-step-screen";
 import { Robot } from "./hamster-parts";
 import styles from "./concept-steps.module.css";
 import own from "./hamster-steps.module.css";
@@ -20,18 +20,19 @@ const floor = (place: number) => Math.round(90 - 78 * Math.exp(-(((place - HIDDE
 function HiddenLine() {
   const { pass } = useStep();
   const [place, setPlace] = useState(4), [seen, setSeen] = useState<number[]>([4]), [done, setDone] = useState(false);
-  const [note, setNote] = useState(idle("막대로 로봇을 움직이면, 지나간 곳의 센서 값이 아래 그래프에 남아요."));
+  const [note, setNote] = useState(idle("막대로 로봇을 움직이면, 지나간 곳의 센서 값이 그래프에 남아요."));
   const x = (n: number) => 30 + n * 8;
-  function dig() {
+  function check() {
     const value = floor(place);
     if (Math.abs(place - HIDDEN) > 1) return setNote(again(value > 80 ? `여기 값은 ${value}, 빛이 많이 되돌아오는 흰 바탕이에요. 값이 뚝 떨어지는 곳을 찾아보세요.` : `여기 값은 ${value}, 선에 가까워요! 값이 가장 작은 곳까지 조금 더 움직여 보세요.`));
-    setDone(true); setNote(good(`검은 선을 찾았어요! 검은색은 빛을 흡수해서 되돌아오는 빛이 적어요. 그래서 값이 ${value}까지 작아졌어요.`)); pass();
+    setDone(true); setNote(good(`불을 켜니 검은 선이에요! 검은색은 센서가 쏜 빛을 흡수해서 되돌아오는 빛이 적어요. 그래서 값이 ${value}까지 작아졌어요.`)); pass();
   }
-  return <StepScreen title="모래 밑에 숨은 검은 선을 찾아보세요" lead="눈에는 안 보이지만 바닥 센서는 알아요. 막대를 움직이며 센서 값을 살펴보세요." note={note} run={done ? undefined : { label: "여기를 파 보기", onClick: dig }}>
+  return <StepScreen title="깜깜한 방에서 검은 선을 찾아보세요" lead="우리 눈에는 안 보여도, 바닥 센서는 스스로 쏜 빛으로 바닥을 알아봐요. 센서 값을 살펴보세요." note={note} run={done ? undefined : { label: "여기서 불 켜기", onClick: check }}>
     <div className={styles.split}>
       <svg className={map} viewBox="0 0 380 260" role="img" aria-label={`로봇 바닥 센서 값 ${floor(place)}${done ? ". 검은 선이 드러났어요" : ""}`}>
-        <rect x="18" y="26" width="344" height="92" rx="12" fill="#ecd6a0" />{[[50, 44], [90, 98], [130, 52], [170, 104], [210, 40], [290, 104], [330, 50], [250, 60]].map(([cx, cy]) => <circle key={cx} cx={cx} cy={cy} r="2.5" fill="#c9a963" />)}
+        <rect x="18" y="26" width="344" height="92" rx="12" fill={done ? "#fff" : "#26364d"} stroke="#64748b" strokeWidth="3" />
         {done && <path d={`M${x(HIDDEN)} 26V118`} stroke="#1f2937" strokeWidth="26" />}
+        {!done && <circle cx={x(place)} cy="72" r="34" fill="#475a75" />}
         <Robot x={x(place)} y={72} turn={0} size={1.1} led={done ? "#facc15" : undefined} />
         <path d="M30 238H350" stroke="#a08b58" strokeWidth="2" /><text x="30" y="142" fontSize="14" fontWeight="700" fill="#5b4a22">센서 값</text>
         {seen.map((n) => <rect key={n} x={x(n) - 3} y={238 - floor(n)} width="6" height={floor(n)} rx="2" fill={n === place ? "#d9602b" : "#0f766e"} />)}
@@ -50,8 +51,8 @@ const PLACES = [{ value: 8, line: true }, { value: 58, line: false }, { value: 1
 function SetTheBar() {
   const [bar, setBar] = useState(5), [touched, setTouched] = useState(false);
   const wrong = PLACES.filter((item) => item.value < bar !== item.line), right = !wrong.length, settled = useSettled(right);
-  const note = !touched ? idle("막대를 움직이면 여섯 곳을 바로 다시 판단해요.") : right ? good("여섯 곳을 모두 맞혔어요! 선의 값과 바탕의 값 중간쯤이면 값이 조금 흔들려도 안전해요.")
-    : settled ? idle(`기준값 ${bar}에서는 ${wrong.length}곳이 틀려요. 두 무리의 중간쯤이 가장 안전해요.`) : again(wrong[0].line ? `${wrong[0].value}은(는) 검은 선인데 바탕으로 봤어요. 기준값이 너무 작아요.` : `${wrong[0].value}은(는) 흰 바탕인데 선으로 봤어요. 기준값이 너무 커요.`);
+  const note = !touched ? idle("막대를 움직이면 여섯 곳을 바로 다시 판단해요.") : right ? !settled ? HOLD : good("여섯 곳을 모두 맞혔어요! 선의 값과 바탕의 값 중간쯤이면 값이 조금 흔들려도 안전해요.")
+    : settled ? idle(`기준값 ${bar}에서는 ${wrong.length}곳이 틀려요. 두 무리의 중간쯤이 가장 안전해요.`) : again(wrong[0].line ? `${eun(wrong[0].value)} 검은 선인데 바탕으로 봤어요. 기준값이 너무 작아요.` : `${eun(wrong[0].value)} 흰 바탕인데 선으로 봤어요. 기준값이 너무 커요.`);
   return <StepScreen title="여섯 곳을 모두 맞히는 기준값을 정해 보세요" lead="‘센서 값 < 기준값’이 참이면 선 위로 판단해요. 막대로 기준값을 움직여요." note={note}>
     <div className={styles.wide}>
       <StepSlider label="기준값" value={bar} min={0} max={90} onChange={(value) => { setTouched(true); setBar(value); }} />
@@ -126,7 +127,7 @@ function AnyTreasure() {
 const HOME = { x: 190, y: 214 };
 /** The curve two wheel speeds (1–5, tens) make: the longer the faster, and round the slower wheel. */
 function drive(left: number, right: number, part = 1) {
-  const long = (left + right) * 20 * part, bend = (left - right) * .45 * part;
+  const long = (left + right) * 18 * part, bend = (left - right) * .45 * part;
   const x = bend ? long / bend * (1 - Math.cos(bend)) : 0, y = bend ? long / bend * Math.sin(bend) : long;
   return { x: HOME.x + x, y: HOME.y - y, turn: bend * 180 / Math.PI };
 }
@@ -144,7 +145,7 @@ function PilotWheels() {
       setLast(trail(left, right));
       if (Math.hypot(end.x - goal.x, end.y - goal.y) < 14) return win(bend ? `찾았어요! 더 느린 ${bend < 0 ? "왼쪽" : "오른쪽"} 바퀴 쪽으로 휘었어요.` : "찾았어요! 두 바퀴의 속도가 같으면 똑바로 가요.");
       const did = bend ? `${bend < 0 ? "왼쪽" : "오른쪽"} 바퀴가 더 느려서 ${bend < 0 ? "왼쪽" : "오른쪽"}으로 휘었어요.` : "두 속도가 같아서 똑바로 갔어요.";
-      setNote(again(`${did} ${Math.sign(bend) !== Math.sign(want) ? "보물 쪽으로 가려면 어느 바퀴를 느리게 해야 할까요?" : Math.abs(bend) < Math.abs(want) ? "두 속도의 차이를 더 크게 해 보세요." : Math.abs(bend) > Math.abs(want) ? "두 속도의 차이를 줄여 보세요." : left < round.left ? "방향은 맞아요! 두 바퀴를 똑같이 더 빠르게 해 보세요." : "방향은 맞아요! 두 바퀴를 똑같이 더 느리게 해 보세요."}`));
+      setNote(again(`${did} ${!want && bend ? "보물은 바로 앞에 있어요. 똑바로 가려면 두 바퀴의 속도를 같게 해 보세요." : Math.sign(bend) !== Math.sign(want) ? "보물 쪽으로 가려면 어느 바퀴를 느리게 해야 할까요?" : Math.abs(bend) < Math.abs(want) ? "두 속도의 차이를 더 크게 해 보세요." : Math.abs(bend) > Math.abs(want) ? "두 속도의 차이를 줄여 보세요." : left < round.left ? "방향은 맞아요! 두 바퀴를 똑같이 더 빠르게 해 보세요." : "방향은 맞아요! 두 바퀴를 똑같이 더 느리게 해 보세요."}`));
     });
   }
   const change = (set: (value: number) => void) => (value: number) => { reset(); setRan(false); set(value); setNote(idle("속도를 바꿨어요. 달려 보세요.")); };
@@ -165,22 +166,22 @@ function PilotWheels() {
 
 // ---- 5. 되먹임 ----
 
-const HALF = 17, middle = (x: number) => 112 + 14 * Math.sin(x / 74);
+const HALF = 17, middle = (x: number) => 112 - 14 * Math.sin(x / 74);
 const road = Array.from({ length: 49 }, (_, i) => `${i ? "L" : "M"}${i * 8} ${middle(i * 8).toFixed(1)}`).join("");
 const TURNS = 8, STRIDE = 38;
 function KeepTheEdge() {
   const { pass } = useStep();
-  const [trace, setTrace] = useState([{ x: 34, y: middle(34) - 4 }]);
+  const [trace, setTrace] = useState([{ x: 34, y: middle(34) + 4 }]);
   const [note, setNote] = useState(idle("지금 센서는 검은 선 위예요. 규칙대로라면 어느 쪽일까요?"));
   const here = trace.at(-1)!, line = Math.abs(here.y - middle(here.x)) <= HALF, done = trace.length > TURNS, count = trace.length - 1;
   function steer(left: boolean) {
-    if (left !== line) return setNote(again(line ? "센서 값이 작으니 선 위예요. 규칙의 ‘이라면’ 칸을 보세요." : "센서 값이 크니 흰 바탕이에요. 규칙의 ‘아니면’ 칸을 보세요."));
+    if (left === line) return setNote(again(line ? "센서 값이 작으니 선 위예요. 규칙의 ‘이라면’ 칸을 보세요." : "센서 값이 크니 흰 바탕이에요. 규칙의 ‘아니면’ 칸을 보세요."));
     const x = here.x + STRIDE, y = here.y + (left ? -17 : 17), next = [...trace, { x, y }]; setTrace(next);
     if (next.length > TURNS) { setNote(good("커브를 끝까지 따라왔어요! 확인하고 바로 고치기를 되풀이하는 것, 이것이 되먹임 제어예요.")); return pass(); }
     setNote(idle(Math.abs(y - middle(x)) <= HALF ? "선 위로 들어왔어요. 다시 확인하고 정해 보세요." : "흰 바탕으로 나왔어요. 다시 확인하고 정해 보세요."));
   }
   const tilt = trace.length > 1 ? (here.y < trace.at(-2)!.y ? 62 : 118) : 90;
-  return <StepScreen title="내가 로봇이 되어 선 끝까지 가 보세요" lead="센서 값을 확인하고, 규칙대로 왼쪽이나 오른쪽을 눌러요. 여덟 번이면 도착해요." note={note}>
+  return <StepScreen title="내가 로봇이 되어 선 끝까지 가 보세요" lead="로봇은 선의 오른쪽 가장자리를 따라가요. 센서 값을 보고 규칙대로 여덟 번 눌러요." note={note}>
     <div className={styles.split}>
       <svg className={map} viewBox="0 0 380 220" role="img" aria-label={`${count}번 움직였어요. 센서는 ${line ? "검은 선 위" : "흰 바탕 위"}예요`}>
         <path d={road} fill="none" stroke="#1f2937" strokeWidth={HALF * 2} />
@@ -189,7 +190,7 @@ function KeepTheEdge() {
       </svg>
       <div className={styles.pane}>
         <p className={styles.monitor}><span>바닥 센서 <b>{line ? 12 : 88}</b></span><span>{count} / {TURNS}번</span></p>
-        <div className={styles.loop}><div className={styles.loopHead}>만일 <StepValue>바닥 센서 &lt; 50</StepValue>(이)라면 <Truth value={line} /></div><div className={styles.loopBody}><StepBlock kind="hardware">왼쪽으로 조금 휘기</StepBlock></div><div className={styles.loopHead}>아니면</div><div className={styles.loopBody}><StepBlock kind="hardware">오른쪽으로 조금 휘기</StepBlock></div></div>
+        <div className={styles.loop}><div className={styles.loopHead}>만일 <StepValue>바닥 센서 &lt; 50</StepValue>(이)라면 <Truth value={line} /></div><div className={styles.loopBody}><StepBlock kind="hardware">오른쪽으로 조금 휘기</StepBlock></div><div className={styles.loopHead}>아니면</div><div className={styles.loopBody}><StepBlock kind="hardware">왼쪽으로 조금 휘기</StepBlock></div></div>
         <div className={own.row}><button type="button" disabled={done} onClick={() => steer(true)}>↰ 왼쪽으로</button><button type="button" disabled={done} onClick={() => steer(false)}>↱ 오른쪽으로</button></div>
       </div>
     </div>
@@ -199,11 +200,11 @@ function KeepTheEdge() {
 const LOOKS = [{ id: 400, label: "출발할 때 한 번만" }, { id: 60, label: "가끔씩" }, { id: 4, label: "쉬지 않고 계속" }];
 /** The same rule with a look at the sensor every `gap` px; the run ends where the robot loses the line. */
 function follow(gap: number) {
-  const points = [{ x: 24, y: middle(24) + 8 }]; let up = true;
+  const points = [{ x: 24, y: middle(24) - 8 }]; let down = true;
   for (let x = 24; x < 356; x += 2) {
     const y = points.at(-1)!.y;
-    if ((x - 24) % gap === 0) up = Math.abs(y - middle(x)) <= HALF;
-    points.push({ x: x + 2, y: y + (up ? -.9 : .9) });
+    if ((x - 24) % gap === 0) down = Math.abs(y - middle(x)) <= HALF;
+    points.push({ x: x + 2, y: y + (down ? .9 : -.9) });
     if (Math.abs(points.at(-1)!.y - middle(x + 2)) > 44) break;
   }
   return points;
@@ -213,7 +214,7 @@ function LookOften() {
   const [gap, setGap] = useState<number | null>(null), [ran, setRan] = useState(false), [done, setDone] = useState(false);
   const [note, setNote] = useState(idle("세 가지를 골라 달려 보며 견주어 보세요."));
   const { t, running, run, reset } = useRun();
-  const points = gap ? follow(gap) : [], shown = points.slice(0, ran ? Math.max(1, Math.ceil(t * points.length)) : 1), here = shown.at(-1) ?? { x: 24, y: middle(24) + 8 };
+  const points = gap ? follow(gap) : [], shown = points.slice(0, ran ? Math.max(1, Math.ceil(t * points.length)) : 1), here = shown.at(-1) ?? { x: 24, y: middle(24) - 8 };
   function start() {
     setRan(true); setNote(idle("센서를 확인할 때마다 방향을 고쳐요."));
     run(1, 2400, () => {
