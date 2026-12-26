@@ -603,8 +603,11 @@ try {
           const objects = Entry.container.getAllObjects();
           let moved = 0;
           for (const { id, entity } of objects) {
-            const place = places.get(id), before = entity.toJSON();
-            if (!place || (before.x === place.x && before.y === place.y)) continue;
+            if (!places.has(id)) continue;
+            // Dragging the chosen object's middle moves its centre point (regX, regY) with X and Y, not the picture. A project
+            // always opens with the centre point in the middle, so put that back too or the picture lands elsewhere.
+            const before = entity.toJSON(), place = { ...places.get(id), regX: before.width / 2, regY: before.height / 2 };
+            if (Object.entries(place).every(([key, value]) => before[key] === value)) continue;
             // The command Entry records when an object is dragged; one Ctrl+Z takes the whole reset back.
             const step = Entry.do("entitySetModel", id, { ...before, ...place }, before);
             if (moved++) step.isPass(true);

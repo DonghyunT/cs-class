@@ -160,7 +160,7 @@ export function EntryPracticeWorkspace({ lesson, work, draft, locked, busy, acti
         window.clearTimeout(pending.current.timer); pending.current.reject(new FunctionEditingError()); pending.current = null;
       } else if (message.type === "function-editing" && typeof message.editing === "boolean") {
         markFunctionEditing(message.editing);
-        if (!message.editing) setResult((text) => text === FUNCTION_EDITING_MESSAGE || text === FUNCTION_OPENED ? "블록을 연결한 뒤 실행해 보세요." : text);
+        if (!message.editing) setResult((text) => text === FUNCTION_EDITING_MESSAGE || text.endsWith(FUNCTION_OPENED) ? "블록을 연결한 뒤 실행해 보세요." : text);
         // In the editor the next step is its own 저장, whatever the line said before (a hint, a run result, the limit).
         else setResult(FUNCTION_OPENED);
       } else if (message.type === "exported" && typeof message.project === "string" && pending.current && pending.current.id === message.id) {
@@ -176,7 +176,8 @@ export function EntryPracticeWorkspace({ lesson, work, draft, locked, busy, acti
         const timeoutMessage = mission?.robot ? "120초가 지나 실행을 멈췄어요." : "15초가 지나 실행을 멈췄어요.";
         const finish = message.reason === "timeout" ? timeoutMessage : message.reason === "finished" ? "실행을 마쳤어요." : "실행을 멈췄어요.";
         if (message.reason === "reset") {
-          setResult(`${RESET}${message.added > 0 ? " 내가 추가한 오브젝트는 그 자리에 그대로 있어요." : ""}${message.moved > 0 ? " 되돌리려면 Ctrl+Z를 누르세요." : ""}`);
+          // Inside the function editor the editor's own 저장 stays the next step, and Ctrl+Z goes on to take the new blocks out.
+          setResult(functionEditing.current ? `${RESET} ${FUNCTION_OPENED}` : `${RESET}${message.added > 0 ? " 내가 추가한 오브젝트는 그 자리에 그대로 있어요." : ""}${message.moved > 0 ? " 되돌리려면 Ctrl+Z를 누르세요." : ""}`);
         } else if (message.reason === "finished" && startOnly.current) {
           const nextBlock = mission?.id === "name" ? "질문 블록" : mission?.variables ? "두 수를 묻고 변수에 대답을 저장하는 블록" : asksQuestion ? "질문 블록과 ‘만일’ 블록" : mission?.id === "robot-sensor" ? "‘계속 반복하기’와 ‘만일’ 블록" : mission?.id === "line-diy" ? "반복 블록과 선 따라가기 블록" : mission?.id === "line-measure" || mission?.id === "pet-measure" ? "‘계속 반복하기’와 ‘말하기’ 블록" : mission?.id === "pet-follow" || mission?.id === "pet-character" ? "‘계속 반복하기’와 ‘만일’ 블록" : mission?.id === "line-treasure" ? "선 따라가기 블록" : "이동 블록";
           setResult(`시작 신호가 준비됐어요. 시작하기 아래에 ${nextBlock}을 연결해 보세요.`);

@@ -166,9 +166,12 @@ test("반복 수업 오브젝트: 분류형 창에서 연필을 더하고, 모�
   expect(await objectIds()).toContain("tree");
 });
 
-type NativeEntry = { Entry: { container: { getAllObjects: () => { id: string; script: { getThreads: () => unknown[] }; entity: { getX: () => number; getY: () => number } }[] }; stage: { canvas: { canvas: HTMLCanvasElement } }; engine: { state: string } } };
+type NativeEntry = { Entry: { container: { getAllObjects: () => { id: string; script: { getThreads: () => unknown[] }; entity: { getX: () => number; getY: () => number; object: { getTransformedBounds: () => { x: number; y: number; width: number; height: number } } } }[] }; stage: { canvas: { canvas: HTMLCanvasElement } }; engine: { state: string } } };
 const workspaceOf = (page: Page) => page.frames().find((frame) => frame.url().includes("/entryjs/workspace.html"))!;
 const placesOf = (page: Page) => workspaceOf(page).evaluate(() => Object.fromEntries((window as unknown as NativeEntry).Entry.container.getAllObjects().map(({ id, entity }) => [id, [Math.round(entity.getX()) || 0, Math.round(entity.getY()) || 0]])));
+// Where the pictures are seen. X and Y alone miss a dragged centre point (the blue dot in the middle of the chosen object),
+// which changes X and Y while the picture stays.
+const picturesOf = (page: Page) => workspaceOf(page).evaluate(() => Object.fromEntries((window as unknown as NativeEntry).Entry.container.getAllObjects().map(({ id, entity }) => { const { x, y, width, height } = entity.object.getTransformedBounds(); return [id, [Math.round(x + width / 2) || 0, Math.round(y + height / 2) || 0]]; })));
 const lines = (page: Page) => workspaceOf(page).evaluate(() => (window as unknown as NativeEntry).Entry.container.getAllObjects()[0].script.getThreads().length);
 async function drag(page: Page, from: { x: number; y: number }, by: { x: number; y: number }) {
   await page.mouse.move(from.x, from.y); await page.mouse.down();
@@ -224,16 +227,18 @@ test("반복 수업 무대 초기화: 옮긴 오브젝트가 모두 미션의 �
   test.setTimeout(120000);
   const said = (text: string) => expect(page.getByRole("status").filter({ hasText: text })).toBeVisible();
   await open(page, "tree");
-  const start = await placesOf(page); expect(start).toMatchObject({ can: [-150, 0], soil: [0, 0] });
+  const start = await placesOf(page), seen = await picturesOf(page); expect(start).toMatchObject({ can: [-150, 0], soil: [0, 0] });
   // Nothing has moved yet, so there is nothing to take back.
   await entryReset(page).click(); await expect(page.getByRole("status").filter({ hasText: /^무대를 처음 위치로 돌렸어요\.$/ })).toBeVisible();
+  // The can is chosen from the start, so grabbing its middle drags only its centre point.
+  await dragObject(page, "can", 40, 60); expect((await placesOf(page)).can).not.toEqual(start.can); expect(await picturesOf(page)).toEqual(seen);
   // The soil behind everything is easy to grab by mistake.
-  await dragObject(page, "can", 40, 60); await dragObject(page, "soil", -30, 50);
+  await dragObject(page, "soil", -30, 50); expect((await picturesOf(page)).soil).not.toEqual(seen.soil);
   const moved = await placesOf(page); expect(moved.can).not.toEqual(start.can); expect(moved.soil).not.toEqual(start.soil);
   await entryReset(page).click(); await said("무대를 처음 위치로 돌렸어요. 되돌리려면 Ctrl+Z를 누르세요.");
-  expect(await placesOf(page)).toEqual(start);
+  expect(await placesOf(page)).toEqual(start); expect(await picturesOf(page)).toEqual(seen);
   await page.keyboard.press("Control+z"); await expect.poll(() => placesOf(page)).toEqual(moved);
-  await page.keyboard.press("Control+Shift+z"); await expect.poll(() => placesOf(page)).toEqual(start);
+  await page.keyboard.press("Control+Shift+z"); await expect.poll(() => placesOf(page)).toEqual(start); expect(await picturesOf(page)).toEqual(seen);
   // An object the student added has no first place, so it stays; the reset also ends a run.
   const frame = await open(page, "square");
   await dragObject(page, "bot", -60, 50);
