@@ -301,11 +301,14 @@ export const LESSON_MAPPINGS = {
       ...ENTRY_SHARED,
       /^src\/lib\/classroom\/hamster-robot-(?:lesson|data)\.ts$/,
       /^tests\/hamster-robot\.spec\.ts$/,
+      ...CONCEPT_STEPS,
+      /^src\/components\/student\/(?:hamster-robot-steps\.tsx|hamster-parts\.tsx|hamster-steps\.module\.css|board-map(?:\.tsx|\.module\.css))$/,
       CONCEPT_VISUAL,
       /^public\/concepts\/hamster-robot-[\w-]+\.png$/
     ],
     tests: [
       "tests/hamster-robot.spec.ts",
+      "tests/concept-steps.spec.ts",
       "tests/teacher-lesson-preview.spec.ts"
     ]
   },
@@ -316,11 +319,14 @@ export const LESSON_MAPPINGS = {
       /^src\/lib\/classroom\/hamster-board(?:-lesson|-data)?\.ts$/,
       /^src\/components\/student\/board-map(?:\.tsx|\.module\.css)$/,
       /^tests\/hamster-board\.(?:spec|test)\.ts$/,
+      ...CONCEPT_STEPS,
+      /^src\/components\/student\/(?:hamster-board-steps\.tsx|hamster-parts\.tsx|hamster-steps\.module\.css)$/,
       CONCEPT_VISUAL,
       /^public\/concepts\/hamster-board-[\w-]+\.png$/
     ],
     tests: [
       "tests/hamster-board.spec.ts",
+      "tests/concept-steps.spec.ts",
       "tests/teacher-lesson-preview.spec.ts"
     ]
   },
@@ -330,11 +336,14 @@ export const LESSON_MAPPINGS = {
       ...ENTRY_SHARED,
       /^src\/lib\/classroom\/hamster-line-(?:lesson|data)\.ts$/,
       /^tests\/hamster-line\.(?:spec|test)\.ts$/,
+      ...CONCEPT_STEPS,
+      /^src\/components\/student\/(?:hamster-line-steps\.tsx|hamster-parts\.tsx|hamster-steps\.module\.css|board-map(?:\.tsx|\.module\.css))$/,
       CONCEPT_VISUAL,
       /^public\/concepts\/hamster-line-[\w-]+\.png$/
     ],
     tests: [
       "tests/hamster-line.spec.ts",
+      "tests/concept-steps.spec.ts",
       "tests/teacher-lesson-preview.spec.ts"
     ]
   },
@@ -344,11 +353,14 @@ export const LESSON_MAPPINGS = {
       ...ENTRY_SHARED,
       /^src\/lib\/classroom\/hamster-pet-(?:lesson|data)\.ts$/,
       /^tests\/hamster-pet\.(?:spec|test)\.ts$/,
+      ...CONCEPT_STEPS,
+      /^src\/components\/student\/(?:hamster-pet-steps\.tsx|hamster-parts\.tsx|hamster-steps\.module\.css|board-map(?:\.tsx|\.module\.css))$/,
       CONCEPT_VISUAL,
       /^public\/concepts\/hamster-pet-[\w-]+\.png$/
     ],
     tests: [
       "tests/hamster-pet.spec.ts",
+      "tests/concept-steps.spec.ts",
       "tests/teacher-lesson-preview.spec.ts"
     ]
   }

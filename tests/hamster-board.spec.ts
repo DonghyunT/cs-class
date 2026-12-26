@@ -35,26 +35,6 @@ test("말판 수업은 공개 목록에서 햄스터S 수업 다음에 있다", 
   expect(ids.indexOf(id)).toBe(ids.indexOf("hamster-robot") + 1);
 });
 
-test("다섯 개 개념의 말판 그림이 모두 그려지고 가로로 넘치지 않는다", async ({ page }) => {
-  await openLesson(page);
-  await page.goto(`/classroom/${id}?from=dashboard`);
-  const buttons = page.getByRole("navigation", { name: "개념 목록" }).getByRole("button");
-  await expect(buttons).toHaveCount(5);
-  for (let i = 0; i < 5; i++) {
-    await buttons.nth(i).click();
-    const figure = page.locator('figure[role="img"]');
-    await expect(figure).toBeVisible();
-    // The repeat concept compares blocks; the others draw the board or the hamster.
-    if (i === 3) await expect(figure).toContainText("3번 반복하기");
-    else await expect(figure.locator("svg").first()).toBeVisible();
-    for (const width of [1440, 320]) {
-      await page.setViewportSize({ width, height: 900 });
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `concept ${i} width ${width}`).toBe(true);
-    }
-    await page.setViewportSize({ width: 1440, height: 1000 });
-  }
-});
-
 test("다섯 개 퀴즈 문항의 말판 그림·블록 캡처가 깨지지 않고 가로로 넘치지 않는다", async ({ page }) => {
   await openLesson(page);
   await page.goto(`/classroom/${id}?from=dashboard`);

@@ -103,7 +103,7 @@ const CONDITIONALS: Screen[] = [
   { concept: "cc2", title: "규칙대로 문이 열리게 해 보세요", play: async (page) => {
     await press(page, "그리고"); await says(page, "학생증만 있는 친구가 못 들어갔어요"); await press(page, "또는"); await says(page, "하나만 있어도"); await press(page, "다음 규칙");
     await press(page, "(이)가 아니다"); await says(page, "조건 하나를 뒤집을 때"); await press(page, "그리고"); await says(page, "둘 다 맞아야"); await press(page, "다음 규칙");
-    await press(page, "또는"); await says(page, "이을 것이 없어요"); await press(page, "(이)가 아니다"); await says(page, "맑은 날에 문이 열려요");
+    await press(page, "또는"); await says(page, "이을 것이 없어요"); await press(page, "(이)가 아니다"); await says(page, "비가 안 오는 날에 문이 열려요");
   } },
   { concept: "cc3", title: "내가 컴퓨터가 되어 실행해 보세요", play: async (page) => {
     await press(page, "우산 챙기기"); await says(page, "맨 위부터 차례대로"); await press(page, "알람 끄기"); await press(page, "모자 쓰기"); await says(page, "조건이 참이에요"); await press(page, "우산 챙기기");
@@ -117,12 +117,122 @@ const CONDITIONALS: Screen[] = [
     await press(page, "실행하기"); await says(page, "70 < 20은 거짓이라"); const slider = page.getByRole("slider"); await slider.focus(); for (let i = 0; i < 5; i++) await slider.press("ArrowLeft");
     await press(page, "실행하기"); await says(page, "20 < 20은 거짓이라"); await slider.press("ArrowLeft"); await press(page, "실행하기"); await says(page, "10 < 20은 참이라"); await says(page, "한쪽만 실행해요");
   } },
-  { concept: "cc4", title: "90점이 금메달을 받게 고쳐 보세요", play: async (page) => {
-    await press(page, "세 점수로 실행하기"); await says(page, "90점이 동메달을 받았어요"); await press(page, "↕ 두 조건 자리 바꾸기"); await press(page, "세 점수로 실행하기"); await says(page, "먼저 참이 된 쪽만");
+  { concept: "cc4", title: "0도에 패딩을 알려 주게 고쳐 보세요", play: async (page) => {
+    const swap = page.getByRole("button", { name: "↕ 조건과 말을 함께 바꾸기", exact: true }); await expect(swap).toBeDisabled();
+    await press(page, "세 온도로 실행하기"); await says(page, "0도에 긴팔이 나왔어요"); await swap.click(); await press(page, "세 온도로 실행하기"); await says(page, "먼저 참이 된 쪽만");
   } },
 ];
 
-export const PLAYS: Record<string, Screen[]> = { conditionals: CONDITIONALS, loops: LOOPS };
+const slide = async (page: Page, key: string, times: number) => { const slider = page.getByRole("slider"); await slider.focus(); for (let i = 0; i < times; i++) await slider.press(key); };
+
+const HAMSTER_ROBOT: Screen[] = [
+  { concept: "hc0", title: "알아챈 센서를 찾아보세요", play: async (page) => {
+    await press(page, "바닥 센서"); await says(page, "바닥 센서는 아래쪽만 봐요"); await press(page, "근접 센서"); await press(page, "다음 일");
+    await press(page, "근접 센서"); await says(page, "지금은 앞에 아무것도 없어요"); await press(page, "밝기 센서"); await press(page, "다음 일");
+    await press(page, "밝기 센서"); await says(page, "주변의 빛을 재요"); await press(page, "바닥 센서"); await says(page, "센서마다 알아채는 것이 달라요");
+  } },
+  { concept: "hc0", title: "손을 움직여 로봇을 깨워 보세요", play: async (page) => {
+    await slide(page, "ArrowLeft", 1); await says(page, "아직 거짓이에요"); await slide(page, "Home", 1); await says(page, "로봇이 손을 찾았어요"); await expect(next(page)).toBeDisabled(); await slide(page, "End", 1); await says(page, "가까우면 참, 멀면 거짓");
+  } },
+  { concept: "hc1", title: "내가 코드가 되어 명령을 내려 보세요", play: async (page) => {
+    const alarm = "‘경고 신호’ 명령 보내기", wait = "‘기다리기’ 명령 보내기";
+    await press(page, alarm); await says(page, "‘아니면’ 아래 칸"); await press(page, wait); await press(page, wait); await says(page, "‘이라면’ 바로 아래 칸"); await press(page, alarm); await press(page, alarm); await press(page, wait); await says(page, "그것이 처리예요");
+  } },
+  { concept: "hc2", title: "로봇이 부탁을 들어주게 해 보세요", play: async (page) => {
+    await press(page, "부저"); await says(page, "너무 시끄러워서"); await press(page, "LED"); await press(page, "다음 부탁"); await press(page, "LED"); await says(page, "눈을 가려서"); await press(page, "부저"); await press(page, "다음 부탁"); await press(page, "바퀴"); await says(page, "모두 출력이에요");
+  } },
+  { concept: "hc2", title: "기계의 세 단계를 채워 보세요", play: async (page) => {
+    await press(page, "소독약을 칙 뿌려요"); await says(page, "출력이에요"); await press(page, "아래에 손이 온 것을 알아채요"); await press(page, "손이 있으면 뿌리기로 정해요"); await press(page, "소독약을 칙 뿌려요"); await press(page, "다음 기계");
+    await press(page, "문 앞에 사람이 온 것을 알아채요"); await press(page, "사람이 있으면 열기로 정해요"); await press(page, "문을 옆으로 밀어 열어요"); await says(page, "로봇과 똑같죠?");
+  } },
+  { concept: "hc3", title: "로봇에게 명령이 닿게 해 보세요", play: async (page) => {
+    await press(page, "명령 보내기"); await says(page, "USB 동글이 없어서"); await press(page, "작업실에서 ‘햄스터S 연결하기’"); await says(page, "연결할 수 없어요"); await press(page, "컴퓨터에 USB 동글 꽂기"); await press(page, "명령 보내기"); await says(page, "전원이 꺼져");
+    await press(page, "로봇 전원 켜기"); await press(page, "명령 보내기"); await says(page, "서로 이어지지"); await press(page, "작업실에서 ‘햄스터S 연결하기’"); await press(page, "명령 보내기"); await says(page, "로봇이 움직였어요");
+  } },
+  { concept: "hc4", title: "LED가 켜지는 때를 맞혀 보세요", play: async (page) => { await press(page, "0초"); await press(page, "실행하기"); await says(page, "불은 3초에 켜졌어요"); } },
+  { concept: "hc4", title: "5초에 별 위에서 삐 소리를 내 보세요", play: async (page) => {
+    await press(page, "실행하기"); await says(page, "2초에 삐 소리가"); for (let i = 0; i < 3; i++) await press(page, "앞으로 늘리기"); await press(page, "실행하기"); await says(page, "별에 서지 않았어요");
+    await press(page, "앞으로 줄이기"); await press(page, "뒤로 늘리기"); await press(page, "실행하기"); await says(page, "성공!");
+  } },
+];
+
+const go = "앞으로 한 칸", left = "왼쪽 돌기", right = "오른쪽 돌기";
+const orders = async (page: Page, names: string[]) => { for (const name of names) await press(page, name); };
+const HAMSTER_BOARD: Screen[] = [
+  { concept: "mc0", title: "햄스터가 설 교차점을 눌러 보세요", play: async (page) => {
+    await press(page, "교차점 B1"); await says(page, "출발한 곳이에요"); await press(page, "교차점 B2"); await says(page, "1칸이에요"); await press(page, "교차점 C2"); await says(page, "가는 길에 없어요"); await press(page, "교차점 B3"); await press(page, "다음 문제"); await press(page, "교차점 A3"); await says(page, "선 한 구간이 한 칸");
+  } },
+  { concept: "mc0", title: "두 로봇을 같은 자리에 세워 보세요", play: async (page) => {
+    await slide(page, "End", 1); await says(page, "교차점을 지나쳤어요"); await slide(page, "Home", 1); await says(page, "교차점에 못 미쳤어요"); await slide(page, "ArrowRight", 8); await says(page, "우연히 같아요");
+  } },
+  { concept: "mc1", title: "깃발까지 두 가지 길로 가 보세요", play: async (page) => {
+    await orders(page, [go, "출발하기"]); await says(page, "B2에 멈췄어요"); await orders(page, [left, go, go, "출발하기"]); await says(page, "말판 밖으로"); for (let i = 0; i < 3; i++) await press(page, "마지막 명령 빼기");
+    await orders(page, [right, go, go, "출발하기"]); await says(page, "이번에는 다른 길로"); await orders(page, [go, right, go, go, "출발하기"]); await says(page, "아까와 같은 길");
+    for (let i = 0; i < 4; i++) await press(page, "마지막 명령 빼기"); await orders(page, [right, go, go, left, go, "출발하기"]); await says(page, "모두 맞는 알고리즘");
+  } },
+  { concept: "mc2", title: "햄스터가 화살표 쪽을 보게 해 보세요", play: async (page) => {
+    for (let i = 0; i < 3; i++) await press(page, "↱ 오른쪽으로 돌기"); await press(page, "다음 문제"); await press(page, "↱ 오른쪽으로 돌기"); await says(page, "왼쪽을 보게 됐어요"); await press(page, "↰ 왼쪽으로 돌기"); await press(page, "다음 문제"); await press(page, "↱ 오른쪽으로 돌기"); await says(page, "햄스터가 보는 쪽을 기준");
+  } },
+  { concept: "mc3", title: "네모를 딱 한 바퀴 돌게 해 보세요", play: async (page) => {
+    await press(page, "출발하기"); await says(page, "횟수를 늘려"); for (let i = 0; i < 3; i++) await press(page, "반복 횟수 늘리기"); await press(page, "출발하기"); await says(page, "횟수를 줄여"); await press(page, "반복 횟수 줄이기"); await press(page, "출발하기"); await says(page, "블록 3개로 끝냈어요");
+  } },
+  { concept: "mc3", title: "계단 한 단을 만들어 꼭대기까지 올라가 보세요", play: async (page) => {
+    await orders(page, [go, right, go, "출발하기"]); await says(page, "말판 밖으로"); await orders(page, [left, "출발하기"]); await says(page, "꼭대기까지 올라갔어요");
+  } },
+  { concept: "mc4", title: "길이 어긋난 줄을 찾아 고쳐 보세요", play: async (page) => {
+    for (let i = 0; i < 4; i++) await press(page, "한 줄 실행"); await press(page, "한 줄 실행"); await says(page, "말판 밖으로"); await page.getByRole("button", { name: "말판 앞으로 한 칸 이동하기" }).nth(2).click(); await says(page, "그 전에 이미"); await page.getByRole("button", { name: "말판 앞으로 한 칸 이동하기" }).first().click(); await says(page, "잘 가고 있어요");
+    await press(page, "말판 오른쪽으로 한 번 돌기"); await says(page, "무엇으로 바꿀까요"); await press(page, go); await says(page, "C4까지"); await press(page, left); await says(page, "버그를 잡았어요");
+  } },
+];
+
+const HAMSTER_LINE: Screen[] = [
+  { concept: "sc0", title: "모래 밑에 숨은 검은 선을 찾아보세요", play: async (page) => {
+    await press(page, "여기를 파 보기"); await says(page, "흰 바탕이에요"); await slide(page, "ArrowRight", 21); await press(page, "여기를 파 보기"); await says(page, "선에 가까워요"); await slide(page, "ArrowRight", 2); await press(page, "여기를 파 보기"); await says(page, "검은 선을 찾았어요");
+  } },
+  { concept: "sc1", title: "여섯 곳을 모두 맞히는 기준값을 정해 보세요", play: async (page) => { await slide(page, "End", 1); await says(page, "기준값이 너무 커요"); await slide(page, "Home", 1); await says(page, "기준값이 너무 작아요"); await slide(page, "ArrowRight", 30); await says(page, "모두 맞혔어요"); } },
+  { concept: "sc2", title: "보물 바로 앞에서 멈춰 보세요", play: async (page) => {
+    await press(page, "출발하기"); await says(page, "앞에서 멈췄어요"); for (let i = 0; i < 5; i++) await press(page, "기다리는 시간 늘리기"); await press(page, "출발하기"); await says(page, "치고 지나갔어요"); for (let i = 0; i < 2; i++) await press(page, "기다리는 시간 줄이기"); await press(page, "출발하기"); await says(page, "바로 앞에 멈췄어요");
+  } },
+  { concept: "sc2", title: "어디에 숨겨도 보물 앞에 멈추게 해 보세요", play: async (page) => {
+    for (const [name, reply] of [["4초 기다리기", "못 맞춰요"], ["8초 기다리기", "보물을 지나쳤어요"], ["보물을 만날 때까지 기다리기", "세 번 모두 찾았어요"]]) { await press(page, name); await press(page, "세 번 달리기"); await says(page, reply); }
+  } },
+  { concept: "sc3", title: "두 바퀴를 조종해 보물에 닿아 보세요", play: async (page) => {
+    await press(page, "달리기"); await says(page, "똑같이 더 빠르게"); await press(page, "왼쪽 바퀴 늘리기"); await press(page, "오른쪽 바퀴 늘리기"); await press(page, "달리기"); await says(page, "똑바로 가요"); await press(page, "다음 보물");
+    await press(page, "오른쪽 바퀴 줄이기"); await press(page, "달리기"); await says(page, "어느 바퀴를 느리게"); await press(page, "오른쪽 바퀴 늘리기"); for (let i = 0; i < 2; i++) await press(page, "왼쪽 바퀴 줄이기"); await press(page, "달리기"); await press(page, "다음 보물");
+    for (let i = 0; i < 3; i++) await press(page, "왼쪽 바퀴 늘리기"); for (let i = 0; i < 2; i++) await press(page, "오른쪽 바퀴 줄이기"); await press(page, "달리기"); await says(page, "더 느린 오른쪽 바퀴");
+  } },
+  { concept: "sc4", title: "내가 로봇이 되어 선 끝까지 가 보세요", play: async (page) => {
+    await press(page, "↱ 오른쪽으로"); await says(page, "선 위예요");
+    for (let i = 0; i < 8; i++) await press(page, await page.locator("#panel-concept [data-value=true]").count() ? "↰ 왼쪽으로" : "↱ 오른쪽으로"); await says(page, "되먹임 제어예요");
+  } },
+  { concept: "sc4", title: "커브에서도 선을 놓치지 않게 해 보세요", play: async (page) => {
+    for (const [name, reply] of [["출발할 때 한 번만", "커브에서 선을 놓쳤어요"], ["가끔씩", "너무 멀리 벗어나서"], ["쉬지 않고 계속", "끝까지 따라갔어요"]]) { await press(page, name); await press(page, "달리기"); await says(page, reply); }
+  } },
+];
+
+const HAMSTER_PET: Screen[] = [
+  { concept: "tc0", title: "센서 값이 40쯤 되는 곳에 손을 놓아 보세요", play: async (page) => { await slide(page, "ArrowLeft", 1); await says(page, "40보다 작으니"); await slide(page, "Home", 1); await says(page, "40보다 크니"); await slide(page, "ArrowRight", 9); await says(page, "값이 커져요"); } },
+  { concept: "tc1", title: "놀러 온 친구만 반기게 해 보세요", play: async (page) => { await slide(page, "ArrowRight", 1); await says(page, "지나가는 사람까지"); await slide(page, "End", 1); await says(page, "친구도 못 알아봐요"); await slide(page, "ArrowLeft", 30); await says(page, "친구만 반겨요"); } },
+  { concept: "tc2", title: "커튼 뒤에 숨은 손을 찾아보세요", play: async (page) => {
+    await press(page, "왼쪽"); await says(page, "값이 더 작아요"); await press(page, "오른쪽"); await press(page, "다음 손"); await press(page, "한가운데"); await says(page, "두 값이 비슷해야"); await press(page, "왼쪽"); await press(page, "다음 손"); await press(page, "왼쪽"); await says(page, "다시 비교"); await press(page, "한가운데"); await says(page, "두 값이 같으면");
+  } },
+  { concept: "tc3", title: "로봇의 두뇌가 되어 길을 골라 보세요", play: async (page) => {
+    const [stop, toLeft, toRight] = ["정지하기", "왼쪽으로 휘기", "오른쪽으로 휘기"];
+    await press(page, stop); await says(page, "손이 있어요"); await press(page, toRight); await says(page, "다시 따져"); await press(page, toLeft); await press(page, toRight); await press(page, toLeft); await says(page, "모두 10보다 작아요"); await press(page, stop); await press(page, toLeft); await press(page, stop); await says(page, "세 갈래로 나뉘어요");
+  } },
+  { concept: "tc4", title: "나만의 반려 로봇 성격을 만들어 보세요", play: async (page) => {
+    const when = (name: string) => page.getByRole("group", { name, exact: true }), come = when("손이 다가오면"), leave = when("손이 떠나면"), run = "손 다가가 보기";
+    await come.getByRole("button", { name: /좌우로 흔들기/ }).click(); await leave.getByRole("button", { name: /좌우로 흔들기/ }).click(); await press(page, run); await says(page, "똑같이 반응해서"); await leave.getByRole("button", { name: /잠자기/ }).click(); await press(page, run); await says(page, "멋져요!");
+  } },
+  { concept: "tc4", title: "짝의 한마디를 듣고 고칠 곳을 찾아보세요", play: async (page) => {
+    const [bar, compare, leave] = ["반기는 기준값", "왼쪽·오른쪽 비교", "떠날 때의 반응"];
+    await press(page, leave); await says(page, "다가올 때의 이야기"); await press(page, bar); await press(page, "다음 한마디"); await press(page, bar); await says(page, "거꾸로 알았어요"); await press(page, compare); await press(page, "다음 한마디"); await press(page, compare); await says(page, "손이 없어진 다음"); await press(page, leave); await says(page, "어디를 고칠지 보여요");
+  } },
+];
+
+export const PLAYS: Record<string, Screen[]> = {
+  conditionals: CONDITIONALS, loops: LOOPS, "hamster-robot": HAMSTER_ROBOT, "hamster-board": HAMSTER_BOARD, "hamster-line": HAMSTER_LINE, "hamster-pet": HAMSTER_PET,
+};
 
 /** Plays a concept's activities up to its check question. The page is on the concept's first screen. */
 export async function playConcept(page: Page, lessonId: string, concept: string) {

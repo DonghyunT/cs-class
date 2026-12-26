@@ -168,6 +168,18 @@ test("조건 개념 활동은 확인 문제·퀴즈의 답과 미션 조립을 �
   for (const c of conditionalConcepts) expect(steps).toMatch(new RegExp(`\\b${c.id}: \\[[A-Z]\\w+, `));
 });
 
+test("햄스터 개념 활동은 확인 문제·퀴즈·미션의 숫자를 쓰지 않고, 개념마다 활동이 있다", () => {
+  const used = {
+    robot: /1초 이동하기|처음 자리/, board: /D1까지|A3에 장애물/, line: /손 찾음|값: (?:14|18|45|74|82)\b|기준값 (?:45|50)\b/, pet: /[<>] (?:20|30)\b|(?:left|right): (?:20|65|70)\b|FRIEND = (?:12|70)|PASSER = (?:12|70)/,
+  };
+  for (const [name, answers] of Object.entries(used)) {
+    const source = readFileSync(`src/components/student/hamster-${name}-steps.tsx`, "utf8").replace(/^\s*\/\/.*$/gm, "");
+    expect(source).not.toMatch(answers);
+    const steps = source.slice(source.lastIndexOf("export const"));
+    for (const id of [0, 1, 2, 3, 4].map((n) => `${{ robot: "hc", board: "mc", line: "sc", pet: "tc" }[name]}${n}`)) expect(steps).toMatch(new RegExp(`\\b${id}: \\[[A-Z]\\w+`));
+  }
+});
+
 test("반복 lc1·lc3·lc4 그림은 미션 조립(정사각형 4번·100·90°, 금고 1234, 나무 5·10·15·20·25)을 그대로 보여 주지 않는다", () => {
   // Each label is the text mirror of its picture (the capture itself has alt="").
   const labels = Object.fromEntries([...readFileSync("src/components/student/concept-visual.tsx", "utf8").matchAll(/^\s*(lc\d): \{ label: "([^"]+)"/gm)].map((m) => [m[1], m[2]]));

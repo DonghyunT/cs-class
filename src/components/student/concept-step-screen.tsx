@@ -47,14 +47,21 @@ export function StepScreen({ title, lead, note, run, children }: {
     if (open && !wasOpen.current && (!active || active === document.body || root.current?.contains(active) && !active.matches("input"))) next.current?.focus({ preventScroll: true });
     wasOpen.current = open;
   }, [open]);
-  return <div ref={root} className={styles.screen}>
+  // A pressed button that is then disabled or gone would drop a keyboard user out of the screen: go on at the bar's button, or at the title of a new case.
+  const pressed = useRef<HTMLElement | null>(null), retry = useRef<HTMLButtonElement>(null), hasRun = !!run, canRun = !!run && !run.disabled;
+  useEffect(() => {
+    const last = pressed.current, active = document.activeElement;
+    if (!last || last.isConnected && !last.matches(":disabled") || active && active !== document.body && active !== last) return;
+    if (canRun) retry.current?.focus({ preventScroll: true }); else if (!hasRun && !open) document.getElementById(titleId)?.focus({ preventScroll: true });
+  }, [note.text, hasRun, canRun, open, titleId]);
+  return <div ref={root} className={styles.screen} onFocusCapture={(event) => { pressed.current = event.target as HTMLElement; }}>
     <header className={styles.heading}><h3 id={titleId} tabIndex={-1}>{title}</h3><p>{lead}</p></header>
     <div className={styles.activity}>{children}</div>
     <div className={styles.bar} data-tone={note.tone}>
       {previous && <Button variant="ghost" disabled={locked} onClick={previous.onClick}><ArrowLeft size={16} aria-hidden="true" />{previous.label}</Button>}
       <p role="status">{note.tone === "good" && <Check size={18} aria-hidden="true" />}<span>{note.text}</span></p>
       <div className={styles.barActions}>
-        {run && <Button disabled={run.disabled} onClick={run.onClick}>{run.label}</Button>}
+        {run && <Button ref={retry} disabled={run.disabled} onClick={run.onClick}>{run.label}</Button>}
         {(open || !run) && <Button ref={next} variant={run ? "outline" : "default"} disabled={!open || locked} onClick={onNext}>다음<ArrowRight size={16} aria-hidden="true" /></Button>}
       </div>
     </div>
@@ -82,10 +89,24 @@ export function useRun() {
   return { t, running, run, reset };
 }
 
-/** Passes once `right` has stayed true for a moment: sliding past the answer is not an answer, resting on it is. */
+/** Passes once `right` has stayed true for a moment: sliding past the answer is not an answer, resting on it is. True from then on. */
 export function useSettled(right: boolean) {
-  const { pass } = useStep(), passed = useRef(false);
-  useEffect(() => { if (!right || passed.current) return; const timer = setTimeout(() => { passed.current = true; pass(); }, 500); return () => clearTimeout(timer); }, [right, pass]);
+  const { pass } = useStep(), [settled, setSettled] = useState(false), latest = useRef(pass);
+  useEffect(() => { latest.current = pass; });
+  useEffect(() => { if (!right || settled) return; const timer = setTimeout(() => { setSettled(true); latest.current(); }, 500); return () => clearTimeout(timer); }, [right, settled]);
+  return settled;
+}
+
+/** Several short cases on one screen: each is answered right before the next one opens, and the last one passes. */
+export function useRounds<T>(rounds: readonly T[], first: string, more: { label: string; note: string }, onMore?: () => void) {
+  const { pass } = useStep(), [at, setAt] = useState(0), [solved, setSolved] = useState(false), [note, setNote] = useState(idle(first));
+  const last = at === rounds.length - 1;
+  return {
+    round: rounds[at], at, last, solved, note, setNote,
+    win(text: string) { setSolved(true); setNote(good(text)); if (last) pass(); },
+    /** The button that opens the next case, for StepScreen's `run`. */
+    more: solved && !last ? { label: more.label, onClick: () => { setAt(at + 1); setSolved(false); setNote(idle(more.note)); onMore?.(); } } : undefined,
+  };
 }
 
 // Entry-looking blocks, in darker shades of Entry's category colours so white text stays readable. `on` marks the one running now.

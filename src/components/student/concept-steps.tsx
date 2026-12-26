@@ -9,13 +9,20 @@ import { ConceptVisual } from "./concept-visual";
 import { ConceptAnswer, ConceptCheckButton, type LessonPanelProps } from "./lesson-concept-panel";
 import { StepContext } from "./concept-step-screen";
 import { CONDITIONAL_STEPS } from "./conditionals-steps";
+import { HAMSTER_BOARD_STEPS } from "./hamster-board-steps";
+import { HAMSTER_LINE_STEPS } from "./hamster-line-steps";
+import { HAMSTER_PET_STEPS } from "./hamster-pet-steps";
+import { HAMSTER_ROBOT_STEPS } from "./hamster-robot-steps";
 import { LOOP_STEPS } from "./loops-steps";
 import studentStyles from "./student.module.css";
 import styles from "./concept-steps.module.css";
 
 // The step-by-step concept frame: each concept is a few activity screens and then its check question.
 // Only the check question is saved, so the number of concepts and everyone's progress stay as they were.
-const LESSON_STEPS: Record<string, typeof LOOP_STEPS> = { conditionals: CONDITIONAL_STEPS, loops: LOOP_STEPS };
+const LESSON_STEPS: Record<string, typeof LOOP_STEPS> = {
+  conditionals: CONDITIONAL_STEPS, loops: LOOP_STEPS,
+  "hamster-robot": HAMSTER_ROBOT_STEPS, "hamster-board": HAMSTER_BOARD_STEPS, "hamster-line": HAMSTER_LINE_STEPS, "hamster-pet": HAMSTER_PET_STEPS,
+};
 export const hasConceptSteps = (lesson: Lesson) => lesson.id in LESSON_STEPS;
 
 /** The screen a student is on in each concept, and how far they have opened it; kept while the lesson page is open. */

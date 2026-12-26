@@ -31,6 +31,29 @@
 .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
 .pane { display: grid; gap: 14px; min-width: 0; align-content: start; }
 
+/* One picture or a row of controls across the screen. */
+.wide { display: grid; gap: 16px; }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+/* Cases side by side: a picture, a name and what came out. `now` is being looked at, `wrong` came out wrong. */
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 10px; }
+.cards > div { display: grid; justify-items: center; align-content: start; gap: 6px; padding: 14px 6px; border: 2px solid transparent; border-radius: 18px; background: #f1f5fc; text-align: center; word-break: keep-all; }
+.cards > div[data-now] { border-color: #fbbf24; }
+.cards > div[data-wrong] { border-color: var(--warm-border); background: var(--warm-surface); }
+.cards svg { width: 100%; max-width: 104px; max-height: 20vh; }
+.cards :is(strong, span) { font-size: 17px; font-weight: 700; }
+.cards small { color: #45556a; font-size: 14px; font-weight: 600; }
+/* What this case asks. */
+.case { display: grid; gap: 4px; margin: 0; padding: 18px 22px; border-radius: 18px; background: #f1f5fc; font-size: 20px; font-weight: 700; line-height: 1.5; word-break: keep-all; }
+.case small { color: #526173; font-size: 14px; font-weight: 600; }
+/* Goals of one screen, ticked off as they are met. */
+.goals { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; font-size: 16px; font-weight: 650; color: #526173; }
+.goals li[data-done] { color: var(--stage-practice-ink); }
+.goals li::before { content: "○ "; }
+.goals li[data-done]::before { content: "✓ "; }
+.plain { min-height: 48px; padding: 6px 16px; border: 2px solid #a9bee2; border-radius: 12px; background: #fff; color: #28548e; font-size: 16px; font-weight: 700; }
+.plain:not(:disabled):hover { background: var(--stage-concept-soft); }
+.plain:disabled { color: #68758a; }
+
 /* The picture the student's blocks make. */
 .stage { display: block; width: 100%; height: auto; max-height: min(330px, 46vh); border-radius: 18px; background: #f1f5fc; }
 .line { fill: none; stroke: #2f63b8; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
@@ -43,6 +66,7 @@
 /* Entry-looking blocks. */
 .code { display: grid; gap: 4px; }
 .block { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; width: 100%; min-height: 42px; padding: 7px 14px; border-radius: 9px; color: #fff; font-size: 16px; font-weight: 650; line-height: 1.4; text-align: left; word-break: keep-all; transition: box-shadow .12s; }
+button.block { min-height: 48px; }
 .block[data-kind="event"] { background: #15803d; }
 .block[data-kind="flow"] { background: #0369a1; }
 .block[data-kind="moving"] { background: #7c3aed; }
@@ -155,12 +179,15 @@ body:has(.bar) { --toast-lift: 92px; }
   .split > :is(.stage, .treeStage, .pane:has(.stage)) { order: -1; }
   .stage { max-height: 30vh; }
   .treeStage svg { max-height: 22vh; }
+  .pair { gap: 8px; }
+  .case { font-size: 18px; padding: 14px 16px; }
   .bar { flex-wrap: wrap; }
   .bar > p { order: -1; flex-basis: 100%; font-size: 16px; }
   .bar > p:empty { display: none; }
   .summary { scroll-margin-bottom: 150px; }
   .barActions { flex: 1; }
 }
+@container (max-width: 460px) { .pair { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 600px) {
   .rail { gap: 2px; }
   .rail button { flex-direction: column; gap: 5px; padding: 4px; }

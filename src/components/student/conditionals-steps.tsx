@@ -7,7 +7,7 @@ import own from "./conditionals-steps.module.css";
 
 // Activities of the conditionals lesson: every one ends in a 참 or a 거짓 that opens, lights or moves something.
 // They never show a mission's own numbers (the average of A and B, 60 points, 8 and 5 throws, the 130 cm ride)
-// or the numbers the check questions and the quiz ask for. What each one teaches is in PRD §4.1.1.
+// or its blocks (two ≥ questions, the higher first), or the numbers the check questions and the quiz ask for. What each one teaches is in PRD §4.1.1.
 
 // ---- 1. 산술 연산자 ----
 
@@ -17,7 +17,7 @@ const Cookie = ({ x, y }: { x: number; y: number }) => <g transform={`translate(
 function PackCookies() {
   const { pass } = useStep();
   const [bags, setBags] = useState(0), [done, setDone] = useState(false);
-  const [note, setNote] = useState(idle("‘4개씩 담기’를 눌러 한 봉지를 채워 보세요."));
+  const [note, setNote] = useState(idle("‘한 봉지에 4개씩 담기’를 눌러 한 봉지를 채워 보세요."));
   const left = COOKIES - bags * BAG;
   function pack() {
     if (left < BAG) return setNote(again(`남은 쿠키가 ${left}개라 한 봉지를 채울 수 없어요. 이제 ‘다 담았어요’를 눌러 보세요.`));
@@ -80,12 +80,12 @@ function Cooler({ sign, on }: { sign: string; on: boolean }) {
 function FindEdge() {
   const [heat, setHeat] = useState(22), [touched, setTouched] = useState(false);
   const edge = heat === COOL;
-  useSettled(edge);
-  const note = !touched ? idle("막대를 움직이면 두 에어컨이 바로 판단해요.") : edge ? good("딱 26도예요. ‘>’는 같을 때 거짓, ‘≥’는 같을 때도 참이에요.") : heat < COOL ? again(`${heat}도는 26도보다 낮아서 둘 다 거짓이에요. 더 올려 보세요.`) : again(`${heat}도는 26도보다 높아서 둘 다 참이에요. 조금 내려 보세요.`);
+  const found = useSettled(edge);
+  const note = found && !edge ? idle(`${heat}도에서는 둘 다 ${heat > COOL ? "참" : "거짓"}이에요. 두 에어컨은 딱 26도에서만 다르게 판단해요.`) : !touched ? idle("막대를 움직이면 두 에어컨이 바로 판단해요.") : edge ? good("딱 26도예요. ‘>’는 같을 때 거짓, ‘≥’는 같을 때도 참이에요.") : heat < COOL ? again(`${heat}도는 26도보다 낮아서 둘 다 거짓이에요. 더 올려 보세요.`) : again(`${heat}도는 26도보다 높아서 둘 다 참이에요. 조금 내려 보세요.`);
   return <StepScreen title="두 에어컨이 다르게 판단하는 온도를 찾아보세요" lead="온도 막대를 움직이면서, 한쪽만 켜지는 때를 찾아요." note={note}>
-    <div className={own.wide}>
+    <div className={styles.wide}>
       <StepSlider label="교실 온도" value={heat} min={20} max={32} unit="도" onChange={(value) => { setTouched(true); setHeat(value); }} />
-      <div className={own.pair}><Cooler sign=">" on={heat > COOL} /><Cooler sign="≥" on={heat >= COOL} /></div>
+      <div className={styles.pair}><Cooler sign=">" on={heat > COOL} /><Cooler sign="≥" on={heat >= COOL} /></div>
     </div>
   </StepScreen>;
 }
@@ -115,7 +115,7 @@ function PickSign() {
         <StepLoop head={<>만일 <StepValue>나이 {sign ?? "?"} 12</StepValue>(이)라면</>}><StepBlock kind="looks">‘할인!’ 말하기</StepBlock></StepLoop>
         <StepChoices label="빈칸에 넣을 기호" items={SIGNS} value={sign} disabled={running || done} onChange={(id) => { reset(); setRan(false); setSign(id); setNote(idle("기호를 넣었어요. 세 사람을 확인해 보세요.")); }} />
       </div>
-      <div className={own.people}>{AGES.map((age, i) => { const seen = i < checked && !!chosen, yes = seen && chosen.test(age); return <div key={age} data-now={running && i === checked ? "" : undefined}>
+      <div className={styles.cards}>{AGES.map((age, i) => { const seen = i < checked && !!chosen, yes = seen && chosen.test(age); return <div key={age} data-now={running && i === checked ? "" : undefined}>
         <svg viewBox="0 0 100 108" aria-hidden="true"><Person x={50} y={74} color={["#8fb8ee", "#a9d6b8", "#f3c27a"][i]} /></svg><strong>{age}살</strong><Truth value={seen ? yes : null} /><small>{!seen ? "확인 전" : yes ? "할인받음" : "할인 없음"}</small>
       </div>; })}</div>
     </div>
@@ -142,12 +142,12 @@ function TwoSwitches() {
     const next = { or: found.or || nextA !== nextB, both: found.both || nextA && nextB };
     setA(nextA); setB(nextB); setFound(next); if (next.or && next.both) pass();
   }
-  const note = done ? good("‘또는’은 하나만 켜도 참, ‘그리고’는 둘 다 켜야 참이에요.") : and ? idle("둘 다 켜졌어요. 이번에는 ‘또는’ 전등만 켜 보세요.") : or ? idle("‘또는’ 전등만 켜졌어요. 이번에는 두 전등을 모두 켜 보세요.") : found.or || found.both ? again("두 스위치가 모두 꺼져서 둘 다 거짓이에요.") : idle("스위치를 눌러 켜고 끌 수 있어요.");
+  const note = done ? good("‘또는’은 하나만 켜도 참, ‘그리고’는 둘 다 켜야 참이에요.") : and ? idle("둘 다 켜졌어요. 이번에는 ‘또는’ 전등만 켜 보세요.") : or ? idle("‘또는’ 전등만 켜졌어요. 이번에는 두 전등을 모두 켜 보세요.") : found.or || found.both ? again(`두 스위치가 모두 꺼져서 둘 다 거짓이에요. 이번에는 ${found.or ? "두 스위치를 모두" : "스위치를 하나만"} 켜 보세요.`) : idle("스위치를 눌러 켜고 끌 수 있어요.");
   return <StepScreen title="스위치로 두 가지 불빛을 만들어 보세요" lead="두 전등은 같은 스위치 1, 2를 함께 써요. 아래 두 목표를 모두 해내요." note={note}>
-    <div className={own.wide}>
+    <div className={styles.wide}>
       <div className={own.switches}>{([["스위치 1", a, () => flip(!a, b)], ["스위치 2", b, () => flip(a, !b)]] as const).map(([name, on, press]) => <button key={name} type="button" aria-pressed={on} onClick={press}><i aria-hidden="true" />{name} <b>{on ? "켜짐" : "꺼짐"}</b></button>)}
-        <ul>{([["‘또는’ 전등만 켜기", found.or], ["두 전등 모두 켜기", found.both]] as const).map(([goal, ok]) => <li key={goal} data-done={ok ? "" : undefined}>{ok ? "✓" : "○"} {goal}</li>)}</ul></div>
-      <div className={own.pair}><Circuit word="그리고" on={and} a={a} b={b} /><Circuit word="또는" on={or} a={a} b={b} /></div>
+        <ul className={styles.goals}>{([["‘또는’ 전등만 켜기", found.or], ["두 전등 모두 켜기", found.both]] as const).map(([goal, ok]) => <li key={goal} data-done={ok ? "" : undefined}>{goal}</li>)}</ul></div>
+      <div className={styles.pair}><Circuit word="그리고" on={and} a={a} b={b} /><Circuit word="또는" on={or} a={a} b={b} /></div>
     </div>
   </StepScreen>;
 }
@@ -162,11 +162,11 @@ const RULES: { rule: string; left: string; right?: string; answer: Word; cases: 
     cases: [{ name: "둘 다 맞음", a: true, b: true }, { name: "지문만 맞음", a: true, b: false }, { name: "둘 다 틀림", a: false, b: false }],
     why: { or: "지문만 맞아도 문이 열렸어요. ‘또는’은 하나만 참이어도 참이에요.", not: "‘아니다’는 조건 하나를 뒤집을 때 써요. 여기는 조건 두 개를 이어야 해요." }, yes: "‘그리고’를 넣으니 둘 다 맞아야 문이 열려요." },
   { rule: "비가 오지 않는 날에만 옥상 문이 열려요.", left: "비가 온다", answer: "not",
-    cases: [{ name: "비 오는 날", a: true }, { name: "맑은 날", a: false }],
-    why: { and: "조건이 ‘비가 온다’ 하나뿐이라 이을 것이 없어요. 참과 거짓을 뒤집어 보세요.", or: "조건이 ‘비가 온다’ 하나뿐이라 이을 것이 없어요. 참과 거짓을 뒤집어 보세요." }, yes: "‘아니다’가 거짓을 참으로 뒤집어서, 맑은 날에 문이 열려요." },
+    cases: [{ name: "비 오는 날", a: true }, { name: "비 안 오는 날", a: false }],
+    why: { and: "조건이 ‘비가 온다’ 하나뿐이라 이을 것이 없어요. 참과 거짓을 뒤집어 보세요.", or: "조건이 ‘비가 온다’ 하나뿐이라 이을 것이 없어요. 참과 거짓을 뒤집어 보세요." }, yes: "‘아니다’가 거짓을 참으로 뒤집어서, 비가 안 오는 날에 문이 열려요." },
 ];
 const judge = (word: Word, a: boolean, b?: boolean) => word === "not" ? !a : word === "and" ? a && !!b : a || !!b;
-const Door = ({ open }: { open: boolean | null }) => <svg viewBox="0 0 70 84" aria-hidden="true"><rect x="8" y="4" width="54" height="76" rx="5" fill={open ? "#d7f0e4" : "#e7ebf1"} stroke="#526173" strokeWidth="3" /><path d={open ? "M10 6L26 16V88L10 78Z" : "M12 8H58V78H12Z"} fill="#b07a45" stroke="#6b4420" strokeWidth="2.5" strokeLinejoin="round" /><circle cx={open ? 21 : 50} cy={open ? 50 : 44} r="3.5" fill="#fbbf24" /></svg>;
+const Door = ({ open }: { open: boolean | null }) => <svg viewBox="0 0 70 84" aria-hidden="true"><rect x="8" y="4" width="54" height="76" rx="5" fill={open ? "#d7f0e4" : "#e7ebf1"} stroke="#526173" strokeWidth="3" /><path d={open ? "M10 6L26 14V72L10 78Z" : "M12 8H58V78H12Z"} fill="#b07a45" stroke="#6b4420" strokeWidth="2.5" strokeLinejoin="round" /><circle cx={open ? 21 : 50} cy={open ? 50 : 44} r="3.5" fill="#fbbf24" /></svg>;
 function JoinRules() {
   const { pass } = useStep();
   const [at, setAt] = useState(0), [word, setWord] = useState<Word | null>(null);
@@ -185,7 +185,7 @@ function JoinRules() {
         <StepBlock kind="judge"><StepValue>{rule.left}</StepValue>{word ? WORDS.find((item) => item.id === word)!.label : <StepValue>?</StepValue>}{rule.right && <StepValue>{rule.right}</StepValue>}</StepBlock>
         <StepChoices label="빈칸에 넣을 말" items={WORDS} value={word} disabled={right} onChange={choose} />
       </div>
-      <div className={own.people}>{rule.cases.map((item) => { const open = fits ? judge(word, item.a, item.b) : null; return <div key={item.name}><Door open={open} /><strong>{item.name}</strong><Truth value={open} /><small>{open === null ? "판단 전" : open ? "문이 열림" : "문이 닫힘"}</small></div>; })}</div>
+      <div className={styles.cards}>{rule.cases.map((item) => { const open = fits ? judge(word, item.a, item.b) : null; return <div key={item.name}><Door open={open} /><strong>{item.name}</strong><Truth value={open} /><small>{open === null ? "판단 전" : open ? "문이 열림" : "문이 닫힘"}</small></div>; })}</div>
     </div>
   </StepScreen>;
 }
@@ -201,7 +201,7 @@ function BeTheComputer() {
   const [note, setNote] = useState(idle("지금은 비가 와요. 가장 먼저 실행할 블록은 무엇일까요?"));
   function press(act: Act) {
     if (act !== MORNING[step]) return setNote(again(step === 0 ? "그 앞에 아직 실행하지 않은 블록이 있어요. 맨 위부터 차례대로 해요." : act === "hat" ? "지금 비가 와서 조건이 참이에요. ‘아니면’ 쪽은 실행하지 않아요."
-      : act === "alarm" ? "알람은 이미 껐어요. 다음 블록으로 내려가요." : act === "umbrella" ? `우산은 이미 챙겼어요. 계단은 ${step - 2}번 내려갔고, 3번을 채워야 해요.` : "계단보다 먼저 ‘만일’ 블록을 실행해야 해요."));
+      : act === "alarm" ? "알람은 이미 껐어요. 다음 블록으로 내려가요." : act === "umbrella" ? `우산은 이미 챙겼어요. 계단은 ${step - 2}번 내려갔고, 3번을 채워야 해요.` : "계단보다 앞에 ‘만일’ 블록이 있어요. 비가 오면 그 안에서 어느 블록을 실행할까요?"));
     const now = step + 1; setStep(now);
     if (now === MORNING.length) { setNote(good("차례대로 하면 순차, 조건에 따라 갈라지면 선택, 되풀이하면 반복 구조예요.")); return pass(); }
     setNote(idle(now === 1 ? "알람을 껐어요. 비가 오면 어느 블록을 실행할까요?" : now === 2 ? "우산을 챙겼고, ‘모자 쓰기’는 건너뛰었어요. 다음은요?" : `계단을 ${now - 2}번 내려갔어요. 반복이 끝났을까요?`));
@@ -220,7 +220,7 @@ function BeTheComputer() {
       <svg className={styles.stage} viewBox="0 0 380 270" role="img" aria-label={`비 오는 아침. ${step ? "알람을 껐고" : "알람이 울리고"} ${step > 1 ? "우산을 들고" : "우산은 아직 없고"} 계단을 ${floor}번 내려갔어요.`}>
         <path d="M30 40l-6 16M84 26l-6 16M140 44l-6 16M200 24l-6 16M262 42l-6 16M322 26l-6 16M352 66l-6 16M232 76l-6 16" stroke="#7fa8d8" strokeWidth="4" strokeLinecap="round" />
         <path d="M20 126H130V166H210V206H290V246H362" fill="none" stroke="#64748b" strokeWidth="6" strokeLinejoin="round" strokeLinecap="round" />
-        <text className={styles.hintText} x="326" y="236" textAnchor="middle">현관</text>
+        <text className={styles.hintText} x="326" y="265" textAnchor="middle">현관</text>
         <g transform={`translate(${[90, 170, 250, 328][floor]} ${[124, 164, 204, 244][floor]})`} className={own.walker}>
           <Person x={0} y={-26} color="#8fb8ee" />{step > 1 && <><path d="M26 -26V-74" stroke="#334155" strokeWidth="3.5" strokeLinecap="round" /><path d="M-8 -72a34 30 0 0 1 68 0q-8 -7 -17 0q-8 -7 -17 0q-8 -7 -17 0q-8 -7 -17 0z" fill="#c2410c" stroke="#7c2d12" strokeWidth="2.5" strokeLinejoin="round" /></>}
         </g>
@@ -252,8 +252,8 @@ function NameTheFlow() {
     setNote(good(card.yes)); if (last) pass();
   }
   return <StepScreen title="생활 속 일에 맞는 흐름을 골라 보세요" lead="그림의 선을 따라가면 일이 어떤 순서로 일어나는지 보여요." note={note} run={right && !last ? { label: "다음 일", onClick: () => { setAt(at + 1); setShape(null); setNote(idle("이번 일은 어떤 흐름일까요?")); } } : undefined}>
-    <div className={own.wide}>
-      <p className={own.card}><small>{at + 1} / {DAILY.length}</small>{card.text}</p>
+    <div className={styles.wide}>
+      <p className={styles.case}><small>{at + 1} / {DAILY.length}</small>{card.text}</p>
       <StepChoices label="흐름 그림" items={SHAPES} value={shape} disabled={right} onChange={choose} />
     </div>
   </StepScreen>;
@@ -285,7 +285,7 @@ function BothRoads() {
     <div className={styles.split}>
       <div className={styles.pane}>
         <Branch head={`배터리 < ${LOW}`} truth={ran === null ? null : low} on={ran === null ? undefined : low ? "yes" : "no"} yes={<StepBlock kind="moving" on={running && low}>충전하러 가기</StepBlock>} no={<StepBlock kind="moving" on={running && !low}>청소하기</StepBlock>} />
-        <StepSlider label="배터리" value={power} min={0} max={100} step={10} unit="%" disabled={running} onChange={(value) => { reset(); setRan(null); setPower(value); setNote(done ? good("언제나 두 쪽 가운데 한쪽만 실행해요.") : idle("배터리를 바꿨어요. 실행해 보세요.")); }} />
+        <StepSlider label="배터리" value={power} min={0} max={100} step={10} unit="%" disabled={running || done} onChange={(value) => { reset(); setRan(null); setPower(value); setNote(idle("배터리를 바꿨어요. 실행해 보세요.")); }} />
       </div>
       <svg className={styles.stage} viewBox="0 0 380 250" role="img" aria-label={ran === null || running ? "로봇 청소기가 갈림길에 있어요" : low ? "로봇 청소기가 충전기에 도착했어요" : "로봇 청소기가 거실을 청소했어요"}>
         <path d="M60 125H150M150 125C190 125 180 60 230 60H300M150 125C190 125 180 190 230 190H300" fill="none" stroke="#c9d9f2" strokeWidth="22" strokeLinecap="round" strokeLinejoin="round" />
@@ -298,28 +298,37 @@ function BothRoads() {
   </StepScreen>;
 }
 
-const SCORES = [90, 50, 10], RUNGS = { gold: { at: 70, medal: "금메달" }, bronze: { at: 30, medal: "동메달" } };
-const medal = (score: number, [first, second]: (keyof typeof RUNGS)[]) => score >= RUNGS[first].at ? RUNGS[first].medal : score >= RUNGS[second].at ? RUNGS[second].medal : "참가상";
-const MEDALS: Record<string, string> = { 금메달: "#f5b50a", 동메달: "#c07a42", 참가상: "#9fb6d6" };
-function OrderRungs() {
+type Wear = "padding" | "long" | "short";
+const WEAR: Record<Wear, { name: string; color: string; shape: string }> = {
+  padding: { name: "패딩", color: "#3f6fb5", shape: "M24 14L10 24L4 62H16V78H54V62H66L60 24L46 14Q35 24 24 14ZM16 34V62M54 34V62M16 46H54M16 60H54" },
+  long: { name: "긴팔", color: "#7bb58e", shape: "M24 16L10 24L5 62H15L18 38V76H52V38L55 62H65L60 24L46 16Q35 25 24 16Z" },
+  short: { name: "반팔", color: "#f2b04a", shape: "M24 18L6 28L12 42L18 39V76H52V39L58 42L64 28L46 18Q35 27 24 18Z" },
+};
+const HEATS = [0, 12, 28], LIMIT = { padding: 5, long: 20 };
+const wear = (heat: number, order: ("padding" | "long")[]): Wear => order.find((id) => heat < LIMIT[id]) ?? "short";
+function OrderClothes() {
   const { pass } = useStep();
-  const [order, setOrder] = useState<(keyof typeof RUNGS)[]>(["bronze", "gold"]), [ran, setRan] = useState(false), [done, setDone] = useState(false);
-  const [note, setNote] = useState(idle("먼저 이대로 실행해서 메달이 맞는지 살펴보세요."));
+  const [order, setOrder] = useState<("padding" | "long")[]>(["long", "padding"]), [ran, setRan] = useState(false), [seen, setSeen] = useState(false), [done, setDone] = useState(false);
+  const [note, setNote] = useState(idle("먼저 이대로 실행해서 옷차림이 맞는지 살펴보세요."));
   const { t, running, run, reset } = useRun();
-  const given = ran ? Math.min(3, Math.floor(t)) : 0, right = order[0] === "gold";
+  const given = ran ? Math.min(3, Math.floor(t)) : 0, right = order[0] === "padding";
   function start() {
-    setRan(true); setNote(idle("세 점수를 위에서부터 차례로 확인하고 있어요."));
-    run(3, 2100, () => { if (right) { setDone(true); setNote(good("높은 기준부터 물어보니 모두 맞아요. 먼저 참이 된 쪽만 실행하고 끝나요.")); return pass(); } setNote(again("90점이 동메달을 받았어요. ‘90 ≥ 30’이 먼저 참이라 70은 물어보지도 않았어요. 두 조건의 자리를 바꿔 보세요.")); });
+    setRan(true); setNote(idle("세 온도를 위에서부터 차례로 확인하고 있어요."));
+    run(3, 2100, () => {
+      setSeen(true);
+      if (right) { setDone(true); setNote(good("더 추운 조건부터 물어보니 모두 맞아요. 먼저 참이 된 쪽만 실행하고 끝나요.")); return pass(); }
+      setNote(again("0도에 긴팔이 나왔어요. ‘0 < 20’이 먼저 참이라 ‘0 < 5’는 물어보지도 않았어요. 두 조건의 순서를 바꿔 보세요."));
+    });
   }
-  const rung = (id: keyof typeof RUNGS) => <StepBlock kind="looks">‘{RUNGS[id].medal}’ 말하기</StepBlock>;
-  return <StepScreen title="90점이 금메달을 받게 고쳐 보세요" lead="70점부터 금메달, 30점부터 동메달, 나머지는 참가상이에요." note={note} run={done ? undefined : { label: "세 점수로 실행하기", disabled: running, onClick: start }}>
+  const say = (id: Wear) => <StepBlock kind="looks">‘{WEAR[id].name}’ 말하기</StepBlock>;
+  return <StepScreen title="0도에 패딩을 알려 주게 고쳐 보세요" lead="5도보다 추우면 패딩, 5도부터 20도 전까지는 긴팔, 20도부터는 반팔이에요." note={note} run={done ? undefined : { label: "세 온도로 실행하기", disabled: running, onClick: start }}>
     <div className={styles.split}>
       <div className={styles.pane}>
-        <Branch head={`점수 ≥ ${RUNGS[order[0]].at}`} truth={null} yes={rung(order[0])} no={<Branch head={`점수 ≥ ${RUNGS[order[1]].at}`} truth={null} yes={rung(order[1])} no={<StepBlock kind="looks">‘참가상’ 말하기</StepBlock>} />} />
-        <button type="button" className={own.swap} disabled={running || done} onClick={() => { reset(); setRan(false); setOrder([order[1], order[0]]); setNote(idle("두 조건의 자리를 바꿨어요. 다시 실행해 보세요.")); }}>↕ 두 조건 자리 바꾸기</button>
+        <Branch head={`온도 < ${LIMIT[order[0]]}`} truth={null} yes={say(order[0])} no={<Branch head={`온도 < ${LIMIT[order[1]]}`} truth={null} yes={say(order[1])} no={say("short")} />} />
+        <button type="button" className={styles.plain} disabled={!seen || running || done} onClick={() => { reset(); setRan(false); setOrder([order[1], order[0]]); setNote(idle("조건과 그 아래의 말을 함께 바꿨어요. 다시 실행해 보세요.")); }}>↕ 조건과 말을 함께 바꾸기</button>
       </div>
-      <div className={own.people}>{SCORES.map((score, i) => { const got = i < given ? medal(score, order) : null, want = medal(score, ["gold", "bronze"]); return <div key={score} data-now={running && i === given ? "" : undefined} data-wrong={got && got !== want ? "" : undefined}>
-        <strong>{score}점</strong><svg viewBox="0 0 70 84" aria-hidden="true"><path d="M20 2l15 32l15 -32" fill="none" stroke="#5b7fb8" strokeWidth="9" /><circle cx="35" cy="54" r="24" fill={got ? MEDALS[got] : "#fff"} stroke="#526173" strokeWidth="3" strokeDasharray={got ? undefined : "4 5"} /></svg><span>{got ?? "?"}</span><small>{!got ? "실행 전" : got === want ? "맞아요" : `${want}이어야 해요`}</small>
+      <div className={styles.cards}>{HEATS.map((heat, i) => { const got = i < given ? wear(heat, order) : null, want = wear(heat, ["padding", "long"]); return <div key={heat} data-now={running && i === given ? "" : undefined} data-wrong={got && got !== want ? "" : undefined}>
+        <strong>{heat}도</strong><svg viewBox="0 0 70 84" aria-hidden="true"><path d={WEAR[got ?? "short"].shape} fill={got ? WEAR[got].color : "#fff"} stroke="#334155" strokeWidth="2.5" strokeLinejoin="round" strokeDasharray={got ? undefined : "4 5"} /></svg><span>{got ? WEAR[got].name : "?"}</span><small>{!got ? "실행 전" : got === want ? "맞아요" : `${WEAR[want].name}이어야 해요`}</small>
       </div>; })}</div>
     </div>
   </StepScreen>;
@@ -330,5 +339,5 @@ export const CONDITIONAL_STEPS: Record<string, ComponentType[]> = {
   cc1: [FindEdge, PickSign],
   cc2: [TwoSwitches, JoinRules],
   cc3: [BeTheComputer, NameTheFlow],
-  cc4: [BothRoads, OrderRungs],
+  cc4: [BothRoads, OrderClothes],
 };
