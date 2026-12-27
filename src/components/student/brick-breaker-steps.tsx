@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ComponentType, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
+import { useRef, useState, type ComponentType, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { StepChoices, StepScreen, Stepper, Truth, again, good, idle, iga, useRounds, useRun, useStep, type StepNote } from "./concept-step-screen";
 import styles from "./concept-steps.module.css";
 import own from "./brick-breaker-steps.module.css";
@@ -155,12 +155,15 @@ const WALLS: { id: Wall; label: string }[] = [{ id: "up", label: "위쪽 벽" },
 function TouchWalls() {
   const { pass } = useStep();
   const [ball, setBall] = useState<Point>({ x: 0, y: 0 }), [seen, setSeen] = useState<Wall[]>([]);
+  // Pointer moves can arrive faster than React renders, so the walls already touched are kept in a ref.
+  const touched = useRef<Wall[]>([]);
   const wall: Wall | null = ball.y <= -110 ? "down" : ball.y >= 110 ? "up" : ball.x <= -215 ? "left" : ball.x >= 215 ? "right" : null, down = wall === "down", done = seen.length === 4;
   function move(p: Point) {
     setBall(p);
-    const hit = ([["down", p.y <= -110], ["up", p.y >= 110], ["left", p.x <= -215], ["right", p.x >= 215]] as [Wall, boolean][]).filter(([id, yes]) => yes && !seen.includes(id)).map(([id]) => id);
+    const hit = ([["down", p.y <= -110], ["up", p.y >= 110], ["left", p.x <= -215], ["right", p.x >= 215]] as [Wall, boolean][]).filter(([id, yes]) => yes && !touched.current.includes(id)).map(([id]) => id);
     if (!hit.length) return;
-    setSeen([...seen, ...hit]); if (seen.length + hit.length === 4) pass();
+    touched.current = [...touched.current, ...hit];
+    setSeen(touched.current); if (touched.current.length === 4) pass();
   }
   const note: StepNote = done ? good("네 벽 가운데 아래쪽 벽에서만 참이었어요. 게임을 끝낼 때를 이렇게 알아내요.") : down ? idle("참이 됐어요! 막대가 공을 놓치면 이렇게 돼요. 다른 벽에도 대 보세요.") : wall ? again(`${WALLS.find((item) => item.id === wall)!.label}은 아래쪽 벽이 아니라서 거짓이에요.`) : idle("공을 옮기거나 벽 쪽을 눌러 보면서 참과 거짓이 언제 바뀌는지 보세요.");
   return <StepScreen title="공을 네 벽에 모두 대 보세요" lead="무대 위에서 마우스나 손가락, 방향키로 공을 움직여요. 어느 벽에서 참이 될까요?" note={note}>

@@ -272,7 +272,9 @@ const BRICKS: Screen[] = [
     await press(page, "거짓"); await says(page, "맞닿아 있어요"); await press(page, "참"); await press(page, "다음 장면"); await press(page, "참"); await says(page, "떨어져 있어요"); await press(page, "거짓"); await press(page, "다음 장면"); await press(page, "참"); await says(page, "닿은 것은 벽돌"); await press(page, "거짓"); await says(page, "무엇에 닿았는지까지");
   } },
   { concept: "bc2", title: "공을 네 벽에 모두 대 보세요", play: async (page) => {
-    await keys(page, ["ArrowUp", 6]); await says(page, "위쪽 벽은 아래쪽 벽이 아니라서"); await keys(page, ["ArrowDown", 12]); await says(page, "참이 됐어요"); await keys(page, ["ArrowUp", 5], ["ArrowLeft", 12]); await says(page, "왼쪽 벽은"); await keys(page, ["ArrowRight", 23]); await says(page, "아래쪽 벽에서만 참");
+    // Two pointer moves before the screen is drawn again: both walls count.
+    await page.getByRole("application", { name: /벽에 대 보세요/ }).evaluate((stage) => { const box = stage.getBoundingClientRect(); for (const [x, y] of [[box.right - 1, box.top + box.height / 2], [box.left + box.width / 2, box.top + 1]]) stage.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: x, clientY: y })); });
+    await says(page, "위쪽 벽은 아래쪽 벽이 아니라서"); await keys(page, ["ArrowDown", 12]); await says(page, "참이 됐어요"); await keys(page, ["ArrowUp", 5], ["ArrowLeft", 12]); await says(page, "아래쪽 벽에서만 참");
   } },
   { concept: "bc3", title: "벽돌 하나에 딱 1점만 오르게 해 보세요", play: async (page) => {
     await press(page, "시작하기"); await says(page, "5점이나 올랐어요"); for (const [name, reply] of [["공을 더 빠르게 하기", "3점이 올랐어요"], ["공 숨기기", "공이 사라져서"], ["벽돌 숨기기", "딱 1점!"]]) { await press(page, name); await press(page, "시작하기"); await says(page, reply); }
