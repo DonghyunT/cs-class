@@ -1,0 +1,25 @@
+/* The algorithm design lesson: a robot that takes every word literally. */
+.room { background: #eaf3fb; }
+.room text { fill: #202b3a; font-size: 18px; font-weight: 700; }
+.robot { fill: #cbd5e1; stroke: #475569; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.robot > path { fill: none; }
+.face { fill: #202b3a; stroke: #202b3a; stroke-width: 3; }
+.face circle { stroke: none; }
+.face path { fill: none; }
+.apple { transition: transform .3s; }
+.room .mark { fill: #fff; font-size: 14px; }
+
+.say { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0; padding: 14px 18px; border-radius: 18px; background: #f1f5fc; font-size: 19px; font-weight: 700; line-height: 1.5; word-break: keep-all; }
+.say b { padding: 2px 10px; border: 2px dashed #c2410c; border-radius: 10px; background: #fff3e8; color: #96441f; }
+.say b[data-word="clear"] { border: 2px solid #1f7a5c; background: var(--stage-practice-soft); color: var(--stage-practice-ink); }
+.slot { display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 10px; font-size: 16px; font-weight: 650; word-break: keep-all; }
+
+.robots { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.robots figure { display: grid; justify-items: center; gap: 8px; margin: 0; padding: 16px 10px; border-radius: 18px; background: #eaf3fb; text-align: center; }
+.robots svg { width: 100%; max-height: 20vh; }
+.robots figcaption { min-height: 48px; display: grid; place-items: center; font-size: 17px; font-weight: 700; line-height: 1.4; word-break: keep-all; }
+.words button[data-fixed] { border-color: #1f7a5c; background: var(--stage-practice-soft); color: var(--stage-practice-ink); }
+.words button[aria-pressed="true"]:not([data-fixed]) { border-color: #c2410c; background: #fff3e8; }
+
+@container (max-width: 460px) { .slot { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+@media (prefers-reduced-motion: reduce) { .apple { transition: none; } }

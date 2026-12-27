@@ -94,32 +94,6 @@ test("로봇 수업은 공개 목록에 있고 기본 미션 세 개는 블록 �
   expect(sensor([[forever([ifElse(hand, [led, beep], [off])])]]), "시작 블록 없음").toBe(false);
 });
 
-test("다섯 개 개념의 시각 자료가 모두 그려지고 그림 파일이 깨지지 않으며 가로로 넘치지 않는다", async ({ page }) => {
-  await page.goto("about:blank");
-  await readyStudent(page.request);
-  await db.collection("csWork").doc(`student-20101__${id}`).delete();
-  await db.collection("csClasses").doc("2-1").update({ currentLessonId: id, openedLessonIds: [id] });
-  await page.goto(`/classroom/${id}?from=dashboard`);
-  const nav = page.getByRole("navigation", { name: "개념 목록" });
-  const buttons = nav.getByRole("button");
-  await expect(buttons).toHaveCount(5);
-  for (let i = 0; i < 5; i++) {
-    await buttons.nth(i).click();
-    const figure = page.locator('figure[role="img"]');
-    await expect(figure).toBeVisible();
-    for (const img of await figure.locator("img").all()) {
-      await expect(img).toBeVisible();
-      const ok = await img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0);
-      expect(ok, `concept ${i} image`).toBe(true);
-    }
-    for (const width of [1440, 320]) {
-      await page.setViewportSize({ width, height: 900 });
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `concept ${i} width ${width}`).toBe(true);
-    }
-    await page.setViewportSize({ width: 1440, height: 1000 });
-  }
-});
-
 test("다섯 개 퀴즈 문항의 블록 캡처·흐름 시각 자료가 깨지지 않고 가로로 넘치지 않는다", async ({ page }) => {
   await page.goto("about:blank");
   await readyStudent(page.request);
@@ -137,8 +111,7 @@ test("다섯 개 퀴즈 문항의 블록 캡처·흐름 시각 자료가 깨지�
     if (i === 2) await expect(card.locator('[role="img"]')).toBeVisible();
     for (const img of await card.locator("img").all()) {
       await expect(img).toBeVisible();
-      const ok = await img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0);
-      expect(ok, `quiz ${i} image`).toBe(true);
+      await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth), `quiz ${i} image`).toBeGreaterThan(0);
     }
     for (const [width, height] of [[1280, 720], [320, 900]]) {
       await page.setViewportSize({ width, height });

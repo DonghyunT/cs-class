@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
 import { db, headers, initialPassword, loginStudent, resetStudent, studentPassword, saveDraft } from "./emulator";
+import { playConcept } from "./concept-plays";
 import type { Work } from "../src/lib/classroom/types";
 import { REVIEW_LESSONS } from "../src/lib/classroom/review/lessons";
 import { LESSONS } from "../src/lib/classroom/catalog";
@@ -33,64 +34,6 @@ async function action(page: Page, endpoint: string, value: object) {
   expect(response.status()).toBe(200);
   return response.json() as Promise<Work>;
 }
-
-test("abstraction: 남기는 이유와 지도 전환에서 같은 역·연결을 보존한다", async ({ page }, testInfo) => {
-  await prepare(page, "review-abstraction");
-  const experience = page.getByRole("region", { name: "추상화 개념 체험" });
-  for (const name of ["노트 표지 색", "필기구 브랜드", "책상 장식"]) await experience.getByRole("button", { name, exact: true }).click();
-  await expect(experience.getByRole("status")).toContainText("핵심 정보 세 가지");
-  const reasons = experience.getByRole("list", { name: "남기는 정보와 이유" });
-  await expect(reasons).toContainText("목표 공부 시간");
-  await expect(reasons).toContainText("남은 과제");
-  await expect(reasons).toContainText("현재 시각");
-  const maps = experience.getByRole("img");
-  await expect(maps).toHaveCount(1);
-  const network = await maps.evaluateAll(elements => elements.map(svg => ({
-    stations: [...svg.querySelectorAll("[data-station]")].map(node => node.getAttribute("data-station")),
-    edges: [...svg.querySelectorAll("[data-edge]")].map(node => node.getAttribute("data-edge")),
-  })));
-  expect(network[0].stations.length).toBeGreaterThanOrEqual(3);
-  expect(network[0].edges.length).toBeGreaterThanOrEqual(2);
-  await experience.getByRole("button", { name: "지하철 노선도", exact: true }).click();
-  expect(await maps.evaluateAll(elements => elements.map(svg => ({
-    stations: [...svg.querySelectorAll("[data-station]")].map(node => node.getAttribute("data-station")),
-    edges: [...svg.querySelectorAll("[data-edge]")].map(node => node.getAttribute("data-edge")),
-  })))).toEqual(network);
-  for (const width of [1440, 821, 390, 320]) {
-    await page.setViewportSize({ width, height: 720 });
-    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  }
-  await page.screenshot({ path: testInfo.outputPath("abstraction-essential-mobile.png"), fullPage: true });
-  await page.getByRole("button", { name: "체험 초기화", exact: true }).click();
-  await expect(experience.getByRole("button", { name: "노트 표지 색", exact: true })).toBeVisible();
-});
-
-test("abstraction: 상태·조건과 목표를 연결하고 하위 단계를 펼쳐도 완료 답안을 보존한다", async ({ page }) => {
-  const endpoint = await prepare(page, "review-abstraction");
-  await page.getByRole("navigation", { name: "개념 목록" }).getByRole("button", { name: /현재에서 목표로/ }).click();
-  const experience = page.getByRole("region", { name: "추상화 개념 체험" });
-  await expect(experience.getByRole("list", { name: "현재에서 목표로 가는 흐름" })).toContainText("초기 상태");
-  await experience.getByRole("button", { name: "조건", exact: true }).click();
-  await expect(experience.getByRole("status")).toContainText("밤 10시");
-  await experience.getByRole("button", { name: "목표 상태", exact: true }).click();
-  await expect(experience.getByRole("status")).toContainText("제출");
-  await page.getByRole("radio", { name: "목표 상태", exact: true }).check();
-  await page.getByRole("button", { name: "정답 확인", exact: true }).click();
-  await expect(page.locator("#concept-next-state")).toBeFocused();
-  await page.getByRole("navigation", { name: "개념 목록" }).getByRole("button", { name: /분해하고 핵심/ }).click();
-  await expect(experience.getByText("목표: 안전하게 라면을 끓여 먹기", { exact: true })).toBeVisible();
-  await experience.locator("summary").first().focus();
-  await page.keyboard.press("Enter");
-  await expect(experience.getByText("냄비·물·라면을 준비해요.", { exact: true })).toBeVisible();
-  await experience.getByRole("button", { name: "등교하기", exact: true }).click();
-  await expect(experience.getByText("목표: 준비물을 챙겨 정시에 학교에 도착하기", { exact: true })).toBeVisible();
-  await page.getByRole("tab", { name: /실습/ }).click();
-  await page.getByRole("tab", { name: /개념/ }).click();
-  await expect(page.locator("#concept-decompose")).toBeVisible();
-  await page.reload();
-  expect((await savedWork(page, endpoint)).conceptSolved).toContain("state");
-  expect((await savedWork(page, endpoint)).draft.conceptAnswers.state).toBe("0");
-});
 
 test("abstraction-workbook: AI 대기·실패와 저장503·충돌409 뒤에도 입력을 복원한다", async ({ page }, testInfo) => {
   const endpoint = await prepare(page, "review-abstraction");
@@ -166,7 +109,7 @@ test("representative-flow: demo 대표 수업의 답안·작품과 단계 왕복
   expect((await savedWork(page, endpoint)).draft.conceptAnswers.clear).toBe("0");
 });
 
-test("concept-nav: 한 개념·자유 이동·순서 밖 완료와 단계 왕복 위치", async ({ page }) => {
+test("concept-nav: 한 개념·끝낸 개념으로 이동·순서 밖 완료와 단계 왕복 위치", async ({ page }) => {
   const endpoint = await prepare(page);
   const work = await savedWork(page, endpoint);
   expect((await page.request.post(endpoint, { headers, data: { revision: work.revision, draft: { ...work.draft, conceptAnswers: { clear: "0", structure: "0" } } } })).status()).toBe(200);
@@ -185,6 +128,8 @@ test("concept-nav: 한 개념·자유 이동·순서 밖 완료와 단계 왕복
   await page.getByRole("tab", { name: /개념/ }).click();
   await expect(page.locator("#concept-structure")).toBeVisible();
   await page.getByRole("button", { name: /알고리즘의 다섯 조건/ }).click();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await playConcept(page, "review-sandwich", "finite");
   await page.getByRole("radio", { name: "유한성", exact: true }).check();
   await page.getByRole("button", { name: "정답 확인", exact: true }).click();
   await expect(page.locator("#concept-next-finite")).toBeFocused();
@@ -192,84 +137,6 @@ test("concept-nav: 한 개념·자유 이동·순서 밖 완료와 단계 왕복
   await page.reload();
   await expect(page.locator("#concept-clear")).toBeVisible();
   expect((await savedWork(page, endpoint)).conceptSolved.sort()).toEqual(["clear", "finite", "structure"]);
-});
-
-test("concept-nav: 연결된 수업의 개념 진입", async ({ page }) => {
-  for (const id of lessonIds.slice(0, 4)) {
-    await prepare(page, id);
-    const nav = page.getByRole("navigation", { name: "개념 목록" });
-    await nav.getByRole("button").nth(1).click();
-    const title = await page.locator(id === "programming-13" ? "#concept-title" : "#panel-concept article h3").first().textContent();
-    await page.getByRole("tab", { name: /퀴즈/ }).click();
-    await page.getByRole("tab", { name: /개념/ }).click();
-    await expect(page.locator(id === "programming-13" ? "#concept-title" : "#panel-concept article h3").first()).toHaveText(title!);
-  }
-});
-
-test("algorithm-scene: 그림의 도포 면과 로봇 해석 예시", async ({ page }) => {
-  await prepare(page);
-  const scene = page.getByRole("img", { name: "잼을 바르는 면 비교" });
-  await page.getByRole("group", { name: "바르는 면 비교", exact: true }).getByRole("button", { name: /^잼을 발라/ }).click();
-  await expect(scene.locator('[data-jam="edge"]')).toBeVisible();
-  await expect(page.getByText(/이 체험 로봇의 해석 예시/)).toBeVisible();
-  await page.getByRole("group", { name: "바르는 면 비교", exact: true }).getByRole("button", { name: /^넓은 면에 골고루 발라/ }).focus();
-  await page.keyboard.press("Enter");
-  await expect(scene.locator('[data-jam="flat"]')).toBeVisible();
-  await expect(scene.locator('[data-jam="edge"]')).toHaveCount(0);
-  await page.getByRole("button", { name: "체험 초기화", exact: true }).click();
-  await expect(scene.locator("[data-jam]")).toHaveCount(0);
-});
-
-test("algorithm-scene: 3회 자동 종료·외부 중지·움직임 줄이기", async ({ page }) => {
-  await prepare(page);
-  await page.getByRole("button", { name: /알고리즘의 다섯 조건/ }).click();
-  await page.getByRole("group", { name: "반복 실행", exact: true }).getByRole("button", { name: /^3번만 반복/ }).click();
-  await expect(page.getByRole("status", { name: "반복 결과" })).toContainText("3회 · 자동 종료");
-  await page.getByRole("group", { name: "반복 실행", exact: true }).getByRole("button", { name: /^끝없이 반복/ }).click();
-  await expect(page.getByRole("status", { name: "반복 결과" })).toContainText("실행 중");
-  await page.getByRole("button", { name: "실행 중지", exact: true }).click();
-  await expect(page.getByRole("status", { name: "반복 결과" })).toContainText("외부에서 중지");
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.getByRole("group", { name: "반복 실행", exact: true }).getByRole("button", { name: /^3번만 반복/ }).click();
-  await expect(page.getByRole("status", { name: "반복 결과" })).toContainText("3회 · 자동 종료");
-  await page.getByRole("button", { name: "입력", exact: true }).click();
-  await expect(page.getByRole("region", { name: "알고리즘 개념 체험" }).getByText(/입력은 없을 수도/)).toBeVisible();
-});
-
-test("algorithm-scene: 조건·횟수와 표현 전환의 실제 경로", async ({ page }) => {
-  await prepare(page);
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.getByRole("button", { name: /순차·선택·반복/ }).click();
-  await page.getByRole("group", { name: "알고리즘 구조 선택", exact: true }).getByRole("button", { name: /^선택 구조/ }).click();
-  await page.getByRole("button", { name: "우유 없음", exact: true }).click();
-  await page.getByRole("group", { name: "흐름 실행 조작", exact: true }).getByRole("button", { name: /흐름 실행/ }).click();
-  const path = page.getByRole("list", { name: "이번 실행 경로" });
-  await expect(path).toContainText("물 넣기");
-  await expect(path).not.toContainText("우유 넣기");
-  for (const representation of ["순서도", "의사 코드", "자연어"]) {
-    await page.getByRole("button", { name: representation, exact: true }).click();
-    await expect(path).toContainText("물 넣기");
-    if (representation === "순서도") {
-      const diagram = page.getByRole("img", { name: "선택한 알고리즘의 순서도" });
-      await expect(diagram.getByText("우유 넣기", { exact: true })).toBeVisible();
-      await expect(diagram.getByText("물 넣기", { exact: true })).toBeVisible();
-      await expect(diagram.getByText("예", { exact: true })).toBeVisible();
-      await expect(diagram.getByText("아니오", { exact: true })).toBeVisible();
-      await expect(diagram.locator('[data-branch="water"]')).toHaveAttribute("data-selected", "true");
-      await page.getByRole("button", { name: "우유 있음", exact: true }).click();
-      await expect(diagram.locator('[data-branch="milk"]')).toHaveAttribute("data-selected", "true");
-      await expect(diagram.locator('[data-branch="water"]')).toHaveAttribute("data-selected", "false");
-      await page.getByRole("group", { name: "흐름 실행 조작", exact: true }).getByRole("button", { name: /흐름 실행/ }).click();
-      await expect(path).toContainText("우유 넣기");
-      await expect(path).not.toContainText("물 넣기");
-      await page.getByRole("button", { name: "우유 없음", exact: true }).click();
-      await page.getByRole("group", { name: "흐름 실행 조작", exact: true }).getByRole("button", { name: /흐름 실행/ }).click();
-    }
-  }
-  await page.getByRole("group", { name: "알고리즘 구조 선택", exact: true }).getByRole("button", { name: /^반복 구조/ }).click();
-  await page.getByRole("button", { name: "3회", exact: true }).click();
-  await page.getByRole("group", { name: "흐름 실행 조작", exact: true }).getByRole("button", { name: /흐름 실행/ }).click();
-  await expect(path.getByText("젓기", { exact: true })).toHaveCount(3);
 });
 
 test("quiz-nav: 단일 문항·미답변 이동·채점·오답만 재도전·위치 보존", async ({ page }) => {
@@ -479,7 +346,12 @@ test("reading-layout: 실제 개념·퀴즈 화면 크기와 키보드·가로 �
   test.setTimeout(120_000);
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
-  await prepare(page);
+  const endpoint = await prepare(page);
+  // Checked concepts open at their question, whose explanation this test measures.
+  const work = await savedWork(page, endpoint);
+  expect((await page.request.post(endpoint, { headers, data: { revision: work.revision, draft: { ...work.draft, conceptAnswers: { clear: "0", finite: "0", structure: "0" } } } })).status()).toBe(200);
+  for (const conceptId of ["clear", "finite", "structure"]) await action(page, endpoint, { type: "check-concept", conceptId });
+  await page.reload();
   await mkdir("scratch/readability-20261006/after", { recursive: true });
   const metrics: unknown[] = [];
   for (const width of [1440, 1920, 1280, 821, 820, 390, 320]) {
@@ -546,6 +418,7 @@ test("workspace-width: 복습의 기본 폭·집중 확대·단계 저장 실패
   await expect(layout).toHaveAttribute("data-workspace-wide", "false");
   await expect(page.getByLabel("자연어 명령")).toHaveValue("빵 봉지를 열어");
   await page.getByRole("tab", { name: /개념/ }).click();
+  await playConcept(page, "review-sandwich", "clear");
   await page.route("**/api/classroom/work/review-sandwich", async route => {
     if (route.request().method() === "POST") await route.fulfill({ status: 503, json: { error: "단계를 저장하지 못했어요." } }); else await route.continue();
   });

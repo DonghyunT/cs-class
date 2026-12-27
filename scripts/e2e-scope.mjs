@@ -22,9 +22,15 @@ const ENTRY_SHARED = [
 // The concept-screen pictures; conditionals, loops and brick-breaker have entries, and the teacher preview shows them too.
 const CONCEPT_VISUAL = /^src\/components\/student\/concept-visual(?:\.tsx|\.module\.css)$/;
 
-// Files only the three algorithm lessons share: the check-and-submit panel, concept scenes, quiz pictures, questions and
+// The step-by-step concept frame and its play-through belong to every lesson that has screens in it.
+const CONCEPT_STEPS = [
+  /^src\/components\/student\/(?:concept-step-screen\.tsx|concept-steps(?:\.tsx|\.module\.css))$/,
+  /^tests\/(?:concept-steps\.spec|concept-plays)\.ts$/
+];
+
+// Files only the three algorithm lessons share: the check-and-submit panel, quiz pictures, questions and
 // answers (all three) and the studio frame (abstraction, sandwich). `review.module.css` stays unmapped because the lesson editor uses it for every lesson.
-const REVIEW_SHARED = /^src\/(?:components\/student\/review\/(?:shared\.tsx|quiz-visuals\.tsx|concepts(?:\.tsx|\.module\.css))|lib\/classroom\/review\/lessons-data\.ts|lib\/server\/review-answers\.ts)$/;
+const REVIEW_SHARED = /^src\/(?:components\/student\/review\/(?:shared\.tsx|quiz-visuals\.tsx)|lib\/classroom\/review\/lessons-data\.ts|lib\/server\/review-answers\.ts)$/;
 const REVIEW_STUDIO = /^src\/components\/student\/review\/studio\.module\.css$/;
 
 // Shared session and polling files stay unmapped, so local runs still need the full suite; automatic CI's smoke
@@ -131,13 +137,15 @@ export const LESSON_MAPPINGS = {
   "review-sandwich": {
     lessonId: "review-sandwich",
     patterns: [
-      /^src\/components\/student\/review\/sandwich(?:\.tsx|\.module\.css|-stage\.tsx|-sound\.ts)$/,
+      /^src\/components\/student\/review\/sandwich(?:\.tsx|\.module\.css|-stage\.tsx|-sound\.ts|-steps\.tsx|-steps\.module\.css)$/,
+      ...CONCEPT_STEPS,
       /^src\/lib\/classroom\/review\/sandwich-engine\.mjs$/,
       REVIEW_SHARED,
       REVIEW_STUDIO
     ],
     tests: [
       "tests/review-sandwich.spec.ts",
+      "tests/concept-steps.spec.ts",
       "tests/sandwich-conversation.spec.ts",
       "tests/review-practice-ui.spec.ts",
       "tests/review-one-screen.spec.ts",
@@ -148,7 +156,8 @@ export const LESSON_MAPPINGS = {
   "review-flowchart": {
     lessonId: "review-flowchart",
     patterns: [
-      /^src\/components\/student\/review\/flowchart(?:\.tsx|\.module\.css|-studio\.tsx|-concepts\.tsx|-concepts\.module\.css|-dialogs\.module\.css|-export\.ts|-planner\.tsx|-planner\.module\.css|-presets\.ts)$/,
+      /^src\/components\/student\/review\/flowchart(?:\.tsx|\.module\.css|-studio\.tsx|-steps\.tsx|-steps\.module\.css|-dialogs\.module\.css|-export\.ts|-planner\.tsx|-planner\.module\.css|-presets\.ts)$/,
+      ...CONCEPT_STEPS,
       /^src\/components\/student\/review\/flow-(?:diagram\.tsx|diagram\.module\.css|execution\.tsx)$/,
       /^src\/lib\/classroom\/review\/flow-(?:experience\.ts|route\.ts|expressions\.mjs|graph\.mjs|runner\.mjs)$/,
       /^src\/lib\/classroom\/review\/flowchart-data\.mjs$/,
@@ -156,6 +165,7 @@ export const LESSON_MAPPINGS = {
     ],
     tests: [
       "tests/review-flowchart.spec.ts",
+      "tests/concept-steps.spec.ts",
       "tests/review-flowchart-v1-ui.spec.ts",
       "tests/review-flowchart-canvas-fixes.spec.ts",
       "tests/review-flowchart-puzzle-fixes.spec.ts",
@@ -174,13 +184,15 @@ export const LESSON_MAPPINGS = {
   "review-abstraction": {
     lessonId: "review-abstraction",
     patterns: [
-      /^src\/components\/student\/review\/abstraction(?:\.tsx|\.module\.css|-concepts\.tsx|-concepts\.module\.css)$/,
+      /^src\/components\/student\/review\/abstraction(?:\.tsx|\.module\.css|-steps\.tsx|-steps\.module\.css)$/,
+      ...CONCEPT_STEPS,
       /^src\/lib\/classroom\/review\/abstraction-data\.mjs$/,
       REVIEW_SHARED,
       REVIEW_STUDIO
     ],
     tests: [
       "tests/review-abstraction.spec.ts",
+      "tests/concept-steps.spec.ts",
       "tests/review-abstraction-v1-ux.spec.ts",
       "tests/review-practice-ui.spec.ts",
       "tests/review-one-screen.spec.ts",
@@ -208,12 +220,14 @@ export const LESSON_MAPPINGS = {
     lessonId: "programming-13",
     patterns: [
       ...ENTRY_SHARED,
-      /^src\/components\/student\/programming-concept(?:\.tsx|\.module\.css)$/,
+      ...CONCEPT_STEPS,
+      /^src\/components\/student\/programming-steps(?:\.tsx|\.module\.css)$/,
       /^src\/lib\/classroom\/(?:programming-lesson|programming-data|name-entry)\.ts$/,
       /^tests\/(?:programming-name-mission|ui-workspace-refinement)\.spec\.ts$/
     ],
     tests: [
       "tests/programming-classroom.spec.ts",
+      "tests/concept-steps.spec.ts",
       "tests/programming-learning.spec.ts",
       "tests/programming-mission-navigation.spec.ts",
       "tests/programming-name-mission.spec.ts",
@@ -229,12 +243,15 @@ export const LESSON_MAPPINGS = {
     patterns: [
       ...ENTRY_SHARED,
       /^src\/lib\/classroom\/conditionals-(?:lesson|data)\.ts$/,
+      ...CONCEPT_STEPS,
+      /^src\/components\/student\/conditionals-steps(?:\.tsx|\.module\.css)$/,
       /^tests\/conditionals\.spec\.ts$/,
       CONCEPT_VISUAL,
       /^public\/concepts\/conditionals-[\w-]+\.png$/
     ],
     tests: [
       "tests/conditionals.spec.ts",
+      "tests/concept-steps.spec.ts",
       "tests/teacher-lesson-preview.spec.ts"
     ]
   },
@@ -243,9 +260,9 @@ export const LESSON_MAPPINGS = {
     patterns: [
       ...ENTRY_SHARED,
       /^src\/lib\/classroom\/loops-(?:lesson|data)\.ts$/,
-      // The step-by-step concept frame; only this lesson has its screens so far.
-      /^src\/components\/student\/(?:loops-steps\.tsx|concept-step-screen\.tsx|concept-steps(?:\.tsx|\.module\.css))$/,
-      /^tests\/(?:loops|concept-steps)\.spec\.ts$/,
+      ...CONCEPT_STEPS,
+      /^src\/components\/student\/loops-steps\.tsx$/,
+      /^tests\/loops\.spec\.ts$/,
       CONCEPT_VISUAL,
       /^public\/concepts\/loops-[\w-]+\.png$/
     ],
@@ -260,13 +277,15 @@ export const LESSON_MAPPINGS = {
     patterns: [
       ...ENTRY_SHARED,
       /^src\/lib\/classroom\/functions-(?:lesson|data)\.ts$/,
-      /^src\/components\/student\/function-(?:editing\.ts|concepts\.(?:tsx|module\.css))$/,
+      ...CONCEPT_STEPS,
+      /^src\/components\/student\/(?:function-editing\.ts|functions-steps\.(?:tsx|module\.css))$/,
       /^tests\/(?:functions\.spec\.ts|fixtures\/entry-function-export\.json)$/,
       CONCEPT_VISUAL,
       /^public\/concepts\/functions-[\w-]+\.png$/
     ],
     tests: [
       "tests/functions.spec.ts",
+      "tests/concept-steps.spec.ts",
       "tests/teacher-lesson-preview.spec.ts"
     ]
   },
@@ -275,7 +294,8 @@ export const LESSON_MAPPINGS = {
     patterns: [
       ...ENTRY_SHARED,
       /^src\/lib\/classroom\/brick-breaker-(?:lesson|data)\.ts$/,
-      /^src\/components\/student\/(?:brick-concept-play|concept-assemble)\.tsx$/,
+      ...CONCEPT_STEPS,
+      /^src\/components\/student\/(?:brick-breaker-steps\.(?:tsx|module\.css)|concept-assemble\.tsx)$/,
       /^src\/lib\/classroom\/assemble\.ts$/,
       /^tests\/brick-breaker\.spec\.ts$/,
       /^public\/concepts\/brick-[\w-]+\.png$/,
@@ -283,6 +303,7 @@ export const LESSON_MAPPINGS = {
     ],
     tests: [
       "tests/brick-breaker.spec.ts",
+      "tests/concept-steps.spec.ts",
       "tests/teacher-lesson-preview.spec.ts"
     ]
   },
@@ -292,11 +313,14 @@ export const LESSON_MAPPINGS = {
       ...ENTRY_SHARED,
       /^src\/lib\/classroom\/hamster-robot-(?:lesson|data)\.ts$/,
       /^tests\/hamster-robot\.spec\.ts$/,
+      ...CONCEPT_STEPS,
+      /^src\/components\/student\/(?:hamster-robot-steps\.tsx|hamster-parts\.tsx|hamster-steps\.module\.css|board-map(?:\.tsx|\.module\.css))$/,
       CONCEPT_VISUAL,
       /^public\/concepts\/hamster-robot-[\w-]+\.png$/
     ],
     tests: [
       "tests/hamster-robot.spec.ts",
+      "tests/concept-steps.spec.ts",
       "tests/teacher-lesson-preview.spec.ts"
     ]
   },
@@ -307,11 +331,14 @@ export const LESSON_MAPPINGS = {
       /^src\/lib\/classroom\/hamster-board(?:-lesson|-data)?\.ts$/,
       /^src\/components\/student\/board-map(?:\.tsx|\.module\.css)$/,
       /^tests\/hamster-board\.(?:spec|test)\.ts$/,
+      ...CONCEPT_STEPS,
+      /^src\/components\/student\/(?:hamster-board-steps\.tsx|hamster-parts\.tsx|hamster-steps\.module\.css)$/,
       CONCEPT_VISUAL,
       /^public\/concepts\/hamster-board-[\w-]+\.png$/
     ],
     tests: [
       "tests/hamster-board.spec.ts",
+      "tests/concept-steps.spec.ts",
       "tests/teacher-lesson-preview.spec.ts"
     ]
   },
@@ -321,11 +348,14 @@ export const LESSON_MAPPINGS = {
       ...ENTRY_SHARED,
       /^src\/lib\/classroom\/hamster-line-(?:lesson|data)\.ts$/,
       /^tests\/hamster-line\.(?:spec|test)\.ts$/,
+      ...CONCEPT_STEPS,
+      /^src\/components\/student\/(?:hamster-line-steps\.tsx|hamster-parts\.tsx|hamster-steps\.module\.css|board-map(?:\.tsx|\.module\.css))$/,
       CONCEPT_VISUAL,
       /^public\/concepts\/hamster-line-[\w-]+\.png$/
     ],
     tests: [
       "tests/hamster-line.spec.ts",
+      "tests/concept-steps.spec.ts",
       "tests/teacher-lesson-preview.spec.ts"
     ]
   },
@@ -335,11 +365,14 @@ export const LESSON_MAPPINGS = {
       ...ENTRY_SHARED,
       /^src\/lib\/classroom\/hamster-pet-(?:lesson|data)\.ts$/,
       /^tests\/hamster-pet\.(?:spec|test)\.ts$/,
+      ...CONCEPT_STEPS,
+      /^src\/components\/student\/(?:hamster-pet-steps\.tsx|hamster-parts\.tsx|hamster-steps\.module\.css|board-map(?:\.tsx|\.module\.css))$/,
       CONCEPT_VISUAL,
       /^public\/concepts\/hamster-pet-[\w-]+\.png$/
     ],
     tests: [
       "tests/hamster-pet.spec.ts",
+      "tests/concept-steps.spec.ts",
       "tests/teacher-lesson-preview.spec.ts"
     ]
   }

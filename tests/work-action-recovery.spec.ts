@@ -294,7 +294,7 @@ for (const programming of [false, true]) {
     const workEndpoint = `/api/classroom/work/${id}`;
     const first = programming ? "pc4" : "algorithm", second = programming ? "pc1" : "sequence";
     const answers = programming ? { pc4: "0", pc1: "2" } : { algorithm: "clear", sequence: "save" };
-    const secondTitle = programming ? "이름이 인사말이 되기까지" : "순서에 따라 결과가 달라져요";
+    const secondTitle = programming ? "입력이 출력이 되기까지" : "순서에 따라 결과가 달라져요";
     const secondAnswer = programming ? "출력" : "내용을 저장해요";
     if (programming) {
       await db.doc(`csWork/${uid}__${id}`).delete();
@@ -303,7 +303,7 @@ for (const programming of [false, true]) {
     let before: Work = await (await page.request.get(workEndpoint)).json();
     const save = await page.request.post(workEndpoint, { headers, data: { revision: before.revision, draft: { ...before.draft, stage: "concept", conceptAnswers: answers } } });
     expect(save.status()).toBe(200); before = await save.json();
-    // Give concept B an existing result so the shared programming feedback ID exposes a wrong focus target.
+    // Give concept B an existing result so a wrong focus target shows.
     const checked = await page.request.post(`${workEndpoint}/action`, { headers, data: { revision: before.revision, action: { type: "check-concept", conceptId: second } } });
     expect(checked.status()).toBe(200); before = await checked.json();
     await page.goto(`/classroom/${id}`);
@@ -322,13 +322,13 @@ for (const programming of [false, true]) {
       if (route.request().method() === "GET") { started(); await gate; }
       await route.continue();
     });
-    const secondHeading = page.locator(programming ? "#concept-title" : "#concept-title-sequence");
+    const secondHeading = page.locator(programming ? "#concept-pc1 p > strong" : "#concept-title-sequence").first();
     try {
       await page.getByRole("button", { name: "결과 다시 확인", exact: true }).click();
       await getStarted;
       await page.getByRole("navigation", { name: "개념 목록", exact: true }).getByRole("button", { name: new RegExp(secondTitle) }).click();
       await expect(secondHeading).toHaveText(secondTitle);
-      await expect(page.locator(programming ? "#concept-feedback" : "#concept-feedback-sequence")).toBeVisible();
+      await expect(page.locator(`#concept-feedback-${second}`)).toBeVisible();
     } finally { release(); }
     await expect(page.locator("#work-action-error")).toHaveCount(0);
     await expect(page.locator("#stage-heading-concept")).toBeFocused();

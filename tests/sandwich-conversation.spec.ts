@@ -159,55 +159,6 @@ test("기본 폭에서 시작하고 실행 기록·보조 도구·새 레시피�
   await page.screenshot({ path: testInfo.outputPath("practice-default.png"), fullPage: true });
 });
 
-test("개념 기준선과 체험 초기화 위치·선택 표현을 맞추고 답안과 완료 기록을 보존", async ({ page }, testInfo) => {
-  await page.setViewportSize({ width: 1920, height: 1080 });
-  await page.getByRole("tab", { name: /개념/ }).click();
-  const nav = page.getByRole("navigation", { name: "개념 목록" }), article = page.locator("#concept-clear");
-  const footer = article.getByRole("button", { name: "다음 개념", exact: true }).locator("..");
-  const bounds = await Promise.all([nav, article, footer].map(item => item.boundingBox()));
-  expect(bounds[0]!.x + bounds[0]!.width).toBeLessThan(bounds[1]!.x);
-  expect(Math.abs(bounds[0]!.y - bounds[1]!.y)).toBeLessThan(20);
-  expect(Math.abs(bounds[2]!.x - bounds[1]!.x)).toBeLessThan(2);
-  expect(Math.abs(bounds[2]!.width - bounds[1]!.width)).toBeLessThan(2);
-  const experience = article.locator('[data-concept-experience]');
-  const reset = experience.getByRole("button", { name: "체험 초기화", exact: true });
-  await expect(reset).toBeVisible();
-  const [resetBounds, titleBounds] = await Promise.all([reset, experience.locator("h4").first()].map(item => item.boundingBox()));
-  expect(Math.abs(resetBounds!.y - titleBounds!.y)).toBeLessThan(90);
-  const choice = experience.getByRole("group", { name: "바르는 면 비교", exact: true }).getByRole("button", { name: /^넓은 면에 골고루 발라/ });
-  await choice.click(); await expect(choice).toHaveAttribute("aria-pressed", "true");
-  const answer = page.getByRole("radio", { name: "식빵 두 장을 접시에 놓는다", exact: true });
-  await answer.check();
-  await page.getByRole("button", { name: "정답 확인", exact: true }).click();
-  await expect(article).toContainText("완료");
-  // 완료 표시 이후 정답 확인의 Effect가 다음 버튼으로 초점을 옮긴 뒤 다음 조작을 시작한다.
-  await expect(article.locator("#concept-next-clear")).toBeFocused();
-  await reset.click();
-  await expect(reset).toBeFocused();
-  await expect(experience.locator('[data-jam]')).toHaveCount(0);
-  await expect(answer).toBeChecked();
-  await expect(article).toContainText("완료");
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await page.screenshot({ path: testInfo.outputPath("concept-controls.png"), fullPage: true });
-});
-
-test("체험 중지·마지막 단계 뒤 초점을 실행 버튼으로 복구", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.getByRole("tab", { name: /개념/ }).click();
-  await page.getByRole("navigation", { name: "개념 목록" }).getByRole("button", { name: /알고리즘의 다섯 조건/ }).click();
-  const repeatControls = page.getByRole("group", { name: "반복 실행", exact: true });
-  const infinite = repeatControls.getByRole("button", { name: /^끝없이 반복/ });
-  await infinite.click();
-  const stop = repeatControls.getByRole("button", { name: "실행 중지", exact: true });
-  await stop.focus(); await stop.press("Enter");
-  await expect(infinite).toBeFocused();
-  await page.getByRole("navigation", { name: "개념 목록" }).getByRole("button", { name: /순차·선택·반복/ }).click();
-  const flowControls = page.getByRole("group", { name: "흐름 실행 조작", exact: true });
-  const step = flowControls.getByRole("button", { name: "한 단계 실행", exact: true });
-  for (let index = 0; index < 5; index++) { await step.focus(); await step.press("Enter"); }
-  await expect(flowControls.getByRole("button", { name: "▶ 흐름 실행", exact: true })).toBeFocused();
-});
-
 async function execute(page: Page, input: string) {
   const turns = page.getByRole("region", { name: "로봇과의 대화", exact: true }).locator('[data-command-id]');
   const previous = await turns.count();

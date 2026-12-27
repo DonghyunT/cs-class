@@ -11,7 +11,7 @@ import type { Lesson, Stage, Work, WorkAction } from "@/lib/classroom/types";
 import { LearningStatus } from "./progress-summary";
 import { EntryPracticeWorkspace } from "./entry-practice-workspace";
 import type { EntryExport } from "./read-editor-draft";
-import { ProgrammingLearningStage, hasCustomLearning } from "./programming-lesson";
+import { ProgrammingLearningStage } from "./programming-lesson";
 import { missionsFor } from "@/lib/classroom/programming-entry";
 import { isReviewType } from "@/lib/classroom/review/project";
 import { Sandwich } from "./review/sandwich";
@@ -77,7 +77,6 @@ export const LessonEditor = memo(function LessonEditor({ lesson, initial, contro
   const displayedConcept = useRef(conceptId);
   useEffect(() => { displayedConcept.current = conceptId; }, [conceptId]);
   const [quizQuestionId, setQuizQuestionId] = useState(() => shownQuizIds(lesson, initial).find((id) => initial.quizRoundGraded ? !initial.quizFeedback[id]?.correct : !initial.draft.quizAnswers[id]) ?? shownQuizIds(lesson, initial)[0] ?? lesson.quiz[0]?.id);
-  const [experienceVersion, setExperienceVersion] = useState(0);
   const [nativeReady, setNativeReady] = useState(false);
   const [functionEditing, setFunctionEditing] = useState(false);
   const needsNative = draft.stage === "practice" && (lesson.practice.type === "entryjs" || lesson.practice.type === "programming");
@@ -89,10 +88,6 @@ export const LessonEditor = memo(function LessonEditor({ lesson, initial, contro
   // Closing with the button would leave focus on nothing, so it returns to the current stage heading.
   function closeCelebration(returnFocus: boolean) { setCelebration(null); if (returnFocus) setFocusRequest({ id: `stage-heading-${draft.stage}` }); }
   function selectConcept(id: string) { setConceptId(id); setFocusRequest({ id: `concept-title-${id}` }); }
-  function resetExperience() {
-    setExperienceVersion(value => value + 1);
-    setFocusRequest({ id: "concept-experience-reset", preventScroll: true });
-  }
   function moveQuestion(id: string) { setQuizQuestionId(id); setFocusRequest({ id: "quiz-question-title" }); }
   const saveLabel = mode === "preview" ? error ? "체험 작품 확인 필요" : "이 창에서 체험 중" : switchingTo ? "입력 확인 후 이동 중…" : controller.conflict ? "저장 기록 충돌" : functionEditing && (saveState === "saved" || saveState === "dirty") ? "함수 편집 중 · 저장 전" : saveState === "saved" ? work.updatedAt ? "저장 완료" : "아직 학습 기록이 없어요" : saveState === "saving" ? "저장 중…" : saveState === "failed" ? "저장 확인 필요" : "저장하지 않은 변경 있음";
   // A tab for each stage the lesson has; a lesson with one stage has nothing to switch between.
@@ -134,9 +129,7 @@ export const LessonEditor = memo(function LessonEditor({ lesson, initial, contro
     const action = controller.actionFailure?.action;
     if (!action || !await controller.recoverAction(resend)) return;
     const programming = lesson.practice.type === "programming";
-    // Only the first programming lesson has its own concept screen.
-    const customLearning = programming && hasCustomLearning(lesson);
-    const id: string | readonly string[] = action.type === "check-concept" ? customLearning ? ["concept-next", "concept-feedback"] : [`concept-next-${action.conceptId}`, `concept-feedback-${action.conceptId}`] :
+    const id: string | readonly string[] = action.type === "check-concept" ? [`concept-next-${action.conceptId}`, `concept-feedback-${action.conceptId}`] :
       action.type === "grade-quiz" ? "quiz-next-action" :
       action.type === "retry-quiz" ? "quiz-question-title" :
       reviewType ? "review-action-feedback" : action.type === "submit-practice" ? programming ?
@@ -191,9 +184,9 @@ export const LessonEditor = memo(function LessonEditor({ lesson, initial, contro
     {controller.remote && <section className={styles.conflictPanel} aria-label="저장 충돌 비교"><h2>어떤 입력으로 이어갈까요?</h2><p>서버의 완료·제출 기록은 유지돼요. {differences.length ? "아래에는 서로 다른 항목만 보여요. 이어갈 입력을 직접 선택하세요." : "두 입력의 내용이 같아서 어느 쪽을 골라도 괜찮아요."}</p>{differences.length > 0 && <div className={styles.comparisonGrid}><div><h3>이 화면의 입력</h3><DraftComparison rows={differences} side="mine" /></div><div><h3>서버에 저장된 입력</h3><DraftComparison rows={differences} side="saved" /></div></div>}<div className={styles.actions}><Button disabled={busy} onClick={() => void recoverSave(controller.resolve(true))}>현재 입력을 새 버전으로 저장</Button><Button variant="outline" disabled={busy} onClick={() => void recoverSave(controller.resolve(false))}>서버 기록으로 이어하기</Button></div></section>}
 
 
-    {lesson.practice.type === "programming" && <ProgrammingLearningStage mode={mode} practiceFocused={practiceFocused} lesson={lesson} controller={controller} locked={locked} exportRef={entryExport} runAction={runAction} focus={(id) => setFocusRequest({ id })} next={(stage) => void switchStage(stage)} conceptId={conceptId} onConceptChange={setConceptId} workspaceWide={workspaceWide} onWorkspaceWideChange={onWorkspaceWideChange} saveLabel={saveLabel} onEditorReady={setNativeReady} onFunctionEditingChange={setFunctionEditing} />}
+    {lesson.practice.type === "programming" && <ProgrammingLearningStage mode={mode} practiceFocused={practiceFocused} lesson={lesson} controller={controller} locked={locked} exportRef={entryExport} runAction={runAction} focus={(id) => setFocusRequest({ id })} workspaceWide={workspaceWide} onWorkspaceWideChange={onWorkspaceWideChange} saveLabel={saveLabel} onEditorReady={setNativeReady} onFunctionEditingChange={setFunctionEditing} />}
 
-    {!(lesson.practice.type === "programming" && hasCustomLearning(lesson)) && draft.stage === "concept" && <LessonConceptPanel lesson={lesson} controller={controller} mode={mode} locked={locked} actionLocked={actionLocked} runAction={runAction} switchStage={switchStage} conceptId={conceptId} places={conceptPlaces} onPlaces={setConceptPlaces} experienceVersion={experienceVersion} onResetExperience={resetExperience} onSelectConcept={selectConcept} />}
+    {draft.stage === "concept" && <LessonConceptPanel lesson={lesson} controller={controller} mode={mode} locked={locked} actionLocked={actionLocked} runAction={runAction} switchStage={switchStage} conceptId={conceptId} places={conceptPlaces} onPlaces={setConceptPlaces} onSelectConcept={selectConcept} />}
 
     {draft.stage === "quiz" && <LessonQuizPanel lesson={lesson} controller={controller} mode={mode} locked={locked} actionLocked={actionLocked} runAction={runAction} switchStage={switchStage} quizQuestionId={quizQuestionId} moveQuestion={moveQuestion} />}
 

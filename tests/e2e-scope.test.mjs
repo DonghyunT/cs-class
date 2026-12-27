@@ -119,7 +119,7 @@ test("matchLesson matches lesson specific files accurately", () => {
   }
   assert.deepEqual(matchLessons("src/components/teacher/teacher.module.css"), []);
   assert.deepEqual(matchLessons("src/lib/classroom/conditionals-data.ts"), ["conditionals"]);
-  assert.deepEqual(matchLessons("src/components/student/programming-concept.tsx"), ["programming-13"]);
+  assert.deepEqual(matchLessons("src/components/student/programming-steps.tsx"), ["programming-13"]);
   assert.deepEqual(matchLessons("src/components/student/use-work.ts"), []);
   assert.equal(matchLesson("src/components/student/use-work.ts"), null);
   assert.equal(matchLesson("src/components/student/lesson-editor.tsx"), null);
@@ -146,7 +146,7 @@ test("selectE2E classifies documentation-only changes as docs", () => {
 
 test("files only the review lessons share select each review lesson that uses them", () => {
   const all = ["review-abstraction", "review-flowchart", "review-sandwich"];
-  for (const name of ["shared.tsx", "concepts.tsx", "concepts.module.css", "quiz-visuals.tsx"]) {
+  for (const name of ["shared.tsx", "quiz-visuals.tsx"]) {
     assert.deepEqual(matchLessons(`src/components/student/review/${name}`).sort(), all, name);
   }
   for (const file of ["src/lib/classroom/review/lessons-data.ts", "src/lib/server/review-answers.ts"]) assert.deepEqual(matchLessons(file).sort(), all, file);
@@ -277,13 +277,19 @@ test("selectE2E maps concept pictures, Entry specs and logic-only tests", () => 
   assert.deepEqual(matchLessons("tests/brick-breaker.spec.ts"), ["brick-breaker"]);
   assert.deepEqual(matchLessons("src/lib/classroom/functions-data.ts"), ["functions"]);
   assert.deepEqual(matchLessons("src/components/student/function-editing.ts"), ["functions"]);
-  assert.deepEqual(matchLessons("src/components/student/function-concepts.tsx"), ["functions"]);
-  assert.deepEqual(matchLessons("src/components/student/function-concepts.module.css"), ["functions"]);
+  assert.deepEqual(matchLessons("src/components/student/functions-steps.tsx"), ["functions"]);
+  assert.deepEqual(matchLessons("src/components/student/functions-steps.module.css"), ["functions"]);
   assert.deepEqual(matchLessons("tests/fixtures/entry-function-export.json"), ["functions"]);
 
-  // The step-by-step concept frame belongs to the loops lesson only.
-  for (const file of ["loops-steps.tsx", "concept-step-screen.tsx", "concept-steps.tsx", "concept-steps.module.css"]) assert.deepEqual(matchLessons(`src/components/student/${file}`), ["loops"], file);
-  assert.ok(selectE2E(["src/components/student/loops-steps.tsx"]).testFiles.includes("tests/concept-steps.spec.ts"));
+  // The step-by-step concept frame belongs to every lesson that has screens in it, and each lesson's screens to that lesson.
+  const hamsters = ["hamster-robot", "hamster-board", "hamster-line", "hamster-pet"], stepLessons = ["review-sandwich", "review-flowchart", "review-abstraction", "programming-13", "conditionals", "loops", "functions", "brick-breaker", ...hamsters];
+  for (const file of ["src/components/student/concept-step-screen.tsx", "src/components/student/concept-steps.tsx", "src/components/student/concept-steps.module.css", "tests/concept-steps.spec.ts", "tests/concept-plays.ts"]) assert.deepEqual(matchLessons(file), stepLessons, file);
+  for (const [file, lesson] of [["review/sandwich-steps.tsx", "review-sandwich"], ["review/flowchart-steps.module.css", "review-flowchart"], ["review/abstraction-steps.tsx", "review-abstraction"], ["programming-steps.module.css", "programming-13"], ["loops-steps.tsx", "loops"], ["conditionals-steps.tsx", "conditionals"], ["conditionals-steps.module.css", "conditionals"], ["functions-steps.tsx", "functions"], ["brick-breaker-steps.tsx", "brick-breaker"], ["brick-breaker-steps.module.css", "brick-breaker"], ...hamsters.map((id) => [`${id}-steps.tsx`, id])]) {
+    assert.deepEqual(matchLessons(`src/components/student/${file}`), [lesson], file);
+    assert.ok(selectE2E([`src/components/student/${file}`]).testFiles.includes("tests/concept-steps.spec.ts"), file);
+  }
+
+  for (const file of ["hamster-parts.tsx", "hamster-steps.module.css"]) assert.deepEqual(matchLessons(`src/components/student/${file}`), hamsters, file);
 
   // A logic test alone selects no lesson, so it stays on the conservative full path.
   assert.equal(selectE2E(["tests/lesson-feedback.test.ts"]).mode, "full");

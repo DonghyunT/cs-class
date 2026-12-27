@@ -1,0 +1,34 @@
+/* The functions lesson is a rhythm room: every command is a beat on a pad. */
+.beats { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.beat { display: grid; place-items: center; min-width: 48px; min-height: 48px; padding: 0 8px; border: 2px solid #c4b5fd; border-radius: 14px; background: #f5f3ff; color: #5b21b6; font-size: 18px; font-weight: 750; transition: transform .12s; }
+.beat[data-beat="짝"] { border-color: #f9a8d4; border-radius: 50%; background: #fdf2f8; color: #9d174d; }
+.beat[data-beat="야!"], .beat[data-beat="비트"] { border-color: #fcd34d; background: #fffbeb; color: #78350f; }
+.beat[data-beat="비트"] { border-color: #7c3aed; background: #ede9fe; color: #4c1d95; }
+.beat[data-on] { transform: translateY(-4px) scale(1.06); box-shadow: 0 0 0 3px #fbbf24; }
+.beat[data-off] { opacity: .5; }
+.beat[data-wrong] { box-shadow: 0 0 0 3px #d9602b; }
+.beat[data-in] { box-shadow: 0 0 0 3px #7c3aed; }
+button.beat { cursor: pointer; }
+button.beat:not(:disabled):hover { filter: brightness(.96); }
+.big .beat { flex: 1 1 56px; min-height: 84px; font-size: 24px; }
+
+/* A lane of the score: its name and its beats. */
+.lane { display: grid; gap: 8px; padding: 14px 16px; border-radius: 18px; background: #f6f3ff; }
+.lane > strong { display: flex; align-items: center; gap: 8px; color: #4c1d95; font-size: 15px; }
+.lane[data-plain] { background: #f1f5fc; }
+.lane[data-plain] > strong { color: #45556a; }
+.def { background: #7c3aed; }
+.call { background: #6d28d9; }
+.inner { margin-left: 18px; width: auto; }
+.sound { justify-self: start; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid #c4b5fd; border-radius: 22px; background: #fff; color: #5b21b6; font-size: 15px; font-weight: 650; }
+.sound[aria-pressed="true"] { background: #ede9fe; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
+.verse { display: grid; gap: 8px; width: 100%; padding: 12px 14px; border: 2px solid #ddd6fe; border-radius: 18px; background: #fff; text-align: left; }
+.verse:not(:disabled):hover { background: #faf5ff; }
+.verse > strong { font-size: 15px; color: #4c1d95; }
+.verse .beat { min-width: 44px; min-height: 44px; }
+.knobs { display: grid; gap: 12px; }
+.knobs > div { display: grid; gap: 6px; font-size: 15px; font-weight: 650; }
+.pen { fill: none; stroke: #7c3aed; stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; }
+.room { background: #f6f3ff; }
+@media (prefers-reduced-motion: reduce) { .beat { transition: none; } }

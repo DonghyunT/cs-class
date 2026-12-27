@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { buildProgrammingProject, missionStarter, parseProgrammingProject, type EntryNode } from "../src/lib/classroom/programming-entry";
 import type { Work } from "../src/lib/classroom/types";
+import { next, playConcept } from "./concept-plays";
 import { db, entryReset, headers, readyStudent, readyTeacher, saveDraft } from "./emulator";
 
 test("programming-intro: 새 첫 개념은 옛 pc0~3 답안·제출을 보존하고 별도로 확인한다", async ({ page }, info) => {
@@ -19,12 +20,14 @@ test("programming-intro: 새 첫 개념은 옛 pc0~3 답안·제출을 보존하
     old.draft.programming!.reflection = "이전 발견 기록";
     old.missions = { move: { validation: null, submission: { id: "legacy-move", order: [], entryProject: project, submittedAt: 1000 } } };
     await workRef.set({ ...old, uid: "student-20101", classId: "2-1" });
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(`/classroom/${id}`);
-    await expect(page.locator("#concept-title")).toHaveText("프로그래밍이란?");
+    await expect(page.locator("#concept-pc4")).toContainText("프로그래밍이란?");
     await page.screenshot({ path: info.outputPath("programming-intro.png"), fullPage: true });
     const list = page.getByRole("navigation", { name: "개념 목록", exact: true });
     await expect(list.getByRole("button")).toHaveCount(5);
     await expect(page.getByRole("tab", { name: "개념 80%", exact: true })).toBeVisible();
+    await playConcept(page, id, "pc4");
     await page.getByRole("radio", { name: "프로그램을 만들고 실행해 보며 고치는 과정", exact: true }).check();
     await page.getByRole("button", { name: "정답 확인", exact: true }).click();
     await expect(page.getByRole("tab", { name: "개념 100%", exact: true })).toBeVisible();
@@ -36,13 +39,14 @@ test("programming-intro: 새 첫 개념은 옛 pc0~3 답안·제출을 보존하
     expect(saved.draft.programming?.reflection).toBe("이전 발견 기록");
     await list.getByRole("button", { name: /컴퓨터에게 전하는 말/ }).click();
     await expect(page.getByRole("radio", { name: "컴퓨터가 할 일을 명령으로 표현해요", exact: true })).toBeChecked();
-    await expect(page.getByText("프로그래밍 언어로 명령을 표현해 프로그램을 만드는 과정이 프로그래밍이에요.", { exact: true })).toHaveCount(0);
     await page.reload();
     await expect(page.getByRole("tab", { name: "개념 100%", exact: true })).toBeVisible();
     await readyTeacher(page.request);
     const before = (await workRef.get()).data();
     await page.goto(`/teacher/preview/${id}?classId=2-1`);
-    await expect(page.locator("#concept-title")).toHaveText("프로그래밍이란?");
+    await expect(page.locator("#concept-pc4")).toContainText("프로그래밍이란?");
+    // A teacher may pass the activities by.
+    await next(page).click(); await next(page).click();
     await page.getByRole("radio", { name: "프로그램을 만들고 실행해 보며 고치는 과정", exact: true }).check();
     await page.getByRole("button", { name: "정답 확인", exact: true }).click();
     await expect(page.getByRole("tab", { name: "개념 20%", exact: true })).toBeVisible();
@@ -63,18 +67,11 @@ test("계정 수업의 개념·퀴즈 오답 재도전과 재접속 · 교사의
     await expect(page.getByRole("heading", { name: "프로그래밍의 기초", level: 1, exact: true })).toBeVisible();
     const conceptList = page.getByRole("navigation", { name: "개념 목록", exact: true });
     await expect(conceptList.getByRole("button")).toHaveCount(5);
-    const terms = [
-      ["프로그래밍", "컴퓨터가 할 일을 생각하고, 명령을 만들어 실행해 보며 고치는 과정이에요."],
-      ["프로그래밍 언어", "컴퓨터가 할 일을 표현할 때 사용하는 약속된 언어예요. 엔트리의 블록이나 파이썬의 글자로 명령을 나타낼 수 있어요."],
-      ["프로그램", "컴퓨터가 할 일을 순서와 규칙에 맞게 적어 놓은 명령의 모음이에요."],
-    ];
-    for (const [term, explanation] of terms) {
-      await expect(page.getByText(term, { exact: true })).toBeVisible();
-      await expect(page.getByText(explanation, { exact: true })).toBeVisible();
-    }
-    await expect(page.getByText("프로그래밍 언어로 명령을 표현해 프로그램을 만드는 과정이 프로그래밍이에요.", { exact: true })).toBeVisible();
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const order = ["pc4", "pc0", "pc1", "pc2", "pc3"];
     const answers = ["프로그램을 만들고 실행해 보며 고치는 과정", "컴퓨터가 할 일을 명령으로 표현해요", "출력", "3", "오른쪽 화살표 키를 누를 때"];
     for (let i = 0; i < answers.length; i++) {
+      await playConcept(page, id, order[i]);
       await page.getByRole("radio", { name: answers[i], exact: true }).check();
       if (i === 0) {
         let release!: () => void;
@@ -82,11 +79,11 @@ test("계정 수업의 개념·퀴즈 오답 재도전과 재접속 · 교사의
         await page.route(`**${endpoint}/action`, async (route) => { const response = await route.fetch(); await gate; await route.fulfill({ response }); }, { times: 1 });
         const checking = page.waitForRequest((request) => request.url().endsWith(`${endpoint}/action`));
         await page.getByRole("button", { name: "정답 확인" }).click(); await checking;
-        try { await expect(page.getByRole("button", { name: "다음 개념", exact: true })).toBeDisabled(); }
+        try { await expect(page.getByRole("button", { name: "확인 중…", exact: true })).toBeDisabled(); }
         finally { release(); }
       } else await page.getByRole("button", { name: "정답 확인" }).click();
-      await expect(page.locator("#concept-next")).toBeFocused();
-      await expect(page.getByRole("button", { name: "개념 확인 완료" })).toBeDisabled();
+      await expect(page.locator(`#concept-next-${order[i]}`)).toBeFocused();
+      await expect(page.getByRole("button", { name: "정답 확인" })).toHaveCount(0);
       if (i < answers.length - 1) await page.getByRole("button", { name: "다음 개념", exact: true }).click();
     }
     await expect(page.getByRole("tab", { name: "개념 100%" })).toBeVisible();
@@ -112,8 +109,10 @@ test("계정 수업의 개념·퀴즈 오답 재도전과 재접속 · 교사의
     await expect(page.getByRole("tab", { name: "퀴즈 100%" })).toBeVisible();
     await page.getByRole("tab", { name: "개념 100%", exact: true }).click();
     await conceptList.getByRole("button", { name: /프로그래밍이란/ }).click();
-    for (const [, explanation] of terms) await expect(page.getByText(explanation, { exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: "개념 확인 완료", exact: true })).toBeDisabled();
+    // A checked concept opens at its question, with the answer back and the summary one press away.
+    await expect(page.getByRole("radio", { name: answers[0], exact: true })).toBeChecked();
+    await page.getByText("개념 정리 보기", { exact: true }).click();
+    await expect(page.getByText("프로그래밍 언어로 명령을 표현해 프로그램을 만드는 과정이 프로그래밍이에요.", { exact: true }).first()).toBeVisible();
     await page.getByRole("link", { name: "수업 나가기", exact: true }).click(); await expect(page).toHaveURL(/\/student$/);
     const current: Work = await (await page.request.get(endpoint)).json();
     const project = buildProgrammingProject([[{ type: "when_run_button_click", params: [null] }, { type: "move_direction", params: [{ type: "number", params: [10] }, null] }]]);
@@ -147,7 +146,7 @@ test("계정 수업의 개념·퀴즈 오답 재도전과 재접속 · 교사의
     await expect(dialog.getByText("이동 방향으로 10만큼 움직이기", { exact: false })).toBeHidden();
     await dialog.locator("summary").click();
     await expect(dialog.getByText("이동 방향으로 10만큼 움직이기", { exact: false })).toBeVisible();
-    for (const width of [320, 390, 768, 1440]) { await page.setViewportSize({ width, height: 900 }); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); }
+    for (const width of [320, 390, 768, 1440]) { await page.setViewportSize({ width, height: 900 }); await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); }
     await page.keyboard.press("Escape"); await expect(dialog).toBeHidden(); await expect(open).toBeFocused();
     expect(errors).toEqual([]);
   } finally { await workRef.delete(); await classRef.set(original); }

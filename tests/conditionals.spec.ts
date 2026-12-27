@@ -3,6 +3,7 @@ import { buildProgrammingProject, missionStarter, parseProgrammingProject, type 
 import type { Work } from "../src/lib/classroom/types";
 import { conditionalQuestions } from "../src/lib/classroom/conditionals-data";
 import { LESSON_ANSWERS } from "../src/lib/server/lesson-answers";
+import { playConcept } from "./concept-plays";
 import { db, headers, readyStudent, entryReset, entryStart, entryStop } from "./emulator";
 
 const id = "conditionals", endpoint = `/api/classroom/work/${id}`;
@@ -48,17 +49,17 @@ async function open(page: Page, mission?: string, project = mission && solutions
 test("조건 수업 개념·코드 읽기 퀴즈는 공통 화면에서 풀고 저장·이탈 안내를 따른다", async ({ page }) => {
   await open(page);
   await expect(page.getByRole("heading", { name: "조건에 따라 달라지는 프로그램" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "산술 연산자", exact: true })).toBeVisible();
+  await playConcept(page, id, "cc0");
   // A wrong check re-asks without the answer and marks the concept for another look.
   await page.getByRole("radio", { name: "3", exact: true }).check();
   await page.getByRole("button", { name: "정답 확인", exact: true }).click();
   await expect(page.locator("#concept-feedback-cc0")).toContainText(`다시 생각해 보기 ${LESSON_ANSWERS.conditionals.concepts.cc0.retry}`);
-  await expect(page.getByRole("navigation", { name: "개념 목록", exact: true }).getByRole("button", { name: /산술 연산자/ })).toContainText("다시 생각해 보기");
+  await expect(page.getByRole("navigation", { name: "개념 목록", exact: true }).getByRole("button", { name: /산술 연산자.*다시 생각해 보기/ })).toBeVisible();
   await page.getByRole("radio", { name: "1", exact: true }).check();
   await page.getByRole("button", { name: "정답 확인", exact: true }).click();
   await expect(page.locator("#concept-feedback-cc0")).toContainText("맞았어요.");
   await expect(page.locator("#concept-feedback-cc0")).toContainText("산술 연산자");
-  await expect(page.getByRole("navigation", { name: "개념 목록", exact: true }).getByRole("button", { name: /산술 연산자/ })).toContainText("확인 완료");
+  await expect(page.getByRole("navigation", { name: "개념 목록", exact: true }).getByRole("button", { name: /산술 연산자.*완료/ })).toBeVisible();
   await page.getByRole("tab", { name: /퀴즈/ }).click();
   await expect(page.getByRole("group", { name: "읽어 볼 코드" })).toContainText("② (A + B) ÷ 2");
   await page.getByRole("radio", { name: "① 8, ② 5", exact: true }).check();

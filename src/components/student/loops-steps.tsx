@@ -1,20 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type ComponentType } from "react";
-import { StepBlock, StepChoices, StepLoop, StepScreen, StepValue, Stepper, useRun, useStep, type StepNote } from "./concept-step-screen";
+import { useState, type ComponentType } from "react";
+import { StepBlock, StepChoices, StepLoop, StepScreen, StepValue, Stepper, again, eul, good, idle, iga, ira, useRun, useSettled, useStep } from "./concept-step-screen";
 import styles from "./concept-steps.module.css";
 
 // Activities of the loops lesson, a few per concept. Like the concept pictures, they never show a mission's own assembly
 // (a square of 4 · 100 · 90°, the 1234 safe, the tree's five rules) or the numbers the check questions and the quiz ask for.
 // What each one teaches is in PRD §4.1.2.
-
-const idle = (text: string): StepNote => ({ tone: "idle", text });
-const again = (text: string): StepNote => ({ tone: "try", text });
-const good = (text: string): StepNote => ({ tone: "good", text });
-
-// Particles after a number follow how it is read: 삼이 but 사가.
-const closed = (n: number) => [0, 1, 3, 6, 7, 8].includes(n % 10);
-const eul = (n: number) => `${n}${closed(n) ? "을" : "를"}`, iga = (n: number) => `${n}${closed(n) ? "이" : "가"}`, ira = (n: number) => `${n}${closed(n) ? "이라" : "라"}`;
 
 const STAR = "M0 -15L4.4 -5.2L15 -4.6L6.8 2.4L9.3 13L0 7.2L-9.3 13L-6.8 2.4L-15 -4.6L-4.4 -5.2Z";
 const Star = ({ x, y, size = 1 }: { x: number; y: number; size?: number }) => <path className={styles.star} transform={`translate(${x} ${y}) scale(${size})`} d={STAR} />;
@@ -211,11 +203,9 @@ function polygon(sides: number, angle: number, t: number) {
 }
 
 function CloseTriangle() {
-  const { pass } = useStep();
   const [angle, setAngle] = useState(90), [touched, setTouched] = useState(false);
-  const shut = angle === 120, passed = useRef(false);
-  // Sliding past 120° is not an answer; resting there is.
-  useEffect(() => { if (!shut || passed.current) return; const timer = setTimeout(() => { passed.current = true; pass(); }, 500); return () => clearTimeout(timer); }, [shut, pass]);
+  const shut = angle === 120;
+  useSettled(shut);
   // The start and the side stay put, so only the turn changes the picture.
   const points = [[120, 185]];
   for (let i = 0; i < 3; i++) { const way = (30 + i * angle) * Math.PI / 180, [x, y] = points[i]; points.push([x + 130 * Math.sin(way), y - 130 * Math.cos(way)]); }

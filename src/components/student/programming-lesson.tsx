@@ -3,12 +3,10 @@
 import { useState, type RefObject } from "react";
 import { ArrowLeft, ArrowRight, Check, Lightbulb, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ProgrammingConcept as ProgrammingConceptView } from "./programming-concept";
-import { concepts } from "@/lib/classroom/programming-data";
 import { PALETTE_TEXT, blockLabel, missionBlockTypes } from "@/lib/classroom/entry-palette";
 import { entryBlockCategory, hintParts, missionStarter, missionsFor } from "@/lib/classroom/programming-entry";
 import { practiceMatches } from "@/lib/classroom/progress";
-import type { Lesson, WorkAction, WorkDraft } from "@/lib/classroom/types";
+import type { Lesson, WorkAction } from "@/lib/classroom/types";
 import type { EntryExport } from "./read-editor-draft";
 import { EntryPracticeWorkspace } from "./entry-practice-workspace";
 import { BoardMap } from "./board-map";
@@ -16,40 +14,21 @@ import { PracticeGuidance } from "./practice-guidance";
 import type { WorkController, LessonMode } from "./work-controller";
 import styles from "./programming-lesson.module.css";
 
-type Props = { lesson: Lesson; controller: WorkController; mode?: LessonMode; locked: boolean; runAction: (action: WorkAction, focusId: string | readonly string[]) => Promise<void>; focus: (id: string) => void; next: (stage: WorkDraft["stage"]) => void; exportRef: RefObject<EntryExport | null>; workspaceWide: boolean; practiceFocused: boolean; onWorkspaceWideChange: (wide: boolean) => void; saveLabel: string; conceptId: string; onConceptChange: (id: string) => void; onEditorReady?: (ready: boolean) => void; onFunctionEditingChange?: (editing: boolean) => void };
+type Props = { lesson: Lesson; controller: WorkController; mode?: LessonMode; locked: boolean; runAction: (action: WorkAction, focusId: string | readonly string[]) => Promise<void>; focus: (id: string) => void; exportRef: RefObject<EntryExport | null>; workspaceWide: boolean; practiceFocused: boolean; onWorkspaceWideChange: (wide: boolean) => void; saveLabel: string; onEditorReady?: (ready: boolean) => void; onFunctionEditingChange?: (editing: boolean) => void };
 
 // Hint text with its block chips coloured by Entry category; screen readers read the chips as plain words.
 // ▾ has a wide glyph box, so it gets a trimmed span to read ‘A▾를’ as one word.
 const HintText = ({ text }: { text: string }) => <>{hintParts(text).map((part, i) => typeof part === "string" ? part.split("▾").flatMap((plain, k) => k ? [<span key={`${i}-${k}`} className={styles.caret}>▾</span>, plain] : [plain]) : <span key={i} className={styles.blockChip} data-category={entryBlockCategory(part.type)}>{part.text}</span>)}</>;
 
-// The first programming lesson keeps its hands-on concept screen; its quiz and later lessons use the shared panels.
-export const hasCustomLearning = (lesson: Lesson) => lesson.id === "programming-13";
-
 export function ProgrammingLearningStage(props: Props) {
-  const { controller, locked, lesson } = props;
+  const { controller, locked } = props;
   const { draft } = controller;
-  if (draft.stage === "quiz" || (draft.stage === "concept" && !hasCustomLearning(lesson))) return null;
-  return <section id={`panel-${draft.stage}`} role="tabpanel" aria-labelledby={`tab-${draft.stage}`} className={styles.panel}>
-    <h2 id={`stage-heading-${draft.stage}`} tabIndex={-1} className={styles.srOnly}>{draft.stage === "concept" ? "직접 실험하고 생각해요" : "실습 미션에 도전해요"}</h2>
-    {draft.stage === "concept" ? <ProgrammingConcept {...props} /> : <ProgrammingPractice {...props} />}
-    {draft.stage === "practice" && <div className={styles.reflection}><label htmlFor="programming-reflection">오늘 발견한 것을 한 줄로 남겨볼까요?</label><textarea id="programming-reflection" maxLength={500} disabled={locked} placeholder="예: 순서를 바꿔 실행하니 결과가 달라졌어요." value={draft.programming?.reflection ?? ""} onChange={(e) => { const current = controller.getDraft(); if (current.programming) controller.update({ ...current, programming: { ...current.programming, reflection: e.target.value } }); }} /><p>{props.mode === "preview" ? "이 창의 체험에만 남아요." : "내 작품과 함께 저장돼요. 다음 수업에도 이어갈 수 있어요."}</p>{props.mode !== "preview" && <Button variant="outline" disabled={locked || controller.capturing || controller.actionBlocked || controller.conflict || controller.saveState === "saving"} onClick={() => void controller.save()}><Save size={16} aria-hidden="true" />기록 저장</Button>}</div>}
+  if (draft.stage !== "practice") return null;
+  return <section id="panel-practice" role="tabpanel" aria-labelledby="tab-practice" className={styles.panel}>
+    <h2 id="stage-heading-practice" tabIndex={-1} className={styles.srOnly}>실습 미션에 도전해요</h2>
+    <ProgrammingPractice {...props} />
+    <div className={styles.reflection}><label htmlFor="programming-reflection">오늘 발견한 것을 한 줄로 남겨볼까요?</label><textarea id="programming-reflection" maxLength={500} disabled={locked} placeholder="예: 순서를 바꿔 실행하니 결과가 달라졌어요." value={draft.programming?.reflection ?? ""} onChange={(e) => { const current = controller.getDraft(); if (current.programming) controller.update({ ...current, programming: { ...current.programming, reflection: e.target.value } }); }} /><p>{props.mode === "preview" ? "이 창의 체험에만 남아요." : "내 작품과 함께 저장돼요. 다음 수업에도 이어갈 수 있어요."}</p>{props.mode !== "preview" && <Button variant="outline" disabled={locked || controller.capturing || controller.actionBlocked || controller.conflict || controller.saveState === "saving"} onClick={() => void controller.save()}><Save size={16} aria-hidden="true" />기록 저장</Button>}</div>
   </section>;
-}
-
-function ProgrammingConcept({ lesson, controller, locked, focus, runAction, next, conceptId, onConceptChange, mode = "student" }: Props) {
-  const { work, draft, update } = controller;
-  const id = lesson.concepts.find((concept) => concept.id === conceptId)?.id ?? lesson.concepts[0].id;
-  const index = Number(id.slice(2));
-  const state = {
-    concept: index,
-    conceptDone: concepts.map((_, i) => i).filter((i) => work.conceptSolved.includes(`pc${i}`)),
-    conceptAnswers: Object.fromEntries(Object.entries(draft.conceptAnswers).map(([key, answer]) => [Number(key.slice(2)), Number(answer)])),
-  };
-  return <ProgrammingConceptView mode={mode} state={state} locked={locked} actionsBlocked={controller.actionBlocked} focus={focus} next={() => next("quiz")} update={(value) => {
-    if (locked) return;
-    onConceptChange(`pc${value.concept}`);
-    if (JSON.stringify(value.conceptAnswers) !== JSON.stringify(state.conceptAnswers)) update({ ...controller.getDraft(), conceptAnswers: Object.fromEntries(Object.entries(value.conceptAnswers).map(([key, answer]) => [`pc${key}`, String(answer)])) });
-  }} onCheck={() => void runAction({ type: "check-concept", conceptId: id }, ["concept-next", "concept-feedback"])} serverFeedback={draft.conceptAnswers[id] === work.draft.conceptAnswers[id] ? work.conceptFeedback[id]?.message : undefined} serverCorrect={work.conceptFeedback[id]?.correct} retryConcepts={concepts.map((_, i) => i).filter((i) => !work.conceptSolved.includes(`pc${i}`) && work.conceptFeedback[`pc${i}`]?.correct === false)} />;
 }
 
 function ProgrammingPractice({ lesson, controller, locked, runAction, focus, exportRef, workspaceWide, practiceFocused, onWorkspaceWideChange, saveLabel, mode = "student", onEditorReady, onFunctionEditingChange }: Props) {
