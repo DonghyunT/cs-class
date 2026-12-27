@@ -23,6 +23,18 @@ test("미션 탐색·기본 작품 방문은 서버 저장·미저장 경고 없
   await expect(page.getByText("저장하지 않은 변경 있음",{exact:true})).toHaveCount(0);expect(posts).toBe(0);
   await page.getByRole("link",{name:"수업 나가기",exact:true}).click();await expect(page).toHaveURL(/\/student\/lessons$/);await expect(page.getByRole("dialog")).toHaveCount(0);
 });
+test("작업실이 켜진 순간 내보내도 좌표 없이 저장된 블록은 화면에 보이는 자리로 읽힌다",async({page})=>{
+  await page.addInitScript(()=>{
+    window.addEventListener("message",event=>{
+      if(event.data?.channel!=="cs-class-entryjs")return;
+      if(event.data.type==="loaded")(event.source as Window).postMessage({channel:"cs-class-entryjs",type:"export",id:-1},"*");
+      if(event.data.type==="exported"&&event.data.id===-1)Object.assign(window,{firstExport:event.data.project});
+    });
+  });
+  await page.reload();await page.locator("iframe").scrollIntoViewIfNeeded();await expect(entryReset(page)).toBeEnabled({ timeout: 20000 });
+  const exported=await page.waitForFunction(()=>(window as unknown as {firstExport?:string}).firstExport);
+  expect(parseProgrammingProject(await exported.jsonValue())!.threads[0][0]).toMatchObject({x:50,y:30});
+});
 
 test("Entry 블록 묶음의 배치만 바꿔도 명시 저장하고 재접속 복원한다", async ({ page }) => {
   const block = page.frameLocator("iframe").locator("#entryWorkspaceBoard g.block").filter({ hasText: "시작하기 버튼" }).first();

@@ -270,7 +270,8 @@ select:focus-visible {
     .public-home[data-motion="on"] *
   )::after {
     animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+    /* Not 0.01ms: every element would then animate the visibility it inherits and refuse focus until the next frame. */
+    transition-duration: 0s !important;
     animation-iteration-count: 1 !important;
   }
 }
