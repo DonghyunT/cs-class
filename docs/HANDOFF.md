@@ -26,7 +26,7 @@
 
 - **개인정보 처리방침:** 업스테이지에 보낸 글과 Vercel 접속 로그의 보관 기간은 확인하지 않았습니다.
 - **전체 E2E:** GitHub 마지막 성공 12/26 #196 `7bcc0b8`(614 통과·13 건너뜀), `main`은 10/18 `7264de7`. Firebase 5xx·차단 응답 E2E 없음(#44).
-- **검사 불안정:** `main` CI `programming-classroom`·`conditionals` 10초 대기, 로컬 `programming-classroom`·`flowchart-auto-completion`·`review-flowchart` 빈 기호·`guest-login`·`student-ui` 첫 화면 재실행 통과 이력, `read-polling`은 `main`에서도 가끔 실패(#167), `hamster-robot` 그림 검사 2개는 그림이 다 받아지기 전에 한 번만 확인해 처음 열 때 실패(#199)(원인 미확정, 반복 시 [대기 기준·CI 전용 실패 재현법](DEVELOPMENT.md#34-디버깅-및-flaky-방지-원칙) 점검).
+- **검사 불안정:** `main` CI `programming-classroom`·`conditionals` 10초 대기, 로컬 `programming-classroom`·`flowchart-auto-completion`·`review-flowchart` 빈 기호·`guest-login`·`student-ui` 첫 화면 재실행 통과 이력, `read-polling`은 `main`에서도 가끔 실패(#167)(원인 미확정, 반복 시 [대기 기준·CI 전용 실패 재현법](DEVELOPMENT.md#34-디버깅-및-flaky-방지-원칙) 점검).
 - **로컬 `next dev` 새로 고침 반복(12/19·12/22):** 계기는 미확정입니다. 서버와 탭을 모두 닫고 다시 켜면 멈췄습니다. 원인 후보·확인 방법·우회는 [DEVELOPMENT §5.3](DEVELOPMENT.md#next-dev-새로-고침-반복)에 있습니다.
 - **로그인 제한(#117):** 한도 내 쓰기 비용·공용 IP 잠김 잔존(방화벽 미적용). `csRateLimits`·`csGoogleExchanges` 보관 기간·정리 작업 없음.
 - **의존성:** 12/23 `npm audit` 17건(critical 0, #188 전후 같음). high 1건은 개발용 `firebase-tools`의 `tar`, 운영 3건은 `firebase-admin`이 끌어오는 `uuid`·`gaxios`·`semver`(모두 moderate)입니다.

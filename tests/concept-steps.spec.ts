@@ -75,7 +75,7 @@ for (const lessonId of LESSON_IDS) test(`${lessonId}: 활동을 해내야 다음
     await summary.locator("summary").click();
     // The opened summary comes into view above the bar without scrolling by hand; one taller than the window shows its start.
     await expect.poll(() => summary.evaluate((item) => { const box = item.getBoundingClientRect(), bar = document.querySelector("#panel-concept [data-tone]:has(button)")!.getBoundingClientRect(); return box.top >= 0 && (box.bottom <= bar.top || box.top < 60); }), { message: `${concept} summary in view` }).toBe(true);
-    expect(await summary.locator("img").evaluateAll((items) => items.every((item) => (item as HTMLImageElement).naturalWidth > 0)), `${concept} pictures`).toBe(true);
+    await expect.poll(() => summary.locator("img").evaluateAll((items) => items.every((item) => (item as HTMLImageElement).naturalWidth > 0)), { message: `${concept} pictures` }).toBe(true);
     await measure(`${concept}-solved`);
     // In a low window the next screen starts at the rail, so what to press first is not under the bar.
     if (concept === "lc4") await expect(page.locator("#concept-feedback-lc4")).toContainText("0 → 2 → 4 → 6");
