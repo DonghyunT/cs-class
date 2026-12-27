@@ -553,8 +553,11 @@ try {
         const threads = typeof script === "string" ? JSON.parse(script) : script;
         const board = Entry.getMainWS().board;
         board.code.getThreads().forEach((thread, index) => {
-          const anchor = threads[index]?.[0], view = thread.getFirstBlock()?.view;
+          const anchor = threads[index]?.[0], block = thread.getFirstBlock(), view = block?.view;
           if (view && Number.isFinite(anchor?.x) && Number.isFinite(anchor?.y)) view.moveTo(anchor.x, anchor.y, false);
+          // Entry copies a moved block's place into the code 200ms later. An export before that (a quick mission change)
+          // read threads without saved anchors at 0,0, so untouched work read as edited.
+          if (view) block._updatePos();
         });
         board.scroller.resizeScrollBar();
         // loadProject returns before the stage image has finished loading.

@@ -121,7 +121,8 @@ function TeacherWorkspace({ instructor, view, classId, lessonId, studentId, q, p
   }
   function finalDialogFocus() {
     const trigger = studentDialog?.trigger;
-    return trigger?.isConnected && !trigger.disabled && trigger.getClientRects().length && getComputedStyle(trigger).visibility !== "hidden" ? trigger : pendingFilter.current && !pendingFilter.current.disabled ? pendingFilter.current : workspaceHeading.current;
+    // Asked before the closing dialog's row unfolds, so a trigger still folded away here is fine: focus moves after that.
+    return trigger?.isConnected && !trigger.disabled ? trigger : pendingFilter.current && !pendingFilter.current.disabled ? pendingFilter.current : workspaceHeading.current;
   }
   // The opened student's context stays fixed even if polling or filters remove their row.
   const context = `${selectedClassId}:${selectedLessonId ?? active?.selectedLessonId}`;
@@ -228,6 +229,7 @@ const STACKED = "(max-width: 1260px)";
 
 function TeacherStudentRow({ student, lesson, layout, dialogOpen, onOpen }: { student: StudentRow; lesson?: Lesson; layout: "list" | "grid"; dialogOpen: boolean; onOpen: (kind: StudentDialog["kind"], trigger: HTMLButtonElement) => void }) {
   const [expanded, setExpanded] = useState(false);
+  const [dialogWasOpen, setDialogWasOpen] = useState(dialogOpen);
   const lock = useYearLock();
   const row = useRef<HTMLTableRowElement>(null);
   const progress = lesson && lesson.mode !== "review" ? progressFor(lesson, student.work) : null;
@@ -235,15 +237,20 @@ function TeacherStudentRow({ student, lesson, layout, dialogOpen, onOpen }: { st
   const detailId = `student-detail-${student.uid}`;
   // Work from a mission that left the lesson is not counted but can still be opened.
   const available = !!lesson && (submissionCountFor(lesson, student.work) > 0 || Object.values(student.work?.missions ?? {}).some((record) => record.submission)) || student.work?.review?.status === "pending";
+  if (dialogWasOpen !== dialogOpen) {
+    setDialogWasOpen(dialogOpen);
+    // Focus goes back to the action, which a resize behind the dialog may have folded away.
+    if (!dialogOpen && layout === "list" && window.matchMedia(STACKED).matches) setExpanded(true);
+  }
   useEffect(() => {
     const media = window.matchMedia(STACKED);
     const onResize = () => {
-      // The action in use, or the one a dialog opened from here gives focus back to, must not fold away.
-      if (media.matches && (dialogOpen || row.current?.querySelector('[data-row-detail]:focus-within'))) setExpanded(true);
+      // The action in use must not fold away.
+      if (media.matches && row.current?.querySelector('[data-row-detail]:focus-within')) setExpanded(true);
     };
     media.addEventListener("change", onResize);
     return () => media.removeEventListener("change", onResize);
-  }, [dialogOpen]);
+  }, []);
   return <tr ref={row} className={styles.studentRow} data-expanded={expanded} onClickCapture={(event) => {
     // Only the stacked list hides the actions when folded; elsewhere they stay in place and the row need not open.
     if (layout === "list" && window.matchMedia(STACKED).matches && (event.target as HTMLElement).closest("[data-row-detail]")) setExpanded(true);

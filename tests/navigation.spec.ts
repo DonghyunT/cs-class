@@ -8,7 +8,8 @@ const workPath = `/api/classroom/work/${lessonId}`;
 const classPath = `/classroom/${lessonId}`;
 const answerName = "프로그램을 만들고 실행해 보며 고치는 과정";
 
-test("태블릿 메뉴와 양방향 화면 전환의 초점 복귀", async ({ page }) => {
+for (const reducedMotion of ["no-preference", "reduce"] as const) test(`태블릿 메뉴와 양방향 화면 전환의 초점 복귀 (움직임 ${reducedMotion})`, async ({ page }) => {
+  await page.emulateMedia({ reducedMotion });
   await readyStudent(page.request);
   await page.setViewportSize({ width: 768, height: 900 });
   await page.goto("/student");
