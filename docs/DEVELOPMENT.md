@@ -1,6 +1,6 @@
 # 개발 환경 및 엔지니어링 가이드 (Development Guide)
 
-갱신: 2026-12-26(Asia/Seoul). 빠른 실행과 저장소 소개는 [README](../README.md), 에이전트 핵심 행동 지침은 [AGENTS](../AGENTS.md), 기능 요구사항은 [PRD](PRD.md), 엔트리 실습 구현은 [ENTRY](ENTRY.md), 화면 디자인 시스템은 [DESIGN](DESIGN.md), 인계 상태는 [HANDOFF](HANDOFF.md)를 따릅니다. 모든 명령어는 저장소 루트에서 실행합니다.
+갱신: 2026-12-28(Asia/Seoul). 빠른 실행과 저장소 소개는 [README](../README.md), 에이전트 핵심 행동 지침은 [AGENTS](../AGENTS.md), 기능 요구사항은 [PRD](PRD.md), 엔트리 실습 구현은 [ENTRY](ENTRY.md), 화면 디자인 시스템은 [DESIGN](DESIGN.md), 인계 상태는 [HANDOFF](HANDOFF.md)를 따릅니다. 모든 명령어는 저장소 루트에서 실행합니다.
 
 ---
 
@@ -11,7 +11,7 @@
 ### 1.1 시스템 요구사항
 - **Node.js:** `v24.x` (LTS) 중 24.12 이상(`firebase` 13의 `@firebase/app`·`@firebase/auth`가 `>=24.12.0` 요구)
 - **npm:** `12.2.3`(`npm install -g npm@12.2.3`). Node 24에 딸려 오는 npm 11은 `allowScripts`에 없는 설치 스크립트를 경고만 하고 실행하므로 PC와 CI([CI 구성](#검증)), Vercel 빌드(`vercel.json`의 `installCommand`)를 같은 버전으로 맞춥니다. 버전을 올릴 때는 두 workflow의 `npm install -g npm@` 줄, `vercel.json`, 이 줄, AGENTS의 설치 명령 줄을 함께 고칩니다(앞의 둘이 어긋나면 `tests/ci-policy.test.mjs`가 실패). Vercel은 기본 설치와 같은 `install`을 써서 빌드 캐시의 `node_modules`를 그대로 씁니다. 잠금 파일을 다시 계산하는 명령(`npm install --package-lock-only`·`npm audit fix`)이 `EALLOWREMOTE`로 멈추면 `--allow-remote=all`을 붙입니다(`@tailwindcss/oxide-wasm32-wasi` 꾸러미를 받아 안에 묶인 의존성을 읽어야 해서 납니다).
-- **Java:** `JDK 21+` (Firebase Auth/Firestore 에뮬레이터 구동용, `java -version` 확인). Windows는 PC마다 `winget install EclipseAdoptium.Temurin.21.JDK`로 설치한 뒤 터미널과 에이전트 앱을 다시 엽니다.
+- **Java:** `JDK 25+` (Firebase Auth/Firestore 에뮬레이터 구동용, `java -version` 확인). `firebase-tools` 16은 Java가 25보다 낮으면 에뮬레이터를 시작하지 않습니다. Windows는 PC마다 `winget install EclipseAdoptium.Temurin.25.JDK`로 설치한 뒤 터미널과 에이전트 앱을 다시 엽니다. JDK 21이 함께 깔려 있으면 `java -version`이 25를 가리키는지 확인합니다. Java 버전을 올릴 때는 이 줄, [README](../README.md)의 요구사항 줄, `verify.yml`의 `java-version`을 함께 고칩니다.
 - **Chromium(E2E):** `npx playwright install --only-shell chromium`
 - **Git & PowerShell / Bash**
 
@@ -28,7 +28,7 @@ npm run dev:emulator
 > - Windows 사용자 캐시에서 `EPERM` 접근 오류 발생 시 Git 제외 폴더 캐시를 지정합니다:
 >   `npm.cmd ci --cache .\scratch\npm-cache --no-audit --no-fund`
 > - 설치 없이 임시로 쓰는 JDK라면 그 `bin` 디렉터리를 터미널 PATH 앞에 추가합니다:
->   `$env:PATH = "C:\path\to\jdk-21\bin;$env:PATH"`
+>   `$env:PATH = "C:\path\to\jdk-25\bin;$env:PATH"`
 
 ### 1.3 로컬 게스트 계정 및 테스트 자격 증명
 <a id="로컬-게스트-입장"></a>
@@ -105,7 +105,7 @@ node --input-type=module -e "import { spawn } from 'node:child_process'; import 
 - **PR을 연달아 병합할 때:** 여러 PR이 각각 HANDOFF 최근 반영에 줄을 더하면, 앞의 PR을 squash 병합한 뒤 다음 PR이 HANDOFF에서 충돌합니다. 그 브랜치에 `origin/main`을 병합해 HANDOFF만 손으로 합치고(두 기록을 모두 남김), 나머지 파일이 검사를 통과한 커밋과 같은지 `git diff <검사한 커밋> -- . ":(exclude)docs/HANDOFF.md"`로 확인한 뒤 CI를 다시 기다립니다.
 - <a id="병합한-브랜치-정리"></a>**병합한 브랜치 정리:** PR을 병합하면 GitHub가 원격 브랜치를 자동으로 지우므로(저장소 설정 `Automatically delete head branches`) `git push --delete`를 실행하지 않습니다. 병합한 브랜치에 다시 push하면 원격에 또 생기므로, 이어지는 작업은 `origin/main`에서 새 브랜치로 시작합니다. 로컬 브랜치는 PC마다 남습니다. `git fetch --prune` 뒤 `git branch -vv`에 `gone`으로 표시되고, PR이 병합됐으며, 로컬 마지막 커밋이 그 PR의 마지막 커밋과 같을 때만 `git branch -D <브랜치>`로 지웁니다(squash 병합이라 `-d`는 거절됩니다).
 - **직접 push 뒤 CI 실패:** 운영은 이전 버전 그대로입니다. 곧바로 고친 커밋을 올리거나 `git revert`로 되돌리며, 실패를 둔 채 다른 변경을 올리지 않습니다.
-- **설치 스크립트 검토:** 의존성을 추가·업데이트하면 `npm approve-scripts --allow-scripts-pending`으로 설치 스크립트가 있는 패키지를 확인하고, 스크립트 내용을 읽은 뒤 `npm approve-scripts <패키지>`로 그 버전만 승인해 `package.json`의 `allowScripts`에 남깁니다. 검토 없이 `--all`로 한꺼번에 승인하지 않습니다.
+- **설치 스크립트 검토:** 의존성을 추가·업데이트하면 `npm approve-scripts --allow-scripts-pending`으로 설치 스크립트가 있는 패키지를 확인하고, 스크립트 내용을 읽은 뒤 `npm approve-scripts <패키지>`로 그 버전만 승인해 `package.json`의 `allowScripts`에 남깁니다. 검토 없이 `--all`로 한꺼번에 승인하지 않습니다. 이 프로젝트가 쓰지 않는 기능의 스크립트는 승인하지 않고 `npm install-scripts deny <패키지>`로 거절해 남깁니다(예: Firebase Hosting 에뮬레이터만 쓰는 `re2`).
 
 ### 2.2 신규 수업 추가 4단계 체크리스트
 <a id="신규-수업-추가-및-선별-검증-연동-체크리스트"></a>
