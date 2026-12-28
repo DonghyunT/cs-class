@@ -71,7 +71,7 @@ A browser-based classroom for middle-school informatics: learn, check, then buil
 ## 직접 실행해 보기
 
 ### 사전 요구사항
-- **Node.js:** 24.12 이상(24.x)
+- **Node.js:** 26.x (LTS)
 - **Java:** `JDK 25+`. 로컬 에뮬레이터(실제 서버 대신 이 PC에서 실행하는 연습용 Firebase)에 필요하며 설치 방법은 [개발 안내 §1.1](docs/DEVELOPMENT.md#11-시스템-요구사항)에 있습니다.
 
 ### 로컬 개발 환경 실행
