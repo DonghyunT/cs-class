@@ -48,7 +48,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.5.3",
-    "firebase-tools": "15.39.0",
+    "firebase-tools": "16.0.1",
     "shadcn": "^4.21.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^5",
@@ -56,10 +56,10 @@
   },
   "allowScripts": {
     "protobufjs@7.6.6": true,
-    "re2@1.27.0": true,
     "unrs-resolver@1.12.2": true,
     "esbuild@0.28.2": true,
     "@firebase/util@1.15.4": true,
-    "workerd@1.20261207.1": true
+    "workerd@1.20261207.1": true,
+    "re2": false
   }
 }
