@@ -25,7 +25,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
-          node-version: '24'
+          node-version: '26'
       - id: scope
         name: Select verification scope
         run: node scripts/ci-policy.mjs scope
@@ -51,19 +51,19 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: '24'
-      # The npm the PCs use (docs/DEVELOPMENT.md §1.1). Node 24 ships npm 11, which does not block install scripts.
+          node-version: '26'
+      # Use the same npm version and install-script policy as local development and Vercel.
       - run: npm install -g npm@12.2.3
       - uses: actions/cache@v6
         with:
           path: ~/.npm
-          key: ${{ runner.os }}-node24-npm-${{ hashFiles('package-lock.json') }}
+          key: ${{ runner.os }}-node26-npm-${{ hashFiles('package-lock.json') }}
       - uses: actions/cache@v6
         with:
           path: .next/cache
-          key: ${{ runner.os }}-node24-next-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          key: ${{ runner.os }}-node26-next-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
           restore-keys: |
-            ${{ runner.os }}-node24-next-${{ hashFiles('package-lock.json') }}-
+            ${{ runner.os }}-node26-next-${{ hashFiles('package-lock.json') }}-
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
@@ -83,19 +83,19 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: '24'
+          node-version: '26'
       - run: npm install -g npm@12.2.3
       # Read-only: the checks job saves both caches.
       - uses: actions/cache/restore@v6
         with:
           path: ~/.npm
-          key: ${{ runner.os }}-node24-npm-${{ hashFiles('package-lock.json') }}
+          key: ${{ runner.os }}-node26-npm-${{ hashFiles('package-lock.json') }}
       - uses: actions/cache/restore@v6
         with:
           path: .next/cache
-          key: ${{ runner.os }}-node24-next-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          key: ${{ runner.os }}-node26-next-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
           restore-keys: |
-            ${{ runner.os }}-node24-next-${{ hashFiles('package-lock.json') }}-
+            ${{ runner.os }}-node26-next-${{ hashFiles('package-lock.json') }}-
       - run: npm ci
       - run: npm run build
       - uses: actions/setup-java@v6
@@ -121,7 +121,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: '24'
+          node-version: '26'
       - name: Require every job above
         run: node scripts/ci-policy.mjs gate
         env:
