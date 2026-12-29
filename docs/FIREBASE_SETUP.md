@@ -1,6 +1,6 @@
 # Firebase·Vercel 운영 설정과 배포
 
-갱신: 2026-12-25(Asia/Seoul). 운영 Firebase·Vercel의 설정·배포·복구 절차와 실제 학생 명부·첫 수업 운영 절차입니다. 승인 대상은 `cs-class-f74c4`, 기본 Firestore Standard DB는 서울(`asia-northeast3`)입니다. V1이나 도구가 이전에 가리키던 다른 프로젝트를 사용하지 않습니다. 지금 설정이 어떤 상태인지는 끝의 [운영 환경 현황](#운영-환경-현황)에 모읍니다.
+갱신: 2026-12-29(Asia/Seoul). 운영 Firebase·Vercel의 설정·배포·복구 절차와 실제 학생 명부·첫 수업 운영 절차입니다. 승인 대상은 `cs-class-f74c4`, 기본 Firestore Standard DB는 서울(`asia-northeast3`)입니다. V1이나 도구가 이전에 가리키던 다른 프로젝트를 사용하지 않습니다. 지금 설정이 어떤 상태인지는 끝의 [운영 환경 현황](#운영-환경-현황)에 모읍니다.
 
 ## 연결 기준
 
@@ -260,15 +260,15 @@ Auth 비밀번호 변경 뒤 DB 확정이 실패하면 이전 접속을 살리�
 | Production 환경변수 | [환경변수 표](#환경변수)의 Production 항목 중 필요할 때만 넣는 `CS_AI_PAUSED`와 `NODE_OPTIONS`(아래 행)를 뺀 전부 등록. `CRON_SECRET` 밖은 Production 전용 Secret(AI 키 2개는 예전 이름 Sensitive로 기록) | 2026-10-13(문서 기록) |
 | 배포 게이트 | Deployment Checks에 GitHub `app`(Production) 연결 | 2026-12-01, #141~#143 공개에서 `app` 성공 뒤 운영 연결 확인(`1f5e1d4`). 같은 날 배포가 `cache` 작업을 기다리지 않는 것(#143)과 취소된 실행의 `app`이 실패로 끝나는 것(#141의 PR 실행)도 확인. 실패 차단은 2026-10-19 확인 |
 | 실행 설정 `NODE_OPTIONS` | Preview·Production에 `--experimental-require-module` | 2026-09-30(보관 인계 기록) |
-| Firestore 규칙 | 전체 거부(서버 전용). 운영 적용본은 저장소 `firestore.rules`와 주석만 다름(주석은 9/28 `ba0dbc7` 판본) | 2026-11-05 사용자 승인으로 기본 DB 규칙을 읽어 대조 |
+| Firestore 규칙 | 전체 거부(서버 전용). 운영 적용본은 저장소 `firestore.rules`와 주석만 다름(주석은 9/28 `ba0dbc7` 판본) | 2026-11-05 사용자 승인으로 기본 DB 규칙을 읽어 대조. 2026-12-29 비로그인 읽기 22곳이 모두 403(원문은 다시 읽지 않음) |
 | 배포 보존 기간 | Build and Deployment의 Deployment Retention Policy 네 항목 모두 1주. Hobby 롤백은 직전 Production까지만 되므로 늘리지 않음 | 2026-10-18 대시보드 확인(Deployment Storage 4.97/10 GB) |
 | 시간표 Cron | Production 일일 예약 Enabled | 2026-10-13(문서 기록) |
 | 결제·AI TTL | 결제 계정 연결(Blaze 요금제). 수업 중 무료 한도 초과로 멈추지 않게 하려는 것이며, 과금 없이 무료 한도 안에서 운영하는 것이 목표. 예산 알림 설정 여부 미확인. `csAiCache`·`csAiRequests`의 `expiresAt` TTL 인덱스 적용 | 결제 연결·목적은 2026-12-10 사용자 확인, TTL은 2026-10-13(문서 기록) |
-| 로그인 기록 TTL | `csRateLimits`·`csGoogleExchanges`의 `expiresAt` TTL을 운영에 아직 적용하지 않음 | 2026-12-29 |
+| 로그인 기록 TTL | `csRateLimits`·`csGoogleExchanges`의 `expiresAt` TTL `ACTIVE`. `expiresAt`이 없는 옛 문서는 남아 있음 | 2026-12-29 배포 뒤 상태 조회(실제 삭제는 미확인) |
 | Firestore 무료 한도 | 10/21 두 반(엔트리) 읽기 약 3만·쓰기 약 1.4만(저장·채점만 반당 쓰기 약 1천)이라 일일 무료 읽기 5만 내 미보장. 12/9 코드로 센 읽기: 저장·채점 2(#158 전 3), 학생 홈·수업 목록·배지 각 2+열린 수업 수, 접속 유지 3분마다 1, 교사 현황 약 73. #164부터 교직원 요청마다 학년도 설정 1건, 학생 로그인마다 2건을 더 읽습니다(로그인한 학생의 요청은 서버마다 60초에 한 번꼴, #165부터 학년도가 다른 학생의 세션 요청은 거절 직전 1건). | 10/21은 두 반 수업의 하루 사용량, 나머지는 2026-12-09 이후 코드로 센 값. 운영 실측은 미확인 |
 | Vercel 무료 한도 | 30일 CDN·함수 각 1M, Active CPU 4h(11/2 94% 도달로 조회 간격 연장, #101). 부족하면 Pro(10M 월 $20, [정액 CDN](https://vercel.com/docs/pricing/flat-rate-cdn))를 검토합니다. `/_next/static` 분리 금지(버전 어긋나면 전체 중단). [Hobby 안내](https://vercel.com/docs/plans/hobby)는 한도 초과 시 30일 뒤 복구만 적고 정지 여부 미기재. | 2026-11-02 사용량 확인. 11/30에는 연결 도구로 합계를 조회하지 못함 |
 | 질문 인덱스 | `csQuestions`(`classId ASC / createdAt DESC`) READY | 2026-10-10([보관 인계 원문](archive/cs-class/2026-10-10-before-consulting-release/HANDOFF.md)) |
-| 손들기 인덱스 | `csHelpRequests` 복합 인덱스의 운영 배포 여부 미확인. 손들기 중지 중이라 앱 배포의 선행 조건은 아님 | 2026-10-15 |
+| 손들기 인덱스 | `csHelpRequests`(`classId ASC / status ASC`) READY. 손들기는 중지 중 | 2026-12-29 배포 뒤 상태 조회 |
 | 인증 제공자 | 이메일/비밀번호·Google 활성. 네이티브 비밀번호 정책(Require·최소 8자·영문/숫자)의 강제 여부와 Identity Toolkit 남용 방어·할당량이 동시 입장 규모에 맞는지는 미확인 | 2026-10-13(문서 기록). 할당량은 확인 기록 없음 |
 | 운영 계정 | 승인된 체험 계정 12개(학생 11개 + 실제 강사용으로 넘긴 `instructor`, 2026-10-03). 실제 학생 계정(2026학년도 명부의 반별 번호 전체)을 사전 등록함. 2026-10-21 첫 실제 수업부터 반 공통 첫 입장 코드로 입장. 실제 인원이 명부 번호 범위보다 적은 반은 없는 번호의 계정도 있음 | 2026-10-19 사용자 승인으로 `student-roster.mjs` register·backup, 입장 방식은 2026-10-25 사용자 확인 |
 | 학년도 설정 | 운영 DB에서 학년도를 준비하거나 바꾼 적이 없으므로 `csSettings/school` 문서가 없고, 서버는 2026학년도(2학년 11개 반)를 운영 학년도로 읽음. 2027학년도 준비·명부 등록·전환은 [절차](#새-학년도-준비와-전환)대로 사용자가 정한 때에 함 | 2026-12-17 #164 운영 반영 시점의 코드 기준(운영 DB는 조회하지 않음. 운영 설정 화면에서 `학년도 준비`를 누르면 이 행을 고침) |
