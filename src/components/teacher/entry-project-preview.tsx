@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Play, RotateCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ENTRY_PALETTE, TRUSTED_SPRITES } from "@/lib/classroom/entry-palette";
@@ -82,14 +82,12 @@ export function EntryProjectPreview({
   entryProject,
   workspaceOpen,
   onWorkspaceOpenChange,
-  registerClose,
 }: {
   missionId: string;
   missionTitle: string;
   entryProject?: string;
   workspaceOpen: boolean;
   onWorkspaceOpenChange: (open: boolean) => void;
-  registerClose?: (close: (() => void) | null) => void;
 }) {
   const parsed = useMemo(() => parseProgrammingProject(entryProject), [entryProject]);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -110,14 +108,14 @@ export function EntryProjectPreview({
     onWorkspaceOpenChange(true);
   }
 
-  function closeWorkspace() {
+  const closeWorkspace = useCallback(() => {
     loadedKeyRef.current = null;
     setBootReady(false);
     setPhase("loading");
     setRunning(false);
     onWorkspaceOpenChange(false);
     requestAnimationFrame(() => toggleRef.current?.focus());
-  }
+  }, [onWorkspaceOpenChange]);
 
   function reloadWorkspace() {
     loadedKeyRef.current = null;
@@ -131,31 +129,18 @@ export function EntryProjectPreview({
   useEffect(() => {
     if (!workspaceOpen) {
       loadedKeyRef.current = null;
-      registerClose?.(null);
       return;
     }
-    const close = () => {
-      loadedKeyRef.current = null;
-      setBootReady(false);
-      setPhase("loading");
-      setRunning(false);
-      onWorkspaceOpenChange(false);
-      requestAnimationFrame(() => toggleRef.current?.focus());
-    };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopImmediatePropagation();
-        close();
+        closeWorkspace();
       }
     };
     window.addEventListener("keydown", onKeyDown, true);
-    registerClose?.(close);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown, true);
-      registerClose?.(null);
-    };
-  }, [workspaceOpen, onWorkspaceOpenChange, registerClose]);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [workspaceOpen, closeWorkspace]);
 
   useEffect(() => {
     if (!workspaceOpen) return;
@@ -218,17 +203,12 @@ export function EntryProjectPreview({
         setPhase("failed");
         setResult("작업실을 불러오지 못했어요. 다시 불러와 주세요.");
       } else if (message.type === "focus-return") {
-        loadedKeyRef.current = null;
-        setBootReady(false);
-        setPhase("loading");
-        setRunning(false);
-        onWorkspaceOpenChange(false);
-        requestAnimationFrame(() => toggleRef.current?.focus());
+        closeWorkspace();
       }
     }
     window.addEventListener("message", receive);
     return () => window.removeEventListener("message", receive);
-  }, [workspaceOpen, onWorkspaceOpenChange, parsed, missionId]);
+  }, [workspaceOpen, closeWorkspace, parsed, missionId]);
 
   useEffect(() => {
     if (!workspaceOpen || !bootReady) return;
