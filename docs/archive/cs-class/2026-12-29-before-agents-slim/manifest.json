@@ -1,0 +1,12 @@
+{
+  "archivedAt": "2026-12-29 Asia/Seoul",
+  "sourceCommit": "9bedc26de742051b4e8d5864ad2e6a035985d410",
+  "files": [
+    {
+      "source": "AGENTS.md",
+      "archived": "AGENTS-before-slim.md",
+      "bytes": 13029,
+      "sha256": "6d209d23b760a11c8c6e245a98833b022d20167d5d9feb88946056ab02e8132c"
+    }
+  ]
+}
