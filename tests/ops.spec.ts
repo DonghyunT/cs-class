@@ -16,16 +16,19 @@ test("중단된 비밀번호 변경 복구는 기존 세션을 종료하고 학�
   await db.collection("csAccounts").doc("student-20101").update({ authBusy: "interrupted-operation", authBusyAt: Date.now() - 3_600_000 });
   expect((await request.get(endpoint)).status()).toBe(423);
   const recover = (file: string) => promisify(execFile)(process.execPath, ["scripts/recover-account.mjs", "20101", "--apply-app-stopped", "--credential-file", file], { env: { ...process.env, ...testEnv } });
-  // A file outside the git-ignored private folder is refused before the account changes.
-  const outside = testInfo.outputPath("temporary-password.json"); await mkdir(path.dirname(outside), { recursive: true });
-  await expect(recover(outside)).rejects.toThrow(/private directory/);
-  await expect(access(outside)).rejects.toThrow();
-  expect((await db.collection("csAccounts").doc("student-20101").get()).data()!.authBusy).toBe("interrupted-operation");
+  // A fresh checkout (CI) has no private folder yet.
   const directory = path.resolve("private", `recover-test-${randomUUID()}`); await mkdir(directory, { recursive: true });
-  const credentialFile = path.join(directory, "temporary-password.json");
   const { result, credential } = await (async () => {
-    try { const result = await recover(credentialFile); return { result, credential: JSON.parse(await readFile(credentialFile, "utf8")) }; }
-    finally { await rm(directory, { recursive: true, force: true }); }
+    try {
+      // A file outside the git-ignored private folder is refused before the account changes.
+      const outside = testInfo.outputPath("temporary-password.json"); await mkdir(path.dirname(outside), { recursive: true });
+      await expect(recover(outside)).rejects.toThrow(/private directory/);
+      await expect(access(outside)).rejects.toThrow();
+      expect((await db.collection("csAccounts").doc("student-20101").get()).data()!.authBusy).toBe("interrupted-operation");
+      const credentialFile = path.join(directory, "temporary-password.json");
+      const result = await recover(credentialFile);
+      return { result, credential: JSON.parse(await readFile(credentialFile, "utf8")) };
+    } finally { await rm(directory, { recursive: true, force: true }); }
   })();
   expect(result.stdout.includes(credential.password)).toBe(false);
   expect((await request.get(endpoint)).status()).toBe(401);
