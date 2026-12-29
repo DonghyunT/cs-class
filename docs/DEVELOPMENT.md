@@ -29,6 +29,8 @@ npm run dev:emulator
 >   `npm.cmd ci --cache .\scratch\npm-cache --no-audit --no-fund`
 > - 설치 없이 임시로 쓰는 JDK라면 그 `bin` 디렉터리를 터미널 PATH 앞에 추가합니다:
 >   `$env:PATH = "C:\path\to\jdk-25\bin;$env:PATH"`
+> - 암호화 통신을 검사하는 학교망에서는 Node가 `self-signed certificate in certificate chain`으로 연결을 거부할 수 있습니다. `firebase firestore:delete`는 이 원인을 숨기고 `Failed to fetch documents to delete >= 3 times`만 보여 줍니다. 그 터미널에서 Windows의 신뢰 목록을 쓰게 하고 다시 실행합니다. 인증서 검사를 끄는 `NODE_TLS_REJECT_UNAUTHORIZED=0`은 쓰지 않습니다:
+>   `$env:NODE_USE_SYSTEM_CA = "1"`
 
 ### 1.3 로컬 게스트 계정 및 테스트 자격 증명
 <a id="로컬-게스트-입장"></a>

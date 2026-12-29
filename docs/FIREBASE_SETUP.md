@@ -18,7 +18,7 @@
 
 **AI TTL:** 공개 전 AI 캐시/요청 장부에만 `expiresAt` TTL을 활성화합니다. 기존 인덱스 설정을 읽어 보존하고 `firestore.indexes.json`의 두 컬렉션을 확인한 뒤 승인된 프로젝트에 `npx firebase deploy --only firestore:indexes --project cs-class-f74c4`로 적용합니다. [공식 TTL/인덱스 정의](https://firebase.google.com/docs/reference/firestore/indexes)를 따르며 Firestore 비용·활성 상태를 확인합니다. 학생 작품/제출 컬렉션에는 적용하지 않습니다. 적용 상태는 [운영 환경 현황](#운영-환경-현황)을 봅니다.
 
-**로그인 기록 TTL:** `csRateLimits`·`csGoogleExchanges`의 `expiresAt` TTL도 위와 같은 명령으로 적용합니다. TTL이 없어도 로그인은 그대로 되고 기록이 지워지지 않을 뿐이므로, 앱 배포와 순서를 맞출 필요는 없습니다. `expiresAt`을 넣기 전에 만든 문서는 TTL이 지우지 않습니다. 같은 IP·계정으로 다시 로그인하면 새 값이 들어가고, 나머지는 사용자 승인을 받아 한 번 지웁니다.
+**로그인 기록 TTL:** `csRateLimits`·`csGoogleExchanges`의 `expiresAt` TTL도 위와 같은 명령으로 적용합니다. TTL이 없어도 로그인은 그대로 되고 기록이 지워지지 않을 뿐이므로, 앱 배포와 순서를 맞출 필요는 없습니다. `expiresAt`이 없는 문서는 TTL이 지우지 않습니다.
 
 TTL은 만료 직후 즉시 삭제를 보장하지 않으며, 실제 정리·청구와 월 AI 예산은 운영 집계로 확인합니다.
 
@@ -264,7 +264,7 @@ Auth 비밀번호 변경 뒤 DB 확정이 실패하면 이전 접속을 살리�
 | 배포 보존 기간 | Build and Deployment의 Deployment Retention Policy 네 항목 모두 1주. Hobby 롤백은 직전 Production까지만 되므로 늘리지 않음 | 2026-10-18 대시보드 확인(Deployment Storage 4.97/10 GB) |
 | 시간표 Cron | Production 일일 예약 Enabled | 2026-10-13(문서 기록) |
 | 결제·AI TTL | 결제 계정 연결(Blaze 요금제). 수업 중 무료 한도 초과로 멈추지 않게 하려는 것이며, 과금 없이 무료 한도 안에서 운영하는 것이 목표. 예산 알림 설정 여부 미확인. `csAiCache`·`csAiRequests`의 `expiresAt` TTL 인덱스 적용 | 결제 연결·목적은 2026-12-10 사용자 확인, TTL은 2026-10-13(문서 기록) |
-| 로그인 기록 TTL | `csRateLimits`·`csGoogleExchanges`의 `expiresAt` TTL `ACTIVE`. `expiresAt`이 없는 옛 문서는 남아 있음 | 2026-12-29 배포 뒤 상태 조회(실제 삭제는 미확인) |
+| 로그인 기록 TTL | `csRateLimits`·`csGoogleExchanges`의 `expiresAt` TTL `ACTIVE`. `expiresAt`이 없던 옛 문서 448건은 사용자가 지움 | 2026-12-29 상태·건수 조회(두 컬렉션 0건, TTL의 실제 삭제는 미확인) |
 | Firestore 무료 한도 | 10/21 두 반(엔트리) 읽기 약 3만·쓰기 약 1.4만(저장·채점만 반당 쓰기 약 1천)이라 일일 무료 읽기 5만 내 미보장. 12/9 코드로 센 읽기: 저장·채점 2(#158 전 3), 학생 홈·수업 목록·배지 각 2+열린 수업 수, 접속 유지 3분마다 1, 교사 현황 약 73. #164부터 교직원 요청마다 학년도 설정 1건, 학생 로그인마다 2건을 더 읽습니다(로그인한 학생의 요청은 서버마다 60초에 한 번꼴, #165부터 학년도가 다른 학생의 세션 요청은 거절 직전 1건). | 10/21은 두 반 수업의 하루 사용량, 나머지는 2026-12-09 이후 코드로 센 값. 운영 실측은 미확인 |
 | Vercel 무료 한도 | 30일 CDN·함수 각 1M, Active CPU 4h(11/2 94% 도달로 조회 간격 연장, #101). 부족하면 Pro(10M 월 $20, [정액 CDN](https://vercel.com/docs/pricing/flat-rate-cdn))를 검토합니다. `/_next/static` 분리 금지(버전 어긋나면 전체 중단). [Hobby 안내](https://vercel.com/docs/plans/hobby)는 한도 초과 시 30일 뒤 복구만 적고 정지 여부 미기재. | 2026-11-02 사용량 확인. 11/30에는 연결 도구로 합계를 조회하지 못함 |
 | 질문 인덱스 | `csQuestions`(`classId ASC / createdAt DESC`) READY | 2026-10-10([보관 인계 원문](archive/cs-class/2026-10-10-before-consulting-release/HANDOFF.md)) |
