@@ -482,6 +482,13 @@
       "origin": "completed-plan-archived-20261223",
       "baseCommit": "0a4d18bfdf942aa42169ad221ace67ef6a712557",
       "sha256": "df0985ea342b43bf5788dd4f8a5db250c27d939fe5f6b948d983a18a8b5806a4"
+    },
+    {
+      "source": "AGENTS.md",
+      "archive": "docs/archive/cs-class/2026-12-29-before-agents-slim/AGENTS-before-slim.md",
+      "origin": "before-agents-slim-20261229",
+      "baseCommit": "9bedc26de742051b4e8d5864ad2e6a035985d410",
+      "sha256": "6d209d23b760a11c8c6e245a98833b022d20167d5d9feb88946056ab02e8132c"
     }
   ]
 }
