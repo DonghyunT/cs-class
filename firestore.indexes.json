@@ -5,6 +5,8 @@
   ],
   "fieldOverrides": [
     { "collectionGroup": "csAiRequests", "fieldPath": "expiresAt", "ttl": true, "indexes": [] },
-    { "collectionGroup": "csAiCache", "fieldPath": "expiresAt", "ttl": true, "indexes": [] }
+    { "collectionGroup": "csAiCache", "fieldPath": "expiresAt", "ttl": true, "indexes": [] },
+    { "collectionGroup": "csRateLimits", "fieldPath": "expiresAt", "ttl": true, "indexes": [] },
+    { "collectionGroup": "csGoogleExchanges", "fieldPath": "expiresAt", "ttl": true, "indexes": [] }
   ]
 }

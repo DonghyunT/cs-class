@@ -1,10 +1,10 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { open, readFile, realpath } from "node:fs/promises";
-import path from "node:path";
+import { open, readFile } from "node:fs/promises";
 import { applicationDefault, cert, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { createTemporaryPassword } from "../src/lib/server/temporary-password.mjs";
+import { privateOutput } from "./lib/private-output.mjs";
 import { classIdFor, defaultSchoolSettings, fitsSchoolYear, LEGACY_YEAR, parseClassId, parseSchoolSettings, parseStudentId, SCHOOL_YEAR_LIMITS, schoolYear, studentEmail, studentIdFor, studentUid, studentYear } from "../src/lib/classroom/school-year.mjs";
 
 // Operator CLI. The default is a read-only plan; credentials never reach stdout.
@@ -90,13 +90,8 @@ try {
     if (mode === "issue" && plans.some((p) => !p.profile || !p.profile.mustChangePassword || p.profile.disabled || p.profile.authBusy)) throw Error("Issue only active registered students who still need their personal password. Use the teacher reset for an individual existing student.");
     if (["issue", "backup"].includes(mode)) {
       if (!flags.get("--output")) throw Error("Provide a new private --output file.");
-      // Resolve the parent first to reject symlink escapes and acquire a new file
-      // before any password mutation. Directory ACLs are the operator's duty.
-      const parent = await realpath(path.dirname(path.resolve(flags.get("--output"))));
-      const privateRoot = await realpath(path.resolve("private"));
-      const relative = path.relative(privateRoot, parent);
-      if (relative.startsWith("..") || path.isAbsolute(relative)) throw Error("Output must be inside this repository's ignored private directory.");
-      file = await open(path.join(parent, path.basename(flags.get("--output"))), "wx", 0o600);
+      // Acquire the new file before any password mutation.
+      file = await open(await privateOutput(flags.get("--output")), "wx", 0o600);
     }
     if (mode === "register") {
       for (const { row, profile } of plans) {

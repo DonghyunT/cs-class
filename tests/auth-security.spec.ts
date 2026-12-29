@@ -106,7 +106,10 @@ test("같은 학교 출처의 27명 동시 입장이 모두 성공", async ({ pl
     }));
     expect(results.map(({ status }) => status)).toEqual(Array(27).fill(200));
     for (const result of results) expect(result.body.session.studentId).toBe(result.studentId);
-    expect((await ref.get()).data()!.count).toBe(27);
+    const record = (await ref.get()).data()!;
+    expect(record.count).toBe(27);
+    // The TTL deletes the record by this time, no earlier than the window it counts.
+    expect(record.expiresAt.toMillis()).toBe(record.start + 60_000);
     testInfo.annotations.push({ type: "동시 입장 소요 시간", description: `${Date.now() - startedAt}ms / 27명` });
   } finally {
     await ref.delete();
