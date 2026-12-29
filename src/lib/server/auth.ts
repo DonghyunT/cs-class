@@ -138,7 +138,9 @@ async function limitLogin(key: string, maximum: number, windowMs: number, rememb
         }
         throw limited();
       }
-      tx.set(ref, { start: fresh ? now : data.start, count: fresh ? 1 : data.count + 1 });
+      const start = fresh ? now : data.start;
+      // The source key is an IP address, so Firestore's TTL deletes the record once its window is over.
+      tx.set(ref, { start, count: fresh ? 1 : data.count + 1, expiresAt: new Date(start + windowMs) });
     });
   });
   const settled = attempt.then(() => {}, () => {});
@@ -281,7 +283,8 @@ export async function loginGoogle(idToken: string) {
     const value = snap.exists ? snap.data() as Account : { uid: token.uid, role: "teacher" as const, studentId: null, classId: null, classIds: Object.keys(years).flatMap((year) => classIdsFor(Number(year), years[year])), mustChangePassword: false, disabled: false, authVersion: 0, authBusy: null, session: null };
     requireCondition(value.role === "teacher" && !value.disabled && !value.authBusy, 403, "TEACHER_NOT_ALLOWED", "선생님 계정을 확인해 주세요.");
     if (!snap.exists) tx.create(ref, value);
-    tx.create(used, { usedAt: Date.now() });
+    // Google sign-in tokens last an hour, so the replay record is not needed the next day.
+    tx.create(used, { usedAt: Date.now(), expiresAt: new Date(Date.now() + 86_400_000) });
     return value;
   });
   return openSession(account.uid, account.authVersion, "teacher");

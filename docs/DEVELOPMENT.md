@@ -365,7 +365,7 @@ Firestore 컬렉션·필드와 서버가 쓰기 전에 하는 검사입니다. �
 - `csTimetables/<학교코드>`: 정규화한 학교 정보 수업의 날짜·반(주가 속한 학년도의 반 ID)·교시·시작 시각·변경 표시·원본 수정 시각·확인 시각과 비공개 갱신 lease/시도 시각/예약 성공 날짜. 서버 조회에서 반을 제한하고 lease 인증값은 응답하지 않습니다. 직접 일정과 저장소를 분리해 갱신 실패나 수업 교체가 수동 기록을 덮어쓰지 않습니다.
 - 쓰기는 Origin·세션 UID·revision을 검사합니다. 재시도·동시 변경의 제품 의미는 [PRD §3.2](PRD.md#작업-저장과-통신-비용), 일정 한도는 [PRD §5.3](PRD.md#작은-버전의-경계와-저장-동작)을 기준으로 합니다.
 - `csFirstEntry/{classId}`: 반 공통 첫 입장 코드의 SHA-256 해시·만료 시각·연 교사 UID·틀린 코드 횟수. 코드 원문은 저장하지 않고, 닫거나 틀린 코드가 50번 쌓이면 문서를 지우며 만료된 문서는 다음에 열 때 덮어씁니다.
-- `csRateLimits`, `csGoogleExchanges`: 로그인 제한과 Google 로그인 토큰 재사용 방지. 로그인 제한은 출처·계정 단위 횟수만 저장합니다. 보관 기간·정리 작업이 없는 점은 [HANDOFF](HANDOFF.md#남은-한계와-다음-결정)에 있습니다.
+- `csRateLimits`, `csGoogleExchanges`: 로그인 제한과 Google 로그인 토큰 재사용 방지. 로그인 제한은 출처·계정 단위 횟수만 저장하고, 문서 이름은 IP 주소나 계정을 해시한 값입니다. IPv4는 해시를 전부 대입해 되돌릴 수 있으므로 `expiresAt`(제한 시간이 끝나는 때, Google 토큰 기록은 하루 뒤)에 TTL로 지웁니다. 운영 적용 상태는 [운영 환경 현황](FIREBASE_SETUP.md#운영-환경-현황)에 있습니다.
 - `csQuestions`(+`answers`)·`csCommunityLimits`: 우리 반 질문·답변과 계정별 분당 작성 횟수. `csHelpRequests`(+`ids`)·`csHelpSnapshots`·`csHelpLimits`: 손들기 요청·요청 당시 저장본·분당 횟수(손들기 중지 중에도 보존). `csAiUsage`·`csAiCache`·`csAiRequests`: 복습 AI 사용량과 `expiresAt` TTL이 걸린 캐시·요청 기록.
 - 무활동 만료·연장·동시 접속·저장 기록의 제품 정책은 [PRD의 로그인 정책](PRD.md#로그인-정책)에 모읍니다. 서버 세션은 계정의 세션 해시·활동 시각과 대조합니다.
 - 세션 쿠키는 HttpOnly·SameSite=Strict, 배포 환경 Secure이며 지속 만료일을 넣지 않습니다. 창 닫기가 로그아웃을 보장하지 않는 점은 [PRD §6.2](PRD.md#62-세션-및-다중-접속-제어)에 있습니다.

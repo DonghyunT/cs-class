@@ -21,7 +21,9 @@ test("shared progress, save and login files add the specs that pin them to autom
     ["src/lib/classroom/school-year.mjs", ["school-year"]],
     ["src/lib/server/school-years.ts", ["school-year"]],
     ["src/components/settings/instructor-classes.tsx", ["school-year"]],
-    ["scripts/student-roster.mjs", ["school-year"]],
+    ["scripts/student-roster.mjs", ["school-year", "ops", "student-roster"]],
+    ["scripts/recover-account.mjs", ["school-year", "ops", "student-roster"]],
+    ["scripts/lib/private-output.mjs", ["school-year", "ops", "student-roster"]],
     ["firestore.rules", ["classroom-api", "dashboard-pilot"]],
   ];
   for (const [file, specs] of groups) {
