@@ -141,6 +141,13 @@ test("계정 수업의 개념·퀴즈 오답 재도전과 재접속 · 교사의
     await expect(dialog).toBeVisible();
     await expect(dialog.locator('iframe[title*="교사 실행 작업실"]')).toHaveCount(0);
     await expect(runToggle).toBeFocused();
+    // Escape inside the frame closes only the workspace too.
+    await runToggle.click();
+    await expect(dialog.getByRole("button", { name: "무대 처음 위치로", exact: true })).toBeEnabled({ timeout: 20000 });
+    await dialog.frameLocator('iframe[title*="교사 실행 작업실"]').locator("body").press("Escape");
+    await expect(dialog.locator('iframe[title*="교사 실행 작업실"]')).toHaveCount(0);
+    await expect(dialog).toBeVisible();
+    await expect(runToggle).toBeFocused();
     await expect.poll(async () => Math.round((await dialog.boundingBox())!.width)).toBe(860);
     await dialog.locator("summary").click();
     await expect(dialog.getByText("이동 방향으로 10만큼 움직이기", { exact: false })).toBeHidden();
