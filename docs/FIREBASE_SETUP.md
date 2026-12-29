@@ -18,6 +18,8 @@
 
 **AI TTL:** 공개 전 AI 캐시/요청 장부에만 `expiresAt` TTL을 활성화합니다. 기존 인덱스 설정을 읽어 보존하고 `firestore.indexes.json`의 두 컬렉션을 확인한 뒤 승인된 프로젝트에 `npx firebase deploy --only firestore:indexes --project cs-class-f74c4`로 적용합니다. [공식 TTL/인덱스 정의](https://firebase.google.com/docs/reference/firestore/indexes)를 따르며 Firestore 비용·활성 상태를 확인합니다. 학생 작품/제출 컬렉션에는 적용하지 않습니다. 적용 상태는 [운영 환경 현황](#운영-환경-현황)을 봅니다.
 
+**로그인 기록 TTL:** `csRateLimits`·`csGoogleExchanges`의 `expiresAt` TTL도 위와 같은 명령으로 적용합니다. TTL이 없어도 로그인은 그대로 되고 기록이 지워지지 않을 뿐이므로, 앱 배포와 순서를 맞출 필요는 없습니다. `expiresAt`을 넣기 전에 만든 문서는 TTL이 지우지 않습니다. 같은 IP·계정으로 다시 로그인하면 새 값이 들어가고, 나머지는 사용자 승인을 받아 한 번 지웁니다.
+
 TTL은 만료 직후 즉시 삭제를 보장하지 않으며, 실제 정리·청구와 월 AI 예산은 운영 집계로 확인합니다.
 
 ## 다른 PC의 서버 설정
@@ -228,7 +230,7 @@ Auth 비밀번호 변경 뒤 DB 확정이 실패하면 이전 접속을 살리�
 
 1. **진행 중 요청이 끝나기를 기다립니다.** 로컬 앱이면 서버를 멈춥니다. 운영(Vercel)은 서버를 멈추지 않고, 2번 출력의 `lockedAt`(잠근 시각, 밀리초. `node -e "console.log(new Date(<값>).toLocaleString())"`로 읽음)에서 10분이 지난 뒤 3번을 합니다. Hobby 함수는 [최대 300초](https://vercel.com/docs/functions/configuring-functions/duration)(2026-12-25 확인)에 끝나므로 그 두 배입니다. `lockedAt`이 없으면 2번을 실행한 때부터 10분을 셉니다. 프로젝트 일시 중지는 모든 학생의 접속을 끊으므로 쓰지 않습니다. 명부 스크립트(`student-roster.mjs`)를 쓰다 생긴 잠금이면 시간과 상관없이 그 실행이 끝났는지 먼저 확인합니다.
 2. `node --env-file=.env.local scripts/recover-account.mjs 20101`로 승인 프로젝트와 잠금 상태를 확인합니다(운영 조회라 먼저 묻습니다). 같은 학번이 학년도마다 다른 계정이므로, 학번만 주면 운영 학년도의 계정을 찾고 다른 학년도의 계정은 `--year 2026`처럼 학년도를 붙입니다. 출력의 `year`와 `uid`로 대상 계정을 확인합니다.
-3. 대상 학번과 1번 조건을 확인한 뒤 같은 명령에 `--apply-app-stopped`(진행 중 요청이 끝났음을 확인했다는 뜻)와 `--credential-file "private/student-20101-new.json"`을 붙입니다. 저장소의 Git 제외 `private/` 안의 새 파일을 지정하며 기존 파일은 덮어쓰지 않습니다.
+3. 대상 학번과 1번 조건을 확인한 뒤 같은 명령에 `--apply-app-stopped`(진행 중 요청이 끝났음을 확인했다는 뜻)와 `--credential-file "private/student-20101-new.json"`을 붙입니다. 저장소의 Git 제외 `private/` 안의 새 파일만 받고(다른 위치는 계정을 바꾸기 전에 거절), 기존 파일은 덮어쓰지 않습니다.
 
 복구는 학생별 임시값을 전달 파일에 확보하고 별도의 Firebase 무작위 비밀번호, 기존 토큰·세션 폐기, 다음 입장 변경 요구를 모두 수행한 뒤 잠금을 풉니다. 비밀번호는 로그에 출력하지 않습니다. 성공 안내 후 파일을 해당 학생에게만 전달하고 안전하게 삭제합니다. 중간 실패 시 잠금을 유지하며 새 파일로 다시 실행합니다. 학습 기록은 건드리지 않습니다.
 
@@ -262,6 +264,7 @@ Auth 비밀번호 변경 뒤 DB 확정이 실패하면 이전 접속을 살리�
 | 배포 보존 기간 | Build and Deployment의 Deployment Retention Policy 네 항목 모두 1주. Hobby 롤백은 직전 Production까지만 되므로 늘리지 않음 | 2026-10-18 대시보드 확인(Deployment Storage 4.97/10 GB) |
 | 시간표 Cron | Production 일일 예약 Enabled | 2026-10-13(문서 기록) |
 | 결제·AI TTL | 결제 계정 연결(Blaze 요금제). 수업 중 무료 한도 초과로 멈추지 않게 하려는 것이며, 과금 없이 무료 한도 안에서 운영하는 것이 목표. 예산 알림 설정 여부 미확인. `csAiCache`·`csAiRequests`의 `expiresAt` TTL 인덱스 적용 | 결제 연결·목적은 2026-12-10 사용자 확인, TTL은 2026-10-13(문서 기록) |
+| 로그인 기록 TTL | `csRateLimits`·`csGoogleExchanges`의 `expiresAt` TTL을 운영에 아직 적용하지 않음 | 2026-12-29 |
 | Firestore 무료 한도 | 10/21 두 반(엔트리) 읽기 약 3만·쓰기 약 1.4만(저장·채점만 반당 쓰기 약 1천)이라 일일 무료 읽기 5만 내 미보장. 12/9 코드로 센 읽기: 저장·채점 2(#158 전 3), 학생 홈·수업 목록·배지 각 2+열린 수업 수, 접속 유지 3분마다 1, 교사 현황 약 73. #164부터 교직원 요청마다 학년도 설정 1건, 학생 로그인마다 2건을 더 읽습니다(로그인한 학생의 요청은 서버마다 60초에 한 번꼴, #165부터 학년도가 다른 학생의 세션 요청은 거절 직전 1건). | 10/21은 두 반 수업의 하루 사용량, 나머지는 2026-12-09 이후 코드로 센 값. 운영 실측은 미확인 |
 | Vercel 무료 한도 | 30일 CDN·함수 각 1M, Active CPU 4h(11/2 94% 도달로 조회 간격 연장, #101). 부족하면 Pro(10M 월 $20, [정액 CDN](https://vercel.com/docs/pricing/flat-rate-cdn))를 검토합니다. `/_next/static` 분리 금지(버전 어긋나면 전체 중단). [Hobby 안내](https://vercel.com/docs/plans/hobby)는 한도 초과 시 30일 뒤 복구만 적고 정지 여부 미기재. | 2026-11-02 사용량 확인. 11/30에는 연결 도구로 합계를 조회하지 못함 |
 | 질문 인덱스 | `csQuestions`(`classId ASC / createdAt DESC`) READY | 2026-10-10([보관 인계 원문](archive/cs-class/2026-10-10-before-consulting-release/HANDOFF.md)) |

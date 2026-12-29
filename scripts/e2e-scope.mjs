@@ -115,10 +115,14 @@ export const SMOKE_RELATED = [{
     /^src\/lib\/classroom\/school-year\.mjs$/,
     /^src\/lib\/server\/(?:auth|school-years?)\.ts$/,
     /^src\/components\/settings\/(?:school-years|instructor-classes)\.tsx$/,
-    /^scripts\/(?:student-roster|recover-account)\.mjs$/,
+    /^scripts\/(?:student-roster|recover-account|lib\/private-output)\.mjs$/,
     /^tests\/school-year\.spec\.ts$/
   ],
   tests: ["tests/school-year.spec.ts"]
+}, {
+  // The recovery run itself, and the operator tools that write credential files.
+  patterns: [/^scripts\/(?:student-roster|recover-account|lib\/private-output)\.mjs$/],
+  tests: ["tests/ops.spec.ts", "tests/student-roster.spec.ts"]
 }, {
   // Only these specs call Firestore directly and expect the rules to refuse it; the app itself bypasses the rules.
   patterns: [/^firestore\.rules$/],
