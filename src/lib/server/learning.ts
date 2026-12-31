@@ -5,12 +5,14 @@ import type { Lesson, Work, WorkAction } from "../classroom/types";
 import { parseEntryProject } from "../classroom/entry-project";
 import { MAX_PROJECT_BYTES, MAX_RAW_PROJECT_CHARS, isKnownLessonMission, isLessonMission, knownMissionCount, missionsFor, parseProgrammingProject, programmingProjectMatches } from "../classroom/programming-entry";
 import { checkProgrammingMission } from "./programming-grader";
+import { allFields, worksheetAnswerFits, worksheetGaps } from "../classroom/worksheet";
 import { answerFits, hasPractice, practiceMatches, stageIn, submissionTimes } from "../classroom/progress";
 import { requireCondition } from "./errors";
 import { getLessonSolution } from "./solutions";
 import { assembledIds } from "../classroom/assemble";
 import { basicReviewCheck, frozenReviewProject, isReviewType, reviewMissionIds, reviewProjectSchema, sameReviewProject } from "../classroom/review/project";
 
+export const worksheetSchema = z.object({ answers: z.record(z.string().max(30), z.union([z.string().max(2000), z.array(z.string().max(30)).max(20)])) }).strict();
 export const revisionSchema = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
 export const draftSchema = z.object({
   stage: z.enum(["concept", "quiz", "practice"]),
@@ -20,6 +22,7 @@ export const draftSchema = z.object({
   entryProject: z.string().max(100000).nullable().optional(),
   programming: z.object({ mission: z.string().max(20), projects: z.record(z.string().max(20), z.string().max(MAX_RAW_PROJECT_CHARS)), reflection: z.string().max(500) }).strict().optional(),
   reviewProject: reviewProjectSchema.optional(),
+  worksheet: worksheetSchema.optional(),
 }).strict();
 
 export const actionSchema = z.discriminatedUnion("type", [
@@ -47,6 +50,13 @@ export function validateDraft(draft: z.infer<typeof draftSchema>, lesson: Lesson
   for (const [id, value] of Object.entries(draft.quizAnswers)) {
     requireCondition(answerFits(lesson.quiz.find((q) => q.id === id), value), 400, "INVALID_ANSWER", "퀴즈 답안을 확인해 주세요.");
   }
+  if (lesson.practice.type === "worksheet") {
+    const fields = allFields(lesson.practice.worksheet!);
+    requireCondition(draft.worksheet && !draft.reviewProject && !draft.programming && !draft.entryProject && !draft.practiceOrder.length, 400, "INVALID_PROJECT", "이 수업의 활동지 형식을 확인해 주세요.");
+    requireCondition(Object.entries(draft.worksheet.answers).every(([id, answer]) => worksheetAnswerFits(fields.find((field) => field.id === id), answer)), 400, "INVALID_ANSWER", "활동지 답을 확인해 주세요.");
+    return draft;
+  }
+  requireCondition(!draft.worksheet, 400, "INVALID_PROJECT", "이 수업의 작품 형식을 확인해 주세요.");
   if (isReviewType(lesson.practice.type)) {
     requireCondition(draft.reviewProject?.type === lesson.practice.type && !draft.programming && !draft.entryProject && !draft.practiceOrder.length, 400, "INVALID_PROJECT", "이 복습 수업의 작품 형식을 확인해 주세요.");
     requireCondition(Buffer.byteLength(JSON.stringify(draft), "utf8") <= 160000, 400, "PROJECT_TOO_LARGE", "작품이 저장 한도를 넘었어요. 입력을 보존하고 필요한 내용만 남겨 주세요.");
@@ -124,6 +134,16 @@ export function applyAction(work: Work, action: WorkAction, lesson: Lesson): Wor
     next.revision++; next.updatedAt = Date.now(); return next;
   }
   requireCondition(action.type !== "request-review", 400, "INVALID_ACTION", "이 수업에서는 확인 요청을 사용할 수 없어요.");
+
+  if (lesson.practice.type === "worksheet" && (action.type === "validate-practice" || action.type === "submit-practice")) {
+    // Nothing is graded, so submitting is the only step: it checks the required answers itself.
+    requireCondition(action.type === "submit-practice" && !action.missionId, 400, "INVALID_ACTION", "활동지는 제출 버튼으로 내 주세요.");
+    const gaps = worksheetGaps(lesson.practice.worksheet!, next.draft.worksheet);
+    requireCondition(!gaps.length, 400, "WORKSHEET_INCOMPLETE", `아직 마치지 않은 문항이 있어요: ${gaps.map((gap) => gap.label).join(" · ")}`);
+    next.submission = { id: randomUUID(), order: [], worksheet: structuredClone(next.draft.worksheet!), ...submissionTimes(next.submission) };
+    next.revision += 1; next.updatedAt = Date.now();
+    return next;
+  }
 
   if (action.type === "validate-practice" || action.type === "submit-practice") {
     if (lesson.practice.type === "programming") {

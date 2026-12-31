@@ -1,6 +1,7 @@
 import type { WorkDraft } from "@/lib/classroom/types";
 import { PROGRAMMING_MISSIONS, missionStarter, parseProgrammingProject } from "@/lib/classroom/programming-entry";
 import { parseEntryProject } from "@/lib/classroom/entry-project";
+import { worksheetContent } from "@/lib/classroom/worksheet";
 import { projectSnapshot } from "@/lib/classroom/review/project";
 
 type ContentNode = { type: string; params: unknown[]; statements?: ContentNode[][]; x?: number; y?: number };
@@ -30,7 +31,7 @@ function entryContent(raw: string) {
 // Opening a mission shows its starter project; that alone is not an edit.
 const starterContent = Object.fromEntries(PROGRAMMING_MISSIONS.map(({ id }) => [id, programmingContent(missionStarter(id))]));
 
-type WorkContent = { programming?: { reflection: string; projects: Record<string, unknown> }; entryProject?: unknown; reviewProject?: unknown };
+type WorkContent = { programming?: { reflection: string; projects: Record<string, unknown> }; entryProject?: unknown; reviewProject?: unknown; worksheet?: unknown };
 // What the student made, without where they were looking.
 export function workContent(draft: WorkDraft): WorkContent {
   const next: Record<string, unknown> = { ...draft }; delete next.stage;
@@ -43,6 +44,7 @@ export function workContent(draft: WorkDraft): WorkContent {
       return [id, raw ? programmingContent(raw) : starterContent[id]];
     })) };
   }
+  if (draft.worksheet) next.worksheet = worksheetContent(draft.worksheet);
   const project = draft.reviewProject;
   if (project?.type === "abstraction") {
     const answers: Record<string, unknown> = { ...project }; delete answers.step; delete answers.tutorialStep; delete answers.view;

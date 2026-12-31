@@ -52,8 +52,9 @@ export interface Question {
   hint: string;
 }
 import type { ReviewProject } from "./review/project";
+import type { Worksheet, WorksheetDef } from "./worksheet";
 // "none": the lesson has no practice stage (see stagesOf).
-export type PracticeType = "ordering" | "entryjs" | "programming" | "abstraction" | "sandwich" | "flowchart" | "festival" | "none";
+export type PracticeType = "ordering" | "entryjs" | "programming" | "abstraction" | "sandwich" | "flowchart" | "festival" | "worksheet" | "none";
 
 export interface PracticeBlock {
   id: string;
@@ -72,6 +73,8 @@ export interface PracticeDef {
   blocks: PracticeBlock[];
   criteria?: PracticeCriterion[];
   defaultProject?: string;
+  // The questions of a "worksheet" practice.
+  worksheet?: WorksheetDef;
 }
 
 export interface Lesson {
@@ -92,6 +95,7 @@ export interface WorkDraft {
   entryProject?: string | null;
   programming?: { mission: string; projects: Record<string, string>; reflection: string };
   reviewProject?: ReviewProject;
+  worksheet?: Worksheet;
 }
 export interface Feedback { correct: boolean; message: string }
 export interface Submission {
@@ -102,6 +106,7 @@ export interface Submission {
   // Carried over on every resubmission. Missing on submissions made before 2026-10-28 (see submissionTimes).
   firstSubmittedAt?: number;
   reviewProject?: ReviewProject;
+  worksheet?: Worksheet;
   approvedByTeacher?: boolean;
 }
 export interface ValidationResult {

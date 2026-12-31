@@ -22,7 +22,9 @@ export function hasRecoveryFields(value: Work): boolean {
     // Work contains the schema's output shape. Reject missing defaulted fields rather than rewrite a draft.
     return checked.success && Object.keys(checked.data).every(key => Object.hasOwn(item, key));
   };
-  const practice = (item: Submission | ValidationResult | null) => item === null || !!item && ids(item.order) && project(item.reviewProject) &&
+  const worksheet = (item: WorkDraft["worksheet"]) => item === undefined || !!item && !!item.answers && typeof item.answers === "object" && !Array.isArray(item.answers) &&
+    Object.values(item.answers).every(answer => typeof answer === "string" || ids(answer));
+  const practice = (item: Submission | ValidationResult | null) => item === null || !!item && ids(item.order) && project(item.reviewProject) && worksheet("worksheet" in item ? item.worksheet : undefined) &&
     ("passed" in item ? typeof item.passed === "boolean" && typeof item.message === "string" : typeof item.id === "string" && Number.isFinite(item.submittedAt));
   return Number.isSafeInteger(value.revision) && value.revision >= 0 &&
     Number.isSafeInteger(value.quizRound) && typeof value.quizRoundGraded === "boolean" &&
@@ -38,7 +40,7 @@ export function hasRecoveryFields(value: Work): boolean {
     (!value.aiReview || !!value.aiReview.project && project(value.aiReview.project)) &&
     !!draft && ["concept", "quiz", "practice"].includes(draft.stage) &&
     stringRecord(draft.conceptAnswers) && stringRecord(draft.quizAnswers) && ids(draft.practiceOrder) &&
-    project(draft.reviewProject) &&
+    project(draft.reviewProject) && worksheet(draft.worksheet) &&
     (!draft.programming || typeof draft.programming.mission === "string" &&
       typeof draft.programming.reflection === "string" && stringRecord(draft.programming.projects));
 }

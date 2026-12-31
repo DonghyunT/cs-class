@@ -97,6 +97,7 @@ export async function mutateWork(lessonId: string, payload: unknown, actionReque
       { ...previous.draft, entryProject: previous.draft.entryProject ?? null },
     )) return previous;
     if (act?.action.type === "submit-practice" && previous.submission && previous.validation?.passed && practiceMatches(previous.draft, previous.validation) && practiceMatches(previous.draft, previous.submission)) return previous;
+    if (act?.action.type === "submit-practice" && lesson.practice.type === "worksheet" && !act.action.missionId && previous.submission && practiceMatches(previous.draft, previous.submission)) return previous;
     if (act?.action.type === "submit-practice" && act.action.missionId) {
       const mission = previous.missions?.[act.action.missionId];
       if (mission?.submission && mission.validation?.passed && (lesson.practice.type === "flowchart" ? sameReviewProject(previous.draft.reviewProject, mission.submission.reviewProject, act.action.missionId) && sameReviewProject(mission.validation.reviewProject, mission.submission.reviewProject, act.action.missionId) : programmingProjectMatches(previous.draft.programming?.projects[act.action.missionId], mission.submission.entryProject) && programmingProjectMatches(mission.validation.entryProject, mission.submission.entryProject))) return previous;

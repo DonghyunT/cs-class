@@ -83,6 +83,8 @@ export const SOLUTIONS: Record<string, LessonSolution> = {
     quizAnswers: { q1: "a", q2: "b", q3: "c" },
     practice: { type: "ordering", expectedOrder: [], successMessage: "", failureMessage: "" },
   },
+  // A worksheet has no right answers; submitting only checks that it is filled in.
+  "sample-worksheet": { lessonId: "sample-worksheet", conceptAnswers: {}, quizAnswers: {}, practice: { type: "ordering", expectedOrder: [], successMessage: "", failureMessage: "" } },
   "flowchart-lab": {
     lessonId: "flowchart-lab",
     conceptAnswers: { terminal: "process", decision: "decision" },

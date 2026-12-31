@@ -8,11 +8,13 @@ import { selectE2E, matchLesson, matchLessons, smokeRelatedTests } from "../scri
 
 test("shared progress, save and login files add the specs that pin them to automatic smoke", () => {
   const groups = [
-    ["src/lib/classroom/catalog.ts", ["student-progress", "curriculum"]],
+    ["src/lib/classroom/catalog.ts", ["student-progress", "curriculum", "worksheet"]],
     ["src/lib/classroom/curriculum.ts", ["curriculum"]],
     ["src/lib/classroom/course-progress.ts", ["curriculum"]],
     ["src/lib/classroom/assessment.ts", ["curriculum"]],
-    ["src/components/student/lesson-editor.tsx", ["curriculum"]],
+    ["src/components/student/lesson-editor.tsx", ["curriculum", "worksheet"]],
+    ["src/components/student/worksheet.tsx", ["worksheet"]],
+    ["src/lib/server/learning.ts", ["worksheet"]],
     ["src/lib/classroom/achievements.ts", ["student-progress"]],
     ["src/components/student/progress-summary.tsx", ["student-progress"]],
     ["src/components/student/use-work.ts", ["manual-save", "work-action-recovery", "manual-save-entry"]],
@@ -41,7 +43,7 @@ test("teacher smoke groups cover management, previews, assessment and work revie
     ["assessment.module.css", ["teacher-assessment"]],
     ["assessment-scale.tsx", ["teacher-assessment", "curriculum"]],
     ["assessment-excused.tsx", ["teacher-assessment", "curriculum"]],
-    ["work-details.tsx", ["teacher-review-workflow", "ui-teacher-refinement"]],
+    ["work-details.tsx", ["teacher-review-workflow", "ui-teacher-refinement", "worksheet"]],
   ];
   for (const [name, specs] of groups) {
     const file = `src/components/teacher/${name}`;

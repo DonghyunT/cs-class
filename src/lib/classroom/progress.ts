@@ -2,6 +2,7 @@ import { parseEntryProject } from "./entry-project";
 import { isLessonMission, missionStarter, missionsFor, programmingProjectMatches, requiredMissionsFor } from "./programming-entry";
 import type { Lesson, Progress, Question, Stage, StudentWorkSummary, Submission, ValidationResult, Work, WorkDraft, WorkSummary } from "./types";
 import { validAssembly } from "./assemble";
+import { currentWorksheet, sameWorksheet, type Worksheet } from "./worksheet";
 import { initialReviewProject, isReviewType, sameReviewProject, reviewMissionIds } from "./review/project";
 
 // A new submission keeps the first one's time. A submission saved before firstSubmittedAt existed
@@ -75,6 +76,7 @@ export function emptyWork(lesson: Lesson): Work {
       entryProject: lesson.practice.defaultProject ?? null,
       ...(lesson.practice.type === "programming" ? { programming: { mission: missionsFor(lesson.id)[0].id, projects: { [missionsFor(lesson.id)[0].id]: missionStarter(missionsFor(lesson.id)[0].id) }, reflection: "" } } : {}),
       ...(isReviewType(lesson.practice.type) ? { reviewProject: initialReviewProject(lesson.practice.type!) } : {}),
+      ...(lesson.practice.worksheet ? { worksheet: { answers: {} } } : {}),
     },
     conceptSolved: [], conceptFeedback: {}, quizSolved: [], quizRound: 1,
     quizRoundIds: lesson.quiz.map((question) => question.id), quizRoundGraded: false,
@@ -94,12 +96,13 @@ export function dropStaleAnswers<T extends Pick<Work, "draft" | "quizRoundIds" |
   const unsolved = round.length ? [] : lesson.quiz.map((question) => question.id).filter((id) => !work.quizSolved.includes(id));
   return {
     ...work,
-    draft: { ...work.draft, stage: stageIn(lesson, work.draft.stage), conceptAnswers: current(work.draft.conceptAnswers, lesson.concepts.map((concept) => concept.question)), quizAnswers: current(work.draft.quizAnswers, lesson.quiz) },
+    draft: { ...work.draft, stage: stageIn(lesson, work.draft.stage), conceptAnswers: current(work.draft.conceptAnswers, lesson.concepts.map((concept) => concept.question)), quizAnswers: current(work.draft.quizAnswers, lesson.quiz), ...(lesson.practice.worksheet ? { worksheet: currentWorksheet(lesson.practice.worksheet, work.draft.worksheet) } : {}) },
     quizRoundIds: round.length ? round : unsolved,
     quizRoundGraded: work.quizRoundGraded && !unsolved.length,
   };
 }
-export function practiceMatches(draft: WorkDraft, saved: Pick<ValidationResult, "order" | "entryProject" | "reviewProject"> | null | undefined): boolean {
+export function practiceMatches(draft: WorkDraft, saved: Pick<ValidationResult, "order" | "entryProject" | "reviewProject"> & { worksheet?: Worksheet } | null | undefined): boolean {
+  if (draft.worksheet || saved?.worksheet) return sameWorksheet(draft.worksheet, saved?.worksheet);
   if (draft.reviewProject || saved?.reviewProject) return sameReviewProject(draft.reviewProject, saved?.reviewProject);
   if (!saved || draft.practiceOrder.length !== saved.order.length || !draft.practiceOrder.every((id, index) => id === saved.order[index])) return false;
   if (!draft.entryProject && !saved.entryProject) return true;

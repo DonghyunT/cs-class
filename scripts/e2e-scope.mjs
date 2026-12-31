@@ -97,6 +97,18 @@ export const SMOKE_RELATED = [{
   ],
   tests: ["tests/curriculum.spec.ts"]
 }, {
+  // No released lesson has a worksheet yet, so its files belong to no lesson mapping.
+  patterns: [
+    /^src\/components\/student\/worksheet(?:\.tsx|\.module\.css)$/,
+    /^src\/components\/student\/(?:lesson-editor|lesson-shell)\.tsx$/,
+    /^src\/components\/student\/(?:work-draft|work-recovery|draft-differences)\.ts$/,
+    /^src\/components\/teacher\/work-details\.tsx$/,
+    /^src\/lib\/classroom\/(?:worksheet|catalog|progress)\.ts$/,
+    /^src\/lib\/server\/(?:learning|teacher-preview)\.ts$/,
+    /^tests\/worksheet\.(?:spec|test)\.ts$/
+  ],
+  tests: ["tests/worksheet.spec.ts"]
+}, {
   patterns: [
     /^src\/components\/student\/use-work\.ts$/,
     /^src\/lib\/classroom\/client\.ts$/,
