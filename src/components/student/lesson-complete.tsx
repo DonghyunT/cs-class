@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import { Check, CheckCircle2, PartyPopper, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { BadgeId } from "@/lib/classroom/achievements";
-import { progressFor } from "@/lib/classroom/progress";
+import { progressFor, stagesOf } from "@/lib/classroom/progress";
 import type { Lesson, Work } from "@/lib/classroom/types";
 import type { LessonMode } from "./work-controller";
 import { BadgeChip } from "./badges";
@@ -39,7 +39,7 @@ export function CompletionCelebration({ lesson, work, badges, mode, onClose }: {
     <button type="button" className={styles.close} aria-label="완료 안내 닫기" onClick={() => onClose(true)}><X size={18} aria-hidden="true" /></button>
     <span className={styles.burst} aria-hidden="true"><PartyPopper size={28} /></span>
     <h2 id="lesson-complete-heading">{mode === "preview" ? "체험으로 필수 활동을 모두 마쳤어요!" : lesson.mode === "review" ? "이 복습을 모두 마쳤어요!" : "이 수업을 모두 마쳤어요!"}</h2>
-    <ul className={styles.stages} aria-label="단계별 완료">{STAGES.map(([stage, label]) => <li key={stage}><Check size={15} aria-hidden="true" />{label} {progress[stage].completed}/{progress[stage].total}</li>)}</ul>
+    <ul className={styles.stages} aria-label="단계별 완료">{STAGES.filter(([stage]) => stagesOf(lesson).includes(stage)).map(([stage, label]) => <li key={stage}><Check size={15} aria-hidden="true" />{label} {progress[stage].completed}/{progress[stage].total}</li>)}</ul>
     {badges.length > 0 && <div className={styles.badges}><h3>{mode === "preview" ? "이번 체험으로 오른 배지" : "이번에 오른 배지"}</h3><ul>{badges.map(id => <li key={id}><BadgeChip id={id} /></li>)}</ul></div>}
     <div className={styles.actions}>
       {mode === "student" && <Button nativeButton={false} render={<Link href="/student/badges" />}>내 배지 보기</Button>}

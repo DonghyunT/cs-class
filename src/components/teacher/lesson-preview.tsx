@@ -29,7 +29,7 @@ function PreviewWorkspace({ lesson, classId, uid, reset, restoreResetFocus }: { 
   const [frame, setFrame] = useState<LessonFrame | null>(null);
   const [view, setView] = useState<{ stage: Stage; wide: boolean; focused: boolean }>({ stage: "concept", wide: false, focused: false });
   const reportStage = useCallback((stage: Stage) => setView(current => current.stage === stage ? current : { ...current, stage }), []);
-  const canExpand = lesson.practice.type !== "ordering";
+  const canExpand = lesson.practice.type !== "ordering" && lesson.practice.type !== "worksheet";
   const workspaceWide = canExpand && view.stage === "practice" && view.wide;
   const practiceFocused = canExpand && view.stage === "practice" && view.focused;
   const controls = <><label>체험 수업<select aria-label="체험 수업" value={lesson.id} disabled={controller.busy} onChange={event => router.push(`/teacher/preview/${encodeURIComponent(event.target.value)}?classId=${encodeURIComponent(classId)}`)}>{lessonsFor(curriculumOfClass(classId)).map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label><Button ref={resetButton} variant="outline" disabled={controller.busy} onClick={reset}>체험 초기화</Button></>;

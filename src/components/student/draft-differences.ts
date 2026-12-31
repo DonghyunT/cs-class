@@ -2,6 +2,7 @@ import { assembledIds } from "@/lib/classroom/assemble";
 import { missionsFor, parseProgrammingProject } from "@/lib/classroom/programming-entry";
 import { isReviewType, type ReviewProject } from "@/lib/classroom/review/project";
 import type { Lesson, Question, WorkDraft } from "@/lib/classroom/types";
+import { askedFields, worksheetAnswerText } from "@/lib/classroom/worksheet";
 import { stableJson, workContent } from "./work-draft";
 
 export const STAGE_LABELS = { concept: "개념", quiz: "퀴즈", practice: "실습" } as const;
@@ -27,6 +28,10 @@ function draftItems(lesson: Lesson, draft: WorkDraft): { id: string; name: strin
       const raw = draft.programming?.projects[mission.id];
       return { id: `mission-${mission.id}`, name: mission.title, text: raw ? `${parseProgrammingProject(raw)?.order.length ?? 0}개 블록` : "아직 시작하지 않았어요", value: made.programming?.projects[mission.id] };
     }), { id: "reflection", name: "오늘 발견한 것", text: draft.programming?.reflection || "미작성", value: draft.programming?.reflection || "" }] : isReviewType(type) ? [{ id: "project", name: lesson.mode === "review" ? "복습 작품" : "실습 작품", text: projectText(draft.reviewProject), value: made.reviewProject }]
+      : type === "worksheet" ? askedFields(lesson.practice.worksheet!).map((field) => {
+        const answer = draft.worksheet?.answers[field.id], text = worksheetAnswerText(field, answer);
+        return { id: `worksheet-${field.id}`, name: field.label, text: text || "미작성", value: text };
+      })
       : type === "entryjs" ? [{ id: "entry", name: "엔트리 블록", text: `${draft.practiceOrder.length}개 블록 조립됨`, value: [draft.practiceOrder, made.entryProject] }]
       : [{ id: "order", name: "실습 순서", text: draft.practiceOrder.map((id) => lesson.practice.blocks.find((block) => block.id === id)?.label).filter(Boolean).join(" → "), value: draft.practiceOrder }]),
   ];

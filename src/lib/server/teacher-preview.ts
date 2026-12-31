@@ -9,7 +9,7 @@ import type { Lesson, Submission, ValidationResult, Work } from "../classroom/ty
 import { authorizedRead, identity } from "./auth";
 import { requireCondition } from "./errors";
 import { admin } from "./firebase";
-import { actionSchema, applyAction, draftSchema, revisionSchema, validateDraft } from "./learning";
+import { actionSchema, applyAction, draftSchema, revisionSchema, validateDraft, worksheetSchema } from "./learning";
 
 const idSchema = z.string().min(1).max(30);
 const idsSchema = z.array(idSchema).max(100);
@@ -25,7 +25,7 @@ const validationSchema = z.object({
   passed: z.boolean(), message: messageSchema, ...snapshotFields,
   criteriaResults: z.array(z.object({ id: idSchema, passed: z.boolean(), message: messageSchema }).strict()).max(50).optional(),
 }).strict();
-const submissionSchema = z.object({ id: z.uuid(), submittedAt: timeSchema, firstSubmittedAt: timeSchema.optional(), ...snapshotFields }).strict();
+const submissionSchema = z.object({ id: z.uuid(), submittedAt: timeSchema, firstSubmittedAt: timeSchema.optional(), ...snapshotFields, worksheet: worksheetSchema.optional() }).strict();
 const workSchema = z.object({
   lessonId: z.string().min(1).max(80), revision: revisionSchema, draft: draftSchema,
   conceptSolved: idsSchema, conceptFeedback: feedbackSchema,
@@ -70,8 +70,12 @@ function validateSnapshot(snapshot: ValidationResult | Submission | null, lesson
     requireCondition(project && project.type === lesson.practice.type && !snapshot.entryProject && !snapshot.order.length, 400, "INVALID_PROJECT", "이전 복습 작품의 형식을 확인해 주세요.");
     if (project.type === "flowchart") requireCondition(project.mission === missionId, 400, "INVALID_MISSION", "이전 순서도의 미션을 확인해 주세요.");
     draft.reviewProject = project;
+  } else if (lesson.practice.type === "worksheet") {
+    const worksheet = "worksheet" in snapshot ? snapshot.worksheet : undefined;
+    requireCondition(worksheet && !snapshot.reviewProject && !snapshot.entryProject, 400, "INVALID_PROJECT", "이전 활동지의 형식을 확인해 주세요.");
+    draft.worksheet = worksheet;
   } else {
-    requireCondition(!snapshot.reviewProject, 400, "INVALID_PROJECT", "이전 실습 작품의 형식을 확인해 주세요.");
+    requireCondition(!snapshot.reviewProject && !("worksheet" in snapshot && snapshot.worksheet), 400, "INVALID_PROJECT", "이전 실습 작품의 형식을 확인해 주세요.");
     draft.entryProject = snapshot.entryProject ?? null;
     draft.practiceOrder = snapshot.order;
   }

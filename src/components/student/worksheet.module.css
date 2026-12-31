@@ -1,0 +1,42 @@
+.worksheet { display: grid; gap: 20px; }
+.section, .submit { min-width: 0; font-size: 15px; padding: 24px; background: white; border: 1px solid #e3e8ef; border-radius: 16px; }
+.section h3 { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.5; word-break: keep-all; }
+.guide { margin: 6px 0 0; color: #526173; }
+.links { margin-top: 16px; padding: 14px 16px; background: #f5f7fa; border: 1px solid #e3e8ef; border-radius: 12px; font-size: 14px; }
+.links ul { margin: 0; padding: 0; list-style: none; }
+.links li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
+.links a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: #2e5fab; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+.links li > span, .links > p { color: #526173; }
+.links > p { margin: 4px 0 0; font-size: 13px; }
+.field { min-width: 0; margin: 24px 0 0; padding: 0; border: 0; }
+.field > label, .field > legend { display: block; padding: 0; margin-bottom: 10px; font-size: 15px; font-weight: 650; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
+.mark { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 6px; background: #edf1f6; color: #526173; font-size: 13px; font-weight: 600; }
+.mark[data-required="true"] { background: #eaf2ff; color: #2e5fab; }
+.field textarea { display: block; width: 100%; min-height: 112px; padding: 12px 14px; border: 1px solid #aab6c5; border-radius: 10px; background: white; color: #202b3a; font: inherit; line-height: 1.7; resize: vertical; }
+.field textarea::placeholder { color: #66758a; }
+.field textarea:focus-visible { outline: 3px solid #376fc8; outline-offset: 2px; }
+.field textarea:disabled { background: #f5f7fa; }
+.options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 10px; }
+.options label { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 10px; cursor: pointer; overflow-wrap: anywhere; }
+.options label[data-checked="true"] { border-color: #376fc8; background: #eef4ff; }
+.options label:has(input:disabled) { color: #66758a; cursor: default; }
+.options input { flex-shrink: 0; width: 18px; height: 18px; margin: 0; accent-color: #376fc8; }
+.field[data-gap="true"] textarea, .field[data-gap="true"] .options label { border-color: #b4693f; }
+.note { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; margin: 7px 0 0; color: #526173; font-size: 13px; }
+.gap { color: #8a4727; font-weight: 600; }
+.submit > p { margin: 0 0 14px; color: #526173; }
+.gaps { margin-bottom: 18px; padding: 16px 18px; background: #fff4ef; border: 1px solid #e8c8b6; border-radius: 12px; color: #7b412d; font-size: 14px; }
+.gaps ul { margin: 6px 0 0; padding: 0; list-style: none; }
+.gaps li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
+.gaps button { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 650; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.submitted { display: flex; gap: 13px; padding: 18px 20px; background: #eef4ff; border: 1px solid #d0ddf1; border-radius: 13px; color: #2e5fab; font-size: 14px; }
+.submitted > svg { flex-shrink: 0; margin-top: 2px; }
+.submitted > div { min-width: 0; flex: 1; }
+.submitted p { margin: 3px 0 0; color: #465f82; }
+.submitted summary { display: list-item; padding: 12px 0; font-size: 13px; font-weight: 600; cursor: pointer; }
+.answers { display: grid; gap: 14px; margin: 0; color: #202b3a; font-size: 15px; line-height: 1.7; }
+.answers dt { color: #526173; font-size: 14px; font-weight: 650; }
+.answers dd { margin: 3px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.answers dd[data-blank="true"] { color: #66758a; }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 600px) { .section, .submit { padding: 18px 16px; } }

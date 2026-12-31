@@ -29,6 +29,7 @@ import { draftDifferences, STAGE_LABELS } from "./draft-differences";
 import { LessonConceptPanel } from "./lesson-concept-panel";
 import type { ConceptPlaces } from "./concept-steps";
 import { LessonQuizPanel } from "./lesson-quiz-panel";
+import { Worksheet } from "./worksheet";
 
 const stages = [{ id: "concept", label: STAGE_LABELS.concept, icon: BookOpen }, { id: "quiz", label: STAGE_LABELS.quiz, icon: CheckCircle2 }, { id: "practice", label: STAGE_LABELS.practice, icon: Layers3 }] as const;
 const timeLabel = (time: number) => new Intl.DateTimeFormat("ko-KR", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(time);
@@ -198,7 +199,7 @@ export const LessonEditor = memo(function LessonEditor({ lesson, initial, contro
             <h2 id="stage-heading-practice" tabIndex={-1}>{lesson.practice.title}</h2>
             <PracticeGuidance focused={practiceFocused} label="실습 설명"><p>{lesson.practice.description}</p></PracticeGuidance>
           </div>
-          <span>{lesson.practice.type === "entryjs" ? "엔트리 실습" : "기본 실습"}</span>
+          <span>{lesson.practice.type === "entryjs" ? "엔트리 실습" : lesson.practice.type === "worksheet" ? "활동지" : "기본 실습"}</span>
         </div>
 
         {lesson.practice.type === "entryjs" ? (
@@ -221,6 +222,8 @@ export const LessonEditor = memo(function LessonEditor({ lesson, initial, contro
             practiceFocused={practiceFocused}
             onWorkspaceWideChange={onWorkspaceWideChange}
           />
+        ) : lesson.practice.type === "worksheet" ? (
+          <Worksheet lesson={lesson} controller={controller} mode={mode} locked={locked} actionLocked={actionLocked} runAction={runAction} />
         ) : (
           <>
             {work.submission && (

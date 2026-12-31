@@ -233,13 +233,32 @@ export const ENTRY_BOT_LESSON: Lesson = {
   },
 };
 
+// Shows what a worksheet practice can hold. Like the stage samples below it is in no list, so no class can open it.
+export const WORKSHEET_SAMPLE_LESSON: Lesson = {
+  id: "sample-worksheet", title: "활동지만 있는 수업", description: "사례를 고르고 근거를 쓰는 활동지예요.", concepts: [], quiz: [],
+  practice: {
+    type: "worksheet", title: "추천 서비스 살펴보기", description: "내가 쓰는 추천 서비스를 하나 골라 어떤 정보를 쓰는지 정리해요.", blocks: [],
+    worksheet: { sections: [
+      { id: "pick", title: "사례 고르기", guide: "평소에 자주 쓰는 서비스를 떠올려요.", fields: [
+        { id: "service", type: "choice", label: "어떤 추천 서비스를 살펴볼까요?", required: true, options: [{ id: "video", label: "동영상 추천" }, { id: "music", label: "음악 추천" }, { id: "shop", label: "상품 추천" }] },
+        { id: "data", type: "choice", label: "추천에 쓰일 것 같은 정보를 모두 골라요.", required: true, multiple: { min: 2, max: 3 }, options: [{ id: "history", label: "본 기록" }, { id: "like", label: "좋아요" }, { id: "time", label: "이용한 시간" }, { id: "search", label: "검색어" }] },
+      ] },
+      { id: "reason", title: "근거 쓰기", links: [{ label: "티처블 머신", url: "https://teachablemachine.withgoogle.com/", note: "컴퓨터가 자료를 보고 배우는 과정을 해 볼 수 있어요." }], fields: [
+        { id: "why", type: "text", label: "그 정보가 추천에 쓰인다고 생각한 까닭은 무엇인가요?", required: true, minChars: 20, maxChars: 500, placeholder: "예: 어제 본 영상과 비슷한 영상이 첫 화면에 나와서" },
+        { id: "more", type: "text", label: "더 알고 싶은 점이 있으면 써요.", required: false, minChars: 0, maxChars: 300 },
+        { id: "old", type: "text", label: "예전 문항", required: true, retired: true, minChars: 10, maxChars: 300 },
+      ] },
+    ] },
+  },
+};
+
 // Lessons with two of the three stages: they show that the lesson frame follows the stages a lesson has (stagesOf).
 // They are in no list (not even LESSONS, which the checks that walk every lesson read), so no screen offers them;
 // findLesson knows them, and tests open them for a class directly.
 export const NO_QUIZ_SAMPLE_LESSON: Lesson = { ...SAMPLE_LESSON, id: "sample-no-quiz", title: "개념과 실습만 있는 수업", quiz: [] };
 export const NO_PRACTICE_SAMPLE_LESSON: Lesson = { ...SAMPLE_LESSON, id: "sample-no-practice", title: "개념과 퀴즈만 있는 수업", practice: { type: "none", title: "", description: "", blocks: [] } };
 
-export const STAGE_SAMPLE_LESSONS: Lesson[] = [NO_QUIZ_SAMPLE_LESSON, NO_PRACTICE_SAMPLE_LESSON];
+export const STAGE_SAMPLE_LESSONS: Lesson[] = [NO_QUIZ_SAMPLE_LESSON, NO_PRACTICE_SAMPLE_LESSON, WORKSHEET_SAMPLE_LESSON];
 
 export const LESSONS: Lesson[] = [SAMPLE_LESSON, FLOWCHART_LESSON, ENTRY_BOT_LESSON, PROGRAMMING_LESSON, CONDITIONALS_LESSON, LOOPS_LESSON, FUNCTIONS_LESSON, BRICK_BREAKER_LESSON, HAMSTER_ROBOT_LESSON, HAMSTER_BOARD_LESSON, HAMSTER_LINE_LESSON, HAMSTER_PET_LESSON, ...REVIEW_LESSONS];
 // Keep historical definitions readable; only completed lessons can be newly opened.

@@ -23,7 +23,7 @@ export function LessonShell({ lesson, returnOrigin, workspaceWide, practiceFocus
   const router = useRouter();
   const menu = useRef<HTMLDetailsElement>(null), menuToggle = useRef<HTMLElement>(null), logoutButton = useRef<HTMLButtonElement>(null);
   const focusToggle = useRef<HTMLButtonElement>(null), manualFocus = useRef(false);
-  const canFocus = practiceActive && lesson.practice.type !== "ordering" && !!lesson.practice.type;
+  const canFocus = practiceActive && lesson.practice.type !== "ordering" && lesson.practice.type !== "worksheet" && !!lesson.practice.type;
   const oneScreen = practiceActive && ["sandwich", "abstraction", "flowchart"].includes(lesson.practice.type ?? "");
   const [open, setOpen] = useState(false), [leaving, setLeaving] = useState(false), [logoutError, setLogoutError] = useState("");
   useEffect(() => { if (manualFocus.current) { focusToggle.current?.focus({ preventScroll: true }); manualFocus.current = false; } }, [practiceFocused]);
